@@ -1,0 +1,7 @@
+/// Writes the web site, including the copy of the extension that runs on it.
+Package {
+    name: "site"
+    entry: "site.main"
+    caps: [.Fs, .Env]
+    deps: [Dep { name: "bloodhound", caps: [] }, Dep { name: "pack", caps: [.Fs, .Env] }]
+}

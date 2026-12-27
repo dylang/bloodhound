@@ -1,0 +1,93 @@
+namespace bloodhound
+
+const SHOP: str = r#"/// Things to sell.
+namespace shop
+
+// About the file.
+@derive(Copy)
+priv struct Secret { priv raw: u64 }
+
+/// Adds up a [[Line]].
+///
+/// A second paragraph.
+@inline
+pub fn Line.total(
+    line: Line, // the line
+    rate: f64,
+) -> u64 needs { Tax } fails { Closed } { line.qty * RATE }
+
+pub const RATE: u64 = 3
+pub enum Status {
+    Open,
+    /// Settled.
+    Paid { at: u64 },
+}
+impl std.Show for Line { fn show(l: Line) -> str { "}" } }
+
+extern service Ink {
+    @objc_class("NSFont") fn fonts() -> Class
+    @objc("drawAtPoint:") fn draw(text: str)
+    fn fill(move r: Box) = "NSRectFill"
+}
+fn last() {}
+"#
+
+fn named(name: str) -> Definition {
+    for found in outline(SHOP) { if found.name == name { return found.clone() } }
+    Definition { kind: .Function, name: "missing", line: 0, signature: "", about: "", prelude: false, private: false }
+}
+
+test "an outline has names, lines, signatures and docs" {
+    assert [found.name.clone() for found in outline(SHOP)] == [
+        "shop", "shop.Secret", "shop.Line.total", "shop.RATE", "shop.Status", "shop.Status.Open", "shop.Status.Paid",
+        "shop.Ink", "shop.Ink.fonts", "shop.Ink.draw", "shop.Ink.fill", "shop.last",
+    ]
+    let total = named("shop.Line.total")
+    assert total.line == 12
+    assert total.signature == "fn Line.total(line: Line, rate: f64) -> u64 needs { Tax } fails { Closed }"
+    assert total.about == "Adds up a `Line`."
+    assert named("shop").about == "Things to sell."
+    assert named("shop.RATE").signature == "const RATE: u64 = 3"
+}
+
+test "private fields are hidden, and a comment at the top isn't about the first definition" {
+    let secret = named("shop.Secret")
+    assert secret.signature == "struct Secret { .. }"
+    assert secret.about == ""
+    assert secret.private
+}
+
+test "a variant says what it belongs to" {
+    assert named("shop.Status").signature == "enum Status { Open, Paid { at: u64 } }"
+    assert named("shop.Status.Paid").about == "Settled. One of the 2 values that `Status` can be."
+}
+
+test "a foreign service says what it reaches" {
+    assert named("shop.Ink").about == "Lets Blood call 3 functions outside Blood, using `NSFont` from macOS. Code that calls them says `needs { Ink }`."
+    assert named("shop.Ink.draw").about == "Calls `drawAtPoint:` in Objective-C."
+    assert named("shop.Ink.fill").about == "Calls the C function `NSRectFill`."
+}
+
+// The dotted name behind each word to look up. For ASCII sources.
+fn looked_up(source: str) -> Vec<str> {
+    [source[found.path.to_u64()..found.end.to_u64()].clone() for found in uses(source)]
+}
+
+test "names are looked up with their path" {
+    assert looked_up("fn f(p: Point) { centered(std.f64.round(p.x), Ink.draw, RATE) }") == ["Point", "centered", "std", "std.f64", "std.f64.round", "Ink", "Ink.draw", "RATE"]
+}
+
+test "locals, labels and methods on values aren't looked up" {
+    assert looked_up("fn f(draw: Pen) { let size = 1\n size(1)\n draw(2)\n go(offset: 5).len()\n draw.y }\nfn g() { draw(3) }") == ["Pen", "go", "draw"]
+}
+
+test "a use knows its namespace, in UTF-16 units" {
+    // é is one unit and 🩸 is two.
+    assert uses("// é🩸\nnamespace a.b\nfn f() { go() }") == [Use { start: 30, end: 32, path: 30, space_start: 17, space_end: 20 }]
+}
+
+test "names spelled like keywords lose their prefix" {
+    let found = outline("namespace std.r#test\npub fn std.r#test.expect(got: str) {}\n")
+    assert found[1].name == "std.test.expect"
+    assert found[1].signature == "fn std.test.expect(got: str)"
+}

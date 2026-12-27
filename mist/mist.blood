@@ -1,0 +1,186 @@
+namespace mist
+
+/// A pointer passing through the mist, and the time since the last frame. Distances are cells.
+@derive(Copy)
+@repr(C)
+pub struct Hand {
+    pub from_x: f32, pub from_y: f32,
+    pub x: f32, pub y: f32,
+    /// How far around it the mist is pushed. 0 leaves the mist alone.
+    pub reach: f32,
+    pub seconds: f32,
+    pub clock: f32,
+    /// Counts up from 0, which fills the air with mist.
+    pub frame: u32,
+}
+
+/// The numbers kept for each cell: how thick the mist is, its speed across and down, and the
+/// pressure that makes it curl around things instead of bunching up.
+pub const LAYERS: u64 = 4
+
+// Few are needed, because each frame starts from the last one's pressure.
+const SETTLING: u64 = 5
+const FASTEST: f32 = 90.0
+
+@overflow(wrap)
+fn chance(a: i32, b: i32) -> f32 {
+    let h = a.to_u32() * 374761393 + b.to_u32() * 668265263
+    h = (h ^ (h >> 13)) * 1274126177
+    ((h ^ (h >> 16)) & 65535).to_f32() / 65535.0
+}
+
+fn noise(x: f32, y: f32) -> f32 {
+    let fx = std.f32.floor(x)
+    let fy = std.f32.floor(y)
+    let ix = fx.to_i32()
+    let iy = fy.to_i32()
+    let u = std.f32.smoothstep(0.0, 1.0, x - fx)
+    let v = std.f32.smoothstep(0.0, 1.0, y - fy)
+    let top = std.f32.lerp(chance(ix, iy), chance(ix + 1, iy), u)
+    let low = std.f32.lerp(chance(ix, iy + 1), chance(ix + 1, iy + 1), u)
+    std.f32.lerp(top, low, v)
+}
+
+// How thick the mist would be here if nothing disturbed it: thin curling wisps in a few loose banks.
+fn thickness(x: f32, y: f32, clock: f32) -> f32 {
+    let bend_x = noise(x * 0.043 + clock * 0.03, y * 0.043) * 4.4
+    let bend_y = noise(x * 0.038 + 40.0, y * 0.049 - clock * 0.03) * 4.4
+    let bank = noise(x * 0.031 + bend_y * 0.3, y * 0.042 + bend_x * 0.3 + 9.0)
+    let wisp = 1.0f32 - std.f32.abs(noise(x * 0.042 + bend_x, y * 0.063 + bend_y) * 2.0 - 1.0f32)
+    let thread = 1.0f32 - std.f32.abs(noise(x * 0.084 - bend_y, y * 0.112 + bend_x) * 2.0 - 1.0f32)
+    let thick = wisp * wisp * 0.7 + thread * thread * thread * 0.3
+    std.f32.smoothstep(0.12, 1.0, thick * std.f32.smoothstep(0.2, 0.75, bank))
+}
+
+// The pointer drags mist along with it and leaves a thinner trail.
+fn stir(hand: Hand, width: u64, height: u64, mut cells: [f32]) {
+    if hand.reach <= 0.0 || hand.seconds <= 0.0 { return }
+    let count = width * height
+    let dx = hand.x - hand.from_x
+    let dy = hand.y - hand.from_y
+    let long = dx * dx + dy * dy
+    let push_x = std.f32.clamp(dx / hand.seconds, -FASTEST, FASTEST)
+    let push_y = std.f32.clamp(dy / hand.seconds, -FASTEST, FASTEST)
+    for row in 0..height {
+        for column in 0..width {
+            let px = column.to_f32() + 0.5 - hand.from_x
+            let py = row.to_f32() + 0.5 - hand.from_y
+            let t = if long < 0.001 { 0.0f32 } else { std.f32.clamp((px * dx + py * dy) / long, 0.0, 1.0) }
+            let ax = px - dx * t
+            let ay = py - dy * t
+            let far = (ax * ax + ay * ay) / (hand.reach * hand.reach)
+            if far >= 1.0 { continue }
+            let near = (1.0f32 - far) * (1.0f32 - far)
+            let i = row * width + column
+            cells[i] *= 1.0f32 - near * 0.12
+            cells[count + i] += (push_x - cells[count + i]) * near * 0.7
+            cells[count * 2 + i] += (push_y - cells[count * 2 + i]) * near * 0.7
+        }
+    }
+}
+
+// Left alone, the mist settles back into a few slow swirls.
+fn swirl(hand: Hand, width: u64, height: u64, mut cells: [f32]) {
+    let count = width * height
+    let ease = std.f32.min(hand.seconds * 0.55, 1.0)
+    let turn = hand.clock * 0.05
+    let across: Vec<f32> = []
+    let along: Vec<f32> = []
+    for column in 0..width {
+        let x = column.to_f32() * 0.12 + turn
+        across.push(std.f32.sin(x))
+        along.push(std.f32.cos(x))
+    }
+    for row in 0..height {
+        let y = row.to_f32() * 0.147 - turn * 0.7
+        let sin = std.f32.sin(y)
+        let cos = std.f32.cos(y)
+        for column in 0..width {
+            let i = row * width + column
+            cells[count + i] += (across[column] * cos * 3.0 + 0.4 - cells[count + i]) * ease
+            cells[count * 2 + i] += (-along[column] * sin * 2.4 - cells[count * 2 + i]) * ease
+        }
+    }
+}
+
+// Pushes mist out of cells it's piling into, which is what turns a shove into curls.
+fn settle(width: u64, height: u64, mut cells: [f32]) {
+    let count = width * height
+    let squeeze = Vec.filled(count, 0.0f32)
+    for row in 1..height - 1 {
+        for i in row * width + 1..row * width + width - 1 {
+            squeeze[i] = (cells[count + i + 1] - cells[count + i - 1] + cells[count * 2 + i + width] - cells[count * 2 + i - width]) * 0.5
+        }
+    }
+    let p = count * 3
+    for _ in 0..SETTLING {
+        for row in 1..height - 1 {
+            for i in row * width + 1..row * width + width - 1 {
+                cells[p + i] = (cells[p + i - 1] + cells[p + i + 1] + cells[p + i - width] + cells[p + i + width] - squeeze[i]) * 0.25
+            }
+        }
+    }
+    for row in 1..height - 1 {
+        for i in row * width + 1..row * width + width - 1 {
+            cells[count + i] -= (cells[p + i + 1] - cells[p + i - 1]) * 0.5
+            cells[count * 2 + i] -= (cells[p + i + width] - cells[p + i - width]) * 0.5
+        }
+    }
+}
+
+// Moves the mist, and its own motion, along the flow.
+fn carry(seconds: f32, width: u64, height: u64, mut cells: [f32]) {
+    let count = width * height
+    let before: Vec<f32> = []
+    for i in 0..count * 3 { before.push(cells[i]) }
+    let right = width.to_f32() - 1.001
+    let bottom = height.to_f32() - 1.001
+    for row in 0..height {
+        for column in 0..width {
+            let i = row * width + column
+            let x = std.f32.clamp(column.to_f32() - before[count + i] * seconds, 0.0, right)
+            let y = std.f32.clamp(row.to_f32() - before[count * 2 + i] * seconds, 0.0, bottom)
+            let left = x.to_u64()
+            let top = y.to_u64()
+            let u = x - left.to_f32()
+            let v = y - top.to_f32()
+            let from = top * width + left
+            for layer in 0..3 {
+                let at = layer * count + from
+                cells[layer * count + i] = std.f32.lerp(
+                    std.f32.lerp(before[at], before[at + 1], u),
+                    std.f32.lerp(before[at + width], before[at + width + 1], u),
+                    v,
+                )
+            }
+        }
+    }
+}
+
+/// Move the mist on by one frame and draw it as RGBA pixels, one to a cell. `cells` holds `LAYERS`
+/// numbers per cell from one frame to the next, and starts as zeros.
+pub fn drift_mist(hand: Hand, width: u64, mut cells: [f32], mut out: [u32]) {
+    if width < 3 || cells.len() < out.len() * LAYERS { return }
+    let height = out.len() / width
+    if height < 3 { return }
+    let first = hand.frame == 0
+    stir(hand, width, height, mut cells)
+    swirl(hand, width, height, mut cells)
+    settle(width, height, mut cells)
+    carry(hand.seconds, width, height, mut cells)
+
+    // New mist seeps in, a quarter of the rows at a time.
+    let turn = hand.frame.to_u64() % 4
+    let seep = if first { 1.0f32 } else { std.f32.min(hand.seconds * 0.7, 1.0) }
+    for row in 0..height {
+        for column in 0..width {
+            let i = row * width + column
+            if first || row % 4 == turn {
+                cells[i] += (thickness(column.to_f32(), row.to_f32(), hand.clock) - cells[i]) * seep
+            }
+            let thick = std.f32.clamp(cells[i], 0.0, 1.0)
+            let alpha = thick * 118.0
+            out[i] = 176 | 14 << 8 | 36 << 16 | alpha.to_u32() << 24
+        }
+    }
+}

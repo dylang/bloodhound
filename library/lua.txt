@@ -1,0 +1,67 @@
+> pkg/lua/format.blood
+namespace		lua	2	namespace lua	Lua 5.1 number parsing (`tonumber`), number formatting (`%.14g`), and `string.format`.	
+> pkg/lua/lexer.blood
+namespace		lua	2	namespace lua	Lua 5.1 lexer (binary-safe strings, long brackets, numeric scanner, line tracking).	
+> pkg/lua/parser.blood
+namespace		lua	2	namespace lua	Lua 5.1 parser and single-pass bytecode compiler.	
+fn		lua.compile	1407	fn compile(src: [u8], limits: Limits = Limits.standard()) -> Chunk fails { Error }	Compile Lua 5.1 source bytes into an immutable, reusable `Chunk`, enforcing `limits` on source length and a single shared step and memory budget across lexing and parsing.	pkg/lua/lua_tests.blood:668
+> pkg/lua/pattern.blood
+namespace		lua	2	namespace lua	Lua 5.1 pattern matching engine (`find`, `match`, `gmatch`, `gsub`).	
+> pkg/lua/stdlib.blood
+namespace		lua	2	namespace lua	Lua 5.1 standard library, Lua BitOp, and host function dispatch.	
+> pkg/lua/types.blood
+namespace		lua	4	namespace lua	Public embedding types (`Value`, `Entry`, `Limits`, `Error`, `Host`, `Chunk`, `Vm`) and internal VM representation, opcodes, keyed-hash string interning, and table helpers for `pkg/lua`.	
+enum		lua.ErrorKind	8	enum ErrorKind { Syntax, Runtime, Limit, Host }	Category of failure returned by `compile`, `eval`, and `Vm` operations.	pkg/lua/lua_tests.blood:33
+variant		lua.ErrorKind.Syntax	9	ErrorKind.Syntax	One of the 4 values that `ErrorKind` can be.	
+variant		lua.ErrorKind.Runtime	10	ErrorKind.Runtime	One of the 4 values that `ErrorKind` can be.	
+variant		lua.ErrorKind.Limit	11	ErrorKind.Limit	One of the 4 values that `ErrorKind` can be.	
+variant		lua.ErrorKind.Host	12	ErrorKind.Host	One of the 4 values that `ErrorKind` can be.	
+struct		lua.Error	20	struct Error { kind: ErrorKind, message: str }	Error returned when compiling or running Lua 5.1 code fails.	pkg/lua/lua_tests.blood:43
+fn		lua.Error.host	40	fn Error.host(message: str) -> Error	Construct a host-callback error (caught by Lua `pcall` / `xpcall`).	pkg/lua/lua_tests.blood:53
+struct		lua.Limits	47	struct Limits { max_steps: u64 = 10_000_000, max_depth: u64 = 200, max_tables: u64 = 262_144, max_mem_bytes: u64 = 67_108_864 }	Resource limits enforced on a `Vm` and during `compile`. Omitted fields take their defaults from `Limits.standard()`.	pkg/lua/lua_tests.blood:138
+fn		lua.Limits.standard	55	fn Limits.standard() -> Limits	Standard sandbox limits (single source of defaults for `Limits`).	pkg/lua/lua_tests.blood:462
+struct		lua.Entry	60	struct Entry { key: Value, value: Value }	One key-value pair inside a materialized `Value.Table`.	pkg/lua/lua_tests.blood:67
+enum		lua.Value	72	enum Value { Nil, Bool(bool), Num(f64), Str(Vec<u8>), Table(Vec<Entry>), Function }	Owned Lua 5.1 value exchanged across the Blood embedding boundary.	pkg/lua/lua_tests.blood:43
+variant		lua.Value.Nil	73	Value.Nil	One of the 6 values that `Value` can be.	
+variant		lua.Value.Bool	74	Value.Bool(bool)	One of the 6 values that `Value` can be.	
+variant		lua.Value.Num	75	Value.Num(f64)	One of the 6 values that `Value` can be.	
+variant		lua.Value.Str	76	Value.Str(Vec<u8>)	One of the 6 values that `Value` can be.	
+variant		lua.Value.Table	77	Value.Table(Vec<Entry>)	One of the 6 values that `Value` can be.	
+variant		lua.Value.Function	78	Value.Function	One of the 6 values that `Value` can be.	
+fn		lua.Value.from_str	109	fn Value.from_str(s: str) -> Value	Construct a `Value.Str` from UTF-8 text.	pkg/lua/lua_tests.blood:46
+fn		lua.Value.from_i64	114	fn Value.from_i64(n: i64) -> Value	Construct a `Value.Num` from a signed 64-bit integer.	pkg/lua/lua_tests.blood:1172
+fn		lua.Value.is_nil	119	fn Value.is_nil(v: Value) -> bool	Return true if `v` is `Value.Nil`.	pkg/lua/lua_tests.blood:1129
+fn		lua.Value.as_bool	124	fn Value.as_bool(v: Value) -> Option<bool>	Extract a boolean payload, returning `.None` for other variants.	pkg/lua/lua_tests.blood:1133
+fn		lua.Value.as_num	132	fn Value.as_num(v: Value) -> Option<f64>	Extract a numeric payload, returning `.None` for other variants.	pkg/lua/lua_tests.blood:54
+fn		lua.Value.as_i64	141	fn Value.as_i64(v: Value) -> Option<i64>	Extract an exact integer payload in the `i64` range, returning `.None` for fractional or non-finite numbers and non-numeric values.	pkg/lua/lua_tests.blood:412
+fn		lua.Value.as_bytes_view	157	fn Value.as_bytes_view(v: Value) -> Option<[u8]>	Borrow raw bytes from `Value.Str` (Lua strings are 8-bit clean and may hold arbitrary bytes).	pkg/lua/lua_tests.blood:1145
+fn		lua.Value.to_str	166	fn Value.to_str(v: Value) -> Option<str>	Decode `Value.Str` into an owned UTF-8 `str`, returning `.None` for invalid UTF-8 or other variants.	pkg/lua/lua_tests.blood:989
+fn		lua.Value.type_name	174	fn Value.type_name(v: Value) -> str	Return the Lua `type()` name for `v`.	pkg/lua/lua_tests.blood:1142
+fn		lua.Value.get_view	186	fn Value.get_view(v: Value, key: str) -> Option<view Value>	Look up a string key inside `Value.Table`, returning a borrowed view of its value.	pkg/lua/lua_tests.blood:1156
+service		lua.Host	206	service Host default Host.Null	Embedding boundary for host-provided functions and `print` output. A service with 2 functions: `call` and `print`. Code that calls them says `needs { Host }`, and its caller chooses what provides them.	pkg/lua/lua_tests.blood:41
+op		lua.Host.call	207	fn call(name: str, args: [Value]) -> Vec<Value> fails { Error }	Part of the `Host` service.	pkg/lua/stdlib.blood:480
+op		lua.Host.print	208	fn print(line: str)	Part of the `Host` service.	pkg/lua/stdlib.blood:690
+struct		lua.Chunk	220	struct Chunk { .. }	Immutable compiled Lua 5.1 chunk suitable for repeated execution across `Vm` instances.	pkg/lua/parser.blood:1407
+struct		lua.Vm	226	struct Vm { .. }	Sandboxed Lua 5.1 virtual machine with isolated globals, captured `print` output, and limits.	pkg/lua/lua_tests.blood:669
+> pkg/lua/vm.blood
+namespace		lua	2	namespace lua	Lua 5.1 stack-based bytecode VM, metamethods, boundary conversion, and public embedding API.	
+fn		lua.Vm.new	2044	fn Vm.new() -> Vm fails { Error }	Create a new Lua 5.1 `Vm` with `Limits.standard()` and the deterministic default hash key.	pkg/lua/lua_tests.blood:951
+fn		lua.Vm.with_limits	2049	fn Vm.with_limits(limits: Limits) -> Vm fails { Error }	Create a new Lua 5.1 `Vm` with custom resource limits and the deterministic default hash key.	pkg/lua/lua_tests.blood:669
+fn		lua.Vm.with_hash_key	2055	fn Vm.with_hash_key(key: std.crypto.SipKey, limits: Limits = Limits.standard()) -> Vm fails { Error }	Create a new Lua 5.1 `Vm` keyed with a host-supplied `SipKey` (such as `std.crypto.SipKey.random()?`) for collision resistance against untrusted keys.	pkg/lua/lua_tests.blood:1662
+fn		lua.Vm.set_seed	2069	fn Vm.set_seed(mut vm: Vm, seed: u64)	Seed the VM's `math.random` generator deterministically.	
+fn		lua.Vm.set_limits	2074	fn Vm.set_limits(mut vm: Vm, limits: Limits)	Update the resource limits applied to subsequent runs on `vm`.	
+fn		lua.Vm.register_fn	2080	fn Vm.register_fn(mut vm: Vm, name: str) fails { Error }	Register a global function `name` that dispatches to `Host.call(name, args)`.	
+fn		lua.Vm.set_global	2085	fn Vm.set_global(mut vm: Vm, name: str, value: Value) fails { Error }	Bind a global variable `name` in `_G`.	
+fn		lua.Vm.get_global	2090	fn Vm.get_global(mut vm: Vm, name: str) -> Value fails { Error }	Read a global variable `name` from `_G`.	
+fn		lua.Vm.run_all	2095	fn Vm.run_all(mut vm: Vm, chunk: Chunk) -> Vec<Value> fails { Error }	Execute a compiled `Chunk` under `Host.Null`, returning all return values.	
+fn		lua.Vm.run	2102	fn Vm.run(mut vm: Vm, chunk: Chunk) -> Value fails { Error }	Execute a compiled `Chunk` under `Host.Null`, returning its first return value (or `Nil`).	
+fn		lua.Vm.run_all_with_host	2109	fn Vm.run_all_with_host(mut vm: Vm, chunk: Chunk) -> Vec<Value> needs { Host } fails { Error }	Execute a compiled `Chunk` under the caller's `Host`, returning all return values.	
+fn		lua.Vm.run_with_host	2115	fn Vm.run_with_host(mut vm: Vm, chunk: Chunk) -> Value needs { Host } fails { Error }	Execute a compiled `Chunk` under the caller's `Host`, returning its first return value (or `Nil`).	
+fn		lua.Vm.eval	2120	fn Vm.eval(mut vm: Vm, src: [u8]) -> Value fails { Error }	Compile and execute `src` in `vm` under `Host.Null`.	
+fn		lua.Vm.eval_with_host	2126	fn Vm.eval_with_host(mut vm: Vm, src: [u8]) -> Value needs { Host } fails { Error }	Compile and execute `src` in `vm` under the caller's `Host`.	
+fn		lua.Vm.call	2132	fn Vm.call(mut vm: Vm, name: str, args: [Value]) -> Value fails { Error }	Call a global Lua function `name` with `args` under `Host.Null`, returning its first result.	
+fn		lua.Vm.call_with_host	2139	fn Vm.call_with_host(mut vm: Vm, name: str, args: [Value]) -> Value needs { Host } fails { Error }	Call a global Lua function `name` with `args` under the caller's `Host`.	
+fn		lua.Vm.take_output	2148	fn Vm.take_output(mut vm: Vm) -> Vec<str>	Return and clear all lines emitted by Lua `print(...)` calls since the last `take_output`.	
+fn		lua.Vm.collect	2156	fn Vm.collect(mut vm: Vm)	Compact unreachable tables, closures, upvalues, strings, and prototypes, updating tracked memory usage.	
+fn		lua.eval	2161	fn eval(src: [u8], limits: Limits = Limits.standard()) -> Value fails { Error }	Compile and run a Lua 5.1 snippet in a fresh sandboxed `Vm` (defaults to `Limits.standard()`).	pkg/lua/lua_tests.blood:463
+fn		lua.eval_with_host	2168	fn eval_with_host(src: [u8], limits: Limits = Limits.standard()) -> Value needs { Host } fails { Error }	Compile and run a Lua 5.1 snippet in a fresh `Vm` under the caller's `Host` (defaults to `Limits.standard()`).	

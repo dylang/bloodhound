@@ -1,0 +1,83 @@
+namespace bloodhound
+
+/// One word that may name something defined elsewhere. Every place counts UTF-16 units.
+@derive(Eq, Show, Copy)
+pub struct Use {
+    pub start: u32
+    pub end: u32
+    /// Where the dotted name that ends with this word starts, so it's the same for all three words
+    /// of `std.f64.round`.
+    pub path: u32
+    /// The namespace the word is in, or an empty range.
+    pub space_start: u32
+    pub space_end: u32
+}
+
+/// The words of `source` worth looking up, in order. Leaves out local variables, labels, and
+/// anything after a value, such as `len` in `names.len()`, because that needs the value's type.
+pub fn uses(source: str) -> Vec<Use> {
+    let script = read_script(source)
+    let out: Vec<Use> = []
+    let locals: Vec<str> = []
+    let signature = false
+    let space_start: u32 = 0
+    let space_end: u32 = 0
+    let i: u64 = 0
+    while i < script.tokens.len() {
+        let before = if i > 0 { i - 1 } else { script.tokens.len() }
+        if script.is_any(i, ["fn", "test", "prop"]) && !script.is(i + 1, "(") {
+            locals.clear()
+            signature = script.is(i, "fn")
+        }
+        if script.is(i, "{") && !script.is_any(before, CLAUSES) { signature = false }
+        if script.tokens[i].sort != .Word {
+            i += 1
+            continue
+        }
+
+        let end = script.skip_path(i)
+        let word = script.source(i, i + 1)
+        let single = end == i + 1
+        if script.is_any(before, DEFINERS) {
+            if script.is(before, "namespace") {
+                space_start = script.tokens[i].at
+                space_end = end_of(script, end - 1)
+            }
+            i = end
+            continue
+        }
+        let label = single && script.is(end, ":")
+        let bound = single && script.is_any(before, ["let", "for", "mut", "move"]) && script.is_any(end, ["=", "in", ",", ":"])
+        let arm = single && script.is(end, "=") && script.is(end + 1, ">")
+        if label || bound || arm {
+            if signature || !label || bound { locals.push(word) }
+            i = end
+            continue
+        }
+
+        let range = i > 1 && script.is(i - 1, ".") && script.is(i - 2, ".")
+        let after_value = script.is(before, ".") && !range
+        let called = script.is(end, "(") || (script.is(end, "<") && script.touches(end))
+        let plain = !starts_upper(word) && ((single && !called) || locals.contains(word))
+        if !after_value && !plain {
+            let at = i
+            while at < end {
+                out.push(Use { start: script.tokens[at].at, end: end_of(script, at), path: script.tokens[i].at, space_start, space_end })
+                at += 2
+            }
+        }
+        i = end
+    }
+    out
+}
+
+// Where token `i` ends.
+priv fn end_of(script: Script, i: u64) -> u32 {
+    let token = script.tokens[i]
+    token.at + utf16_len(script.text[token.start..token.end])
+}
+
+priv fn starts_upper(word: str) -> bool {
+    let bytes: [u8] = word
+    bytes.len() > 0 && bytes[0] >= 65 && bytes[0] <= 90
+}

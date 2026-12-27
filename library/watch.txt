@@ -1,0 +1,175 @@
+> pkg/watch/cabi/ffi.blood
+namespace		watch.cabi	18	namespace watch.cabi	The C11 `@export` ABI for hosts that are not Blood (an Electron main process, a Rust daemon). One opaque `u64` handle owns one `std.sync.Shared<std.sync.Mutex<FfiWatch>>` in `std.hot`.	
+fn		watch.cabi.c_abi_version	167	fn c_abi_version() -> u32	ABI version (`1`).	pkg/watch/cabi/ffi_tests.blood:97
+fn		watch.cabi.c_open	207	fn c_open(root: [u8], coalesce_ms: u32, ignore: [u8]) -> u64	Opens one recursive watch over `root` and returns an opaque handle, or `0` on failure. `root` and `ignore` must be valid UTF-8 (invalid bytes return `0`).	pkg/watch/cabi/ffi_tests.blood:119
+fn		watch.cabi.c_next	314	fn c_next(handle: u64, timeout_ms: u32, mut out: [u8]) -> i64	Blocks up to `timeout_ms` and writes as many complete records as fit in `out`.	pkg/watch/cabi/ffi_tests.blood:100
+fn		watch.cabi.c_count	341	fn c_count(handle: u64) -> i32	The number of live kernel watches (`DirSlab.count()` on Linux; live root handles on Windows), or `-1` for a handle that is not live or currently busy in `blood_watch_next`.	pkg/watch/cabi/ffi_tests.blood:98
+fn		watch.cabi.c_close	364	fn c_close(handle: u64)	Retires the handle immediately and closes all kernel handles (or marks the watch closed so an in-flight `blood_watch_next` closes it upon return). Safe on `0` and already-closed handles.	pkg/watch/cabi/ffi_tests.blood:101
+> pkg/watch/darwin.blood
+namespace		watch	19	namespace watch	macOS `FSEvents` backend for `pkg/watch`.	
+struct		watch.DarwinWatch	41	struct DarwinWatch { bool>>, .. }	Owned macOS backend state: the framework handles (`None` once closed), one stream per root, the raw-byte paths each stream has announced (in the same order as `roots`), and the two scratch buffers a record is walked through.	pkg/watch/darwin_ffi_tests.blood:11
+fn		watch.DarwinWatch.open	49	fn DarwinWatch.open() -> DarwinWatch needs { std.sys.Fs } fails { std.sys.IoError }		pkg/watch/darwin_ffi_tests.blood:84
+fn		watch.DarwinWatch.count	59	fn DarwinWatch.count(dw: DarwinWatch) -> u64		
+fn		watch.DarwinWatch.attach	151	fn DarwinWatch.attach(mut dw: DarwinWatch, mut core: Core, root_arg: str) -> Option<u32> needs { std.sys.Fs }		
+fn		watch.DarwinWatch.pump	319	fn DarwinWatch.pump(mut dw: DarwinWatch, mut core: Core) -> u64 needs { std.os.Libc, std.sys.Fs, std.sys.Clock }		
+fn		watch.DarwinWatch.poll_once	363	fn DarwinWatch.poll_once(mut dw: DarwinWatch, mut core: Core, timeout_ns: u64) -> u64 needs { std.os.Libc, std.sys.Fs, std.sys.Clock } fails { std.sys.IoError }		
+fn		watch.DarwinWatch.overflow	371	fn DarwinWatch.overflow(mut dw: DarwinWatch, mut core: Core) needs { std.sys.Fs }	Reports one `Overflow` per live root. An `FSEvents` stream keeps delivering after the kernel drops a batch, so there is nothing to re-arm: the consumer rescans.	
+fn		watch.DarwinWatch.rescan	382	fn DarwinWatch.rescan(dw: DarwinWatch) -> u64	Nothing to re-arm: `FSEvents` watches a subtree by subscription, and a dropped batch arrives as an event flag rather than as a watch that has to be installed again.	
+fn		watch.DarwinWatch.check_root_moves	389	fn DarwinWatch.check_root_moves(dw: DarwinWatch, mut core: Core)	Nothing to poll: `FSEvents` reports the root's move itself, as `RootChanged`, which `emit` turns into the root's overflow and `pump` follows by retiring the stream.	
+fn		watch.DarwinWatch.close	397	fn DarwinWatch.close(mut dw: DarwinWatch) needs { std.sys.Fs }	Zero-UAF, idempotent teardown: clears `dw.h` once, stops and lets go every stream, meets the serial queue with one synchronous no-op (so no callback the framework already dispatched can still be running), and only then frees the pinned rings, releases the queue and closes the pipe.	
+> pkg/watch/linux/events.blood
+namespace		watch	2	namespace watch	Parked-event replay, event dispatch, and ingest entry points.	
+fn		watch.LinuxWatch.ingest	547	fn LinuxWatch.ingest(mut lw: LinuxWatch, mut core: Core, filled: [u8]) -> u64 needs { std.sys.Fs, std.sys.Clock }		
+> pkg/watch/linux/reconcile.blood
+namespace		watch	2	namespace watch	Directory reconcile queue, probing, protection, and batch flush logic.	
+> pkg/watch/linux/recovery.blood
+namespace		watch	2	namespace watch	Watch liveness checks, overflow recovery, root rearm, and rescan.	
+fn		watch.LinuxWatch.pump	138	fn LinuxWatch.pump(mut lw: LinuxWatch, mut core: Core, expect_data: bool) -> u64 needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError }	Drains every queued event. `expect_data` is set when `epoll` has just reported the descriptor readable: an empty first read then means the inotify descriptor was closed underneath the watcher (a stray `close_range`, a double close, a reused number) rather than a drained queue.	
+fn		watch.LinuxWatch.poll_once	182	fn LinuxWatch.poll_once(mut lw: LinuxWatch, mut core: Core, timeout_ns: u64) -> u64 needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError }		
+fn		watch.LinuxWatch.overflow	695	fn LinuxWatch.overflow(mut lw: LinuxWatch, mut core: Core) needs { std.sys.Fs }		
+fn		watch.LinuxWatch.rescan	699	fn LinuxWatch.rescan(mut lw: LinuxWatch, mut core: Core) -> u64 needs { std.sys.Fs }		
+> pkg/watch/linux/rename.blood
+namespace		watch	2	namespace watch	Rename and move tracking, parked-event buffers, and subtree detach/prune helpers.	
+fn		watch.LinuxWatch.drop_subtree	727	fn LinuxWatch.drop_subtree(mut lw: LinuxWatch, id: u32) needs { std.sys.Fs }		
+> pkg/watch/linux/walk.blood
+namespace		watch	2	namespace watch	Directory tree attach, walking, creation, and subtree growth.	
+fn		watch.LinuxWatch.attach	4	fn LinuxWatch.attach(mut lw: LinuxWatch, mut core: Core, root_arg: str) -> Option<u32> needs { std.sys.Fs }		
+fn		watch.LinuxWatch.new_dir	396	fn LinuxWatch.new_dir(mut lw: LinuxWatch, mut core: Core, pub_root: u32, slab_root: u32, parent: u32, name: [u8]) -> Option<u32> needs { std.sys.Fs }		
+> pkg/watch/linux/wd.blood
+namespace		watch	2	namespace watch	Directory watch add/remove, pending-ignored, and deferred-removal bookkeeping.	
+> pkg/watch/linux.blood
+namespace		watch	4	namespace watch	Linux `inotify` + `epoll` backend for `pkg/watch`.	
+struct		watch.LinuxWatch	319	struct LinuxWatch { .. }	Owned Linux backend state: one `inotify` fd, one `epoll` fd, `DirSlab`, and scratch buffers.	pkg/watch/linux_hooks_tests.blood:5
+fn		watch.LinuxWatch.open	395	fn LinuxWatch.open() -> LinuxWatch needs { std.sys.Fs } fails { std.sys.IoError }		pkg/watch/watch_tests.blood:1240
+fn		watch.LinuxWatch.count	444	fn LinuxWatch.count(lw: LinuxWatch) -> u64		
+fn		watch.LinuxWatch.needs_recovery	447	fn LinuxWatch.needs_recovery(lw: LinuxWatch) -> bool		
+fn		watch.LinuxWatch.close	661	fn LinuxWatch.close(mut lw: LinuxWatch) needs { std.sys.Fs }		
+> pkg/watch/refusals/darwin_ctx_after_free.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse reading a `DarwinWatchCtx` after it was freed: use_after_move.	
+fn		watch.refusals.read_after	4	fn read_after(move ctx: std.sys.DarwinWatchCtx) -> u64 needs { std.sys.Fs }		
+> pkg/watch/refusals/darwin_ctx_double_free.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse freeing a `DarwinWatchCtx` twice: use_after_move.	
+fn		watch.refusals.twice	4	fn twice(move ctx: std.sys.DarwinWatchCtx) needs { std.sys.Fs }		
+> pkg/watch/refusals/darwin_ctx_forge.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse a `DarwinWatchCtx` forged around an address the PAL never allocated: privacy_violation.	
+fn		watch.refusals.forge	4	fn forge(addr: u64) -> std.sys.DarwinWatchCtx		
+> pkg/watch/refusals/darwin_ctx_free_no_fs.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse freeing a stream's ring without `std.sys.Fs`: service_wiring.	
+fn		watch.refusals.free	4	fn free(move ctx: std.sys.DarwinWatchCtx)		
+> pkg/watch/refusals/darwin_ctx_u64.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse a raw `u64` where a stream's `DarwinWatchCtx` belongs: type_mismatch.	
+fn		watch.refusals.drain_any	4	fn drain_any(addr: u64) -> u64 needs { std.sys.Fs }		
+> pkg/watch/refusals/darwin_handles_double_close.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse closing `DarwinWatchHandles` twice: use_after_move.	
+fn		watch.refusals.twice	4	fn twice(move h: std.sys.DarwinWatchHandles) needs { std.sys.Fs }		
+> pkg/watch/refusals/darwin_handles_forge.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse a forged `DarwinWatchHandles` with an `@indirect` entry point of the caller's choosing: privacy_violation.	
+fn		watch.refusals.forge	4	fn forge() -> std.sys.DarwinWatchHandles		
+> pkg/watch/refusals/darwin_handles_read.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse a read of a private `DarwinWatchHandles` entry point: sealed_field_read.	
+fn		watch.refusals.entry_point	4	fn entry_point(h: std.sys.DarwinWatchHandles) -> u64		
+> pkg/watch/refusals/darwin_stream_stop_no_fs.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse stopping a stream without `std.sys.Fs`: service_wiring.	
+fn		watch.refusals.stop	4	fn stop(h: std.sys.DarwinWatchHandles, ctx: std.sys.DarwinWatchCtx)		
+> pkg/watch/refusals/darwin_sym.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse the `dlsym` wrapper `std.sys.darwin_sym`, private to `std/sys/pal/watch/darwin.blood`: unbound_name.	
+fn		watch.refusals.resolve_any	4	fn resolve_any(handle: u64) -> u64		
+> pkg/watch/refusals/win_cell_after_free.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse reading a pinned `WinWatchCell` after it was freed: use_after_move.	
+fn		watch.refusals.read_after	4	fn read_after(move cell: std.sys.WinWatchCell, mut out: std.bytes.Bytes) needs { std.sys.Fs }		
+> pkg/watch/refusals/win_cell_double_free.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse freeing a pinned `WinWatchCell` twice: use_after_move.	
+fn		watch.refusals.twice	4	fn twice(move cell: std.sys.WinWatchCell) needs { std.sys.Fs }		
+> pkg/watch/refusals/win_cell_free_no_fs.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse freeing a pinned Windows cell without `std.sys.Fs`: service_wiring.	
+fn		watch.refusals.free	4	fn free(move cell: std.sys.WinWatchCell)		
+> pkg/watch/refusals/win_cell_u64.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse a raw `u64` where a pinned `WinWatchCell` belongs: type_mismatch.	
+fn		watch.refusals.free_any	4	fn free_any(addr: u64) needs { std.sys.Fs }		
+> pkg/watch/refusals/win_dir_double_close.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse closing a `WinWatchDir` twice: use_after_move.	
+fn		watch.refusals.twice	4	fn twice(move dir: std.sys.WinWatchDir) needs { std.sys.Fs }		
+> pkg/watch/refusals/win_port_double_close.blood
+namespace		watch.refusals	2	namespace watch.refusals	blood check must refuse closing a `WinWatchPort` twice: use_after_move.	
+fn		watch.refusals.twice	4	fn twice(move port: std.sys.WinWatchPort) needs { std.sys.Fs }		
+> pkg/watch/slab.blood
+namespace		watch	6	namespace watch	The compact directory index behind `pkg/watch`: one contiguous name slab, a 16-byte record per directory (parent id, name range, flags, inotify watch descriptor), and an open-addressed `wd -> dir` table.	
+struct		watch.WdTable	69	struct WdTable { .. }	A power-of-two open-addressed `i32 -> u32` table, 8 bytes per slot: far smaller than a hashed `Map` and allocation-free on lookup.	pkg/watch/watch_tests.blood:237
+fn		watch.WdTable.new	80	fn WdTable.new() -> WdTable		pkg/watch/watch_tests.blood:237
+fn		watch.WdTable.get	90	fn WdTable.get(t: WdTable, wd: i32) -> Option<u32>		
+fn		watch.WdTable.grow	116	fn WdTable.grow(mut t: WdTable)	Rehashes `t` to clear tombstones, keeping the same capacity when live `count` is low and doubling otherwise (guarded against `u64` overflow).	
+fn		watch.WdTable.put	142	fn WdTable.put(mut t: WdTable, wd: i32, dir: u32)		
+fn		watch.WdTable.remove	170	fn WdTable.remove(mut t: WdTable, wd: i32) -> Option<u32>		
+fn		watch.WdTable.len	190	fn WdTable.len(t: WdTable) -> u64		
+struct		watch.DirSlab	194	struct DirSlab { .. }	The directory table: name bytes in one arena plus a flat record vector. Ids are dense `u32`s and freed ids are reused, so a churning tree does not grow the record vector without bound.	pkg/watch/linux_slab_tests.blood:13
+fn		watch.DirSlab.new	223	fn DirSlab.new() -> DirSlab		pkg/watch/linux_slab_tests.blood:13
+fn		watch.DirSlab.count	581	fn DirSlab.count(s: DirSlab) -> u64	Number of live directories (tombstones and free slots excluded).	
+fn		watch.DirSlab.record	584	fn DirSlab.record(s: DirSlab, id: u32) -> DirRec		
+fn		watch.DirSlab.is_live	587	fn DirSlab.is_live(s: DirSlab, id: u32) -> bool		
+fn		watch.DirSlab.name	592	fn DirSlab.name(s: DirSlab, id: u32) -> [u8]		
+fn		watch.DirSlab.seen	599	fn DirSlab.seen(s: DirSlab, id: u32) -> bool	Whether the last re-arm walk reached this record.	
+fn		watch.DirSlab.mark_seen	603	fn DirSlab.mark_seen(mut s: DirSlab, id: u32)		
+fn		watch.DirSlab.clear_seen	766	fn DirSlab.clear_seen(mut s: DirSlab, root: u32)	Clears the reachability mark on `root` and every live record below it before a re-arm via `O(|subtree|)` BFS over the slab's intrusive child lists (allocation-free when `root` is a leaf).	
+fn		watch.DirSlab.add	791	fn DirSlab.add(mut s: DirSlab, parent: u32, name: [u8], flags: u16, wd: i32) -> u32	Adds a directory record and indexes its watch descriptor (when `wd >= 0`).	
+fn		watch.DirSlab.add_root	831	fn DirSlab.add_root(mut s: DirSlab, path: [u8], wd: i32) -> u32	Adds a root directory (its name is the absolute root path).	
+fn		watch.DirSlab.move_to	837	fn DirSlab.move_to(mut s: DirSlab, id: u32, new_parent: u32, new_name: [u8]) -> bool	Re-points a live directory at a new parent and name, keeping its children's ids valid. This is the whole rename cost: one record write plus one name copy.	
+fn		watch.DirSlab.set_wd	869	fn DirSlab.set_wd(mut s: DirSlab, id: u32, wd: i32) -> bool	Associates an already-allocated record with a kernel watch descriptor.	
+fn		watch.DirSlab.detach	881	fn DirSlab.detach(mut s: DirSlab, id: u32) -> bool	Frees a record: unlinks its watch descriptor, empties the slot, and queues the id for reuse. The kernel owns the inotify watch, so no `inotify_rm_watch` happens here.	
+fn		watch.DirSlab.find_child	932	fn DirSlab.find_child(s: DirSlab, parent: u32, name: [u8]) -> Option<u32>		
+fn		watch.DirSlab.dir_of_wd	942	fn DirSlab.dir_of_wd(s: DirSlab, wd: i32) -> Option<u32>		
+fn		watch.DirSlab.dirs_of_wd	945	fn DirSlab.dirs_of_wd(s: DirSlab, wd: i32, mut out: Vec<u32>)	Writes every live record bound to `wd` into `out` in registration order (clearing `out` first).	
+fn		watch.DirSlab.is_descendant	1016	fn DirSlab.is_descendant(s: DirSlab, id: u32, anc: u32) -> bool	Whether `id` is `anc` itself or sits anywhere below it, walking `parent` links. Answers false for a freed record or a chain that never reaches `anc` within `MAX_PATH_DEPTH`.	
+fn		watch.DirSlab.depth	1022	fn DirSlab.depth(s: DirSlab, id: u32) -> u64	How many records the path of `id` has, itself included, so a root alone is `1`. A broken or over-deep chain answers `MAX_PATH_DEPTH`, which makes a new child below it refuse.	
+fn		watch.DirSlab.write_path	1030	fn DirSlab.write_path(s: DirSlab, id: u32, mut out: std.bytes.Bytes) -> bool	Rebuilds the absolute path of `id` into `out`. Returns false when an ancestor is missing or the tree is deeper than `MAX_PATH_DEPTH` (the path is then truncated).	
+fn		watch.DirSlab.write_child_path	1061	fn DirSlab.write_child_path(s: DirSlab, id: u32, name: [u8], mut out: std.bytes.Bytes) -> bool	Rebuilds `id`'s path and appends `name` below it: the absolute path of a child before that child has a record of its own, so an attach walk and an event emit name it the same way.	
+fn		watch.DirSlab.write_rel	1069	fn DirSlab.write_rel(s: DirSlab, id: u32, root: u32, mut out: std.bytes.Bytes) -> bool	Rebuilds the root-relative path of `id` into `out` (no leading slash, empty for the root itself). Used for the ignore matcher and for the event payload.	
+fn		watch.DirSlab.root_of	1096	fn DirSlab.root_of(s: DirSlab, id: u32) -> u32	The topmost ancestor id of `id`, or `NO_DIR` when the chain is broken.	
+> pkg/watch/watch.blood
+namespace		watch	8	namespace watch	`watch`: cross-platform recursive filesystem watcher.	
+enum		watch.Kind	12	enum Kind { Create, Update, Delete }	What happened to a path inside the watched tree.	pkg/watch/darwin_ffi_tests.blood:37
+variant		watch.Kind.Create	12	Kind.Create	One of the 3 values that `Kind` can be.	pkg/watch/darwin_ffi_tests.blood:37
+variant		watch.Kind.Update	12	Kind.Update	One of the 3 values that `Kind` can be.	pkg/watch/darwin_ffi_tests.blood:44
+variant		watch.Kind.Delete	12	Kind.Delete	One of the 3 values that `Kind` can be.	pkg/watch/darwin_ffi_tests.blood:52
+struct		watch.Event	15	struct Event { path: str, kind: Kind }	One coalesced change: an absolute path and its last-observed kind inside the window.	pkg/watch/watch_tests.blood:118
+struct		watch.Overflow	23	struct Overflow { root_id: u32 }	Emitted once per root after the kernel dropped events (or a watched root was moved). The consumer must rescan the root because dropped events cannot be replayed.	pkg/watch/watch_tests.blood:892
+struct		watch.Config	30	struct Config { ignore: Vec<str>, coalesce_ms: u64, gitignore: bool }	The watcher's configuration. `ignore` is a `walk.Ignore` rule list (gitignore syntax: a bare `node_modules` matches that segment at any depth, `*.tmp` matches a leaf), applied identically across attach and event filtering.	pkg/watch/darwin_ffi_tests.blood:66
+fn		watch.Config.new	37	fn Config.new() -> Config		pkg/watch/darwin_ffi_tests.blood:66
+fn		watch.Config.opencode	43	fn Config.opencode() -> Config	OpenCode's exact ignore set (`FSUtil.ignoreGlobs`): the five directory names its brace glob stands for, plus the same 50 ms window `@parcel/watcher` uses.	pkg/watch/watch_tests.blood:1102
+struct		watch.Coalescer	76	struct Coalescer { .. }	Per-path last-event-wins coalescer. Paths live in one byte arena; the open-addressed table stores `entry index + 1` (zero is empty) and insertion order keeps batches deterministic.	pkg/watch/watch_tests.blood:308
+fn		watch.Coalescer.new	84	fn Coalescer.new() -> Coalescer		pkg/watch/watch_tests.blood:308
+fn		watch.Coalescer.len	101	fn Coalescer.len(c: Coalescer) -> u64		
+fn		watch.Coalescer.record	153	fn Coalescer.record(mut c: Coalescer, now: u64, window_ns: u64, path: [u8], kind: Kind)	Records `path` with `kind`; a repeat inside the window merges the kind and keeps the path's original position in the batch.	
+fn		watch.Coalescer.flush	177	fn Coalescer.flush(mut c: Coalescer, mut out: Vec<Event>) -> u64	Moves every pending path into `out` as an owned `Event` and empties the window.	
+struct		watch.Core	243	struct Core { .. }	Shared OS-independent state owned by `Watch` and passed into backend operations.	pkg/watch/darwin_ffi_tests.blood:66
+fn		watch.Core.new	253	fn Core.new(move cfg: Config) -> Core		pkg/watch/darwin_ffi_tests.blood:66
+fn		watch.Core.alloc_root_id	266	fn Core.alloc_root_id(mut c: Core) -> u32		
+fn		watch.Core.add_root_ignore	272	fn Core.add_root_ignore(mut c: Core, root_id: u32, root_path: str) needs { std.sys.Fs }		
+fn		watch.Core.forget_root	278	fn Core.forget_root(mut c: Core, root_id: u32)	Forgets the ignore rules attached to `root_id`: a root whose directory moved is detached, its id never speaks again, and a later attach of the same path allocates a fresh one.	
+fn		watch.Core.is_ignored	305	fn Core.is_ignored(c: Core, root_id: u32, rel: [u8], is_dir: bool) -> bool		
+fn		watch.Core.is_ignored_ancestors	330	fn Core.is_ignored_ancestors(c: Core, root_id: u32, rel: [u8], is_dir: bool) -> bool		
+fn		watch.Core.record	341	fn Core.record(mut c: Core, now: u64, path: [u8], kind: Kind)		
+fn		watch.Core.push_overflow	345	fn Core.push_overflow(mut c: Core, root_id: u32)		
+struct		watch.Watch	358	linear struct Watch { .. }	One recursive filesystem watcher over any number of roots.	pkg/watch/watch_tests.blood:147
+fn		watch.Watch.open	365	fn Watch.open(move cfg: Config) -> Watch needs { std.sys.Fs } fails { std.sys.IoError }	Opens a watcher for the current OS (`inotify` + `epoll` on Linux, `FSEvents` on macOS, `ReadDirectoryChangesExW`/`W` + private IOCP on Windows, `ENOSYS` on unsupported OSes).	pkg/watch/watch_tests.blood:160
+fn		watch.Watch.count	437	fn Watch.count(w: Watch) -> u64	Number of live watched entries (`DirSlab.count()` live slab records on Linux, counting each overlapping root's record separately; attached `FSEvents` streams on macOS; live attached root handles on Windows).	
+fn		watch.Watch.watch_errors	447	fn Watch.watch_errors(w: Watch) -> u64		
+fn		watch.Watch.is_ignored	450	fn Watch.is_ignored(w: Watch, root_id: u32, rel: [u8], is_dir: bool) -> bool	Whether `rel` is ignored under `root_id`'s matcher.	
+fn		watch.Watch.attach	456	fn Watch.attach(mut w: Watch, root_arg: str) -> Option<u32> needs { std.sys.Fs }	Attaches `root_arg` recursively and returns its non-reused `u32` root id, or `.None` when the path cannot be watched (missing, not a directory, or kernel refusal).	
+fn		watch.Watch.pump	468	fn Watch.pump(mut w: Watch) -> u64 needs { std.os.Libc, std.sys.Fs, std.sys.Clock } fails { std.sys.IoError }	Drains already-queued kernel events without blocking. Fails when the backend's kernel descriptor is no longer usable, instead of reporting a healthy `0` for a dead watcher.	
+fn		watch.Watch.overflow	483	fn Watch.overflow(mut w: Watch) needs { std.sys.Fs }	Re-arms every live root and reports one `Overflow` per live root (on Windows, a failed re-arm increments `watch_errors` and retires a dead root without emitting `Kind.Delete`).	
+fn		watch.Watch.rescan	495	fn Watch.rescan(mut w: Watch) -> u64 needs { std.sys.Fs, std.sys.Clock }	Re-arms every live root without reporting a healthy overflow (on Windows, a failed re-arm still retires a dead root or queues `Overflow` and increments `watch_errors`). Returns the directory records newly added (always `0` on Windows, which holds one handle per root).	
+fn		watch.Watch.take_overflow	506	fn Watch.take_overflow(mut w: Watch, mut out: Vec<Overflow>) -> u64	Moves every reported overflow into `out`, returning how many roots need a rescan.	
+fn		watch.Watch.next_batch	554	fn Watch.next_batch(mut w: Watch, mut out: Vec<Event>, wait_ms: u64) -> u64 needs { std.os.Libc, std.sys.Fs, std.sys.Clock } fails { std.sys.IoError }	Blocks up to `wait_ms` for changes, then returns at most one coalesced batch in `out`.	
+fn		watch.Watch.close	611	fn Watch.close(move w: Watch) needs { std.sys.Fs }	Closes all kernel handles and frees all backend resources, consuming the watcher.	pkg/watch/watch_tests.blood:872
+> pkg/watch/windows.blood
+namespace		watch	11	namespace watch	Native Windows recursive watcher backend (`ReadDirectoryChangesExW` / `ReadDirectoryChangesW` over a private IOCP).	
+struct		watch.WinWatch	334	struct WinWatch { .. }	Owned Windows backend state: one private IOCP, attached root slots, and reusable buffers.	pkg/watch/watch_tests.blood:1343
+fn		watch.WinWatch.open	366	fn WinWatch.open() -> WinWatch needs { std.sys.Fs } fails { std.sys.IoError }		pkg/watch/watch.blood:371
+fn		watch.WinWatch.count	370	fn WinWatch.count(ww: WinWatch) -> u64		
+fn		watch.WinWatch.attach	417	fn WinWatch.attach(mut ww: WinWatch, mut core: Core, root_arg: str) -> Option<u32> needs { std.sys.Fs }		
+fn		watch.WinWatch.check_root_moves	735	fn WinWatch.check_root_moves(mut ww: WinWatch, mut core: Core) needs { std.sys.Fs, std.sys.Clock }	Checks `GetFinalPathNameByHandleW` on every live root once per active batch/poll; a moved root emits `Overflow` and cleanly cancels/drains/closes its directory handle.	
+fn		watch.WinWatch.pump	755	fn WinWatch.pump(mut ww: WinWatch, mut core: Core) -> u64 needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError }		
+fn		watch.WinWatch.poll_once	776	fn WinWatch.poll_once(mut ww: WinWatch, mut core: Core, timeout_ns: u64) -> u64 needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError }		
+fn		watch.WinWatch.overflow	836	fn WinWatch.overflow(mut ww: WinWatch, mut core: Core) needs { std.sys.Fs }		
+fn		watch.WinWatch.rescan	870	fn WinWatch.rescan(mut ww: WinWatch, mut core: Core) -> u64 needs { std.sys.Fs, std.sys.Clock }		
+fn		watch.WinWatch.close	889	fn WinWatch.close(mut ww: WinWatch) needs { std.sys.Fs }	Zero-UAF teardown: marks every root stopping, cancels every in-flight overlapped request, drains IOCP with `INFINITE` until every `in_flight` clears (even when `CancelIoEx` returns `ERROR_NOT_FOUND`), then closes every directory handle, frees every pinned cell, and closes the IOCP handle.	

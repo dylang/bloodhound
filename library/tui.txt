@@ -1,0 +1,559 @@
+> pkg/tui/color.blood
+namespace		tui	3	namespace tui	Compact 4-byte packed terminal color (`Color`) matching `terminal.pack_color`'s wire lane (`0` = default / inherit terminal foreground or background).	
+struct		tui.Color	8	struct Color { raw: u32 = 0 }	Packed 32-bit terminal color (`size_of == 4`, `align_of == 4`). `raw == 0` represents `terminal.Color.Default` (transparent / inherited).	pkg/tui/budget_tests.blood:8
+const		tui.COLOR_DEFAULT	13	const COLOR_DEFAULT: Color = Color { raw: 0u32 }	Sentinel default / inherited terminal color (`Color { raw: 0 }`).	pkg/tui/paint_tests.blood:542
+fn		tui.Color.default	17	fn Color.default() -> Color	Returns the default / inherited terminal color.	pkg/tui/budget_tests.blood:8
+fn		tui.Color.from_raw	21	fn Color.from_raw(raw: u32) -> Color	Wraps a raw `term`-packed 32-bit color lane.	pkg/tui/budget_tests.blood:9
+fn		tui.Color.raw	25	fn Color.raw(c: Color) -> u32	Returns the underlying `term`-packed 32-bit color lane.	
+fn		tui.Color.is_default	29	fn Color.is_default(c: Color) -> bool	Whether `c` is the default / inherited terminal color (`raw == 0`).	
+fn		tui.Color.rgb	33	fn Color.rgb(r: u8, g: u8, b: u8) -> Color	Packs an sRGB color into the `term` 32-bit wire lane.	pkg/tui/budget_tests.blood:10
+fn		tui.Color.hex	39	fn Color.hex(hex: u32) -> Color	Packs a 24-bit `0xRRGGBB` hex color into the `term` 32-bit wire lane.	pkg/tui/budget_tests.blood:11
+fn		tui.Color.palette	45	fn Color.palette(idx: u8) -> Color	Packs an xterm-256 palette index (`0..=255`).	pkg/tui/budget_tests.blood:12
+fn		tui.Color.ansi	51	fn Color.ansi(idx: u8) -> Color	Packs an ANSI 0..=15 index.	pkg/tui/budget_tests.blood:13
+fn		tui.Color.tint	58	fn Color.tint(base: Color, overlay: Color, alpha: u8) -> Color	Linearly blends `overlay` over `base` by `alpha` (`0..=255`) for RGB packed colors. Non-RGB colors snap to `overlay` when `alpha >= 128`, else `base`.	pkg/tui/budget_tests.blood:14
+fn		tui.Color.to_term	79	fn Color.to_term(c: Color) -> terminal.Color	Unpacks `c` into a `terminal.Color` via `terminal.unpack_color`.	
+fn		tui.to_term_style	86	fn to_term_style(foreground: Color, background: Color, attributes: u16) -> terminal.Style	Converts `(foreground, background, attributes)` into a `terminal.Style` (`attributes` holds `ui.tokens.ATTR_*` bits).	pkg/tui/budget_tests.blood:16
+> pkg/tui/commands.blood
+namespace		tui	2	namespace tui	Key chords and command-palette fuzzy matching for `pkg/tui`.	
+struct		tui.KeyChord	6	struct KeyChord { code: u32, mods: u8 }	A key chord: Unicode scalar / `KEY_*` code plus masked `MOD_*` bits.	
+fn		tui.chord	12	fn chord(code: u32, mods: u8) -> KeyChord	Builds a key chord from a key code and modifier bits.	pkg/tui/focus_tests.blood:152
+fn		tui.matches_chord	32	fn matches_chord(c: KeyChord, ev: terminal.Event) -> bool	Whether `ev` is a press/repeat matching chord `c` (release events never match). Lock bits (CapsLock/NumLock) are ignored.	pkg/tui/focus_tests.blood:152
+struct		tui.CommandSpec	54	struct CommandSpec { id: u32, title: str, hint: str, shortcut: str, group: str }	A command-palette entry: stable id, labels for matching and display, and group name.	pkg/tui/focus_tests.blood:199
+fn		tui.fuzzy_score	74	fn fuzzy_score(query: str, target: str) -> Option<i64>	Case-insensitive Unicode-scalar subsequence score via `pkg/fuzzy`: higher is better; `None` when `query` does not match.	pkg/tui/focus_tests.blood:182
+fn		tui.filter_commands	139	fn filter_commands(cmds: Vec<CommandSpec>, query: str, mut out: Vec<u64>)	Clears `out` and pushes matching command indices in descending score order (stable).	pkg/tui/focus_tests.blood:209
+> pkg/tui/engine/flex.blood
+namespace		tui.engine	2	namespace tui.engine	Main-axis `Fill` largest-remainder distribution and overflow scaling for `pkg/tui`.	
+fn		tui.engine.tui_viol_step	151	fn tui_viol_step(pos: u64, neg: u64, pos_cap: u64, share_num: u64, min_num: u64, max_num: u64) -> (u64, u64, bool)	Advances unsigned positive/negative fill-violation totals for one unfrozen child without signed overflow. Passing `pos_cap = rem_left * w_left + 1` strictly bounds the total negative violation across all unfrozen siblings, so capping `pos` preserves the exact sign of `pos - neg`.	pkg/tui/layout_tests.blood:916
+> pkg/tui/engine/focus.blood
+namespace		tui.engine	2	namespace tui.engine	Retained focus state, traversal, collapsed-focus sync, and overlay focus traps for `pkg/tui`.	
+struct		tui.engine.FocusState	5	struct FocusState { current: tui.Id, hovered: tui.Id, saved: Vec<tui.Id>, trap_ids: Vec<tui.Id>, in_trap: bool, .. }	Retained focus state across frames: current focus, hover, overlay trap stack, and trap flag.	pkg/tui/focus_tests.blood:51
+fn		tui.engine.FocusState.new	21	fn FocusState.new() -> FocusState	Creates an empty focus state with capacity for a shallow trap stack.	pkg/tui/focus_tests.blood:51
+fn		tui.engine.FocusState.clear_hover	32	fn FocusState.clear_hover(mut f: FocusState)	Clears hover state without touching keyboard focus.	
+fn		tui.engine.is_laid_overlay	39	fn is_laid_overlay(l: Laid, node: u32) -> bool	Whether `node` was discovered and recorded in `l.overlays` during layout (excluding overlays skipped past `MAX_TREE_DEPTH`).	pkg/tui/engine/settle.blood:68
+fn		tui.engine.active_trap	47	fn active_trap(d: Decl) -> u32	Returns the index of the last `Overlay` node with `FOCUS_TRAP` set, or `NO_NODE`.	pkg/tui/focus_tests.blood:49
+fn		tui.engine.active_trap_in_layout	60	fn active_trap_in_layout(d: Decl, l: Laid) -> u32	Like `active_trap`, restricted to overlays actually recorded in `l.overlays` when `l` covers `d`.	pkg/tui/runtime_tests.blood:1986
+fn		tui.engine.is_focusable	86	fn is_focusable(d: Decl, node: u32) -> bool	Whether `node` holds a real identity, can receive focus, and is neither disabled nor collapsed.	pkg/tui/focus_tests.blood:50
+fn		tui.engine.tui_node_is_collapsed	98	fn tui_node_is_collapsed(d: Decl, l: Laid, node: u64) -> bool	Whether laid-out `node` has collapsed out of view (empty visible content bounds for `Button` and `Input`, or empty visible outer bounds for other nodes). Zero heap allocations.	pkg/tui/spine_tests.blood:372
+fn		tui.engine.sync_collapsed_focus	233	fn sync_collapsed_focus(mut d: Decl, l: Laid)	Marks or clears `FOCUS_COLLAPSED` on every focusable node from its laid-out visible bounds (visible content bounds for `Button` and `Input`, outer bounds otherwise, accounting for scroll offsets and clipping ancestors). Zero heap allocations.	pkg/tui/layout_tests.blood:543
+fn		tui.engine.in_focus_scope	398	fn in_focus_scope(d: Decl, trap: u32, node: u32) -> bool	Whether `node` belongs to the active focus scope (`trap == NO_NODE` means the whole tree).	pkg/tui/focus_tests.blood:89
+fn		tui.engine.decl_fingerprint	524	fn decl_fingerprint(d: Decl) -> u64	Structural and geometry fingerprint over `d`'s layout-affecting fields (node tree, kinds, sizes, min/max bounds, layout style flags/padding/border/gap/align, overlay/scroll slots, text/spans, and focus-relevant flags — excluding colors and transient…	pkg/tui/focus_tests.blood:605
+fn		tui.engine.FocusState.sync	620	fn FocusState.sync(mut f: FocusState, d: Decl)	Synchronizes `f` with the current frame's trap and focusable set. Callers with laid-out geometry should prefer `FocusState.sync_with_layout` so an already-focused node that is merely scrolled/clipped out of a non-empty `Scroll` viewport keeps focus.	
+fn		tui.engine.FocusState.sync_with_layout	641	fn FocusState.sync_with_layout(mut f: FocusState, d: Decl, l: Laid)	Synchronizes `f` with the current frame's trap, focusable set, and laid-out geometry.	
+fn		tui.engine.FocusState.next	728	fn FocusState.next(mut f: FocusState, d: Decl) -> bool	Moves focus to the next focusable node in scope, wrapping around. Returns whether focus changed.	
+fn		tui.engine.FocusState.prev	733	fn FocusState.prev(mut f: FocusState, d: Decl) -> bool	Moves focus to the previous focusable node in scope, wrapping around. Returns whether focus changed.	
+fn		tui.engine.FocusState.set	738	fn FocusState.set(mut f: FocusState, d: Decl, target: tui.Id) -> bool	Sets focus to `target` when it is focusable and in scope. Returns whether focus changed.	
+> pkg/tui/engine/hit.blood
+namespace		tui.engine	2	namespace tui.engine	Overlay-aware pointer hit testing and scrollbar-visibility helpers for `pkg/tui`.	
+fn		tui.engine.tui_scroll_has_bar	18	fn tui_scroll_has_bar(d: Decl, l: Laid, idx: u64, inner_w: u64, inner_h: u64) -> bool	Whether `Scroll` node `idx` renders an active vertical scrollbar on the rightmost column of its `inner_w x inner_h` viewport (shared across painting, hit testing, and visible-bounds clipping).	pkg/tui/layout_tests.blood:1016
+fn		tui.engine.tui_scroll_content_w	32	fn tui_scroll_content_w(d: Decl, l: Laid, idx: u64, inner_w: u64, inner_h: u64) -> u64	Inner width of `Scroll` node `idx` excluding the active vertical scrollbar column when visible.	pkg/tui/layout_tests.blood:1017
+fn		tui.engine.hit_test	106	fn hit_test(d: Decl, l: Laid, col: u16, row: u16) -> Option<Hit>	Hit-tests the placed frame at cell `(col, row)`: overlays in reverse declaration order first (a backdrop outside its overlay rect blocks hits behind it), then non-overlay roots in reverse. Returns `.None` when `l` does not match `d.len()` (stale or mismatched layout).	pkg/tui/layout_tests.blood:259
+> pkg/tui/engine/host.blood
+namespace		tui	3	namespace tui	Host I/O, flush state machine, resize/capability/ground synchronization, and input buffering for `Runtime<Msg>`. Internal to `pkg/tui`.	
+fn		tui.Runtime.note_host_size	100	fn Runtime.note_host_size<Msg>(mut rt: Runtime<Msg>, ws: terminal.Winsize)	Synchronizes `rt`'s cached cell-pixel geometry and `Modes` state from a host-queried `Winsize` (used on startup, when `WakeChannel.wait_host` drains `SIGWINCH` directly, and for external `Runtime.new` callers).	
+fn		tui.Runtime.flush	321	fn Runtime.flush<Msg>(mut rt: Runtime<Msg>, mut h: terminal.Host) -> bool needs { terminal.HostSys, std.os.Libc, std.os.ExitCleanup }	Applies pending terminal modes and cursor shape, then writes the last unflushed encoded frame to the host. Idempotent across repeated calls without a new encode (leaving `rt.out` intact for inspection), and preserves the consumed cursor-shape prefix offset across partial-flush retries.	
+fn		tui.Runtime.compact_rx	461	fn Runtime.compact_rx<Msg>(mut rt: Runtime<Msg>)		
+fn		tui.Runtime.step_host_bytes	535	fn Runtime.step_host_bytes<Msg>(mut rt: Runtime<Msg>, bytes: [u8], is_report: bool, now_ns: u64, mut out: Vec<terminal.Event>)	Like `step_bytes`, tagging `bytes` as a host-synthesized report (`terminal.decode_host_report`) when `is_report` is true (for example `host.last_read_was_report()`).	
+fn		tui.Runtime.step_bytes	548	fn Runtime.step_bytes<Msg>(mut rt: Runtime<Msg>, bytes: [u8], now_ns: u64, mut out: Vec<terminal.Event>)	Appends raw terminal `bytes` and decodes every complete event into `out`. Compacts previously consumed bytes *before* appending so returned `Paste` spans remain valid inside `rt.rx` until the next `step_bytes` or `compact_rx` call.	
+fn		tui.open_host	560	fn open_host(config: RunConfig) -> terminal.Host needs { terminal.HostSys, std.os.Libc, std.os.ExitCleanup }	Opens the terminal host described by `config`.	pkg/tui/engine/settle.blood:792
+fn		tui.Runtime.poll_host	581	fn Runtime.poll_host<Msg>(mut rt: Runtime<Msg>, mut h: terminal.Host, wch: terminal.WakeChannel, deadline: u64, mut scratch: [u8]) -> i32 needs { terminal.HostSys, terminal.TermWakeCtlSys, std.os.Libc, std.os.ExitCleanup }	Waits for input, resize, wake or timeout on `h`, updating size and input buffers. Callers should pass `scratch.len >= 32` (the inline resize-report size); shorter buffers fall back to a local 64-byte stack buffer so `Host.read` never tears down the TTY or defers resizes.	
+> pkg/tui/engine/measure.blood
+namespace		tui.engine	3	namespace tui.engine	Post-order intrinsic measure pass and height-for-width solver for `pkg/tui`. Zero floating-point coordinates, zero temporary heap allocations.	
+> pkg/tui/engine/metrics.blood
+namespace		tui.engine	3	namespace tui.engine	Bounded layout probe cache and text/rich measurement helpers for `pkg/tui`. Zero floating-point coordinates, zero temporary heap allocations.	
+fn		tui.engine.tui_is_printable_ascii	159	fn tui_is_printable_ascii(bytes: [u8], from: u64, to: u64) -> bool	Returns `true` when `from <= to <= bytes.len` and every byte in `bytes[from..to]` is printable single-cell ASCII (`0x20..=0x7e`).	pkg/tui/paint_tests.blood:1637
+fn		tui.engine.tui_rich_text_span	192	fn tui_rich_text_span(d: Decl, i: u64) -> (bool, u64, u64)	Returns `(contiguous, start, end)` covering all spans of `RichText` node `i` inside `d.text`. Nodes built via `View.open_rich`/`View.span` are always contiguous.	pkg/tui/paint_tests.blood:2605
+fn		tui.engine.line_bounds	321	fn line_bounds(text: str, start: u64, limit: u64) -> (u64, u64)	Returns `(content_end, nl_pos)` for the line starting at `start` within `text[..limit]`. Strips a single `'\\r'` only when immediately followed by `'\\n'` inside `limit`, matching `ui.tokens.next_wrapped_line` so bare trailing `'\\r'` at EOF stays intact.	pkg/tui/budget_tests.blood:75
+fn		tui.engine.lower_ascii	332	fn lower_ascii(c: u32) -> u32	Lowercases an ASCII scalar, leaving other scalars unchanged.	pkg/tui/budget_tests.blood:76
+> pkg/tui/engine/packed.blood
+namespace		tui.engine	4	namespace tui.engine	Internal 16-byte packed node style (`TuiStyle`) and enum bit-packing helpers for `tui.engine`. Keeps `Decl.style` cache-dense (`size_of == 16`, `align_of == 4`) while exposing typed enums (`tui.Border`, `tui.Align`, `tui.Justify`, `tui.Anchor`, `tui.Insets`) on the public surface.	
+const		tui.engine.BORDER_NONE	7	const BORDER_NONE: u8 = 0u8	Border glyph discriminant bytes stored in `TuiStyle.border`.	pkg/tui/engine/raster.blood:613
+const		tui.engine.BORDER_SINGLE	8	const BORDER_SINGLE: u8 = 1u8		
+const		tui.engine.BORDER_ROUNDED	9	const BORDER_ROUNDED: u8 = 2u8		pkg/tui/spine_tests.blood:365
+const		tui.engine.BORDER_DOUBLE	10	const BORDER_DOUBLE: u8 = 3u8		
+const		tui.engine.BORDER_THICK	11	const BORDER_THICK: u8 = 4u8		
+const		tui.engine.BORDER_LEFT_THICK	12	const BORDER_LEFT_THICK: u8 = 5u8		
+const		tui.engine.BORDER_LEFT_THIN	13	const BORDER_LEFT_THIN: u8 = 6u8		pkg/tui/engine/raster.blood:459
+const		tui.engine.BORDER_SPLIT_THICK	14	const BORDER_SPLIT_THICK: u8 = 7u8		
+const		tui.engine.BORDER_TOP_THIN	15	const BORDER_TOP_THIN: u8 = 8u8		
+const		tui.engine.OVERLAY_CENTER	18	const OVERLAY_CENTER: u8 = 0u8	Overlay anchor discriminant bytes stored in `OverlaySlot.anchor`.	pkg/tui/engine/place.blood:673
+const		tui.engine.OVERLAY_TOP_CENTER	19	const OVERLAY_TOP_CENTER: u8 = 1u8		pkg/tui/engine/place.blood:690
+const		tui.engine.OVERLAY_TOP_RIGHT	20	const OVERLAY_TOP_RIGHT: u8 = 2u8		pkg/tui/engine/place.blood:683
+const		tui.engine.OVERLAY_RIGHT	21	const OVERLAY_RIGHT: u8 = 3u8		pkg/tui/engine/place.blood:683
+const		tui.engine.OVERLAY_ABS	22	const OVERLAY_ABS: u8 = 4u8		pkg/tui/engine/place.blood:685
+const		tui.engine.KEY_MOD_MASK	25	const KEY_MOD_MASK: u8 = 0x3fu8	Full non-lock Kitty modifier mask (ignores CapsLock 64 / NumLock 128).	pkg/tui/commands.blood:35
+const		tui.engine.KEY_EXTRA_MODS	26	const KEY_EXTRA_MODS: u8 = KEY_MOD_MASK & ~(terminal.MOD_SHIFT | terminal.MOD_CTRL)		pkg/tui/input.blood:568
+const		tui.engine.ALIGN_STRETCH	29	const ALIGN_STRETCH: u8 = 0u8	Cross-axis alignment packed into the low nibble (`0..3`) of `TuiStyle.align`.	pkg/tui/engine/measure.blood:167
+const		tui.engine.ALIGN_START	30	const ALIGN_START: u8 = 1u8		
+const		tui.engine.ALIGN_CENTER	31	const ALIGN_CENTER: u8 = 2u8		pkg/tui/engine/measure.blood:235
+const		tui.engine.ALIGN_END	32	const ALIGN_END: u8 = 3u8		pkg/tui/engine/measure.blood:237
+const		tui.engine.JUSTIFY_START	35	const JUSTIFY_START: u8 = 0u8	Main-axis justification packed into the high nibble (`0..4 << 4`) of `TuiStyle.align`.	pkg/tui/engine/place.blood:447
+const		tui.engine.JUSTIFY_CENTER	36	const JUSTIFY_CENTER: u8 = 16u8		pkg/tui/engine/place.blood:19
+const		tui.engine.JUSTIFY_END	37	const JUSTIFY_END: u8 = 32u8		pkg/tui/engine/place.blood:21
+const		tui.engine.JUSTIFY_BETWEEN	38	const JUSTIFY_BETWEEN: u8 = 48u8		pkg/tui/engine/place.blood:26
+const		tui.engine.JUSTIFY_AROUND	39	const JUSTIFY_AROUND: u8 = 64u8		pkg/tui/engine/place.blood:18
+const		tui.engine.SFLAG_WRAP	42	const SFLAG_WRAP: u8 = 1u8	Style behavior flags stored in `TuiStyle.flags`.	pkg/tui/engine/focus.blood:480
+const		tui.engine.SFLAG_CLIP	43	const SFLAG_CLIP: u8 = 2u8		pkg/tui/engine/focus.blood:480
+const		tui.engine.SFLAG_OVERLAY	44	const SFLAG_OVERLAY: u8 = 4u8		pkg/tui/engine/focus.blood:480
+const		tui.engine.SFLAG_BACKDROP	45	const SFLAG_BACKDROP: u8 = 8u8		pkg/tui/engine/focus.blood:480
+const		tui.engine.SFLAG_CUT_LEFT	46	const SFLAG_CUT_LEFT: u8 = 16u8		pkg/tui/view.blood:382
+const		tui.engine.SFLAG_CUT_MIDDLE	47	const SFLAG_CUT_MIDDLE: u8 = 32u8		pkg/tui/view.blood:383
+const		tui.engine.SFLAG_TEXT_CENTER	48	const SFLAG_TEXT_CENTER: u8 = 64u8		pkg/tui/engine/text.blood:6
+const		tui.engine.SFLAG_TEXT_RIGHT	49	const SFLAG_TEXT_RIGHT: u8 = 128u8		pkg/tui/table_tests.blood:245
+struct		tui.engine.TuiStyle	53	struct TuiStyle { fg: u32 = 0, bg: u32 = 0, attr: u16 = 0, border: u8 = 0, gap: u8 = 0, align: u8 = 0, flags: u8 = 0 }	Packed 16-byte style attached to every `Decl` node (`size_of == 16`, `align_of == 4`).	pkg/tui/budget_tests.blood:84
+fn		tui.engine.pack_border	64	fn pack_border(b: tui.Border) -> u8		pkg/tui/budget_tests.blood:78
+fn		tui.engine.unpack_border	79	fn unpack_border(code: u8) -> tui.Border		pkg/tui/budget_tests.blood:79
+fn		tui.engine.pack_align_enum	94	fn pack_align_enum(cross: tui.Align, justify: tui.Justify) -> u8		pkg/tui/budget_tests.blood:80
+fn		tui.engine.pack_anchor	112	fn pack_anchor(a: tui.Anchor) -> u8		pkg/tui/budget_tests.blood:81
+fn		tui.engine.pack_insets	124	fn pack_insets(ins: tui.Insets) -> u32	Packs `(top, right, bottom, left)` cell insets directly into one `u32` (full `0..=255` range).	pkg/tui/budget_tests.blood:82
+fn		tui.engine.TuiStyle.cross_align	129	fn TuiStyle.cross_align(s: TuiStyle) -> u8		
+fn		tui.engine.TuiStyle.justify	132	fn TuiStyle.justify(s: TuiStyle) -> u8		
+fn		tui.engine.TuiStyle.cut	135	fn TuiStyle.cut(s: TuiStyle) -> ui.tokens.Cut		
+fn		tui.engine.border_kind	142	fn border_kind(code: u8) -> terminal.Border		pkg/tui/budget_tests.blood:88
+fn		tui.engine.border_is_partial	147	fn border_is_partial(code: u8) -> bool		pkg/tui/budget_tests.blood:89
+fn		tui.engine.border_insets	152	fn border_insets(code: u8) -> (u8, u8, u8, u8)		pkg/tui/budget_tests.blood:90
+fn		tui.engine.raw_to_term_style	158	fn raw_to_term_style(fg: u32, bg: u32, attr: u16) -> terminal.Style		pkg/tui/budget_tests.blood:91
+fn		tui.engine.id_mix	164	fn id_mix(tag: u64, h: u64) -> u64	SplitMix64 avalanche mixer shared by `tui.Id.child`, `tui.Id.index`, and `tui`'s scoped auto-`Id`s.	pkg/tui/budget_tests.blood:92
+fn		tui.engine.id_step	173	fn id_step(parent_bits: u64, local: u64) -> u64	Derives a non-zero child identity hash from `parent_bits` and `local`.	pkg/tui/budget_tests.blood:93
+> pkg/tui/engine/place.blood
+namespace		tui.engine	3	namespace tui.engine	Pre-order layout placement pass (stack, scroll, box, and overlay layers) for `pkg/tui`. Zero floating-point coordinates, zero temporary heap allocations.	
+fn		tui.engine.layout	616	fn layout(d: Decl, cols: u16, rows: u16, mut l: Laid)	Computes whole-cell layout for `d` in a `cols x rows` viewport, filling `l`.	pkg/tui/focus_tests.blood:483
+> pkg/tui/engine/raster.blood
+namespace		tui.engine	2	namespace tui.engine	Node and child rasterization for `pkg/tui`: borders, backgrounds, clipping, and dispatch.	
+fn		tui.engine.clips_children	177	fn clips_children(st: TuiStyle, kind: NodeKind) -> bool		pkg/tui/engine/focus.blood:180
+> pkg/tui/engine/scratch.blood
+namespace		tui.engine	3	namespace tui.engine	Phase-2 rasterizer scratch buffer, saturating geometry/clip helpers, and span flattening. Internal to `pkg/tui`; warm frames perform zero heap allocations.	
+fn		tui.engine.put_range	145	fn put_range(mut g: terminal.Grid, sx: i64, sy: i64, max_cols: u64, s: str, from: u64, to: u64, ts: terminal.Style) -> i64	Draws `s[from..to]` at signed `(sx, sy)` in at most `max_cols` cells and returns the signed end column. A negative `sx` skips clusters (or `Wcwidth`/`NoZwj` pieces) until column zero.	pkg/tui/paint_tests.blood:2683
+struct		tui.engine.PaintScratch	231	struct PaintScratch { .. }	Reusable scratch workspace for `O(M log M)` sweep-line flattening of overlapping or unsorted `Input` rich spans.	pkg/tui/budget_tests.blood:95
+fn		tui.engine.PaintScratch.new	248	fn PaintScratch.new() -> PaintScratch	Creates an empty reusable `PaintScratch` (zero heap allocations until first overlapping sweep).	pkg/tui/budget_tests.blood:95
+fn		tui.engine.PaintScratch.clear	253	fn PaintScratch.clear(mut s: PaintScratch)	Clears all buffered runs and sweep-line scratch without dropping allocated capacity.	
+fn		tui.engine.flatten_spans_into_scratch	367	fn flatten_spans_into_scratch(spans: Vec<RichSpan>, attrs: Vec<u16>, span_off: u64, limit_s: u64, lo: u64, hi: u64, base_fg: u32, base_bg: u32, base_attr: u16, mut sc: PaintScratch)	Flattens overlapping/unsorted `spans[span_off..limit_s]` (with parallel `attrs`) over `[lo, hi)` into sorted disjoint style runs inside `sc` in `O(M log M)` time, preserving declaration-order precedence (later non-zero `fg`/`bg` wins; `attrs` bits are OR'd across active spans).	pkg/tui/engine/widgets.blood:262
+fn		tui.engine.flatten_spans_append	479	fn flatten_spans_append(spans: Vec<RichSpan>, attrs: Vec<u16>, lo: u64, hi: u64, mut sc: PaintScratch, mut out_spans: Vec<RichSpan>, mut out_attrs: Vec<u16>) -> u64	Flattens overlapping or unsorted staged `Input` spans over `[lo, hi)` (with `hi <= u32.MAX`) using `sc` and appends the resulting sorted, disjoint non-empty style runs (`fg != 0 || bg != 0	pkg/tui/view.blood:453
+> pkg/tui/engine/settle.blood
+namespace		tui	3	namespace tui	Focus/hover settling, render pass loop, layered canvas iteration, event routing, and the terminal `run` loop for `Runtime<Msg>`. Internal to `pkg/tui`.	
+const		tui.RENDER_PASSES	217	const RENDER_PASSES: u8 = 4u8	Bounded settling pass cap for chained focus/hover layout updates (e.g. focus moves a widget under a stationary pointer, requiring a third pass to rebuild its hovered label and messages).	pkg/tui/harness.blood:104
+fn		tui.Runtime.render	244	fn Runtime.render<Msg>(mut rt: Runtime<Msg>, now_ns: u64, draw: |mut View<Msg>| -> ()) -> u64	Builds, lays out, paints and encodes one incremental frame delta into `rt.out` (clearing the previous `rt.out` and consuming `meta_dirty`), returning the encoded byte count. Pair with `flush` when driving a live host; use `paint_with_canvas` + `commit` to skip intermediate encodes.	
+fn		tui.Runtime.paint_with_canvas	424	fn Runtime.paint_with_canvas<Msg>(mut rt: Runtime<Msg>, now_ns: u64, draw: |mut View<Msg>| -> (), after_paint: |tui.engine.Decl, tui.engine.Laid, mut terminal.Grid| -> ())	Builds, lays out, and paints one frame (including canvases in their owning layer and overlays) without encoding or advancing the terminal diff encoder (re-checking focus and stationary-mouse hover up to `RENDER_PASSES`). Pair with `commit` before `flush` to emit the encoded delta.	
+fn		tui.Runtime.commit	452	fn Runtime.commit<Msg>(mut rt: Runtime<Msg>) -> u64	Encodes the latest painted frame into `rt.out` without altering current dirty flags and returns the encoded byte count.	
+fn		tui.Runtime.render_with_canvas	459	fn Runtime.render_with_canvas<Msg>(mut rt: Runtime<Msg>, now_ns: u64, draw: |mut View<Msg>| -> (), after_paint: |tui.engine.Decl, tui.engine.Laid, mut terminal.Grid| -> ()) -> u64	Like `render`, then invokes `after_paint` for each canvas's owning layer (after that layer's background and before higher overlays) so direct canvas painting lands before encoding.	
+fn		tui.Runtime.route_event	664	fn Runtime.route_event<Msg>(mut rt: Runtime<Msg>, ev: terminal.Event) -> Option<u32>	Routes one decoded terminal event into runtime state, returning a message index when the focused or clicked node dispatches one.	
+fn		tui.run	782	fn run<S: std.Storable, Msg: std.Portable + std.Clone + std.Storable>(mut rt: Runtime<Msg>, mut state: S, config: RunConfig, wch: terminal.WakeChannel, rx_ch: std.sync.Channel<Msg>, draw: |mut S, mut View<Msg>| -> (), on: |mut S, move Msg| -> Action, on_event: |mut S, terminal.Event, [u8]| -> Action) -> i32 needs { terminal.HostSys, terminal.TermWakeCtlSys, std.os.Libc, std.os.ExitCleanup }	Runs the terminal event loop on `rt` until quit or terminal loss, draining messages from `rx_ch` and input from the terminal. `state` is borrowed mutably so the caller keeps the final state after exit.	pkg/tui/runtime_tests.blood:3161
+> pkg/tui/engine/slab.blood
+namespace		tui.engine	4	namespace tui.engine	Whole-cell integer retained-frame slab (`Decl`, `Laid`, `NodeKind`, `RichSpan`, `Hit`). Every collection is kept across frames and cleared in place via `.clear()` so warm rebuilds perform zero heap allocations.	
+const		tui.engine.NO_NODE	7	const NO_NODE: u32 = 0xffff_ffffu32	Sentinel index for a missing parent, child, or sibling (`u32.MAX`).	pkg/tui/budget_tests.blood:120
+const		tui.engine.NO_MSG	10	const NO_MSG: i32 = -1i32	Sentinel index when a node has no attached message.	pkg/tui/runtime_tests.blood:2313
+const		tui.engine.FOCUS_CAN	13	const FOCUS_CAN: u8 = 1u8	Per-node focus and interaction bitflags stored in `Decl.focus_flags`.	pkg/tui/spine_tests.blood:578
+const		tui.engine.FOCUS_DISABLED	14	const FOCUS_DISABLED: u8 = 2u8		pkg/tui/engine/focus.blood:82
+const		tui.engine.FOCUS_SELECTED	15	const FOCUS_SELECTED: u8 = 4u8		pkg/tui/spine_tests.blood:377
+const		tui.engine.FOCUS_HOVERED	16	const FOCUS_HOVERED: u8 = 8u8		pkg/tui/focus_tests.blood:563
+const		tui.engine.FOCUS_ACTIVE	17	const FOCUS_ACTIVE: u8 = 16u8		pkg/tui/focus_tests.blood:563
+const		tui.engine.FOCUS_TRAP	18	const FOCUS_TRAP: u8 = 32u8		pkg/tui/spine_tests.blood:844
+const		tui.engine.FOCUS_PRIMARY	19	const FOCUS_PRIMARY: u8 = 64u8		pkg/tui/r11_tests.blood:629
+const		tui.engine.FOCUS_COLLAPSED	20	const FOCUS_COLLAPSED: u8 = 128u8		pkg/tui/focus_tests.blood:276
+const		tui.engine.MAX_TREE_DEPTH	23	const MAX_TREE_DEPTH: u64 = 128u64	Maximum tree depth walked by layout, hit testing, painting, and focus traversal.	pkg/tui/engine/flex.blood:34
+enum		tui.engine.NodeKind	27	enum NodeKind { Box, Row, Col, Text, RichText, Spacer, Divider, DividerV, Button, Badge, Progress, Scroll, Overlay, Canvas, Input }	Discriminant for every node in `Decl`.	pkg/tui/runtime_tests.blood:2833
+variant		tui.engine.NodeKind.Box	28	NodeKind.Box	One of the 15 values that `NodeKind` can be.	pkg/tui/runtime_tests.blood:2833
+variant		tui.engine.NodeKind.Row	29	NodeKind.Row	One of the 15 values that `NodeKind` can be.	pkg/tui/widgets_tests.blood:81
+variant		tui.engine.NodeKind.Col	30	NodeKind.Col	One of the 15 values that `NodeKind` can be.	pkg/tui/runtime_tests.blood:2833
+variant		tui.engine.NodeKind.Text	31	NodeKind.Text	One of the 15 values that `NodeKind` can be.	pkg/tui/view.blood:409
+variant		tui.engine.NodeKind.RichText	32	NodeKind.RichText	One of the 15 values that `NodeKind` can be.	pkg/tui/view.blood:672
+variant		tui.engine.NodeKind.Spacer	33	NodeKind.Spacer	One of the 15 values that `NodeKind` can be.	pkg/tui/leaves.blood:67
+variant		tui.engine.NodeKind.Divider	34	NodeKind.Divider	One of the 15 values that `NodeKind` can be.	pkg/tui/leaves.blood:83
+variant		tui.engine.NodeKind.DividerV	35	NodeKind.DividerV	One of the 15 values that `NodeKind` can be.	pkg/tui/leaves.blood:83
+variant		tui.engine.NodeKind.Button	36	NodeKind.Button	One of the 15 values that `NodeKind` can be.	pkg/tui/widgets_tests.blood:134
+variant		tui.engine.NodeKind.Badge	37	NodeKind.Badge	One of the 15 values that `NodeKind` can be.	pkg/tui/leaves.blood:149
+variant		tui.engine.NodeKind.Progress	38	NodeKind.Progress	One of the 15 values that `NodeKind` can be.	pkg/tui/leaves.blood:173
+variant		tui.engine.NodeKind.Scroll	39	NodeKind.Scroll	One of the 15 values that `NodeKind` can be.	pkg/tui/view.blood:611
+variant		tui.engine.NodeKind.Overlay	40	NodeKind.Overlay	One of the 15 values that `NodeKind` can be.	pkg/tui/widgets_tests.blood:82
+variant		tui.engine.NodeKind.Canvas	41	NodeKind.Canvas	One of the 15 values that `NodeKind` can be.	pkg/tui/leaves.blood:198
+variant		tui.engine.NodeKind.Input	42	NodeKind.Input	One of the 15 values that `NodeKind` can be.	pkg/tui/engine/settle.blood:512
+struct		tui.engine.RichSpan	49	struct RichSpan { off: u32, len: u32, fg: u32, bg: u32 }	One inline styled byte slice (`size_of == 16`, `align_of == 4`). `off` is an absolute byte offset into `Decl.text` for `RichText` nodes, and a display-text-relative byte offset for `Input` spans (attached via `View.input_span`).	pkg/tui/paint_tests.blood:2602
+struct		tui.engine.CanvasSlot	58	struct CanvasSlot { id: tui.Id, node: u32, tag: u32 }	Recorded `Canvas` box for direct `terminal.Grid` painting after layout.	pkg/tui/runtime_tests.blood:1738
+struct		tui.engine.InputSlot	66	struct InputSlot { id: tui.Id, node: u32, cursor_col: u32, cursor_row: u32, scroll_x: u32, scroll_y: u32, multiline: bool, is_placeholder: bool }	Recorded `Input` metadata (cursor offset and scroll) for focused hardware cursor placement.	pkg/tui/focus_tests.blood:606
+struct		tui.engine.ScrollSlot	79	struct ScrollSlot { id: tui.Id, node: u32, offset_y: u32, offset_x: u32, scrollbar: bool }	Recorded `Scroll` viewport offset.	pkg/tui/layout_tests.blood:1024
+struct		tui.engine.OverlaySlot	89	struct OverlaySlot { node: u32, anchor: u8, backdrop_alpha: u8, offset_x: i16, offset_y: i16, backdrop_msg_idx: i32 }	Recorded `Overlay` anchoring, backdrop dimming, and outside-click dispatch slot.	pkg/tui/leaves.blood:347
+struct		tui.engine.Decl	104	struct Decl { id: Vec<tui.Id>, kind: Vec<NodeKind>, parent: Vec<u32>, first_child: Vec<u32>, last_child: Vec<u32>, next_sibling: Vec<u32>, style: Vec<TuiStyle>, w: Vec<tui.Sizing>, h: Vec<tui.Sizing>, min_w: Vec<u16>, max_w: Vec<u16>, min_h: Vec<u16>, max_h: Vec<u16>, .. }	Phase-1 flat SoA frame declaration. `aux_color` holds a raw `term`-packed secondary color (`border_color` for containers, buttons, and inputs, `track_color` for `Progress`, `0` elsewhere). `slot` holds the index into `scrolls`/`inputs`/`canvases`/`overlays` (or `permille` for `Progress`).	pkg/tui/budget_tests.blood:103
+fn		tui.engine.Decl.new	144	fn Decl.new(cap: u64) -> Decl	Allocates an empty `Decl` with room for `cap` nodes (and `cap * 32` text bytes, saturating).	pkg/tui/budget_tests.blood:184
+fn		tui.engine.Decl.len	184	fn Decl.len(d: Decl) -> u64	Number of declared nodes in this frame.	
+fn		tui.engine.Decl.clear	187	fn Decl.clear(mut d: Decl)	Clears every column while keeping allocated capacity (zero heap allocations).	
+fn		tui.engine.Decl.node_pad_sides	224	fn Decl.node_pad_sides(d: Decl, i: u64) -> (u8, u8, u8, u8)	Resolves node `i`'s `(top, right, bottom, left)` padding in cells, or `(0, 0, 0, 0)` when `i` is out of bounds.	
+fn		tui.engine.Decl.find	238	fn Decl.find(d: Decl, target: tui.Id) -> u32	Finds the first node index matching `target`, or `NO_NODE`.	
+struct		tui.engine.Laid	248	struct Laid { rect: Vec<ui.tokens.Area>, inner: Vec<ui.tokens.Area>, pos_x: Vec<i64>, pos_y: Vec<i64>, in_x: Vec<i64>, in_y: Vec<i64>, pref_w: Vec<u16>, pref_h: Vec<u16>, content_w: Vec<u64>, content_h: Vec<u64>, main_sz: Vec<u64>, main_frozen: Vec<u8>, w_dep_h: Vec<u8> = [], .. }	Phase-2 whole-cell layout output, parallel to `Decl`.	pkg/tui/budget_tests.blood:103
+fn		tui.engine.Laid.new	284	fn Laid.new(cap: u64) -> Laid	Allocates an empty `Laid` buffer with room for `cap` nodes.	pkg/tui/budget_tests.blood:185
+fn		tui.engine.Laid.clear	335	fn Laid.clear(mut l: Laid)	Clears `Laid` while keeping capacity and probe-memo backing storage (zero heap allocations).	
+fn		tui.engine.Laid.prepare	358	fn Laid.prepare(mut l: Laid, n: u64, cols: u16, rows: u16)	Resizes `Laid` to `n` zeroed entries while keeping capacity on warm frames.	
+struct		tui.engine.Hit	388	struct Hit { node: u32, id: tui.Id, local_x: u16, local_y: u16 }	Pointer hit-test result.	pkg/tui/layout_tests.blood:259
+> pkg/tui/engine/surface.blood
+namespace		tui.engine	2	namespace tui.engine	Root, overlay, and canvas paint entry points plus visible-rect queries for `pkg/tui`.	
+fn		tui.engine.paint_base_with_scratch	7	fn paint_base_with_scratch(d: Decl, l: Laid, theme: tui.Theme, mut g: terminal.Grid, mut sc: PaintScratch)	Paints the root background and every non-overlay root node into `g` using `sc` for any overlapping/unsorted `Input` spans (clearing the cursor and clip stack first). Zero-alloc on warm frames once `sc` and `g.pool` have reached capacity.	
+fn		tui.engine.paint_base	33	fn paint_base(d: Decl, l: Laid, theme: tui.Theme, mut g: terminal.Grid)	Paints the root background and every non-overlay root node into `g` (clearing the cursor and clip stack first). Pair with `paint_overlays` when direct canvas drawing sits underneath modals.	pkg/tui/paint_tests.blood:484
+fn		tui.engine.canvas_owner_overlay	108	fn canvas_owner_overlay(d: Decl, node: u32) -> u32	Returns the nearest enclosing `Overlay` node index for `node`, or `NO_NODE` when `node` belongs to the base layer (or the ancestor chain exceeds the 128-node depth cap).	pkg/tui/engine/settle.blood:258
+fn		tui.engine.paint_overlay_node	147	fn paint_overlay_node(d: Decl, l: Laid, theme: tui.Theme, mut g: terminal.Grid, ov: u32)	Paints a single declared overlay `ov` (including its optional backdrop dim) on top of `g`.	pkg/tui/engine/settle.blood:365
+fn		tui.engine.paint_overlays_with_scratch	155	fn paint_overlays_with_scratch(d: Decl, l: Laid, theme: tui.Theme, mut g: terminal.Grid, mut sc: PaintScratch)	Paints every declared overlay on top of `g` in declaration order, reusing `sc` for any overlapping/unsorted `Input` spans. Zero-alloc on warm frames once `sc` and `g.pool` have reached capacity.	
+fn		tui.engine.paint_overlays	167	fn paint_overlays(d: Decl, l: Laid, theme: tui.Theme, mut g: terminal.Grid)	Paints every declared overlay on top of `g` in declaration order.	pkg/tui/paint_tests.blood:1042
+fn		tui.engine.paint_with_scratch	176	fn paint_with_scratch(d: Decl, l: Laid, theme: tui.Theme, mut g: terminal.Grid, mut sc: PaintScratch)	Paints the whole declared frame into `g` using `sc` for any overlapping/unsorted `Input` spans: root grid background, every non-overlay root node, then every layout overlay in order on top. Clears the hardware cursor and clip stack first.	pkg/tui/r11_tests.blood:535
+fn		tui.engine.paint	186	fn paint(d: Decl, l: Laid, theme: tui.Theme, mut g: terminal.Grid)	Paints the whole declared frame into `g`: root grid background, every non-overlay root node, then every layout overlay in order on top. Clears the hardware cursor and clip stack first.	pkg/tui/layout_tests.blood:1022
+fn		tui.engine.node_bounds	194	fn node_bounds(d: Decl, l: Laid, node: u64) -> (i64, i64, ui.tokens.Area, ui.tokens.Area)	Computes `(inner_origin_x, inner_origin_y, visible_rect, visible_inner)` for `node` in grid coordinates by walking clipping and `Scroll` ancestors from its root or enclosing `Overlay`. Zero heap allocations (uses a 128-entry stack chain matching the painter's depth cap).	
+fn		tui.engine.node_visible_inner_rect	252	fn node_visible_inner_rect(d: Decl, l: Laid, node: u64) -> ui.tokens.Area	Returns the visible inner content rectangle of `node` after scroll offsets and ancestor clips.	pkg/tui/focus_tests.blood:531
+fn		tui.engine.active_canvas_range	260	fn active_canvas_range(d: Decl) -> (u64, u64)	Half-open `[lo, hi)` slice of `d.canvases` active for the current layered paint invocation: the single selected `active_canvas_slot` in O(1), an empty range when out of bounds, or all declared canvases when unfiltered.	
+namespace		tui	267	namespace tui		
+fn		tui.node_visible_rect	270	fn node_visible_rect(d: tui.engine.Decl, l: tui.engine.Laid, node: u64) -> ui.tokens.Area	Returns the visible grid rectangle of `node` after applying scroll offsets and ancestor clips.	pkg/tui/layout_tests.blood:526
+fn		tui.canvas_area	277	fn canvas_area(d: tui.engine.Decl, l: tui.engine.Laid, target: Id) -> Option<ui.tokens.Area>	Returns the translated, clipped visible inner area of the canvas whose id is `target`, or `None` when absent, filtered out of the active layer pass, or scrolled/clipped out of view.	pkg/tui/paint_tests.blood:272
+fn		tui.canvas_area_by_tag	292	fn canvas_area_by_tag(d: tui.engine.Decl, l: tui.engine.Laid, tag: u32) -> Option<ui.tokens.Area>	Returns the translated, clipped visible inner area of the first active canvas carrying `tag`, or `None` when absent, filtered out of the active layer pass, or scrolled/clipped out of view.	pkg/tui/paint_tests.blood:277
+fn		tui.canvas_origin	307	fn canvas_origin(d: tui.engine.Decl, l: tui.engine.Laid, target: Id) -> Option<(i64, i64)>	Returns the translated (possibly negative) inner origin `(x, y)` of `target` in grid space, useful when a canvas is partially scrolled past the top or left edge of its clip.	pkg/tui/paint_tests.blood:673
+fn		tui.paint_canvas	321	fn paint_canvas(d: tui.engine.Decl, l: tui.engine.Laid, target: Id, mut g: terminal.Grid, draw: (ui.tokens.Area, mut terminal.Grid) -> ())	Invokes `draw` for canvas `target` when visible, bracketing `g` with its clipped inner area.	
+fn		tui.paint_each_canvas	332	fn paint_each_canvas(d: tui.engine.Decl, l: tui.engine.Laid, mut g: terminal.Grid, draw: (tui.engine.CanvasSlot, ui.tokens.Area, mut terminal.Grid) -> ())	Invokes `draw` once for each active, visible declared canvas, bracketing each call with `terminal.push_clip` / `terminal.pop_clip` for that canvas's translated visible inner area.	pkg/tui/paint_tests.blood:682
+> pkg/tui/engine/text.blood
+namespace		tui.engine	2	namespace tui.engine	Plain and rich text line rasterization for `pkg/tui` (ASCII fast path and grapheme trimming).	
+fn		tui.engine.ascii_run_end	19	fn ascii_run_end(bytes: [u8], pos: u64, se: u64, lim: u64) -> u64	Scans printable ASCII bytes (`0x20..=0x7e`) in `bytes[pos..se]` (clamped to `lim`). Leaves a trailing printable ASCII byte right before a non-ASCII byte (`>= 0x80`) inside `lim` to `cluster_bounded` so combining marks (e.g. `a\u0301`) stay attached across or within spans.	pkg/tui/paint_tests.blood:1622
+> pkg/tui/engine/widgets.blood
+namespace		tui.engine	3	namespace tui.engine	Built-in leaf control rasterizers for `pkg/tui`: divider, button, badge, progress, input, and scrollbar (plus ASCII border fallback).	
+fn		tui.engine.paint_scrollbar	311	fn paint_scrollbar(d: Decl, mut g: terminal.Grid, theme: tui.Theme, l: Laid, idx: u64, slot: ScrollSlot, eff_bg: u32, sel_attr: u16, ix: i64, iy: i64, inner_w: u64, inner_h: u64)		pkg/tui/paint_tests.blood:2714
+> pkg/tui/harness.blood
+namespace		tui	3	namespace tui	Headless test harness for `pkg/tui`: `TestApp<Msg>` drives a retained `Runtime<Msg>` without a terminal, captures the painted screen and ANSI bytes, and offers layout linting and golden diffs.	
+struct		tui.TestApp	6	struct TestApp<Msg> { rt: Runtime<Msg>, now_ns: u64 }	Headless TUI test driver wrapping a retained `Runtime<Msg>` and a virtual nanosecond clock.	pkg/tui/focus_tests.blood:264
+fn		tui.TestApp.new	12	fn TestApp.new<Msg>(cols: u16, rows: u16) -> TestApp<Msg>	Creates a truecolor, octant-capable Ghostty-like test runtime of `cols x rows`.	pkg/tui/focus_tests.blood:431
+fn		tui.TestApp.new_mono	26	fn TestApp.new_mono<Msg>(cols: u16, rows: u16) -> TestApp<Msg>	Creates a monochrome, ASCII-only `dumb`-terminal test runtime of `cols x rows`.	pkg/tui/focus_tests.blood:264
+fn		tui.TestApp.resize	40	fn TestApp.resize<Msg>(mut a: TestApp<Msg>, cols: u16, rows: u16)	Resizes the headless runtime viewport and invalidates the encoder for a full redraw.	
+fn		tui.TestApp.tick	45	fn TestApp.tick<Msg>(mut a: TestApp<Msg>, dt_ns: u64)	Advances the harness clock by `dt_ns` nanoseconds.	
+fn		tui.TestApp.press	50	fn TestApp.press<Msg>(mut a: TestApp<Msg>, code: u32, mods: u8) -> Option<u32>	Routes a key press event for `code` and `mods` into the runtime.	
+fn		tui.TestApp.click	56	fn TestApp.click<Msg>(mut a: TestApp<Msg>, col: u16, row: u16) -> Option<u32>	Routes a left mouse press at cell `(col, row)` into the runtime.	
+fn		tui.TestApp.feed_bytes	68	fn TestApp.feed_bytes<Msg>(mut a: TestApp<Msg>, bytes: [u8]) -> Vec<terminal.Event>	Feeds raw terminal bytes through the runtime input decoder and returns decoded events.	
+fn		tui.TestApp.row	75	fn TestApp.row<Msg>(a: TestApp<Msg>, row: u64) -> str	One captured screen row, trailing ASCII spaces trimmed.	
+fn		tui.TestApp.text	80	fn TestApp.text<Msg>(a: TestApp<Msg>) -> str	Every captured screen row joined by newlines.	
+fn		tui.TestApp.contains	85	fn TestApp.contains<Msg>(a: TestApp<Msg>, needle: str) -> bool	Whether the captured screen text contains `needle`.	
+fn		tui.TestApp.ansi_len	91	fn TestApp.ansi_len<Msg>(a: TestApp<Msg>) -> u64	Byte length of the last encoded ANSI frame.	
+fn		tui.TestApp.ansi_str	96	fn TestApp.ansi_str<Msg>(a: TestApp<Msg>) -> str	Last encoded ANSI frame as lossy UTF-8 text.	
+fn		tui.TestApp.draw	102	fn TestApp.draw<Msg>(mut a: TestApp<Msg>, f: (mut View<Msg>) -> ()) -> u64	Builds, lays out, paints and encodes one frame using `f` directly on the runtime view.	
+struct		tui.LayoutIssue	113	struct LayoutIssue { node: u32, message: str }	One structural layout defect reported by `lint_layout`.	pkg/tui/harness_tests.blood:27
+fn		tui.lint_layout	339	fn lint_layout(d: tui.engine.Decl, l: tui.engine.Laid) -> Vec<LayoutIssue>	Checks a laid-out frame for out-of-viewport rects, invalid inner areas, consecutive overlapping siblings and collapsed focusable targets (cheap subset of `audit_frame`).	pkg/tui/harness_tests.blood:27
+fn		tui.golden_diff	351	fn golden_diff(want: str, got: str) -> Option<str>	Compares two golden strings line by line; `None` when equal, else the first differing 1-based line number with both lines.	pkg/tui/harness_tests.blood:43
+struct		tui.AuditIssue	398	struct AuditIssue { rule: str, node: u32, detail: str }	One structural, layout, or cell-grid defect reported by `audit_frame`.	pkg/tui/harness_tests.blood:80
+fn		tui.audit_frame	408	fn audit_frame(d: tui.engine.Decl, l: tui.engine.Laid, g: terminal.Grid) -> Vec<AuditIssue>	Programmatic frame audit across layout, identity uniqueness, interactive hit targets, overlay bounds, and painted terminal grid cells (zero-alloc on the normal render path; intended for headless tests and `--audit` / `--capture` verification; exhaustive sibling overlap is O(k^2) per container).	pkg/tui/harness_tests.blood:80
+fn		tui.audit_focus	518	fn audit_focus<Msg>(rt: Runtime<Msg>) -> Vec<AuditIssue>	Checks that runtime focus (when non-empty) points to a currently mounted, enabled node, and that `hover_chain` contains neither `Id.none()` nor duplicate IDs.	pkg/tui/harness_tests.blood:89
+> pkg/tui/id.blood
+namespace		tui	2	namespace tui	Order-sensitive hierarchical node identity (`Id`) backed by SplitMix64 avalanche mixing.	
+struct		tui.Id	6	struct Id { bits: u64 }	Order-sensitive hierarchical identity (`Id { bits: 0 }` is the unkeyed sentinel `NO_ID`).	pkg/tui/budget_tests.blood:18
+const		tui.NO_ID	11	const NO_ID: Id = Id { bits: 0u64 }	Unkeyed sentinel identity (`Id { bits: 0 }`).	
+const		tui.ROOT_ID	14	const ROOT_ID: Id = Id { bits: 0x9e37_79b9_7f4a_7c15u64 }	Root basis for hierarchical component keys.	
+fn		tui.Id.root	18	fn Id.root() -> Id	Returns the root identity (`ROOT_ID`).	pkg/tui/budget_tests.blood:18
+fn		tui.Id.none	22	fn Id.none() -> Id	Returns the unkeyed sentinel identity (`NO_ID`).	pkg/tui/budget_tests.blood:19
+fn		tui.Id.is_none	26	fn Id.is_none(k: Id) -> bool	Whether `k` is the unkeyed sentinel identity.	
+fn		tui.Id.child	30	fn Id.child(parent: Id, name: str) -> Id	Derives a named child key under `parent`.	
+fn		tui.Id.index	36	fn Id.index(parent: Id, at: u64) -> Id	Derives an indexed child key under `parent` (distinct domain from `Id.child`).	
+> pkg/tui/input.blood
+namespace		tui	4	namespace tui	Grapheme-aware single-line and multi-line text input backed by `ui.doc.Document`. Keeps a cached text mirror in sync with the document revision so frame rendering never allocates on unchanged text, and offers a `View.input_box` builder.	
+struct		tui.KeyEvent	9	struct KeyEvent { code: u32, mods: u8 = 0, kind: u8 = terminal.KEY_PRESS }	Decoded terminal key event passed to `TextInputState.handle_key`. Field names and encodings match `terminal.Event.Key` (`code`, `mods`, `kind`).	pkg/tui/input_widget_tests.blood:14
+enum		tui.InputAction	17	enum InputAction { None, Changed, Submit, Cancel }	Outcome of handling one terminal key event on a `TextInputState`.	pkg/tui/input_widget_tests.blood:14
+variant		tui.InputAction.None	18	InputAction.None	One of the 4 values that `InputAction` can be.	pkg/tui/input_widget_tests.blood:24
+variant		tui.InputAction.Changed	19	InputAction.Changed	One of the 4 values that `InputAction` can be.	pkg/tui/input_widget_tests.blood:14
+variant		tui.InputAction.Submit	20	InputAction.Submit	One of the 4 values that `InputAction` can be.	pkg/tui/input_widget_tests.blood:140
+variant		tui.InputAction.Cancel	21	InputAction.Cancel	One of the 4 values that `InputAction` can be.	pkg/tui/input_widget_tests.blood:70
+enum		tui.EditKind	26	enum EditKind { Replace, Undo, Redo }	Direction of a committed document edit recorded by `TextInputState`.	pkg/tui/input_widget_tests.blood:433
+variant		tui.EditKind.Replace	27	EditKind.Replace	One of the 3 values that `EditKind` can be.	pkg/tui/input_widget_tests.blood:433
+variant		tui.EditKind.Undo	28	EditKind.Undo	One of the 3 values that `EditKind` can be.	pkg/tui/input_widget_tests.blood:448
+variant		tui.EditKind.Redo	29	EditKind.Redo	One of the 3 values that `EditKind` can be.	pkg/tui/input_widget_tests.blood:453
+struct		tui.InputEdit	34	struct InputEdit { kind: EditKind, delta: ui.doc.EditDelta }	One committed edit produced by `TextInputState`, carrying its kind and exact `ui.doc` byte delta.	
+struct		tui.TextInputState	41	struct TextInputState { .. }	Editable text input state: a committed UTF-8 document, caret byte offset, multi-line flag, viewport scroll offsets, and a revision-synchronized text cache.	pkg/tui/input_widget_tests.blood:6
+fn		tui.TextInputState.set_width_method	59	fn TextInputState.set_width_method(mut s: TextInputState, method: ui.tokens.WidthMethod)	Sets the grapheme width method used for caret column, vertical movement, and scroll calculations.	
+fn		tui.TextInputState.single_line	81	fn TextInputState.single_line() -> TextInputState	Creates an empty single-line input with the default `ui.doc` history limit.	pkg/tui/input_widget_tests.blood:6
+fn		tui.TextInputState.multiline	86	fn TextInputState.multiline() -> TextInputState	Creates an empty multi-line input with the default `ui.doc` history limit.	pkg/tui/input_widget_tests.blood:109
+fn		tui.TextInputState.with_history_limit	93	fn TextInputState.with_history_limit(move s: TextInputState, limit: ui.doc.HistoryLimit) -> TextInputState	Returns `s` with a custom `ui.doc` history limit (preserved across subsequent `set_text` and `clear` calls), resetting retained undo/redo history and revision to 0 while keeping the current text and caret.	
+fn		tui.TextInputState.set_history_limit	101	fn TextInputState.set_history_limit(mut s: TextInputState, limit: ui.doc.HistoryLimit)	Updates the `ui.doc` history limit (preserved across `set_text` and `clear`), resetting retained undo/redo history and revision to 0 while keeping the current text and caret.	
+fn		tui.TextInputState.with_text	134	fn TextInputState.with_text(move s: TextInputState, move text: str) -> TextInputState	Returns `s` seeded with `text`, placing the caret at the end and resetting scroll, undo/redo history, revision, and any pending edit delta while preserving single/multi-line mode, `width_method`, and `history_limit`.	
+fn		tui.TextInputState.set_text	471	fn TextInputState.set_text(mut s: TextInputState, move text: str)	Replaces the whole document and resets caret, history, and any pending edit delta.	
+fn		tui.TextInputState.rev	483	fn TextInputState.rev(s: TextInputState) -> u64	Current committed document revision (0 for the initial text, incremented on every edit).	
+fn		tui.TextInputState.undo_len	488	fn TextInputState.undo_len(s: TextInputState) -> u64	Number of undo entries currently retained by the underlying `ui.doc.Document`.	
+fn		tui.TextInputState.redo_len	493	fn TextInputState.redo_len(s: TextInputState) -> u64	Number of redo entries currently retained by the underlying `ui.doc.Document`.	
+fn		tui.TextInputState.take_last_edit	498	fn TextInputState.take_last_edit(mut s: TextInputState) -> Option<InputEdit>	Consumes and returns the most recent committed edit since the last call, `set_text`, or edit attempt.	
+fn		tui.TextInputState.replace_range	505	fn TextInputState.replace_range(mut s: TextInputState, start: u64, end: u64, text: str) -> bool	Replaces byte range `start..end` (snapped to grapheme clusters by `ui.doc`) as one undoable edit.	
+fn		tui.TextInputState.text	510	fn TextInputState.text(s: TextInputState) -> str	Returns a cloned copy of the committed document text.	
+fn		tui.TextInputState.is_empty	515	fn TextInputState.is_empty(s: TextInputState) -> bool	Whether the document has no bytes.	
+fn		tui.TextInputState.line_count	520	fn TextInputState.line_count(s: TextInputState) -> u64	Number of newline-delimited lines in the document (at least 1), without cloning.	
+fn		tui.TextInputState.caret	525	fn TextInputState.caret(s: TextInputState) -> u64	Current caret byte offset in the document.	
+fn		tui.TextInputState.clear	530	fn TextInputState.clear(mut s: TextInputState)	Clears the input and resets the caret to zero.	
+fn		tui.TextInputState.insert	535	fn TextInputState.insert(mut s: TextInputState, text: str) -> bool	Inserts `text` at the caret and returns whether the document changed.	
+fn		tui.TextInputState.paste	541	fn TextInputState.paste(mut s: TextInputState, raw: str) -> bool	Sanitizes untrusted clipboard text and inserts it in one document edit.	
+fn		tui.TextInputState.cursor_coords	553	fn TextInputState.cursor_coords(mut s: TextInputState) -> (u64, u64)	Returns the caret position as wide logical `(col, row)` in terminal cells.	
+fn		tui.TextInputState.handle_key	559	fn TextInputState.handle_key(mut s: TextInputState, key: KeyEvent) -> InputAction	Handles one decoded terminal key event (`press`, `repeat`, or `release`).	
+fn		tui.TextInputState.sync_scroll	707	fn TextInputState.sync_scroll(mut s: TextInputState, view_w: u16, view_h: u16)	Adjusts `scroll_x` / `scroll_y` so the caret stays inside `view_w` by `view_h` cells.	
+fn		tui.TextInputState.sync_scroll_with	713	fn TextInputState.sync_scroll_with(mut s: TextInputState, view_w: u16, view_h: u16, method: ui.tokens.WidthMethod)	Sets `method` and adjusts `scroll_x` / `scroll_y` so the caret stays inside `view_w` by `view_h`.	
+struct		tui.TextInputOptions	720	struct TextInputOptions { foreground: Color = Color {}, background: Color = Color {}, border_color: Color = Color {}, placeholder_color: Color = Color {}, padding: Insets = Insets {}, width: Sizing = .Fill, height: Sizing = .Hug, attributes: u16 = 0, border: Border = .None, .. }	Flat visual and sizing options for `text_input` and `text_input_themed` (`size_of <= 40`, `Copy`).	pkg/tui/budget_tests.blood:66
+fn		tui.TextInputOptions.resolved_attributes	740	fn TextInputOptions.resolved_attributes(o: TextInputOptions) -> u16		
+fn		tui.text_input	803	fn text_input<Msg>(mut v: View<Msg>, key: str, mut state: TextInputState, placeholder: str, options: TextInputOptions = TextInputOptions {})	Declares a text input box styled and sized by `options`. If `v.width_method` differs from `state.width_method` and `sync_scroll` ran previously, scroll offsets are recomputed once under `v.width_method` so scroll and caret agree on the first frame.	pkg/tui/spine_tests.blood:275
+fn		tui.text_input_themed	809	fn text_input_themed<Msg>(mut v: View<Msg>, key: str, mut state: TextInputState, placeholder: str, options: TextInputOptions = TextInputOptions {})	Declares a themed text input box for `state`, showing `placeholder` when empty. Unset colors default to the active `v.theme`.	pkg/tui/input_widget_tests.blood:332
+> pkg/tui/kit/chrome.blood
+namespace		tui.kit	7	namespace tui.kit	Chrome and navigation widgets for `pkg/tui`: `panel`, `card`, `status_bar`, `key_hints`, and `tabs`.	
+struct		tui.kit.KeyHint	10	struct KeyHint { key: str, label: str }	One keybinding hint rendered by `key_hints`.	pkg/tui/widgets_tests.blood:27
+struct		tui.kit.TabItem	16	struct TabItem { label: str }	One display-only tab entry rendered by `tabs`.	pkg/tui/widgets_tests.blood:32
+fn		tui.kit.emit_title	21	fn emit_title<Msg>(mut v: tui.View<Msg>, title: str)	Emits a bold title and horizontal divider when `title` is non-empty.	pkg/tui/kit/dialog.blood:30
+fn		tui.kit.resolve_panel_box	31	fn resolve_panel_box(layout: tui.Box, th: tui.Theme) -> tui.Box	Applies `panel` defaults (`background = th.base`, `border_color = th.border`, `padding = Insets.x(1)`) when unset, matching `resolve_card_box`.	
+fn		tui.kit.resolve_card_box	40	fn resolve_card_box(layout: tui.Box, th: tui.Theme) -> tui.Box	Applies `card` defaults (`background = th.raised`, `border = Rounded`, `border_color = th.border`, `padding = Insets.x(1)`) when unset.	
+fn		tui.kit.panel	50	fn panel<Msg>(mut v: tui.View<Msg>, key: str, title: str, layout: tui.Box = tui.Box {}, body: (mut tui.View<Msg>) -> ())	Bordered content panel with optional bold title and divider.	pkg/tui/spine_tests.blood:332
+fn		tui.kit.card	61	fn card<Msg>(mut v: tui.View<Msg>, key: str, layout: tui.Box = tui.Box {}, body: (mut tui.View<Msg>) -> ())	Rounded raised card container.	pkg/tui/spine_tests.blood:859
+fn		tui.kit.status_bar	70	fn status_bar<Msg>(mut v: tui.View<Msg>, key: str, left: str, right: str)	Single-row status bar with bold left text and quiet right text.	pkg/tui/widgets_tests.blood:26
+fn		tui.kit.key_hints	80	fn key_hints<Msg>(mut v: tui.View<Msg>, key: str, hints: Vec<KeyHint>)	Single-row keybinding hints: bold accent key plus quiet label per hint.	pkg/tui/widgets_tests.blood:31
+fn		tui.kit.tabs	98	fn tabs<Msg>(mut v: tui.View<Msg>, key: str, items: Vec<TabItem>, active: u64)	Single-row tab strip with the active tab highlighted.	pkg/tui/widgets_tests.blood:36
+> pkg/tui/kit/dialog.blood
+namespace		tui.kit	2	namespace tui.kit	Overlay dialog widgets for `pkg/tui`: `modal` and `confirm_dialog`.	
+struct		tui.kit.ConfirmOptions	5	struct ConfirmOptions { ok_label: str = "OK", cancel_label: str = "Cancel", width: tui.Sizing = .Fixed(44), height: tui.Sizing = .Hug }	Button-label and sizing options for `confirm_dialog`.	
+fn		tui.kit.resolve_modal_overlay	15	fn resolve_modal_overlay(overlay: tui.Overlay, th: tui.Theme) -> tui.Overlay	Applies `modal` defaults (`background = th.overlay`, `border = Rounded`, `border_color = th.border_focus`, `padding = Insets.x(1)`) when unset, matching `resolve_card_box`.	
+fn		tui.kit.modal	25	fn modal<Msg>(mut v: tui.View<Msg>, key: str, title: str, options: tui.Overlay = tui.Overlay {}, body: (mut tui.View<Msg>) -> ())	Focus-trapping overlay modal with optional bold title and divider.	pkg/tui/spine_tests.blood:335
+fn		tui.kit.confirm_dialog	59	fn confirm_dialog<Msg>(mut v: tui.View<Msg>, key: str, title: str, prompt: str, move on_ok: Msg, move on_cancel: Msg, options: ConfirmOptions = ConfirmOptions {})	Confirmation overlay dialog with title, wrapped prompt, and Cancel + primary OK buttons.	pkg/tui/r11_tests.blood:172
+> pkg/tui/kit/feedback.blood
+namespace		tui.kit	2	namespace tui.kit	Compact feedback widgets for `pkg/tui`: inline `toast` notifications and `spinner_glyph`.	
+enum		tui.kit.ToastKind	6	enum ToastKind { Info, Ok, Warn, Danger }	Semantic severity for compact inline `toast` notifications.	pkg/tui/r10_tests.blood:150
+variant		tui.kit.ToastKind.Info	7	ToastKind.Info	One of the 4 values that `ToastKind` can be.	pkg/tui/r10_tests.blood:150
+variant		tui.kit.ToastKind.Ok	8	ToastKind.Ok	One of the 4 values that `ToastKind` can be.	
+variant		tui.kit.ToastKind.Warn	9	ToastKind.Warn	One of the 4 values that `ToastKind` can be.	pkg/tui/widgets_tests.blood:37
+variant		tui.kit.ToastKind.Danger	10	ToastKind.Danger	One of the 4 values that `ToastKind` can be.	
+enum		tui.kit.SpinnerStyle	15	enum SpinnerStyle { Braille, Ascii }	Glyph set for `spinner_glyph`.	pkg/tui/widgets_tests.blood:96
+variant		tui.kit.SpinnerStyle.Braille	16	SpinnerStyle.Braille	One of the 2 values that `SpinnerStyle` can be.	pkg/tui/widgets_tests.blood:103
+variant		tui.kit.SpinnerStyle.Ascii	17	SpinnerStyle.Ascii	One of the 2 values that `SpinnerStyle` can be.	pkg/tui/widgets_tests.blood:96
+fn		tui.kit.spinner_glyph	33	fn spinner_glyph(frame: u64, style: SpinnerStyle = SpinnerStyle.Braille) -> str	Returns the spinner frame glyph for `frame`: 10 Braille or 4 ASCII frames.	pkg/tui/widgets_tests.blood:96
+fn		tui.kit.toast	41	fn toast<Msg>(mut v: tui.View<Msg>, key: str, kind: ToastKind, msg: str)	Compact one-row toast notification colored by `ToastKind` on the raised surface.	pkg/tui/r10_tests.blood:150
+> pkg/tui/kit/table.blood
+namespace		tui.kit	3	namespace tui.kit	Lightweight virtualized table widgets for `pkg/tui`: column specs, retained selection/scroll state with integer bounds, key navigation, and hybrid row/header/cell builders.	
+struct		tui.kit.TableCol	9	struct TableCol { title: str, width: tui.Sizing, align: tui.TextAlign = .Start, sortable: bool = true }	One table column: header title, width spec, text alignment, and sortability. Note: `table_header` and `table_cell` emit independent rows, so `Sizing.Hug` resolves per row unless shared widths are first resolved with `table_resolve_widths` (or `table_resolve_widths_with` using `v.width_method`).	pkg/tui/paint_tests.blood:896
+struct		tui.kit.TableSort	18	struct TableSort { col: u64, desc: bool = true }	Active sort column and direction for `TableState`.	pkg/tui/r11_tests.blood:267
+struct		tui.kit.TableState	25	struct TableState { selected: u64 = 0, offset: u64 = 0, sort: Option<TableSort> = .None }	Retained table selection, viewport offset, and sort state.	pkg/tui/r11_tests.blood:267
+fn		tui.kit.TableState.new	32	fn TableState.new() -> TableState	Creates an empty table state with no active sort column.	pkg/tui/r11_tests.blood:587
+fn		tui.kit.TableState.clamp	37	fn TableState.clamp(mut st: TableState, row_count: u64, view_rows: u64)	Clamps selection and scroll offset to `row_count` rows and `view_rows` visible rows.	
+fn		tui.kit.TableState.select	63	fn TableState.select(mut st: TableState, idx: u64, row_count: u64, view_rows: u64)	Selects `idx` (clamped) and scrolls the viewport so the selected row stays visible.	
+fn		tui.kit.TableState.move_by	76	fn TableState.move_by(mut st: TableState, delta: i64, row_count: u64, view_rows: u64) -> bool	Moves the selection by `delta` rows (clamped to `0..row_count-1`), keeps it visible, and returns whether selection or offset changed.	
+fn		tui.kit.TableState.toggle_sort	101	fn TableState.toggle_sort(mut st: TableState, cols: Vec<TableCol>, col: u64) -> bool	Toggles sorting on `col` when in bounds and `cols[col].sortable` is true: first press selects descending, pressing the same column flips direction. Returns whether sort state changed.	
+fn		tui.kit.TableState.visible_bounds	114	fn TableState.visible_bounds(st: TableState, row_count: u64, view_rows: u64) -> (u64, u64)	Returns the clamped `(first, end)` slice of row indices to emit for the current viewport.	
+fn		tui.kit.TableState.handle_key	127	fn TableState.handle_key(mut st: TableState, ev: terminal.Event, row_count: u64, view_rows: u64) -> bool	Handles navigation keys (Up/`k`, Down/`j`, PageUp/Ctrl+U, PageDown/Ctrl+D, Home/`g`, End/`G`) via `tui.matches_chord`, ignoring key releases. Returns whether selection or offset changed.	
+fn		tui.kit.table_resolve_widths_with	180	fn table_resolve_widths_with(cols: Vec<TableCol>, rows: Vec<Vec<str>>, st: TableState, method: ui.tokens.WidthMethod) -> Vec<TableCol>	Resolves every `Sizing.Hug` column in `cols` into `Sizing.fixed` covering the widest single-line header (including the active sort arrow for `st`) and body cell in `rows`, measured with `method` (pass `v.width_method` to match a `View`).	pkg/tui/table_tests.blood:308
+fn		tui.kit.table_resolve_widths	225	fn table_resolve_widths(cols: Vec<TableCol>, rows: Vec<Vec<str>>, st: TableState) -> Vec<TableCol>	Resolves every `Sizing.Hug` column in `cols` into `Sizing.fixed` under `ui.tokens.WidthMethod.Unicode`; see `table_resolve_widths_with` to pass a view's width method.	pkg/tui/r11_tests.blood:315
+fn		tui.kit.table_header	233	fn table_header<Msg>(mut v: tui.View<Msg>, key: str, cols: Vec<TableCol>, st: TableState, gap: u8)	Emits the header `Row` (raised background, bold labels, non-shrinking arrow on the active sort column so narrow columns stay distinct). `Sizing.Hug` is sized per row; call `table_resolve_widths` (or `table_resolve_widths_with`) first to align `Hug` headers with body cells.	pkg/tui/r11_tests.blood:269
+fn		tui.kit.table_row	264	fn table_row<Msg>(mut v: tui.View<Msg>, row_idx: u64, selected: bool, gap: u8, body: (mut tui.View<Msg>) -> ())	Declares a selectable table row with index scope and trailing-brace body.	pkg/tui/paint_tests.blood:898
+fn		tui.kit.table_cell	275	fn table_cell<Msg>(mut v: tui.View<Msg>, text: str, col: TableCol, foreground: tui.Color, attributes: u16)	Emits one aligned table cell sized to `col.width`. `Sizing.Hug` is sized per row; call `table_resolve_widths` (or `table_resolve_widths_with`) first to align `Hug` body cells with the header and sibling rows.	pkg/tui/paint_tests.blood:898
+> pkg/tui/leaves.blood
+namespace		tui	2	namespace tui	Phase-1 leaf emitters and event attachments on `View<Msg>`.	
+fn		tui.View.text	5	fn View.text<Msg>(mut v: View<Msg>, s: str, options: TextOptions = TextOptions {})	Declares a plain text leaf with optional sizing, wrapping, truncation, alignment, and ink options.	
+fn		tui.View.text_with_suffix	12	fn View.text_with_suffix<Msg>(mut v: View<Msg>, s: str, suffix: str, options: TextOptions = TextOptions {})	Declares a plain text leaf from `s` immediately followed by `suffix` in one contiguous `Decl.text` range (preserving warm-frame zero allocation without requiring callers to concatenate).	
+fn		tui.View.text_untrusted	41	fn View.text_untrusted<Msg>(mut v: View<Msg>, s: str, options: TextOptions = TextOptions {})	Declares an untrusted text leaf: strips terminal escape sequences and C0/C1/BiDi hazards. Fast-paths clean strings (`!terminal.has_term_hazard(s)`) and reuses `View.sanitize_buf` via `terminal.push_sanitized` so warm rebuilds perform zero heap allocations even with hazards.	
+fn		tui.View.span	55	fn View.span<Msg>(mut v: View<Msg>, s: str, style: Style = Style {})	Appends one styled span to the currently open `RichText` leaf.	
+fn		tui.View.spacer	63	fn View.spacer<Msg>(mut v: View<Msg>, width: Sizing, height: Sizing)	Declares an empty flexible or fixed spacer.	
+fn		tui.View.divider	75	fn View.divider<Msg>(mut v: View<Msg>, options: DividerOptions = DividerOptions {})	Declares a horizontal or vertical 1-cell divider line.	
+fn		tui.View.button	98	fn View.button<Msg>(mut v: View<Msg>, key: str, label: str, move on_press: Msg, options: ButtonOptions = ButtonOptions {})	Declares a focusable, clickable button dispatching `on_press` when activated.	
+fn		tui.View.badge	138	fn View.badge<Msg>(mut v: View<Msg>, label: str, style: Style = Style {})	Declares a compact inline badge/pill (`label` with 1-cell horizontal padding when `background` is set).	
+fn		tui.View.progress	163	fn View.progress<Msg>(mut v: View<Msg>, options: ProgressOptions = ProgressOptions {})	Declares a 1-row progress bar (`options.permille` clamped to `0..=1000`).	
+fn		tui.View.canvas	189	fn View.canvas<Msg>(mut v: View<Msg>, key: str, options: CanvasOptions = CanvasOptions {})	Declares a `Canvas` escape hatch; resolve its translated visible area via `canvas_area` or `canvas_area_by_tag` after layout and paint via `paint_canvas` / `paint_each_canvas` (or in single-canvas `render_with_canvas` / `paint_with_canvas`, where clipping is pre-applied).	
+fn		tui.View.input_box	211	fn View.input_box<Msg>(mut v: View<Msg>, key: str, display_text: str, options: InputOptions = InputOptions {})	Declares a text input box showing `display_text` (or placeholder when `options.is_placeholder`). Read `v.last_id()` (or `v.child_id(key)`) when you need its identity.	
+fn		tui.View.input_span	261	fn View.input_span<Msg>(mut v: View<Msg>, byte_off: u32, byte_len: u32, style: Style = Style {})	Attaches a styled byte range (relative to `display_text`) to the most recently declared `Input` node.	
+fn		tui.View.on_click	297	fn View.on_click<Msg>(mut v: View<Msg>, move msg: Msg)	Attaches a click/press message to the most recently declared (or closed) node.	
+fn		tui.View.on_hover	307	fn View.on_hover<Msg>(mut v: View<Msg>, move msg: Msg)	Attaches a hover-enter message to the most recently declared (or closed) node. Works both right inside a container body and immediately after the container closes.	
+fn		tui.View.on_backdrop_click	318	fn View.on_backdrop_click<Msg>(mut v: View<Msg>, move msg: Msg)	Attaches a message dispatched when clicking outside an `Overlay`'s backdrop. Works both inside `v.overlay(...)` (or right after `open_overlay`) and immediately after `v.overlay(...)` closes; calls elsewhere are a no-op (matching `on_click` and `on_hover`).	
+> pkg/tui/runtime.blood
+namespace		tui	3	namespace tui	Application runtime for `pkg/tui`: retained headless `Runtime<Msg>`, host polling over `terminal.Host` and `terminal.WakeChannel`, input decoding, and the optional `run` loop.	
+enum		tui.Action	7	enum Action { None, Redraw, Quit }	What an application update asks the runtime to do after handling a message.	pkg/tui/runtime_tests.blood:380
+variant		tui.Action.None	8	Action.None	One of the 3 values that `Action` can be.	pkg/tui/runtime_tests.blood:392
+variant		tui.Action.Redraw	9	Action.Redraw	One of the 3 values that `Action` can be.	pkg/tui/runtime_tests.blood:382
+variant		tui.Action.Quit	10	Action.Quit	One of the 3 values that `Action` can be.	pkg/tui/runtime_tests.blood:824
+struct		tui.RunConfig	14	struct RunConfig { alt_screen: bool = true, inline_rows: u16 = 0u16, mouse: bool = true, kitty: bool = true, probes: bool = true, tick_ms: u64 = 0u64, title: str = "", init_cap: u64 = 256u64 }	Entry options for a `Runtime` and its `terminal.Host`.	pkg/tui/r10_tests.blood:599
+struct		tui.Runtime	28	struct Runtime<Msg> { view: View<Msg>, laid: tui.engine.Laid, focus: tui.engine.FocusState, grid: terminal.Grid, enc: terminal.Encoder, keys: terminal.InputStream, modes: terminal.Modes, out: std.bytes.Bytes, rx: std.bytes.Bytes, caps: terminal.Caps, mode: ui.tokens.Theme, cols: u16, .. }	Retained TUI runtime: one `View`, layout, focus, terminal grid, encoder, input stream and host output buffers, all reused across frames.	pkg/tui/r10_tests.blood:599
+fn		tui.Runtime.new	102	fn Runtime.new<Msg>(cols: u16, rows: u16, mode: ui.tokens.Theme, caps: terminal.Caps, config: RunConfig) -> Runtime<Msg>	Creates a runtime for a terminal with `caps`, clamped to terminal bounds.	pkg/tui/r10_tests.blood:599
+fn		tui.Runtime.resize	161	fn Runtime.resize<Msg>(mut rt: Runtime<Msg>, cols: u16, rows: u16)	Resizes the runtime grid and invalidates the encoder for a full redraw.	
+fn		tui.Runtime.set_mode	166	fn Runtime.set_mode<Msg>(mut rt: Runtime<Msg>, mode: ui.tokens.Theme)	Switches the semantic color mode and rebuilds the theme and encoder look.	
+fn		tui.Runtime.set_ground_follow	179	fn Runtime.set_ground_follow<Msg>(mut rt: Runtime<Msg>, follow: bool)	Enables or disables tracking terminal background reports (`Event.Background`). Enabling immediately applies the last reported background, if any, without losing it on disable.	
+fn		tui.Runtime.set_theme	184	fn Runtime.set_theme<Msg>(mut rt: Runtime<Msg>, theme: Theme)	Replaces the active semantic theme and marks the runtime dirty for redraw.	
+fn		tui.Runtime.theme	192	fn Runtime.theme<Msg>(rt: Runtime<Msg>) -> Theme	Returns a clone of the active semantic theme (zero heap allocations).	
+fn		tui.Runtime.hovered_id	197	fn Runtime.hovered_id<Msg>(rt: Runtime<Msg>) -> Id	Deepest named node currently hovered, or `Id.none()`.	
+fn		tui.Runtime.hovered_contains	202	fn Runtime.hovered_contains<Msg>(rt: Runtime<Msg>, id: Id) -> bool	Whether `id` (or any of its descendants) is currently hovered.	
+fn		tui.Runtime.hit_node_at	212	fn Runtime.hit_node_at<Msg>(rt: Runtime<Msg>, col: u16, row: u16) -> Option<tui.engine.Hit>	Runs overlay-aware hit testing against the current laid-out frame at cell `(col, row)`.	
+fn		tui.Runtime.hit_chain_contains	217	fn Runtime.hit_chain_contains<Msg>(rt: Runtime<Msg>, col: u16, row: u16, id: Id) -> bool	Whether `id` equals the hit node at `(col, row)` or an ancestor up to the enclosing overlay.	
+fn		tui.Runtime.clear_hover	238	fn Runtime.clear_hover<Msg>(mut rt: Runtime<Msg>)	Clears hover state, resets pointer coordinates to `-1`, and marks dirty if anything was hovered.	
+fn		tui.Runtime.node_rect	243	fn Runtime.node_rect<Msg>(rt: Runtime<Msg>, id: Id) -> Option<ui.tokens.Area>	Returns the laid-out outer rectangle of the node matching `id`, if present.	
+fn		tui.Runtime.node_inner_rect	253	fn Runtime.node_inner_rect<Msg>(rt: Runtime<Msg>, id: Id) -> Option<ui.tokens.Area>	Returns the laid-out inner rectangle of the node matching `id`, if present.	
+fn		tui.Runtime.node_rect_at	263	fn Runtime.node_rect_at<Msg>(rt: Runtime<Msg>, node: u32) -> Option<ui.tokens.Area>	Returns the laid-out outer rectangle of node index `node`, if in bounds.	
+fn		tui.Runtime.find_node	273	fn Runtime.find_node<Msg>(rt: Runtime<Msg>, id: Id) -> Option<u32>	Returns the node index matching `id` in the current frame, or `None` if absent.	
+fn		tui.Runtime.node_count	279	fn Runtime.node_count<Msg>(rt: Runtime<Msg>) -> u64	Number of declared nodes in the current frame.	
+fn		tui.Runtime.node_id	284	fn Runtime.node_id<Msg>(rt: Runtime<Msg>, node: u32) -> Id	Returns the `Id` of node index `node`, or `Id.none()` if out of bounds.	
+fn		tui.Runtime.node_kind	290	fn Runtime.node_kind<Msg>(rt: Runtime<Msg>, node: u32) -> Option<tui.engine.NodeKind>	Returns the `NodeKind` of node index `node`, or `None` if out of bounds.	
+fn		tui.Runtime.node_parent	300	fn Runtime.node_parent<Msg>(rt: Runtime<Msg>, node: u32) -> Option<u32>	Returns the parent node index of `node`, or `None` if out of bounds or root.	
+fn		tui.Runtime.node_click_msg	311	fn Runtime.node_click_msg<Msg>(rt: Runtime<Msg>, node: u32) -> Option<u32>	Returns the click message index attached to `node`, if in bounds and valid.	
+fn		tui.Runtime.node_has_hover_msg	323	fn Runtime.node_has_hover_msg<Msg>(rt: Runtime<Msg>, node: u32) -> bool	Whether node index `node` has a hover message index attached.	
+fn		tui.Runtime.clear_focus	331	fn Runtime.clear_focus<Msg>(mut rt: Runtime<Msg>)	Drops the current keyboard focus, clears its retained `FOCUS_ACTIVE` flag, and clears `view.focused` without marking the runtime dirty. If a later render has any focusable node, layout-focus sync auto-focuses the first one in scope.	
+fn		tui.Runtime.msg_at	341	fn Runtime.msg_at<Msg: std.Clone>(rt: Runtime<Msg>, ix: u32) -> Option<Msg>	Returns a clone of the message at `ix`, or `None` if out of bounds.	
+fn		tui.Runtime.set_title	347	fn Runtime.set_title<Msg>(mut rt: Runtime<Msg>, title: str)	Sets the OSC 2 window title (written once on the next encoded frame, and retained for `flush` even if a later unchanged encode replaces `rt.out` before flushing).	
+fn		tui.Runtime.set_progress	357	fn Runtime.set_progress<Msg>(mut rt: Runtime<Msg>, p: terminal.ProgressState)	Sets the OSC 9;4 progress state (written once on the next encoded frame, and retained for `flush` even if a later unchanged encode replaces `rt.out` before flushing).	
+fn		tui.Runtime.set_cursor_shape	366	fn Runtime.set_cursor_shape<Msg>(mut rt: Runtime<Msg>, s: terminal.CursorShape)	Sets the DECSCUSR cursor shape (written once on the next encoded frame).	
+fn		tui.Runtime.mark_dirty	374	fn Runtime.mark_dirty<Msg>(mut rt: Runtime<Msg>)	Marks the runtime dirty so the next loop iteration renders.	
+fn		tui.Runtime.is_dirty	379	fn Runtime.is_dirty<Msg>(rt: Runtime<Msg>) -> bool	Whether the runtime needs another frame.	
+fn		tui.Runtime.last_len	384	fn Runtime.last_len<Msg>(rt: Runtime<Msg>) -> u64	Byte length of the last encoded frame or metadata write.	
+fn		tui.Runtime.capture_row	390	fn Runtime.capture_row<Msg>(rt: Runtime<Msg>, row: u64) -> str	One row of the current painted grid as text, skipping continuation cells and trimming trailing ASCII spaces.	
+fn		tui.Runtime.capture_text	414	fn Runtime.capture_text<Msg>(rt: Runtime<Msg>) -> str	Every row of the current painted grid joined by newlines.	
+> pkg/tui/style.blood
+namespace		tui	8	namespace tui	Typed whole-cell layout and styling vocabulary for `pkg/tui`.	
+enum		tui.Emphasis	12	enum Emphasis { Secondary, Primary }	Visual emphasis level for buttons and compact action pills (`Secondary` by default).	pkg/tui/spine_tests.blood:69
+variant		tui.Emphasis.Secondary	13	Emphasis.Secondary	One of the 2 values that `Emphasis` can be.	
+variant		tui.Emphasis.Primary	14	Emphasis.Primary	One of the 2 values that `Emphasis` can be.	
+enum		tui.Axis	19	enum Axis { Horizontal, Vertical }	Orientation for 1-cell dividers.	
+variant		tui.Axis.Horizontal	20	Axis.Horizontal	One of the 2 values that `Axis` can be.	
+variant		tui.Axis.Vertical	21	Axis.Vertical	One of the 2 values that `Axis` can be.	
+enum		tui.Border	26	enum Border { None, Single, Rounded, Double, Thick, LeftThick, LeftThin, SplitThick, TopThin }	Border glyph style drawn around or along edges of a node.	pkg/tui/budget_tests.blood:31
+variant		tui.Border.None	27	Border.None	One of the 9 values that `Border` can be.	
+variant		tui.Border.Single	28	Border.Single	One of the 9 values that `Border` can be.	
+variant		tui.Border.Rounded	29	Border.Rounded	One of the 9 values that `Border` can be.	
+variant		tui.Border.Double	30	Border.Double	One of the 9 values that `Border` can be.	
+variant		tui.Border.Thick	31	Border.Thick	One of the 9 values that `Border` can be.	
+variant		tui.Border.LeftThick	32	Border.LeftThick	One of the 9 values that `Border` can be.	
+variant		tui.Border.LeftThin	33	Border.LeftThin	One of the 9 values that `Border` can be.	
+variant		tui.Border.SplitThick	34	Border.SplitThick	One of the 9 values that `Border` can be.	
+variant		tui.Border.TopThin	35	Border.TopThin	One of the 9 values that `Border` can be.	
+fn		tui.Border.to_term	40	fn Border.to_term(b: Border) -> terminal.Border	Converts `b` to `terminal.Border` (defaults to `Single` for `Border.None`).	
+fn		tui.Border.is_partial	51	fn Border.is_partial(b: Border) -> bool	Whether `b` draws only a subset of sides (`LeftThick`, `LeftThin`, `SplitThick`, `TopThin`).	
+fn		tui.Border.insets	60	fn Border.insets(b: Border) -> Insets	Returns the `(top, right, bottom, left)` cell thicknesses occupied by `b`.	
+enum		tui.Align	72	enum Align { Stretch, Start, Center, End }	Cross-axis alignment of children inside a container.	pkg/tui/layout_tests.blood:1724
+variant		tui.Align.Stretch	73	Align.Stretch	One of the 4 values that `Align` can be.	pkg/tui/layout_tests.blood:1772
+variant		tui.Align.Start	74	Align.Start	One of the 4 values that `Align` can be.	pkg/tui/layout_tests.blood:1772
+variant		tui.Align.Center	75	Align.Center	One of the 4 values that `Align` can be.	pkg/tui/layout_tests.blood:1774
+variant		tui.Align.End	76	Align.End	One of the 4 values that `Align` can be.	pkg/tui/layout_tests.blood:1775
+enum		tui.Justify	81	enum Justify { Start, Center, End, SpaceBetween, SpaceAround }	Main-axis distribution of children when extra room remains.	pkg/tui/engine/packed.blood:94
+variant		tui.Justify.Start	82	Justify.Start	One of the 5 values that `Justify` can be.	
+variant		tui.Justify.Center	83	Justify.Center	One of the 5 values that `Justify` can be.	
+variant		tui.Justify.End	84	Justify.End	One of the 5 values that `Justify` can be.	
+variant		tui.Justify.SpaceBetween	85	Justify.SpaceBetween	One of the 5 values that `Justify` can be.	
+variant		tui.Justify.SpaceAround	86	Justify.SpaceAround	One of the 5 values that `Justify` can be.	
+enum		tui.TextAlign	91	enum TextAlign { Start, Center, End }	Horizontal text alignment inside a single-line or wrapped text leaf.	pkg/tui/paint_tests.blood:896
+variant		tui.TextAlign.Start	92	TextAlign.Start	One of the 3 values that `TextAlign` can be.	pkg/tui/paint_tests.blood:896
+variant		tui.TextAlign.Center	93	TextAlign.Center	One of the 3 values that `TextAlign` can be.	
+variant		tui.TextAlign.End	94	TextAlign.End	One of the 3 values that `TextAlign` can be.	pkg/tui/r11_tests.blood:288
+enum		tui.Anchor	99	enum Anchor { Center, TopCenter, TopRight, Right, Absolute }	Viewport anchor mode for an `Overlay` container.	pkg/tui/engine/packed.blood:112
+variant		tui.Anchor.Center	100	Anchor.Center	One of the 5 values that `Anchor` can be.	
+variant		tui.Anchor.TopCenter	101	Anchor.TopCenter	One of the 5 values that `Anchor` can be.	
+variant		tui.Anchor.TopRight	102	Anchor.TopRight	One of the 5 values that `Anchor` can be.	
+variant		tui.Anchor.Right	104	Anchor.Right	Right-aligned, vertically centered. One of the 5 values that `Anchor` can be.	
+variant		tui.Anchor.Absolute	105	Anchor.Absolute	One of the 5 values that `Anchor` can be.	
+enum		tui.Sizing	110	enum Sizing { Hug, Fixed { cells: u16 }, Fill, FillWeight { weight: u8 }, Percent { percent: u8 } }	Whole-cell sizing along one axis.	pkg/tui/budget_tests.blood:36
+variant		tui.Sizing.Hug	111	Sizing.Hug	One of the 5 values that `Sizing` can be.	pkg/tui/focus_tests.blood:243
+variant		tui.Sizing.Fixed	112	Sizing.Fixed { cells: u16 }	One of the 5 values that `Sizing` can be.	
+variant		tui.Sizing.Fill	113	Sizing.Fill	One of the 5 values that `Sizing` can be.	pkg/tui/layout_tests.blood:23
+variant		tui.Sizing.FillWeight	114	Sizing.FillWeight { weight: u8 }	One of the 5 values that `Sizing` can be.	
+variant		tui.Sizing.Percent	115	Sizing.Percent { percent: u8 }	One of the 5 values that `Sizing` can be.	
+fn		tui.Sizing.hug	118	fn Sizing.hug() -> Sizing		pkg/tui/budget_tests.blood:36
+fn		tui.Sizing.fixed	119	fn Sizing.fixed(cells: u16) -> Sizing		pkg/tui/budget_tests.blood:37
+fn		tui.Sizing.fill	120	fn Sizing.fill() -> Sizing		pkg/tui/budget_tests.blood:38
+fn		tui.Sizing.fill_weight	121	fn Sizing.fill_weight(weight: u8) -> Sizing		pkg/tui/budget_tests.blood:39
+fn		tui.Sizing.percent	122	fn Sizing.percent(percent: u8) -> Sizing		pkg/tui/budget_tests.blood:40
+struct		tui.Insets	126	struct Insets { top: u8 = 0, right: u8 = 0, bottom: u8 = 0, left: u8 = 0 }	Per-side padding or border thickness in whole terminal cells (`size_of == 4`).	pkg/tui/budget_tests.blood:42
+fn		tui.Insets.zero	133	fn Insets.zero() -> Insets		pkg/tui/budget_tests.blood:42
+fn		tui.Insets.all	134	fn Insets.all(cells: u8) -> Insets		pkg/tui/budget_tests.blood:43
+fn		tui.Insets.xy	135	fn Insets.xy(horizontal: u8, vertical: u8) -> Insets		pkg/tui/budget_tests.blood:44
+fn		tui.Insets.x	136	fn Insets.x(horizontal: u8) -> Insets		pkg/tui/budget_tests.blood:45
+fn		tui.Insets.y	137	fn Insets.y(vertical: u8) -> Insets		pkg/tui/budget_tests.blood:46
+struct		tui.Style	144	struct Style { foreground: Color = Color {}, background: Color = Color {}, attributes: u16 = 0, bold: bool = false, dim: bool = false, italic: bool = false, underline: bool = false, reverse: bool = false, strike: bool = false }	Inline text and ink style passed to `span`, `badge`, and `input_span` (`size_of == 16`, `Copy`).	pkg/tui/budget_tests.blood:48
+fn		tui.Style.plain	157	fn Style.plain() -> Style		pkg/tui/budget_tests.blood:48
+fn		tui.Style.from_pen	160	fn Style.from_pen(pen: InkPen) -> Style		pkg/tui/budget_tests.blood:49
+fn		tui.Style.resolved_attributes	165	fn Style.resolved_attributes(s: Style) -> u16		
+fn		tui.Style.to_text	176	fn Style.to_text(s: Style) -> TextOptions		
+struct		tui.Box	213	struct Box { background: Color = Color {}, hover_background: Color = Color {}, border_color: Color = Color {}, padding: Insets = Insets {}, width: Sizing = .Hug, height: Sizing = .Hug, min_width: u16 = 0, max_width: u16 = 65535, min_height: u16 = 0, max_height: u16 = 65535, .. }	Flat layout and surface options for `box`, `row`, `col`, `kit.panel`, and `kit.card` (`size_of <= 40`, `Copy`).	pkg/tui/budget_tests.blood:53
+fn		tui.Box.fill	233	fn Box.fill() -> Box		pkg/tui/budget_tests.blood:53
+fn		tui.Box.hug	234	fn Box.hug() -> Box		pkg/tui/budget_tests.blood:54
+fn		tui.Box.fixed	235	fn Box.fixed(width: u16, height: u16) -> Box		pkg/tui/budget_tests.blood:55
+fn		tui.Box.row	236	fn Box.row(gap: u8) -> Box		pkg/tui/budget_tests.blood:56
+fn		tui.Box.to_scroll	239	fn Box.to_scroll(b: Box) -> Scroll		
+fn		tui.Box.to_overlay	260	fn Box.to_overlay(b: Box) -> Overlay		
+struct		tui.Scroll	284	struct Scroll { background: Color = Color {}, border_color: Color = Color {}, padding: Insets = Insets {}, offset_x: u32 = 0, offset_y: u32 = 0, width: Sizing = .Hug, height: Sizing = .Hug, min_width: u16 = 0, max_width: u16 = 65535, min_height: u16 = 0, max_height: u16 = 65535, .. }	Flat layout, surface, and scroll viewport options for `View.scroll` / `View.open_scroll` (`size_of <= 48`, `Copy`). Scroll containers always clip their children. Layout and focus defaults match `Box` (`width: .Hug, height: .Hug, focusable: false`).	pkg/tui/spine_tests.blood:74
+fn		tui.Scroll.to_box	306	fn Scroll.to_box(s: Scroll) -> Box		
+struct		tui.Overlay	331	struct Overlay { background: Color = Color {}, border_color: Color = Color {}, padding: Insets = Insets {}, width: Sizing = .Hug, height: Sizing = .Hug, min_width: u16 = 0, max_width: u16 = 65535, min_height: u16 = 0, max_height: u16 = 65535, offset_x: i16 = 0, offset_y: i16 = 0, .. }	Flat layout, surface, anchoring, backdrop, and focus-trap options for `View.overlay`, `View.open_overlay`, and `kit.modal` (`size_of <= 48`, `Copy`). Overlay containers always clip their children.	pkg/tui/paint_tests.blood:2024
+fn		tui.Overlay.to_box	356	fn Overlay.to_box(o: Overlay) -> Box		
+struct		tui.TextOptions	381	struct TextOptions { foreground: Color = Color {}, background: Color = Color {}, width: Sizing = .Hug, height: Sizing = .Hug, attributes: u16 = 0, cut: ui.tokens.Cut = .Right, align: TextAlign = .Start, bold: bool = false, dim: bool = false, italic: bool = false, wrap: bool = false, .. }	Flat sizing, wrapping, truncation, alignment, and ink options for `View.text`, `View.text_untrusted`, `View.text_with_suffix`, `View.rich`, and `View.open_rich` (`size_of <= 32`, `Copy`).	pkg/tui/spine_tests.blood:75
+fn		tui.TextOptions.resolved_attributes	399	fn TextOptions.resolved_attributes(o: TextOptions) -> u16		
+fn		tui.TextOptions.to_style	404	fn TextOptions.to_style(o: TextOptions) -> Style		
+struct		tui.DividerOptions	428	struct DividerOptions { foreground: Color = Color {}, background: Color = Color {}, attributes: u16 = 0, border: Border = .Single, axis: Axis = .Horizontal }	Flat options for `View.divider` (`size_of <= 16`, `Copy`).	pkg/tui/spine_tests.blood:76
+struct		tui.ButtonOptions	438	struct ButtonOptions { foreground: Color = Color {}, background: Color = Color {}, border_color: Color = Color {}, padding: Insets = Insets { right: 1, left: 1 }, width: Sizing = .Hug, attributes: u16 = 0, border: Border = .None, bold: bool = false, dim: bool = false, .. }	Flat options for `View.button` (`size_of <= 36`, `Copy`).	pkg/tui/budget_tests.blood:64
+fn		tui.ButtonOptions.resolved_attributes	457	fn ButtonOptions.resolved_attributes(o: ButtonOptions) -> u16		
+struct		tui.ProgressOptions	479	struct ProgressOptions { foreground: Color = Color {}, background: Color = Color {}, track_color: Color = Color {}, width: Sizing = .Fill, attributes: u16 = 0, permille: u16 = 0 }	Flat options for `View.progress` (`permille` in `0..=1000` for integer smoothness; `size_of <= 24`, `Copy`).	pkg/tui/paint_tests.blood:27
+struct		tui.CanvasOptions	491	struct CanvasOptions { background: Color = Color {}, tag: u32 = 0, width: Sizing = .Fill, height: Sizing = .Fill, focusable: bool = false }	Flat options for `View.canvas` (caller draws directly into `terminal.Grid` after layout; `size_of <= 24`, `Copy`).	pkg/tui/spine_tests.blood:77
+struct		tui.InputOptions	502	struct InputOptions { foreground: Color = Color {}, background: Color = Color {}, border_color: Color = Color {}, placeholder_color: Color = Color {}, padding: Insets = Insets {}, cursor_col: u32 = 0, cursor_row: u32 = 0, scroll_x: u32 = 0, scroll_y: u32 = 0, width: Sizing = .Fill, .. }	Flat options for `View.input_box` (rendered text box with optional hardware cursor position; `size_of <= 64`, `Copy`).	pkg/tui/budget_tests.blood:65
+fn		tui.InputOptions.resolved_attributes	528	fn InputOptions.resolved_attributes(o: InputOptions) -> u16		
+> pkg/tui/theme.blood
+namespace		tui	4	namespace tui	Pre-resolved semantic terminal `Theme` (adapting `ui.tokens.Theme` to `terminal.ColorDepth` and optional detected terminal `terminal.Ground`). Intentionally non-`Copy` (> 64 B); all fields are `Copy`, so `.clone()` and borrows allocate zero heap memory.	
+struct		tui.InkPen	8	struct InkPen { foreground: Color = Color {}, attributes: u16 = 0 }	Packed text pen (color + `ui.tokens.ATTR_*` bits) pre-resolved for the terminal's color depth.	pkg/tui/budget_tests.blood:49
+struct		tui.Theme	14	struct Theme { sunken: Color = Color {}, base: Color = Color {}, raised: Color = Color {}, overlay: Color = Color {}, selected: Color = Color {}, text: InkPen = InkPen {}, title: InkPen = InkPen {}, quiet: InkPen = InkPen {}, faint: InkPen = InkPen {}, link: InkPen = InkPen {}, .. }	Resolved semantic surface and ink colors for one `(ui.tokens.Theme, terminal.ColorDepth)` pair.	pkg/tui/budget_tests.blood:127
+fn		tui.Theme.from_ground	45	fn Theme.from_ground(mode: ui.tokens.Theme, depth: terminal.ColorDepth, ground: terminal.Ground) -> Theme	Resolves all semantic surface and ink tokens for `(mode, depth, ground)`.	pkg/tui/paint_tests.blood:1539
+fn		tui.Theme.from	71	fn Theme.from(mode: ui.tokens.Theme, depth: terminal.ColorDepth) -> Theme	Resolves all semantic surface and ink tokens for `(mode, depth)`.	pkg/tui/focus_tests.blood:43
+fn		tui.Theme.dark	76	fn Theme.dark(depth: terminal.ColorDepth) -> Theme	Resolves the default dark theme for `depth`.	pkg/tui/budget_tests.blood:191
+fn		tui.Theme.light	81	fn Theme.light(depth: terminal.ColorDepth) -> Theme	Resolves the default light theme for `depth`.	pkg/tui/spine_tests.blood:292
+fn		tui.Theme.ink	87	fn Theme.ink(t: Theme, ink: ui.tokens.Ink) -> InkPen	Resolves a `ui.tokens.Ink` (including `Ink.Code { tok }`) directly from `t`'s stored pens, honoring custom overrides for foreground and attributes.	
+fn		tui.Theme.tone	113	fn Theme.tone(t: Theme, tone: ui.tokens.Tone) -> Color	Resolves a `ui.tokens.Tone` on `t` (`Inherit` returns `Color.default()`).	
+> pkg/tui/view.blood
+namespace		tui	13	namespace tui	Phase-1 declarative builder (`View<Msg>`). Exposes both linear `Group` / `RichGroup` / `IdScope` primitives (`open_*` / `end(move g)`) and `@inline` trailing-brace blocks (`v.row(gap: 1) { v => ... }`) backed by `defer`.	
+struct		tui.Group	17	linear struct Group { .. }	Linear proof that an opened container is closed exactly once via `View.end(move g)`. Guards LIFO order and `View.reset` generation within a single `View` (not cross-`View` exchange).	pkg/tui/budget_tests.blood:112
+struct		tui.RichGroup	34	linear struct RichGroup { .. }	Linear proof that an opened `RichText` span builder is closed via `View.end_rich(move g)`.	
+struct		tui.IdScope	51	linear struct IdScope { .. }	Pushes a keyed or indexed scope (to isolate descendant keys). Close with `View.pop_scope`. Guards LIFO depth and `View.reset` generation within a single `View` (not cross-`View` exchange).	pkg/tui/budget_tests.blood:112
+struct		tui.View	86	struct View<Msg> { decl: tui.engine.Decl, msgs: Vec<Msg>, cols: u16, rows: u16, now_ns: u64, focused: Id, hovered: Id, mouse_col: i16, mouse_row: i16, last_node: u32, active_rich: u32, reads_viewport: bool, theme: Theme, width_method: ui.tokens.WidthMethod = .Unicode, .. }	Phase-1 frame builder accumulating into a reusable `tui.engine.Decl` and message table.	pkg/tui/budget_tests.blood:112
+fn		tui.View.new	118	fn View.new<Msg>(cap: u64, cols: u16, rows: u16, theme: Theme) -> View<Msg>	Creates a new `View<Msg>` pre-sized for `cap` nodes.	pkg/tui/budget_tests.blood:192
+fn		tui.View.reset	153	fn View.reset<Msg>(mut v: View<Msg>, cols: u16, rows: u16, now_ns: u64, focused: Id, hovered: Id, theme: Theme)	Resets `v` for a new frame while retaining all heap buffers (zero allocations).	
+fn		tui.View.width	188	fn View.width<Msg>(mut v: View<Msg>) -> u16	Viewport width in cells (marks `reads_viewport`).	
+fn		tui.View.height	195	fn View.height<Msg>(mut v: View<Msg>) -> u16	Viewport height in cells (marks `reads_viewport`).	
+fn		tui.View.now	202	fn View.now<Msg>(v: View<Msg>) -> u64	Current frame timestamp in nanoseconds.	
+fn		tui.View.theme	206	fn View.theme<Msg>(v: View<Msg>) -> Theme	Active semantic theme for this frame (zero heap allocations; all `Theme` fields are `Copy`).	
+fn		tui.View.color_depth	210	fn View.color_depth<Msg>(v: View<Msg>) -> terminal.ColorDepth	Resolved terminal color depth of the active theme.	
+fn		tui.View.swap_theme	213	fn View.swap_theme<Msg>(mut v: View<Msg>, move next: Theme) -> Theme	Replaces the active theme with `next` and returns the previous theme.	
+fn		tui.View.with_theme	219	fn View.with_theme<Msg>(mut v: View<Msg>, next: Theme, body: (mut View<Msg>) -> ())	Runs `body` with `next` installed as `v`'s active theme, restoring the previous theme on exit.	
+fn		tui.View.scope_id	227	fn View.scope_id<Msg>(v: View<Msg>) -> Id	Current scope's parent `Id`.	
+fn		tui.View.child_id	234	fn View.child_id<Msg>(v: View<Msg>, key: str) -> Id	Derives the child `Id` for `key` under the current scope.	
+fn		tui.View.is_focused	240	fn View.is_focused<Msg>(v: View<Msg>, id: Id) -> bool	Whether the node with `id` currently holds keyboard focus.	
+fn		tui.View.last_id	246	fn View.last_id<Msg>(v: View<Msg>) -> Id	Identity of `v`'s most recently emitted (or closed) node, or `Id.none()` when none exists.	
+fn		tui.View.last_focused	252	fn View.last_focused<Msg>(v: View<Msg>) -> bool	Whether `v`'s most recently emitted node currently holds keyboard focus.	
+fn		tui.View.last_node_index	257	fn View.last_node_index<Msg>(v: View<Msg>) -> Option<u32>	Index of the most recently declared (or closed) node in `v.decl`, or `None` when none exists.	
+fn		tui.View.set_hover_state	262	fn View.set_hover_state<Msg>(mut v: View<Msg>, chain: Vec<Id>, col: i16, row: i16)	Replaces `v`'s ancestor hover chain and pointer coordinates (reuses existing capacity).	
+fn		tui.View.hovered	273	fn View.hovered<Msg>(v: View<Msg>) -> Id	Deepest node with an `Id` (keyed or auto-identified) currently under the pointer, or `Id.none()`.	
+fn		tui.View.is_hovered	276	fn View.is_hovered<Msg>(v: View<Msg>, id: Id) -> bool	Whether `id` or any of its descendants is currently hovered.	
+fn		tui.View.is_hovered_exact	287	fn View.is_hovered_exact<Msg>(v: View<Msg>, id: Id) -> bool	Whether `id` is the exact deepest node with an `Id` currently under the pointer.	
+fn		tui.View.last_hovered	293	fn View.last_hovered<Msg>(v: View<Msg>) -> bool	Whether `v`'s most recently emitted node (or a descendant) is currently hovered.	
+fn		tui.View.scope_hovered	301	fn View.scope_hovered<Msg>(v: View<Msg>) -> bool	Whether the innermost keyed container matching the current scope (or a descendant) is hovered.	
+fn		tui.View.mouse_col	307	fn View.mouse_col<Msg>(v: View<Msg>) -> i16	Current pointer column in cells, or `-1` when outside the viewport / unknown.	
+fn		tui.View.mouse_row	311	fn View.mouse_row<Msg>(v: View<Msg>) -> i16	Current pointer row in cells, or `-1` when outside the viewport / unknown.	
+fn		tui.View.push_key	485	fn View.push_key<Msg>(mut v: View<Msg>, key: str) -> IdScope	Pushes a named key scope onto `v`. Close with `View.pop_scope(move tok)`.	
+fn		tui.View.push_index	494	fn View.push_index<Msg>(mut v: View<Msg>, at: u64) -> IdScope	Pushes an indexed key scope onto `v`. Close with `View.pop_scope(move tok)`.	
+fn		tui.View.pop_scope	502	fn View.pop_scope<Msg>(mut v: View<Msg>, move tok: IdScope)	Closes the innermost keyed or indexed scope, enforcing LIFO order and rejecting stale-frame tokens.	
+fn		tui.View.open_box	568	fn View.open_box<Msg>(mut v: View<Msg>, b: Box = Box {}) -> Group	Opens an unkeyed single-child `Box` container (transparent to descendant `Id` scopes). Close with `View.end(move g)`.	
+fn		tui.View.open_box_keyed	574	fn View.open_box_keyed<Msg>(mut v: View<Msg>, key: str, b: Box = Box {}) -> Group	Opens a keyed single-child `Box` container. Close with `View.end(move g)`.	
+fn		tui.View.open_row	581	fn View.open_row<Msg>(mut v: View<Msg>, b: Box = Box {}) -> Group	Opens an unkeyed horizontal stack (`Row`, transparent to descendant `Id` scopes). Close with `View.end(move g)`.	
+fn		tui.View.open_row_keyed	587	fn View.open_row_keyed<Msg>(mut v: View<Msg>, key: str, b: Box = Box {}) -> Group	Opens a keyed horizontal stack (`Row`). Close with `View.end(move g)`.	
+fn		tui.View.open_col	594	fn View.open_col<Msg>(mut v: View<Msg>, b: Box = Box {}) -> Group	Opens an unkeyed vertical stack (`Col`, transparent to descendant `Id` scopes). Close with `View.end(move g)`.	
+fn		tui.View.open_col_keyed	600	fn View.open_col_keyed<Msg>(mut v: View<Msg>, key: str, b: Box = Box {}) -> Group	Opens a keyed vertical stack (`Col`). Close with `View.end(move g)`.	
+fn		tui.View.open_scroll	607	fn View.open_scroll<Msg>(mut v: View<Msg>, key: str, scroll: Scroll = Scroll {}) -> Group	Opens a scrollable vertical container (`Scroll`). Close with `View.end(move g)`.	
+fn		tui.View.open_overlay	623	fn View.open_overlay<Msg>(mut v: View<Msg>, key: str, overlay: Overlay = Overlay {}) -> Group	Opens an overlay container (painted above normal flow). Close with `View.end(move g)`.	
+fn		tui.View.end	643	fn View.end<Msg>(mut v: View<Msg>, move g: Group)	Closes the innermost opened container, enforcing LIFO order and rejecting stale-frame tokens.	
+fn		tui.View.open_rich	660	fn View.open_rich<Msg>(mut v: View<Msg>, options: TextOptions = TextOptions {}) -> RichGroup	Opens an inline multi-span `RichText` leaf. Add spans via `View.span` and close with `View.end_rich(move g)`.	
+fn		tui.View.end_rich	684	fn View.end_rich<Msg>(mut v: View<Msg>, move g: RichGroup)	Finishes an open `RichText` leaf, rejecting nested or stale-frame tokens.	
+fn		tui.View.box	700	fn View.box<Msg>(mut v: View<Msg>, b: Box = Box {}, body: (mut View<Msg>) -> ())	Declares an unkeyed `Box` container (transparent to descendant `Id` scopes) with a trailing-brace body (`@inline`, closed via `defer`).	
+fn		tui.View.box_keyed	708	fn View.box_keyed<Msg>(mut v: View<Msg>, key: str, b: Box = Box {}, body: (mut View<Msg>) -> ())	Declares a keyed `Box` container with a trailing-brace body (`@inline`, closed via `defer`).	
+fn		tui.View.row	716	fn View.row<Msg>(mut v: View<Msg>, b: Box = Box {}, body: (mut View<Msg>) -> ())	Declares an unkeyed `Row` container (transparent to descendant `Id` scopes) with a trailing-brace body (`@inline`, closed via `defer`).	
+fn		tui.View.row_keyed	724	fn View.row_keyed<Msg>(mut v: View<Msg>, key: str, b: Box = Box {}, body: (mut View<Msg>) -> ())	Declares a keyed `Row` container with a trailing-brace body (`@inline`, closed via `defer`).	
+fn		tui.View.col	732	fn View.col<Msg>(mut v: View<Msg>, b: Box = Box {}, body: (mut View<Msg>) -> ())	Declares an unkeyed `Col` container (transparent to descendant `Id` scopes) with a trailing-brace body (`@inline`, closed via `defer`).	
+fn		tui.View.col_keyed	740	fn View.col_keyed<Msg>(mut v: View<Msg>, key: str, b: Box = Box {}, body: (mut View<Msg>) -> ())	Declares a keyed `Col` container with a trailing-brace body (`@inline`, closed via `defer`).	
+fn		tui.View.scroll	748	fn View.scroll<Msg>(mut v: View<Msg>, key: str, scroll: Scroll = Scroll {}, body: (mut View<Msg>) -> ())	Declares a `Scroll` container with a trailing-brace body (`@inline`, closed via `defer`).	
+fn		tui.View.overlay	756	fn View.overlay<Msg>(mut v: View<Msg>, key: str, overlay: Overlay = Overlay {}, body: (mut View<Msg>) -> ())	Declares an `Overlay` container with a trailing-brace body (`@inline`, closed via `defer`).	
+fn		tui.View.rich	764	fn View.rich<Msg>(mut v: View<Msg>, options: TextOptions = TextOptions {}, body: (mut View<Msg>) -> ())	Declares an inline `RichText` leaf with a trailing-brace body (`@inline`, closed via `defer`).	
+fn		tui.View.keyed	772	fn View.keyed<Msg>(mut v: View<Msg>, key: str, body: (mut View<Msg>) -> ())	Declares a named key scope to isolate descendant keys (`@inline`, closed via `defer`).	
+fn		tui.View.indexed	780	fn View.indexed<Msg>(mut v: View<Msg>, at: u64, body: (mut View<Msg>) -> ())	Declares an indexed key scope for loop iterations with identical child keys (`@inline`, closed via `defer`).	
+fn		tui.View.finish_build	788	fn View.finish_build<Msg>(mut v: View<Msg>)	Verifies every opened container has been closed and flushes staged input spans into `v.decl` before layout or painting reads `v.decl`. Zero-alloc on warm frames once capacity is reached.	
+> pkg/tui/vlist.blood
+namespace		tui	5	namespace tui	Pure-integer retained virtualized list backed by an exact `i64`-row Fenwick tree.	
+struct		tui.Seek	9	struct Seek { row: u64, top: i64 }	Result of `VList.seek`: a row index and the y offset of that row's top edge.	pkg/tui/runtime_tests.blood:1066
+struct		tui.VisibleRange	16	struct VisibleRange { first: u64, end: u64, first_y: i64, offset_y: i64, total_rows: i64, at_bottom: bool }	Half-open visible row window plus the effective viewport y offset and total height.	pkg/tui/runtime_tests.blood:2032
+struct		tui.VList	26	struct VList { .. }	Variable-height virtualized list with an exact Fenwick tree over `i64` row heights.	pkg/tui/budget_tests.blood:147
+fn		tui.VList.new	158	fn VList.new(cap: u64) -> VList	Creates an empty virtualized list with power-of-two capacity `>= 16` and front slack (`lo = cap / 4`, `hi = lo`) so prepends are O(log N) immediately.	pkg/tui/budget_tests.blood:206
+fn		tui.VList.clear	176	fn VList.clear(mut l: VList)	Clears all rows and tree state in place, keeping allocated capacity.	pkg/tui/vlist_tests.blood:291
+fn		tui.VList.len	194	fn VList.len(l: VList) -> u64	Number of live rows.	pkg/tui/vlist_tests.blood:38
+fn		tui.VList.total_rows	199	fn VList.total_rows(l: VList) -> i64	Sum of all live row heights.	pkg/tui/vlist_tests.blood:39
+fn		tui.VList.offset	204	fn VList.offset(l: VList) -> i64	Stored vertical scroll offset.	pkg/tui/vlist_tests.blood:69
+fn		tui.VList.is_following_tail	209	fn VList.is_following_tail(l: VList) -> bool	Whether the list is pinned to its bottom edge.	pkg/tui/vlist_tests.blood:69
+fn		tui.VList.set_follow_tail	214	fn VList.set_follow_tail(mut l: VList, on: bool, viewport_h: i64)	Enables or disables tail following; enabling snaps `offset_y` to the bottom for `viewport_h`.	pkg/tui/vlist_tests.blood:146
+fn		tui.VList.height	226	fn VList.height(l: VList, row: u64) -> i64	Height of `row` in cells, or 0 when out of range.	pkg/tui/vlist_tests.blood:44
+fn		tui.VList.top	235	fn VList.top(l: VList, row: u64) -> i64	Sum of heights of rows `0..row`, clamped to `total`.	pkg/tui/vlist_tests.blood:45
+fn		tui.VList.push	250	fn VList.push(mut l: VList, h: i64) -> bool	Appends a row of height `h` (clamped to `>= 0`), growing the buffer when full. Returns `true` when applied, or `false` without mutating `l` if appending would overflow the exact `i64` total height.	pkg/tui/runtime_tests.blood:2031
+fn		tui.VList.prepend	269	fn VList.prepend(mut l: VList, h: i64) -> bool	Prepends a row of height `h` (clamped to `>= 0`), growing with front slack when needed. When not following the tail, shifts `offset_y` by `h` so visible content stays anchored. Returns `true` when applied, or `false` without mutating `l` if prepending would overflow the exact `i64` total height.	pkg/tui/vlist_tests.blood:76
+fn		tui.VList.pop	289	fn VList.pop(mut l: VList) -> bool	Removes the tail row in O(log N) Fenwick rollback; returns `false` when empty. Clamps `offset_y` to `total` when not following the tail.	pkg/tui/vlist_tests.blood:301
+fn		tui.VList.truncate	307	fn VList.truncate(mut l: VList, new_len: u64)	Pops tail rows until `l.hi - l.lo <= new_len`.	pkg/tui/vlist_tests.blood:312
+fn		tui.VList.set_height	317	fn VList.set_height(mut l: VList, row: u64, h: i64) -> bool	Replaces row `row`'s height (clamped to `>= 0`). Rows above the viewport keep the viewport anchored by adjusting `offset_y` when not following the tail.	pkg/tui/vlist_tests.blood:111
+fn		tui.VList.seek	351	fn VList.seek(l: VList, y: i64) -> Seek	O(log N) Fenwick binary lifting: largest `row` in `0..len` whose `top(row) <= y`. Empty lists or `y <= 0` yield `{ row: 0, top: 0 }`; `y >= total` yields `{ len, total }`.	pkg/tui/vlist_tests.blood:47
+fn		tui.VList.scroll_to	384	fn VList.scroll_to(mut l: VList, y: i64, viewport_h: i64)	Scrolls to `y`, clamped to `0..=max(0, total - viewport_h)`; pins tail following at bottom.	pkg/tui/vlist_tests.blood:68
+fn		tui.VList.scroll_by	393	fn VList.scroll_by(mut l: VList, dy: i64, viewport_h: i64)	Scrolls by `dy` cells. An upward scroll always disengages tail following.	pkg/tui/vlist_tests.blood:159
+fn		tui.VList.visible_range	407	fn VList.visible_range(l: VList, viewport_h: i64, overscan: u64) -> VisibleRange	Current visible row window plus the effective viewport offset and tail state.	pkg/tui/runtime_tests.blood:2032

@@ -1,0 +1,135 @@
+namespace pack
+
+@derive(std.Json)
+priv struct Manifest {
+    manifest_version: u64
+    name: str
+    version: str
+    description: str
+    minimum_chrome_version: str
+    homepage_url: str
+    permissions: Vec<str>
+    optional_host_permissions: Vec<str>
+    icons: std.Map<str, str>
+    action: Action
+    options_ui: OptionsPage
+    background: Worker
+    content_security_policy: Policy
+    content_scripts: Vec<ContentScript>
+    web_accessible_resources: Vec<Resource>
+}
+
+@derive(std.Json)
+priv struct Action { default_title: str }
+
+@derive(std.Json)
+priv struct OptionsPage { page: str, open_in_tab: bool }
+
+@derive(std.Json)
+priv struct Worker { service_worker: str }
+
+@derive(std.Json)
+priv struct Policy { extension_pages: str }
+
+@derive(std.Json)
+priv struct ContentScript {
+    matches: Vec<str>
+    js: Vec<str>
+    css: Vec<str>
+}
+
+@derive(std.Json)
+priv struct Resource {
+    resources: Vec<str>
+    matches: Vec<str>
+}
+
+priv fn match_patterns(hosts: [str]) -> Vec<str> {
+    let out: Vec<str> = []
+    for host in hosts { out.push("https://$host/*") }
+    out
+}
+
+/// Chrome uses the small one in the toolbar and the large one in the store.
+fn icons() -> std.Map<str, str> {
+    let out: std.Map<str, str> = std.Map.new()
+    out.insert("32", "icon-32.png")
+    out.insert("128", "icon-128.png")
+    out
+}
+
+pub fn manifest(site: bloodhound.Site) -> str {
+    std.json.encode(Manifest {
+        manifest_version: 3,
+        name: "Bloodhound",
+        version: "0.7.0",
+        description: "Highlights and explains Blood code on GitHub.",
+        minimum_chrome_version: "128",
+        homepage_url: "https://bloodhound-investigator.vercel.app",
+        permissions: ["storage", "scripting"],
+        // What the options page can ask for when you add a domain.
+        optional_host_permissions: ["https://*/*"],
+        icons: icons(),
+        action: Action { default_title: "Bloodhound options" },
+        options_ui: OptionsPage { page: "options.html", open_in_tab: true },
+        background: Worker { service_worker: "worker.js" },
+        content_security_policy: Policy { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
+        content_scripts: [ContentScript {
+            matches: match_patterns(site.hosts),
+            js: ["wasm.js", "overlay.js", "names.js", "bridge.js"],
+            css: ["colors.css"],
+        }],
+        web_accessible_resources: [Resource {
+            resources: ["bloodhound.wasm", "overlay.css", "openmono-kinky-400.woff2", "library/*"],
+            // Added domains need these too, and Chrome can't change this list later.
+            matches: ["https://*/*"],
+        }],
+    })
+}
+
+/// One CSS highlight per color in each theme, the words under the lamp, and the Blood theme's
+/// page. The GitHub theme uses the site's own variables, so it follows every GitHub theme.
+pub fn stylesheet(site: bloodhound.Site) -> str {
+    let out = ""
+    for color in bloodhound.COLORS {
+        let i = color.index()
+        let ink = color.ink()
+        if color.variable() is .Some(name) {
+            out.push("::highlight(bloodhound-github-$i) { color: var(--color-prettylights-syntax-$name, var(--prettylights-syntax-$name)); }\n")
+        }
+        out.push("::highlight(bloodhound-blood-$i) { color: $ink; }\n")
+    }
+    out.push("::highlight(bloodhound-lit-dark) { color: #d6fff9; text-shadow: 0 0 6px #3ff5e8b3; }\n")
+    out.push("::highlight(bloodhound-lit-light) { color: #3a0ca3; text-shadow: 0 0 5px #fff; }\n")
+    out.push("::highlight(bloodhound-hot-dark) { color: #fff; text-shadow: 0 0 7px #7cc4ff; }\n")
+    out.push("::highlight(bloodhound-hot-light) { color: #00126b; text-shadow: 0 0 5px #fff; }\n")
+
+    // `data-bloodhound` is the theme, and `data-bloodhound-file` marks a page showing a Blood file.
+    let theme = "html[data-bloodhound=blood]"
+    let file = "html[data-bloodhound=blood][data-bloodhound-file]"
+    let source = site.source
+    let line = site.line
+    let block = site.block
+    let panel = site.panel
+    let number = site.number
+    let result = site.result
+    let result_line = site.result_line
+    let text = bloodhound.TEXT
+    let paper = bloodhound.PAPER
+    out.push("@font-face { font-family: \"Bloodhound Mono\"; src: url(\"chrome-extension://__MSG_@@extension_id__/openmono-kinky-400.woff2\") format(\"woff2\"); }\n")
+    out.push("$file :is($source, $line), $theme :is($block), $theme :is($result) $result_line { font-family: \"Bloodhound Mono\", ui-monospace, Menlo, monospace !important; }\n")
+    out.push("$file $panel { --fgColor-default: $text; --fgColor-muted: #8a8a8a; --bgColor-default: $paper; --borderColor-default: #2a2a2a; --borderColor-muted: #222; background: $paper !important; color: $text; }\n")
+    out.push("$file $number { color: #686868 !important; }\n")
+    out.push("$theme :is($result) { --fgColor-default: $text; --fgColor-muted: #686868; --borderColor-default: #2a2a2a; --highlight-neutral-bgColor: #ff3b4d52; border-radius: inherit; background: $paper !important; color: $text; }\n")
+    out.push("$theme .markdown-body pre[lang=blood i], $theme .snippet-clipboard-content:has(> pre[lang=blood i]) { background: $paper !important; color: $text !important; }\n")
+    out
+}
+
+/// `pack DIR` writes `manifest.json` and `colors.css` into DIR.
+pub fn main() needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let dir = if args.len() > 0 { args[0].clone() } else { "dist" }
+    std.sys.Fs.make_dir_all(dir)?
+    std.sys.write_text(std.path.join(dir, "manifest.json"), manifest(bloodhound.GITHUB))?
+    std.sys.write_text(std.path.join(dir, "colors.css"), stylesheet(bloodhound.GITHUB))?
+}

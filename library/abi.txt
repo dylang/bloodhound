@@ -1,0 +1,36 @@
+> pkg/abi/bridge_derive.blood
+namespace		abi	6	namespace abi	One layout, multiple readers: `@derive(abi.C, abi.Metal, abi.Wgsl, abi.Hlsl)` spells a `@repr(C)` struct, a `@repr(transparent)` wrapper, a `@repr(uN)` enum or (for C11/Metal) a `@repr(C, uN)` tagged union, followed by static asserts on its size, alignment and every field's offset.	
+trait		abi.C	9	trait C	The C11 declaration of `Self` with its layout asserts: `abi.C.c_decl(Option<T>.None)`. A trait: types that have it provide `c_decl`.	skills/blood/examples/idioms.blood:64
+op		abi.C.c_decl	9	fn c_decl(probe: Option<Self>) -> str	Part of the `C` trait.	skills/blood/examples/idioms.blood:129
+trait		abi.Metal	12	trait Metal	The Metal Shading Language declaration of `Self` with its layout asserts. A trait: types that have it provide `metal_decl`.	skills/blood/examples/idioms.blood:64
+op		abi.Metal.metal_decl	12	fn metal_decl(probe: Option<Self>) -> str	Part of the `Metal` trait.	skills/blood/examples/idioms.blood:130
+trait		abi.Wgsl	15	trait Wgsl	The WGSL declaration of `Self` verified against Blood's layout (storage-buffer rules). A trait: types that have it provide `wgsl_decl`.	pkg/abi/shader_abi_tests.blood:19
+op		abi.Wgsl.wgsl_decl	15	fn wgsl_decl(probe: Option<Self>) -> str	Part of the `Wgsl` trait.	pkg/abi/shader_abi_tests.blood:64
+trait		abi.Hlsl	18	trait Hlsl	The HLSL declaration of `Self` verified against Blood's layout (SM 6.x `StructuredBuffer` / scalar-packed rules). A trait: types that have it provide `hlsl_decl`.	pkg/abi/shader_abi_tests.blood:19
+op		abi.Hlsl.hlsl_decl	18	fn hlsl_decl(probe: Option<Self>) -> str	Part of the `Hlsl` trait.	pkg/abi/shader_abi_tests.blood:65
+fn		abi.derive_c	239	fn derive_c(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:104
+fn		abi.derive_metal	242	fn derive_metal(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:105
+fn		abi.derive_wgsl	245	fn derive_wgsl(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:2917
+fn		abi.derive_hlsl	248	fn derive_hlsl(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/shader_abi_tests.blood:8
+trait		abi.Swift	255	trait Swift	The Swift binding declaration of `Self`, or of a function being derived: the one typed fact `blood_swift derive` reads to write the C wire shim and the Swift surface. A trait: types that have it provide `swift_decl`.	
+op		abi.Swift.swift_decl	255	fn swift_decl(probe: Option<Self>) -> str	Part of the `Swift` trait.	
+fn		abi.derive_swift	604	fn derive_swift(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:2221
+> pkg/abi/c_header.blood
+namespace		abi	3	namespace abi	The header a bridge ships: the C include guard with each `#ifndef` prelude block emitted once (tolerating `#  ifndef`, CRLF and nested `#if`/`#elif`), and the Metal, WGSL and HLSL source preludes.	
+fn		abi.c_header	85	fn c_header(guard: str, decls: Vec<str>) -> str	A C header: the include guard, the C11 headers the declarations use, then `decls` in order, each type before any type that holds it.	pkg/abi/abi_bridge_tests.blood:107
+fn		abi.metal_header	129	fn metal_header(decls: Vec<str>) -> str	A Metal source prelude, then `decls` in order.	pkg/abi/abi_bridge_tests.blood:108
+fn		abi.wgsl_header	195	fn wgsl_header(decls: Vec<str>) -> str	A WGSL source prelude (adding `enable f16;` once when any declaration uses `f16`), then `decls` in order. Layouts follow WGSL `storage` rules; `uniform` buffers also require 16-byte array strides and 16-byte alignment on nested struct members.	pkg/abi/shader_abi_tests.blood:127
+fn		abi.hlsl_header	206	fn hlsl_header(decls: Vec<str>) -> str	An HLSL source prelude for SM 6.x `StructuredBuffer` / scalar-packed layouts (not `cbuffer` 16-byte packing; pass `-fvk-use-scalar-layout` for SPIR-V), then `decls` in order.	pkg/abi/shader_abi_tests.blood:145
+> pkg/abi/c_layout.blood
+namespace		abi	3	namespace abi	C's layout rules as Blood applies them: field placement and padding, tagged-union payloads, transparent wrappers, and the size/align/offset asserts that pin every declaration to Blood's layout.	
+> pkg/abi/c_names.blood
+namespace		abi	3	namespace abi	The C half of a declaration's name: legal non-keyword identifiers, exported symbols, and the `extern service` op binding attributes (`@symbol`, `@extern`, `@c_symbol`) `compiler/check/foreign.blood` reads.	
+> pkg/abi/c_proto.blood
+namespace		abi	3	namespace abi	C11 prototypes: an `extern service` op, an `@export` function or a C callback, spelled parameter by parameter (views, slices, `CFn`, handles, `Option`, out-sinks) and checked against `compiler/check/foreign.blood`.	
+> pkg/abi/crossing.blood
+namespace		abi	3	namespace abi	What a definition crosses C as (`@repr(C)`, `@repr(transparent)`, `@repr(uN)`, `@repr(C, uN)`, handle) and how that type is classified for prototype flow: flat values, C pointers and handles that C may not mint.	
+> pkg/abi/shader_decl.blood
+namespace		abi	16	namespace abi	Metal, WGSL, and HLSL identifier checks, plus WGSL and HLSL declaration emitters sharing `c_layout.blood`'s C/Blood `Placement` and `type_spell.blood`'s `Lane`/`Spelled` types.	
+> pkg/abi/type_spell.blood
+namespace		abi	4	namespace abi	How a Blood type is spelled in C11, Metal, WGSL and HLSL: scalar lanes, SIMD and array spelling, and the prelude typedefs (`blood_f16`, `blood_cfn_t`, vectors, `blood_bytes_t`, `blood_strpool_t`, `blood_vec_<T>`) each declaration needs, guarded so `c_header` emits each one once.	
+const		abi.C_POINTER_BYTES	12	const C_POINTER_BYTES: u64 = 8u64	The C ABI pointer width every native Blood target the C bridge is emitted for uses. The one place a 32-bit C target would change: every `Ptr`/`MutPtr`/`CFn`/`CStr` spelling and its layout asserts read it instead of an inline `8`.	pkg/abi/c_layout.blood:166

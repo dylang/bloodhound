@@ -1,0 +1,114 @@
+> pkg/tar/header/block.blood
+namespace		tar	2	namespace tar	512-byte USTAR/GNU block decoding, checksum and format checks, and header writing.	
+> pkg/tar/header/pax.blood
+namespace		tar	2	namespace tar	PAX attribute/record types, serialization, and parsing for extended tar headers.	
+> pkg/tar/header.blood
+namespace		tar	7	namespace tar	Shared tar types, limits, and the 512-byte USTAR block codec.	
+const		tar.BLOCK_SIZE	10	const BLOCK_SIZE: u64 = 512	Bytes in a tar header or padding quantum.	pkg/tar/tar_tests.blood:730
+const		tar.MAX_OCTAL_SIZE	13	const MAX_OCTAL_SIZE: u64 = 8_589_934_591	Largest value an 11-digit octal field (`size`, `mtime`) can hold.	pkg/tar/tar_tests.blood:880
+const		tar.MAX_OCTAL_UID	16	const MAX_OCTAL_UID: u64 = 2_097_151	Largest value a 7-digit octal field (`uid`, `gid`) can hold.	pkg/tar/tar_tests.blood:880
+enum		tar.Format	21	enum Format { Pax, Ustar, Gnu }	Output policy. PAX (the default) emits a USTAR header alone whenever lossless. The two whole-second formats refuse subsecond timestamps.	pkg/tar/tar_tests.blood:409
+variant		tar.Format.Pax	21	Format.Pax	One of the 3 values that `Format` can be.	pkg/tar/tar_tests.blood:1640
+variant		tar.Format.Ustar	21	Format.Ustar	One of the 3 values that `Format` can be.	pkg/tar/tar_tests.blood:1603
+variant		tar.Format.Gnu	21	Format.Gnu	One of the 3 values that `Format` can be.	pkg/tar/tar_tests.blood:887
+enum		tar.Kind	28	enum Kind { Regular, Directory, Symlink, Hardlink }	Entry type as the codec sees it, independent of the on-disk typeflag spelling.	pkg/tar/tar_tests.blood:11
+variant		tar.Kind.Regular	29	Kind.Regular	One of the 4 values that `Kind` can be.	apps/bdev/release/check.blood:652
+variant		tar.Kind.Directory	30	Kind.Directory	One of the 4 values that `Kind` can be.	apps/bdev/release/check.blood:653
+variant		tar.Kind.Symlink	31	Kind.Symlink	One of the 4 values that `Kind` can be.	apps/bdev/release/check.blood:654
+variant		tar.Kind.Hardlink	32	Kind.Hardlink	One of the 4 values that `Kind` can be.	apps/bdev/release/check.blood:655
+enum		tar.Field	37	enum Field { Mode, Uid, Gid, Size, Mtime, Checksum }	Numeric header field a `Error.BadNumber` or `Error.NumberOverflow` names.	pkg/tar/header/block.blood:142
+variant		tar.Field.Mode	38	Field.Mode	One of the 6 values that `Field` can be.	pkg/tar/header/block.blood:211
+variant		tar.Field.Uid	39	Field.Uid	One of the 6 values that `Field` can be.	pkg/tar/header/block.blood:213
+variant		tar.Field.Gid	40	Field.Gid	One of the 6 values that `Field` can be.	pkg/tar/header/block.blood:214
+variant		tar.Field.Size	41	Field.Size	One of the 6 values that `Field` can be.	pkg/tar/header/block.blood:215
+variant		tar.Field.Mtime	42	Field.Mtime	One of the 6 values that `Field` can be.	pkg/tar/header/block.blood:216
+variant		tar.Field.Checksum	43	Field.Checksum	One of the 6 values that `Field` can be.	pkg/tar/header/block.blood:142
+enum		tar.Blob	48	enum Blob { Pax, Global, LongName, LongLink, Path, Link, Entry, Keys, Owner }	Out-of-band metadata blob a `Error.TooLarge` names.	pkg/tar/tar_tests.blood:678
+variant		tar.Blob.Pax	49	Blob.Pax	One of the 9 values that `Blob` can be.	pkg/tar/reader.blood:475
+variant		tar.Blob.Global	50	Blob.Global	One of the 9 values that `Blob` can be.	
+variant		tar.Blob.LongName	51	Blob.LongName	One of the 9 values that `Blob` can be.	pkg/tar/reader.blood:475
+variant		tar.Blob.LongLink	52	Blob.LongLink	One of the 9 values that `Blob` can be.	pkg/tar/reader.blood:659
+variant		tar.Blob.Path	53	Blob.Path	One of the 9 values that `Blob` can be.	
+variant		tar.Blob.Link	54	Blob.Link	One of the 9 values that `Blob` can be.	
+variant		tar.Blob.Entry	55	Blob.Entry	One of the 9 values that `Blob` can be.	
+variant		tar.Blob.Keys	56	Blob.Keys	One of the 9 values that `Blob` can be.	
+variant		tar.Blob.Owner	57	Blob.Owner	One of the 9 values that `Blob` can be.	
+enum		tar.Error	63	enum Error { Truncated { at: u64 }, Checksum { at: u64 }, BadNumber { at: u64, field: Field }, NumberOverflow { at: u64, field: Field }, BadMagic { at: u64 }, UnsupportedType { at: u64, flag: u8 }, EntryOverrun { declared: u64, written: u64 }, PaxMalformed { at: u64 }, .. }	Why an archive cannot be read. Every variant carries the byte offset of the block it started at (except the entry-size mismatches, which carry the declared and written byte counts).	pkg/tar/tar_tests.blood:188
+variant		tar.Error.Truncated	64	Error.Truncated { at: u64 }	One of the 13 values that `Error` can be.	pkg/tar/tar_tests.blood:1391
+variant		tar.Error.Checksum	65	Error.Checksum { at: u64 }	One of the 13 values that `Error` can be.	pkg/tar/header/block.blood:200
+variant		tar.Error.BadNumber	66	Error.BadNumber { at: u64, field: Field }	One of the 13 values that `Error` can be.	pkg/tar/header/block.blood:305
+variant		tar.Error.NumberOverflow	67	Error.NumberOverflow { at: u64, field: Field }	One of the 13 values that `Error` can be.	pkg/tar/header/block.blood:212
+variant		tar.Error.BadMagic	68	Error.BadMagic { at: u64 }	One of the 13 values that `Error` can be.	pkg/tar/header/block.blood:210
+variant		tar.Error.UnsupportedType	69	Error.UnsupportedType { at: u64, flag: u8 }	One of the 13 values that `Error` can be.	pkg/tar/header/block.blood:279
+variant		tar.Error.EntryOverrun	70	Error.EntryOverrun { declared: u64, written: u64 }	One of the 13 values that `Error` can be.	pkg/tar/path.blood:734
+variant		tar.Error.EntryUnderrun	71	Error.EntryUnderrun { declared: u64, written: u64 }	One of the 13 values that `Error` can be.	pkg/tar/path.blood:735
+variant		tar.Error.TooLarge	72	Error.TooLarge { at: u64, what: Blob, len: u64, cap: u64 }	One of the 13 values that `Error` can be.	pkg/tar/header/block.blood:292
+variant		tar.Error.PaxMalformed	73	Error.PaxMalformed { at: u64 }	One of the 13 values that `Error` can be.	pkg/tar/header/block.blood:548
+variant		tar.Error.PathRejected	74	Error.PathRejected { at: u64, fault: PathFault }	One of the 13 values that `Error` can be.	pkg/tar/path.blood:227
+variant		tar.Error.LinkRejected	75	Error.LinkRejected { at: u64, fault: PathFault }	One of the 13 values that `Error` can be.	pkg/tar/path.blood:285
+variant		tar.Error.WrongState	76	Error.WrongState { at: u64 }	One of the 13 values that `Error` can be.	pkg/tar/path.blood:740
+struct		tar.Header	80	struct Header { path: str, link: str = "", kind: Kind = Kind.Regular, size: u64 = 0, mode: u32 = 420, uid: u64 = 0, gid: u64 = 0, mtime: i64 = 0, mtime_nsec: u32 = 0, uname: str = "", gname: str = "" }	One entry as the caller describes it, before it becomes a USTAR block or PAX records.	pkg/tar/tar_tests.blood:29
+fn		tar.Header.file	96	fn Header.file(path: str, size: u64) -> Header	A regular file with mode 0644.	pkg/tar/tar_tests.blood:33
+fn		tar.Header.dir	99	fn Header.dir(path: str) -> Header	A directory with mode 0755 and no payload.	pkg/tar/tar_tests.blood:35
+fn		tar.Header.symlink	102	fn Header.symlink(path: str, target: str) -> Header	A symbolic link with mode 0777; `target` is the link text.	pkg/tar/tar_tests.blood:37
+fn		tar.Header.hardlink	107	fn Header.hardlink(path: str, target: str) -> Header	A hard link with mode 0644; `target` is the archive-relative path it points at.	pkg/tar/tar_tests.blood:39
+struct		tar.Globals	112	struct Globals { path: Option<str> = .None, linkpath: Option<str> = .None, size: Option<u64> = .None, uid: Option<u64> = Option.None, gid: Option<u64> = Option.None, uname: Option<str> = Option.None, gname: Option<str> = Option.None, mtime: Option<i64> = Option.None, .. }	Archive-wide defaults a global PAX header replaces for every following entry.	pkg/tar/tar_tests.blood:965
+fn		tar.Globals.empty	124	fn Globals.empty() -> Globals		pkg/tar/writer.blood:43
+enum		tar.Members	141	enum Members { Stream, Extract, DirectoryIndex }	Stream admits updates and forward hardlinks. Extract proves the entire namespace in memory. DirectoryIndex retains only directories and symlinks: an extractor using it MUST enforce exclusive leaves and prove hardlink sources are existing regular files under the root, without following links.	pkg/tar/tar_tests.blood:2703
+variant		tar.Members.Stream	141	Members.Stream	One of the 3 values that `Members` can be.	
+variant		tar.Members.Extract	141	Members.Extract	One of the 3 values that `Members` can be.	
+variant		tar.Members.DirectoryIndex	141	Members.DirectoryIndex	One of the 3 values that `Members` can be.	
+struct		tar.Options	146	struct Options { members: Members = Members.Stream, max_entry_bytes: u64 = 9_223_372_036_854_775_807, max_tracked_paths: u64 = 1_048_576, max_pax_bytes: u64 = 65_536, max_global_bytes: u64 = 1_048_576, max_pax_records: u64 = 128, max_longlink_bytes: u64 = 65_536, .. }	Per-call codec knobs. Caps are byte counts; `validate_paths` makes the reader refuse invalid entry paths and link targets instead of returning them verbatim.	pkg/tar/tar_tests.blood:188
+fn		tar.Options.standard	177	fn Options.standard() -> Options		pkg/tar/tar_tests.blood:308
+fn		tar.Options.extract	180	fn Options.extract() -> Options	Safe streaming extraction: one assignment per path and only backward file hardlinks.	pkg/tar/tar_tests.blood:924
+fn		tar.Options.raw	183	fn Options.raw() -> Options	Accept whatever bytes the archive carries: no path checks and no root-entry skipping.	pkg/tar/tar_tests.blood:251
+> pkg/tar/path/index.blood
+namespace		tar	2	namespace tar	Open-addressing `PathIndex` table, folding/hashing, charging, and rollback helpers for `path.blood`.	
+> pkg/tar/path.blood
+namespace		tar	6	namespace tar	Fail-closed path and link-target validation for archives.	
+enum		tar.PathFault	10	enum PathFault { Empty, TooLong, NulByte, Backslash, Absolute, DrivePrefix, ParentEscape, Duplicate, Conflict, NotPriorFile, Root }	Why a path or link target cannot be used.	pkg/tar/tar_tests.blood:472
+variant		tar.PathFault.Empty	11	PathFault.Empty	One of the 11 values that `PathFault` can be.	
+variant		tar.PathFault.TooLong	12	PathFault.TooLong	One of the 11 values that `PathFault` can be.	
+variant		tar.PathFault.NulByte	13	PathFault.NulByte	One of the 11 values that `PathFault` can be.	
+variant		tar.PathFault.Backslash	14	PathFault.Backslash	One of the 11 values that `PathFault` can be.	
+variant		tar.PathFault.Absolute	15	PathFault.Absolute	One of the 11 values that `PathFault` can be.	
+variant		tar.PathFault.DrivePrefix	16	PathFault.DrivePrefix	One of the 11 values that `PathFault` can be.	
+variant		tar.PathFault.ParentEscape	17	PathFault.ParentEscape	One of the 11 values that `PathFault` can be.	
+variant		tar.PathFault.Duplicate	18	PathFault.Duplicate	One of the 11 values that `PathFault` can be.	
+variant		tar.PathFault.Conflict	19	PathFault.Conflict	One of the 11 values that `PathFault` can be.	
+variant		tar.PathFault.NotPriorFile	20	PathFault.NotPriorFile	One of the 11 values that `PathFault` can be.	
+variant		tar.PathFault.Root	21	PathFault.Root	One of the 11 values that `PathFault` can be.	
+> pkg/tar/reader.blood
+namespace		tar	1	namespace tar		
+enum		tar.Step	10	enum Step { Entry { header: Header }, Data { at: u64, len: u64 }, EntryEnd, End, NeedMore }	One step of `Reader.next` over the archive byte stream.	apps/bdev/release/check.blood:641
+variant		tar.Step.Entry	11	Step.Entry { header: Header }	One of the 5 values that `Step` can be.	
+variant		tar.Step.Data	12	Step.Data { at: u64, len: u64 }	One of the 5 values that `Step` can be.	
+variant		tar.Step.EntryEnd	13	Step.EntryEnd	One of the 5 values that `Step` can be.	
+variant		tar.Step.End	14	Step.End	One of the 5 values that `Step` can be.	
+variant		tar.Step.NeedMore	15	Step.NeedMore	One of the 5 values that `Step` can be.	
+struct		tar.Reader	44	struct Reader { .. }	Bounded-memory streaming USTAR/PAX/GNU reader over arbitrary chunk boundaries.	pkg/tar/tar_tests.blood:264
+fn		tar.Reader.new	66	fn Reader.new() -> Reader	A reader with the fail-closed defaults of `Options.standard`.	pkg/tar/tar_tests.blood:330
+fn		tar.Reader.with_options	71	fn Reader.with_options(opts: Options) -> Reader	A reader with explicit `Options`.	pkg/tar/tar_tests.blood:264
+fn		tar.Reader.fill	118	fn Reader.fill(mut r: Reader, append: |mut std.bytes.Bytes| -> u64 from { append } fails E) -> u64 fails E	Let a streaming source append directly to the reader's carry buffer. The closure must preserve the unread prefix and return the number appended. Like `push`, this invalidates any `Data` offsets handed out previously.	
+fn		tar.Reader.push	126	fn Reader.push(mut r: Reader, chunk: [u8])	Appends `chunk` to the carry buffer, compacting the consumed prefix once drained or once at least half the buffer (and at least 4 KiB) has been consumed. Any `Data { at, .. }` taken from `Reader.buffer` before this call no longer indexes it.	
+fn		tar.Reader.finish	132	fn Reader.finish(mut r: Reader)	Marks end of input so a trailing partial block or entry fails instead of waiting forever.	
+fn		tar.Reader.buffer	139	fn Reader.buffer(r: Reader) -> [u8]	The bytes currently buffered from the stream. A `Data { at, len }` step indexes this slice until the next `Reader.push` or `Reader.next`.	
+fn		tar.Reader.offset	145	fn Reader.offset(r: Reader) -> u64	Absolute byte offset of the next unconsumed byte.	
+fn		tar.Reader.next	187	fn Reader.next(mut r: Reader) -> Step fails { Error }	Pulls the next `Step`, consuming headers, entry data, padding and metadata blocks in order. Errors are terminal: once `Reader.next` fails, the reader enters a poisoned state and any subsequent call fails with `Error.WrongState` so rejected payload bytes can never be reinterpreted as archive headers.	
+fn		tar.Reader.skip_data	820	fn Reader.skip_data(mut r: Reader) -> u64	For seekable sources only: on `NeedMore` with no buffered data, transfer responsibility for the unread payload to the caller. Seek forward by the returned count before the next push. The reader still consumes padding and requires both complete end blocks, so a seek past EOF fails at finish.	
+fn		tar.Reader.expect_end	980	fn Reader.expect_end(mut r: Reader) fails { Error }	Reads to end of input and verifies the archive ends cleanly: only whole 512-byte zero padding blocks (and a short all-zero tail) may follow the end-of-archive marker; any extra entry, non-zero trailing byte or non-zero block fails closed with `Error.WrongState`.	
+> pkg/tar/writer.blood
+namespace		tar	1	namespace tar		
+struct		tar.Writer	16	struct Writer { .. }	Streaming USTAR/PAX/GNU writer: appends complete 512-byte blocks to `out` as entries arrive, so a whole archive is never buffered.	pkg/tar/tar_tests.blood:232
+fn		tar.Writer.new	29	fn Writer.new() -> Writer	A writer with the fail-closed defaults of `Options.standard` and no global PAX defaults.	pkg/tar/tar_tests.blood:772
+fn		tar.Writer.with_options	34	fn Writer.with_options(opts: Options) -> Writer	A writer with explicit `Options`, using USTAR plus lossless PAX extensions.	pkg/tar/tar_tests.blood:232
+fn		tar.Writer.for_format	40	fn Writer.for_format(format: Format, opts: Options) -> Writer	Choose the wire format. GNU and USTAR are whole-second formats. A member that cannot be represented is refused before writing any bytes.	pkg/tar/tar_tests.blood:526
+fn		tar.Writer.with_globals	53	fn Writer.with_globals(move globals: Globals, opts: Options) -> Writer	A writer whose first entry is preceded by one global PAX header (`g`) carrying `globals`.	pkg/tar/tar_tests.blood:967
+fn		tar.Writer.format	103	fn Writer.format(w: Writer) -> Format		
+fn		tar.Writer.bytes_written	107	fn Writer.bytes_written(w: Writer) -> u64	Total bytes appended so far, including headers, PAX metadata bodies and padding.	
+fn		tar.Writer.begin_entry	425	fn Writer.begin_entry(mut w: Writer, h: Header, mut out: Vec<u8>) fails { Error }	Check the entire representation before admitting the name. In particular, a rejected extension does not reserve the name or emit a partial prelude.	
+fn		tar.Writer.pass_data	461	fn Writer.pass_data(mut w: Writer, chunk: [u8]) -> [u8] fails { Error }	Validate a payload slice for immediate forwarding to a stream, without allocating or copying it. The caller must send the returned bytes before emitting the next piece of the archive.	
+fn		tar.Writer.write_data	476	fn Writer.write_data(mut w: Writer, chunk: [u8], mut out: Vec<u8>) fails { Error }	Append checked bytes to a batch, e.g. for subsequent compression.	
+fn		tar.Writer.end_entry	481	fn Writer.end_entry(mut w: Writer, mut out: Vec<u8>) fails { Error }	Closes the open entry: requires exactly the declared data size, then pads to the next block.	
+fn		tar.Writer.write_entry	498	fn Writer.write_entry(mut w: Writer, h: Header, data: [u8], mut out: Vec<u8>) fails { Error }	Writes one complete entry from an in-memory `data` slice whose length must equal `h.size`.	
+fn		tar.Writer.finish	518	fn Writer.finish(move w: Writer, mut out: Vec<u8>) fails { Error }	Ends the archive with two 512-byte zero blocks. Fails rather than silently truncating an entry that is still open.	

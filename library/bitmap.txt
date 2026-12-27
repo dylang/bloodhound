@@ -1,0 +1,169 @@
+> pkg/bitmap/container.blood
+namespace		bitmap	3	namespace bitmap	Internal Roaring 16-bit container representations (`Array`, `Bitset`, `Run`), search primitives, SIMD-accelerated bitset kernels, single-container operations, conversions, and `run_optimize`.	
+> pkg/bitmap/dense.blood
+namespace		bitmap	3	namespace bitmap	High-performance uncompressed word-packed dense bitmap (`Dense`) backed by canonical little-endian `u64` words with zero trailing zero words.	
+const		bitmap.Dense.MAX_WORDS	6	const Dense.MAX_WORDS: u64 = 16_777_216u64	Maximum number of `u64` words a `Dense` bitmap may hold (`16_777_216` words = `128 MiB`).	
+const		bitmap.Dense.MAX_BITS	9	const Dense.MAX_BITS: u64 = 1_073_741_824u64	Exclusive upper bound on valid bit indices (`1_073_741_824` bits, `0..Dense.MAX_BITS`).	pkg/bitmap/dense_tests.blood:36
+struct		bitmap.Dense	18	struct Dense { .. }	Dynamically growing dense bitmap of `u64` indices packed 64 bits per `u64` word.	pkg/bitmap/dense_tests.blood:5
+struct		bitmap.Dense.Iter	23	struct Dense.Iter { .. }	Pull iterator over the set bit indices of a `Dense` bitmap in ascending order.	pkg/bitmap/dense_tests.blood:68
+fn		bitmap.Dense.new	94	fn Dense.new() -> Dense	Creates an empty dense bitmap without allocating.	pkg/bitmap/dense_tests.blood:28
+fn		bitmap.Dense.with_capacity	100	fn Dense.with_capacity(bits: u64) -> Dense	Creates an empty dense bitmap with capacity pre-reserved for `bits` bits.	
+fn		bitmap.Dense.from_words	110	fn Dense.from_words(src: [u64]) -> Dense fails { Error }	Creates a dense bitmap from raw little-endian `u64` words (trailing zero words are trimmed).	
+fn		bitmap.Dense.from_range	125	fn Dense.from_range(start: u64, end: u64) -> Dense fails { Error }	Creates a dense bitmap with every bit in half-open `[start, end)` set.	pkg/bitmap/dense_tests.blood:80
+fn		bitmap.Dense.from_slice	135	fn Dense.from_slice(bits: [u64]) -> Dense	Creates a dense bitmap containing all indices in `bits` (ignoring indices `>= Dense.MAX_BITS`).	pkg/bitmap/dense_tests.blood:131
+fn		bitmap.Dense.words	159	fn Dense.words(d: Dense) -> [u64]	Borrows the canonical trimmed backing `u64` words of `d`.	
+fn		bitmap.Dense.word_len	165	fn Dense.word_len(d: Dense) -> u64	Number of active `u64` backing words in `d`.	
+fn		bitmap.Dense.is_empty	171	fn Dense.is_empty(d: Dense) -> bool	Whether `d` contains zero set bits (`O(1)`).	
+fn		bitmap.Dense.len	177	fn Dense.len(d: Dense) -> u64	Total number of set bits in `d`.	
+fn		bitmap.Dense.contains	184	fn Dense.contains(d: Dense, bit: u64) -> bool	Whether bit `bit` is set in `d`.	
+fn		bitmap.Dense.insert	195	fn Dense.insert(mut d: Dense, bit: u64) -> bool	Sets `bit` in `d`, returning `true` iff `bit` was newly inserted (`false` if already set or `bit >= Dense.MAX_BITS`).	
+fn		bitmap.Dense.remove	216	fn Dense.remove(mut d: Dense, bit: u64) -> bool	Clears `bit` in `d`, returning `true` iff `bit` was previously set.	
+fn		bitmap.Dense.toggle	237	fn Dense.toggle(mut d: Dense, bit: u64) -> bool	Flips `bit` in `d`, returning its new state (`true` if now set, `false` if now clear or out of bounds).	
+fn		bitmap.Dense.insert_range	259	fn Dense.insert_range(mut d: Dense, start: u64, end: u64)	Sets every bit in half-open `[start, end)` (clamped to `Dense.MAX_BITS`; no-op when `start >= end`).	
+fn		bitmap.Dense.remove_range	288	fn Dense.remove_range(mut d: Dense, start: u64, end: u64)	Clears every bit in half-open `[start, end)`.	
+fn		bitmap.Dense.flip_range	322	fn Dense.flip_range(mut d: Dense, start: u64, end: u64)	Flips every bit in half-open `[start, end)` (clamped to `Dense.MAX_BITS`).	
+fn		bitmap.Dense.clear	354	fn Dense.clear(mut d: Dense)	Removes all bits while preserving allocated backing capacity.	
+fn		bitmap.Dense.shrink_to_fit	359	fn Dense.shrink_to_fit(mut d: Dense)	Shrinks the backing word buffer to its active word length.	
+fn		bitmap.Dense.min	370	fn Dense.min(d: Dense) -> Option<u64>	Smallest set bit index in `d`, or `None` when empty.	
+fn		bitmap.Dense.max	383	fn Dense.max(d: Dense) -> Option<u64>	Largest set bit index in `d`, or `None` when empty.	
+fn		bitmap.Dense.next_set	394	fn Dense.next_set(d: Dense, from: u64) -> Option<u64>	Smallest set bit index `>= from`, or `None` if none exists.	
+fn		bitmap.Dense.rank	418	fn Dense.rank(d: Dense, x: u64) -> u64	Number of set bits `<= x` in `d`.	
+fn		bitmap.Dense.select	435	fn Dense.select(d: Dense, k: u64) -> Option<u64>	0-based `k`-th smallest set bit in `d`, or `None` when `k >= d.len()`.	
+fn		bitmap.Dense.range_cardinality	451	fn Dense.range_cardinality(d: Dense, start: u64, end: u64) -> u64	Number of set bits in half-open `[start, end)`.	
+fn		bitmap.Dense.contains_range	481	fn Dense.contains_range(d: Dense, start: u64, end: u64) -> bool	Whether every bit in half-open `[start, end)` is set in `d`.	
+fn		bitmap.Dense.for_each	514	fn Dense.for_each(d: Dense, f: |u64| -> () fails E) fails E	Calls `f` on every set bit index in ascending order.	
+fn		bitmap.Dense.to_vec	527	fn Dense.to_vec(d: Dense) -> Vec<u64>	Collects all set bit indices in ascending order into a `Vec<u64>`.	
+fn		bitmap.Dense.iter	546	fn Dense.iter(d: Dense) -> Dense.Iter	Returns a pull iterator over the set bits of `d` in ascending order.	
+fn		bitmap.Dense.Iter.next	554	fn Dense.Iter.next(mut it: Dense.Iter) -> Option<u64>	Yields the next set bit index from `it`, or `None` when exhausted.	
+fn		bitmap.Dense.union_with	576	fn Dense.union_with(mut a: Dense, b: Dense)	Replaces `a` with `a ∪ b` in place.	
+fn		bitmap.Dense.union	599	fn Dense.union(a: Dense, b: Dense) -> Dense	Returns `a ∪ b` as a new `Dense` bitmap.	pkg/bitmap/dense_tests.blood:88
+fn		bitmap.Dense.intersection_with	629	fn Dense.intersection_with(mut a: Dense, b: Dense)	Replaces `a` with `a ∩ b` in place.	
+fn		bitmap.Dense.intersection	652	fn Dense.intersection(a: Dense, b: Dense) -> Dense	Returns `a ∩ b` as a new `Dense` bitmap.	pkg/bitmap/dense_tests.blood:89
+fn		bitmap.Dense.difference_with	676	fn Dense.difference_with(mut a: Dense, b: Dense)	Replaces `a` with `a \ b` in place.	
+fn		bitmap.Dense.difference	697	fn Dense.difference(a: Dense, b: Dense) -> Dense	Returns `a \ b` as a new `Dense` bitmap.	pkg/bitmap/dense_tests.blood:90
+fn		bitmap.Dense.symmetric_difference_with	726	fn Dense.symmetric_difference_with(mut a: Dense, b: Dense)	Replaces `a` with `a △ b` in place.	
+fn		bitmap.Dense.symmetric_difference	751	fn Dense.symmetric_difference(a: Dense, b: Dense) -> Dense	Returns `a △ b` as a new `Dense` bitmap.	pkg/bitmap/dense_tests.blood:91
+fn		bitmap.Dense.intersection_count	783	fn Dense.intersection_count(a: Dense, b: Dense) -> u64	Cardinality of `a ∩ b` without allocating.	pkg/bitmap/dense_tests.blood:13
+fn		bitmap.Dense.union_count	796	fn Dense.union_count(a: Dense, b: Dense) -> u64	Cardinality of `a ∪ b` without allocating.	pkg/bitmap/dense_tests.blood:14
+fn		bitmap.Dense.difference_count	814	fn Dense.difference_count(a: Dense, b: Dense) -> u64	Cardinality of `a \ b` without allocating.	pkg/bitmap/dense_tests.blood:15
+fn		bitmap.Dense.symmetric_difference_count	830	fn Dense.symmetric_difference_count(a: Dense, b: Dense) -> u64	Cardinality of `a △ b` without allocating.	pkg/bitmap/dense_tests.blood:16
+fn		bitmap.Dense.is_disjoint	847	fn Dense.is_disjoint(a: Dense, b: Dense) -> bool	Whether `a ∩ b` is empty without allocating.	pkg/bitmap/dense_tests.blood:17
+fn		bitmap.Dense.is_subset	860	fn Dense.is_subset(a: Dense, b: Dense) -> bool	Whether every bit in `a` is also set in `b`.	pkg/bitmap/dense_tests.blood:18
+fn		bitmap.Dense.is_superset	876	fn Dense.is_superset(a: Dense, b: Dense) -> bool	Whether every bit in `b` is also set in `a`.	pkg/bitmap/dense_tests.blood:19
+fn		bitmap.Dense.encoded_size	882	fn Dense.encoded_size(d: Dense) -> u64	Encoded byte length of `d` in the portable little-endian `Dense` wire format.	
+fn		bitmap.Dense.encode_into	887	fn Dense.encode_into(d: Dense, mut out: Vec<u8>)	Encodes `d` into portable little-endian bytes (`magic: u32, version: u32, word_len: u64, words: [u64 LE]`).	
+fn		bitmap.Dense.encode	906	fn Dense.encode(d: Dense) -> Vec<u8>	Encodes `d` into a newly allocated portable little-endian byte vector.	
+fn		bitmap.Dense.decode_prefix	913	fn Dense.decode_prefix(bytes: [u8]) -> (Dense, u64) fails { Error }	Decodes a `Dense` bitmap from the start of `bytes`, returning `(bitmap, bytes_consumed)`.	pkg/bitmap/dense_tests.blood:141
+fn		bitmap.Dense.decode	942	fn Dense.decode(bytes: [u8]) -> Dense fails { Error }	Decodes a `Dense` bitmap from an exact byte slice, rejecting trailing bytes.	pkg/bitmap/dense_tests.blood:129
+> pkg/bitmap/error.blood
+namespace		bitmap	2	namespace bitmap	Shared constants and error types for `pkg/bitmap`.	
+const		bitmap.ARRAY_MAX_LEN	5	const ARRAY_MAX_LEN: u64 = 4096u64	Maximum number of elements stored in a Roaring array container before promoting to a bitset.	pkg/bitmap/container.blood:602
+const		bitmap.BITSET_WORDS	8	const BITSET_WORDS: u64 = 1024u64	Number of `u64` words in a Roaring bitset container (`65536 / 64`).	pkg/bitmap/container.blood:408
+const		bitmap.BITSET_BYTES	11	const BITSET_BYTES: u64 = 8192u64	Number of bytes in a Roaring bitset container (`1024 * 8`).	pkg/bitmap/container.blood:208
+const		bitmap.MAX_CONTAINERS	14	const MAX_CONTAINERS: u64 = 65536u64	Maximum number of containers in a 32-bit Roaring bitmap (`2^16`).	pkg/bitmap/portable.blood:348
+const		bitmap.SERIAL_COOKIE_NO_RUN	17	const SERIAL_COOKIE_NO_RUN: u32 = 12346u32	Portable Roaring format cookie when no run containers are present.	pkg/bitmap/portable.blood:70
+const		bitmap.SERIAL_COOKIE	20	const SERIAL_COOKIE: u32 = 12347u32	Portable Roaring format cookie (low 16 bits) when run containers may be present.	pkg/bitmap/portable.blood:58
+const		bitmap.NO_OFFSET_THRESHOLD	23	const NO_OFFSET_THRESHOLD: u64 = 4u64	Container count threshold at which the portable run-format header includes the offset table.	pkg/bitmap/portable.blood:23
+const		bitmap.DENSE_MAGIC	26	const DENSE_MAGIC: u32 = 0x534e_4442u32	Magic bytes for `Dense.encode` / `Dense.decode` (`"BDNS"` little-endian = `0x534E4442`).	pkg/bitmap/dense.blood:893
+const		bitmap.DENSE_VERSION	29	const DENSE_VERSION: u32 = 1u32	Current wire format version for `Dense.encode` / `Dense.decode`.	pkg/bitmap/dense.blood:894
+enum		bitmap.Error	33	enum Error { UnexpectedEof { at: u64 }, InvalidCookie { cookie: u32 }, UnsupportedVersion { version: u32 }, TooManyContainers { count: u64 }, UnsortedKeys { index: u64 }, InvalidOffset { index: u64, offset: u64 }, InvalidContainerData { index: u64 }, .. }	Errors returned by bitmap codecs and validated operations.	pkg/bitmap/portable_tests.blood:146
+variant		bitmap.Error.UnexpectedEof	35	Error.UnexpectedEof { at: u64 }	Input ended before the declared header or payload completed. One of the 11 values that `Error` can be.	pkg/bitmap/portable_tests.blood:146
+variant		bitmap.Error.InvalidCookie	37	Error.InvalidCookie { cookie: u32 }	Unrecognized magic number or Roaring portable format cookie. One of the 11 values that `Error` can be.	pkg/bitmap/dense.blood:919
+variant		bitmap.Error.UnsupportedVersion	39	Error.UnsupportedVersion { version: u32 }	Unsupported format version in a `Dense` encoded stream. One of the 11 values that `Error` can be.	pkg/bitmap/dense.blood:923
+variant		bitmap.Error.TooManyContainers	41	Error.TooManyContainers { count: u64 }	Declared container, word, or bucket count exceeds the valid upper bound. One of the 11 values that `Error` can be.	pkg/bitmap/sorted_decode_tests.blood:29
+variant		bitmap.Error.UnsortedKeys	43	Error.UnsortedKeys { index: u64 }	Container or bucket keys are not strictly ascending. One of the 11 values that `Error` can be.	pkg/bitmap/portable.blood:389
+variant		bitmap.Error.InvalidOffset	45	Error.InvalidOffset { index: u64, offset: u64 }	Container offset in the portable offset header does not match payload layout. One of the 11 values that `Error` can be.	pkg/bitmap/portable.blood:395
+variant		bitmap.Error.InvalidContainerData	47	Error.InvalidContainerData { index: u64 }	Container payload violates canonical invariants (unsorted array, invalid/adjacent runs, empty bucket). One of the 11 values that `Error` can be.	pkg/bitmap/portable.blood:231
+variant		bitmap.Error.CardinalityMismatch	49	Error.CardinalityMismatch { index: u64, expected: u32, actual: u32 }	Container payload cardinality does not match the header's declared cardinality. One of the 11 values that `Error` can be.	pkg/bitmap/portable.blood:250
+variant		bitmap.Error.TrailingBytes	51	Error.TrailingBytes { consumed: u64, total: u64 }	Unconsumed trailing bytes remained after decoding a complete bitmap. One of the 11 values that `Error` can be.	pkg/bitmap/dense.blood:945
+variant		bitmap.Error.IndexOutOfRange	53	Error.IndexOutOfRange { index: u64 }	Bit index exceeds `Dense.MAX_BITS` or `u32.MAX`. One of the 11 values that `Error` can be.	pkg/bitmap/roaring.blood:256
+variant		bitmap.Error.InvalidRange	55	Error.InvalidRange { start: u64, end: u64 }	Range bounds are invalid (`start > end` or out of representable domain). One of the 11 values that `Error` can be.	pkg/bitmap/dense.blood:127
+> pkg/bitmap/ops.blood
+namespace		bitmap	20	namespace bitmap	All 3x3 container-pair set operations (`AND`, `OR`, `XOR`, `ANDNOT`), in-place owned variants, zero-allocation cardinality and predicate kernels, and container range mutations.	
+> pkg/bitmap/portable.blood
+namespace		bitmap	5	namespace bitmap	Official Roaring Format Specification portable serialization and strict deserialization (32-bit `SERIAL_COOKIE` / `SERIAL_COOKIE_NO_RUN` and 64-bit bucket extension).	
+fn		bitmap.Roaring.portable_size	18	fn Roaring.portable_size(r: Roaring) -> u64	Exact serialized byte size of `r` in the standard 32-bit Roaring portable format.	
+fn		bitmap.Roaring.encode_portable_into	38	fn Roaring.encode_portable_into(r: Roaring, mut out: Vec<u8>)	Appends the standard 32-bit Roaring portable encoding of `r` onto `out`.	
+fn		bitmap.Roaring.encode_portable	145	fn Roaring.encode_portable(r: Roaring) -> Vec<u8>	Encodes `r` into a newly allocated standard 32-bit Roaring portable byte vector.	
+fn		bitmap.Roaring.decode_portable_prefix	326	fn Roaring.decode_portable_prefix(bytes: [u8]) -> (Roaring, u64) fails { Error }	Strictly decodes one standard 32-bit Roaring portable bitmap from the prefix of `bytes`, returning `(bitmap, bytes_consumed)`.	pkg/bitmap/portable_tests.blood:49
+fn		bitmap.Roaring.decode_portable	454	fn Roaring.decode_portable(bytes: [u8]) -> Roaring fails { Error }	Strictly decodes a standard 32-bit Roaring portable bitmap, rejecting any trailing bytes.	pkg/bitmap/portable_tests.blood:12
+> pkg/bitmap/roaring.blood
+namespace		bitmap	4	namespace bitmap	32-bit Roaring bitmap (`Roaring`) with `Array`, `Bitset`, and `Run` containers, SIMD/branchless/galloping set operations, multi-way unions/intersections, range ops, rank/select, pull iteration, and `Dense` interoperability.	
+struct		bitmap.Roaring	8	struct Roaring { .. }	A compressed 32-bit unsigned integer set (`0..=u32.MAX`) storing 16-bit chunks in adaptive `Array` (`<= 4096`), `Bitset` (`> 4096`), or `Run` (RLE) containers.	pkg/bitmap/portable_tests.blood:7
+struct		bitmap.Roaring.Stats	15	struct Roaring.Stats { container_count: u64, array_containers: u64, bitset_containers: u64, run_containers: u64, array_values: u64, bitset_values: u64, run_values: u64, total_runs: u64, cardinality: u64 }	Summary statistics for a `Roaring` bitmap.	pkg/bitmap/roaring_tests.blood:53
+struct		bitmap.Roaring.Iter	28	struct Roaring.Iter { .. }	Pull iterator over the elements of a `Roaring` bitmap in ascending order.	pkg/bitmap/roaring_tests.blood:453
+fn		bitmap.Roaring.new	73	fn Roaring.new() -> Roaring	Creates an empty `Roaring` bitmap without allocating.	pkg/bitmap/portable_tests.blood:7
+fn		bitmap.Roaring.with_capacity	113	fn Roaring.with_capacity(containers: u64) -> Roaring	Creates an empty `Roaring` bitmap with capacity pre-reserved for `containers` 16-bit chunks.	pkg/bitmap/portable_tests.blood:353
+fn		bitmap.Roaring.from_sorted	128	fn Roaring.from_sorted(xs: [u32]) -> Roaring	Builds a `Roaring` bitmap from a non-decreasing slice of `u32` values (duplicates allowed) in linear `O(n)` time without per-element binary search. Traps if `xs` is not sorted in non-decreasing order; use `Roaring.from_slice` for unsorted input.	pkg/bitmap/portable_tests.blood:15
+fn		bitmap.Roaring.from_slice	206	fn Roaring.from_slice(xs: [u32]) -> Roaring	Builds a `Roaring` bitmap from an arbitrary (possibly unsorted) slice of `u32` values.	
+fn		bitmap.Roaring.from_range	214	fn Roaring.from_range(start: u64, end: u64) -> Roaring fails { Error }	Builds a `Roaring` bitmap containing every `u32` in half-open `[start, end)` (`0 <= start <= end <= 2^32`).	pkg/bitmap/portable_tests.blood:21
+fn		bitmap.Roaring.from_dense	249	fn Roaring.from_dense(d: Dense) -> Roaring fails { Error }	Converts a `Dense` bitmap into a `Roaring` bitmap (failing `IndexOutOfRange` if any bit `>= 2^32`).	
+fn		bitmap.Roaring.to_dense	297	fn Roaring.to_dense(r: Roaring) -> Dense fails { Error }	Converts a `Roaring` bitmap into a `Dense` bitmap (failing `IndexOutOfRange` if `max >= Dense.MAX_BITS`).	
+fn		bitmap.Roaring.container_count	362	fn Roaring.container_count(r: Roaring) -> u64	Number of active 16-bit containers in `r`.	
+fn		bitmap.Roaring.is_empty	368	fn Roaring.is_empty(r: Roaring) -> bool	Whether `r` contains zero elements (`O(1)`).	
+fn		bitmap.Roaring.len	374	fn Roaring.len(r: Roaring) -> u64	Exact total number of elements in `r` (`O(containers)`).	
+fn		bitmap.Roaring.stats	384	fn Roaring.stats(r: Roaring) -> Roaring.Stats	Collects container-type and cardinality breakdown statistics for `r`.	
+fn		bitmap.Roaring.contains	426	fn Roaring.contains(r: Roaring, x: u32) -> bool	Whether `x` is present in `r`.	
+fn		bitmap.Roaring.insert	438	fn Roaring.insert(mut r: Roaring, x: u32) -> bool	Inserts `x` into `r`, returning `true` iff `x` was newly inserted.	
+fn		bitmap.Roaring.insert_many	471	fn Roaring.insert_many(mut r: Roaring, xs: [u32])	Inserts every value in `xs` into `r`, caching the most recently accessed container index to skip repeated high-key binary searches on clustered inputs.	
+fn		bitmap.Roaring.remove	515	fn Roaring.remove(mut r: Roaring, x: u32) -> bool	Removes `x` from `r`, returning `true` iff `x` was present.	
+fn		bitmap.Roaring.insert_range	538	fn Roaring.insert_range(mut r: Roaring, start: u64, end: u64)	Inserts every value in half-open `[start, end)` (`0 <= start <= end <= 2^32`).	
+fn		bitmap.Roaring.remove_range	566	fn Roaring.remove_range(mut r: Roaring, start: u64, end: u64)	Removes every value in half-open `[start, end)`.	
+fn		bitmap.Roaring.flip_range	599	fn Roaring.flip_range(mut r: Roaring, start: u64, end: u64)	Flips every bit in half-open `[start, end)` (`0 <= start <= end <= 2^32`).	
+fn		bitmap.Roaring.clear	636	fn Roaring.clear(mut r: Roaring)	Removes all elements from `r`.	
+fn		bitmap.Roaring.run_optimize	643	fn Roaring.run_optimize(mut r: Roaring) -> bool	Optimizes every container to its smallest serialized representation (`Array`, `Bitset`, or `Run`). Returns `true` iff at least one container is a `Run` container after optimization.	
+fn		bitmap.Roaring.remove_run_compression	665	fn Roaring.remove_run_compression(mut r: Roaring) -> bool	Converts every `Run` container back into `Array` or `Bitset`. Returns `true` iff any container changed.	
+fn		bitmap.Roaring.min	683	fn Roaring.min(r: Roaring) -> Option<u32>	Smallest element in `r`, or `None` when empty.	
+fn		bitmap.Roaring.max	692	fn Roaring.max(r: Roaring) -> Option<u32>	Largest element in `r`, or `None` when empty.	
+fn		bitmap.Roaring.next_set	703	fn Roaring.next_set(r: Roaring, from: u32) -> Option<u32>	Smallest element `>= from` in `r`, or `None` if none exists.	
+fn		bitmap.Roaring.rank	727	fn Roaring.rank(r: Roaring, x: u32) -> u64	Number of elements `<= x` in `r` (matching CRoaring's `roaring_bitmap_rank`).	
+fn		bitmap.Roaring.select	745	fn Roaring.select(r: Roaring, k: u64) -> Option<u32>	0-based `k`-th smallest element in `r`, or `None` when `k >= r.len()` (matching CRoaring's `roaring_bitmap_select`).	
+fn		bitmap.Roaring.range_cardinality	761	fn Roaring.range_cardinality(r: Roaring, start: u64, end: u64) -> u64	Number of elements in half-open `[start, end)`.	
+fn		bitmap.Roaring.contains_range	789	fn Roaring.contains_range(r: Roaring, start: u64, end: u64) -> bool	Whether every value in half-open `[start, end)` is present in `r`.	
+fn		bitmap.Roaring.for_each	822	fn Roaring.for_each(r: Roaring, f: |u32| -> () fails E) fails E	Calls `f` on every element of `r` in ascending order.	
+fn		bitmap.Roaring.to_vec	831	fn Roaring.to_vec(r: Roaring) -> Vec<u32>	Collects all elements of `r` in ascending order into a `Vec<u32>`.	
+fn		bitmap.Roaring.iter	846	fn Roaring.iter(r: Roaring) -> Roaring.Iter	Creates a pull iterator over `r` in ascending order.	
+fn		bitmap.Roaring.Iter.next	864	fn Roaring.Iter.next(mut it: Roaring.Iter) -> Option<u32>	Yields the next element from `it`, or `None` when exhausted.	
+fn		bitmap.Roaring.union	930	fn Roaring.union(a: Roaring, b: Roaring) -> Roaring	Returns `a ∪ b` as a new `Roaring` bitmap.	pkg/bitmap/roaring_tests.blood:71
+fn		bitmap.Roaring.intersection	983	fn Roaring.intersection(a: Roaring, b: Roaring) -> Roaring	Returns `a ∩ b` as a new `Roaring` bitmap, using galloping key search when container counts are skewed.	pkg/bitmap/roaring_tests.blood:81
+fn		bitmap.Roaring.difference	1061	fn Roaring.difference(a: Roaring, b: Roaring) -> Roaring	Returns `a \ b` as a new `Roaring` bitmap.	pkg/bitmap/roaring_tests.blood:91
+fn		bitmap.Roaring.symmetric_difference	1103	fn Roaring.symmetric_difference(a: Roaring, b: Roaring) -> Roaring	Returns `a △ b` as a new `Roaring` bitmap.	pkg/bitmap/roaring_tests.blood:101
+fn		bitmap.Roaring.union_with	1169	fn Roaring.union_with(mut a: Roaring, b: Roaring)	Replaces `a` with `a ∪ b` in place.	
+fn		bitmap.Roaring.intersection_with	1232	fn Roaring.intersection_with(mut a: Roaring, b: Roaring)	Replaces `a` with `a ∩ b` in place.	
+fn		bitmap.Roaring.difference_with	1270	fn Roaring.difference_with(mut a: Roaring, b: Roaring)	Replaces `a` with `a \ b` in place.	
+fn		bitmap.Roaring.symmetric_difference_with	1322	fn Roaring.symmetric_difference_with(mut a: Roaring, b: Roaring)	Replaces `a` with `a △ b` in place.	
+fn		bitmap.Roaring.union_many	1399	fn Roaring.union_many(bitmaps: [Roaring]) -> Roaring	Computes the union of a slice of `Roaring` bitmaps.	pkg/bitmap/roaring_tests.blood:430
+fn		bitmap.Roaring.intersection_many	1425	fn Roaring.intersection_many(bitmaps: [Roaring]) -> Roaring	Computes the intersection of a slice of `Roaring` bitmaps, intersecting smallest inputs first and short-circuiting immediately when the intersection becomes empty.	pkg/bitmap/roaring_tests.blood:433
+fn		bitmap.Roaring.intersection_count	1471	fn Roaring.intersection_count(a: Roaring, b: Roaring) -> u64	Exact cardinality of `a ∩ b` without allocating.	pkg/bitmap/roaring_tests.blood:24
+fn		bitmap.Roaring.union_count	1529	fn Roaring.union_count(a: Roaring, b: Roaring) -> u64	Exact cardinality of `a ∪ b` without allocating.	pkg/bitmap/roaring_tests.blood:25
+fn		bitmap.Roaring.difference_count	1535	fn Roaring.difference_count(a: Roaring, b: Roaring) -> u64	Exact cardinality of `a \ b` without allocating.	pkg/bitmap/roaring_tests.blood:26
+fn		bitmap.Roaring.symmetric_difference_count	1541	fn Roaring.symmetric_difference_count(a: Roaring, b: Roaring) -> u64	Exact cardinality of `a △ b` without allocating.	pkg/bitmap/roaring_tests.blood:27
+fn		bitmap.Roaring.is_disjoint	1548	fn Roaring.is_disjoint(a: Roaring, b: Roaring) -> bool	Whether `a ∩ b == ∅` without allocating.	pkg/bitmap/roaring_tests.blood:28
+fn		bitmap.Roaring.is_subset	1581	fn Roaring.is_subset(a: Roaring, b: Roaring) -> bool	Whether every element of `a` is contained in `b` (`a ⊆ b`) without allocating.	pkg/bitmap/roaring_tests.blood:29
+fn		bitmap.Roaring.is_superset	1609	fn Roaring.is_superset(a: Roaring, b: Roaring) -> bool	Whether every element of `b` is contained in `a` (`a ⊇ b`) without allocating.	pkg/bitmap/roaring_tests.blood:30
+> pkg/bitmap/roaring64.blood
+namespace		bitmap	3	namespace bitmap	64-bit Roaring bitmap (`Roaring64`) storing sorted `(high32, Roaring)` buckets with full set operations and official 64-bit Roaring Format Specification portable interoperability.	
+struct		bitmap.Roaring64	13	struct Roaring64 { .. }	A compressed 64-bit unsigned integer set (`0..=u64.MAX`) grouping values by their high 32 bits into canonical non-empty 32-bit `Roaring` bitmaps.	pkg/bitmap/portable_tests.blood:104
+fn		bitmap.Roaring64.new	38	fn Roaring64.new() -> Roaring64	Creates an empty 64-bit Roaring bitmap without allocating.	pkg/bitmap/portable_tests.blood:104
+fn		bitmap.Roaring64.from_sorted	45	fn Roaring64.from_sorted(xs: [u64]) -> Roaring64	Builds a `Roaring64` bitmap from a non-decreasing slice of `u64` values (duplicates allowed), streaming directly by 16-bit container chunks without allocating an intermediate `Vec<u32>` copy. Traps if `xs` is not sorted in non-decreasing order.	pkg/bitmap/portable_tests.blood:116
+fn		bitmap.Roaring64.is_empty	139	fn Roaring64.is_empty(r: Roaring64) -> bool	Whether `r` contains zero elements (`O(1)`).	
+fn		bitmap.Roaring64.len	144	fn Roaring64.len(r: Roaring64) -> u64	Exact total number of elements in `r`.	
+fn		bitmap.Roaring64.contains	155	fn Roaring64.contains(r: Roaring64, x: u64) -> bool	Whether `x` is present in `r`.	
+fn		bitmap.Roaring64.insert	164	fn Roaring64.insert(mut r: Roaring64, x: u64) -> bool	Inserts `x` into `r`, returning `true` iff `x` was newly inserted.	
+fn		bitmap.Roaring64.remove	184	fn Roaring64.remove(mut r: Roaring64, x: u64) -> bool	Removes `x` from `r`, returning `true` iff `x` was present.	
+fn		bitmap.Roaring64.run_optimize	204	fn Roaring64.run_optimize(mut r: Roaring64) -> bool	Optimizes all underlying 32-bit buckets for run compression.	
+fn		bitmap.Roaring64.min	215	fn Roaring64.min(r: Roaring64) -> Option<u64>	Smallest element in `r`, or `None` when empty.	
+fn		bitmap.Roaring64.max	226	fn Roaring64.max(r: Roaring64) -> Option<u64>	Largest element in `r`, or `None` when empty.	
+fn		bitmap.Roaring64.rank	240	fn Roaring64.rank(r: Roaring64, x: u64) -> u64	Number of elements `<= x` in `r`.	
+fn		bitmap.Roaring64.select	257	fn Roaring64.select(r: Roaring64, k: u64) -> Option<u64>	0-based `k`-th smallest element in `r`, or `None` when `k >= r.len()`.	
+fn		bitmap.Roaring64.union	330	fn Roaring64.union(a: Roaring64, b: Roaring64) -> Roaring64	Returns `a ∪ b`.	pkg/bitmap/portable_tests.blood:129
+fn		bitmap.Roaring64.intersection	335	fn Roaring64.intersection(a: Roaring64, b: Roaring64) -> Roaring64	Returns `a ∩ b`.	pkg/bitmap/portable_tests.blood:128
+fn		bitmap.Roaring64.difference	340	fn Roaring64.difference(a: Roaring64, b: Roaring64) -> Roaring64	Returns `a \ b`.	pkg/bitmap/portable_tests.blood:130
+fn		bitmap.Roaring64.symmetric_difference	345	fn Roaring64.symmetric_difference(a: Roaring64, b: Roaring64) -> Roaring64	Returns `a △ b`.	pkg/bitmap/portable_tests.blood:131
+fn		bitmap.Roaring64.for_each	350	fn Roaring64.for_each(r: Roaring64, f: |u64| -> () fails E) fails E	Calls `f` on every element in `r` in ascending order.	
+fn		bitmap.Roaring64.to_vec	358	fn Roaring64.to_vec(r: Roaring64) -> Vec<u64>	Collects all elements of `r` in ascending order into a `Vec<u64>`.	
+fn		bitmap.Roaring64.portable_size	365	fn Roaring64.portable_size(r: Roaring64) -> u64	Exact serialized byte length in the official 64-bit Roaring portable format.	
+fn		bitmap.Roaring64.encode_portable_into	374	fn Roaring64.encode_portable_into(r: Roaring64, mut out: Vec<u8>)	Encodes `r` into the official 64-bit Roaring Format Specification portable wire format.	
+fn		bitmap.Roaring64.encode_portable	392	fn Roaring64.encode_portable(r: Roaring64) -> Vec<u8>	Encodes `r` into a newly allocated 64-bit Roaring portable byte vector.	
+fn		bitmap.Roaring64.decode_portable_prefix	399	fn Roaring64.decode_portable_prefix(bytes: [u8]) -> (Roaring64, u64) fails { Error }	Strictly decodes a 64-bit Roaring portable bitmap from the prefix of `bytes`.	pkg/bitmap/portable_tests.blood:144
+fn		bitmap.Roaring64.decode_portable	447	fn Roaring64.decode_portable(bytes: [u8]) -> Roaring64 fails { Error }	Strictly decodes a 64-bit Roaring portable bitmap, rejecting trailing bytes.	pkg/bitmap/portable_tests.blood:137

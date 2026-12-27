@@ -1,0 +1,159 @@
+// Puts the extension in the Chrome Web Store. `bun store.ts` lists the commands, and
+// store/README.md has the setup, which includes a first upload by hand.
+import { $ } from "bun";
+import { createSign } from "node:crypto";
+import { homedir } from "node:os";
+
+const API = "https://chromewebstore.googleapis.com";
+const SCOPE = "https://www.googleapis.com/auth/chromewebstore";
+const MANIFEST_SOURCE = "pack/pack.blood";
+const VERSION = /(\n\s*version: ")(\d+(?:\.\d+)*)(")/;
+
+type Revision = { state: string; distributionChannels?: { crxVersion: string; deployPercentage?: number }[] };
+type Status = {
+  publishedItemRevisionStatus?: Revision;
+  submittedItemRevisionStatus?: Revision;
+  lastAsyncUploadState?: string;
+  takenDown?: boolean;
+  warned?: boolean;
+};
+
+$.cwd(import.meta.dir);
+$.env({ ...process.env, PATH: `${process.env.PATH}:${homedir()}/.blood/bin` });
+const file = (path: string) => Bun.file(`${import.meta.dir}/${path}`);
+
+function stop(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
+function setting(name: string): string {
+  return process.env[name]?.trim() || stop(`${name} is missing from .env. See store/README.md.`);
+}
+
+async function signIn(): Promise<string> {
+  const path = setting("CHROME_SERVICE_ACCOUNT_KEY").replace(/^~(?=\/)/, homedir());
+  const keyFile = Bun.file(path);
+  if (!(await keyFile.exists())) stop(`There's no service account key at ${path}.`);
+  const key = await keyFile.json();
+  const now = Math.floor(Date.now() / 1000);
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const claim = { iss: key.client_email, scope: SCOPE, aud: key.token_uri, iat: now, exp: now + 3600 };
+  const unsigned = `${encode({ alg: "RS256", typ: "JWT" })}.${encode(claim)}`;
+  const signature = createSign("RSA-SHA256").update(unsigned).sign(key.private_key, "base64url");
+  const response = await fetch(key.token_uri, {
+    method: "POST",
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: `${unsigned}.${signature}`,
+    }),
+  });
+  if (!response.ok) stop(`Google didn't accept the service account key: ${await response.text()}`);
+  return (await response.json()).access_token;
+}
+
+async function openStore() {
+  const item = `publishers/${setting("CHROME_PUBLISHER_ID")}/items/${setting("CHROME_EXTENSION_ID")}`;
+  const token = await signIn();
+  async function call(path: string, options: RequestInit = {}) {
+    const response = await fetch(`${API}${path}`, {
+      ...options,
+      headers: { ...options.headers, Authorization: `Bearer ${token}` },
+    });
+    const text = await response.text();
+    if (!response.ok) stop(`The store said no to ${path.split(":").pop()} (${response.status}):\n${text}`);
+    return text ? JSON.parse(text) : {};
+  }
+  return {
+    status: (): Promise<Status> => call(`/v2/${item}:fetchStatus`),
+    upload: (zip: Blob) => call(`/upload/v2/${item}:upload`, { method: "POST", body: zip }),
+    publish: () => call(`/v2/${item}:publish`, { method: "POST" }),
+    cancel: () => call(`/v2/${item}:cancelSubmission`, { method: "POST" }),
+  };
+}
+
+const versionsOf = (revision?: Revision) => (revision?.distributionChannels ?? []).map((channel) => channel.crxVersion);
+
+function compare(a: string, b: string): number {
+  const [left, right] = [a, b].map((version) => version.split(".").map(Number));
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference) return difference;
+  }
+  return 0;
+}
+
+async function readVersion(): Promise<string> {
+  return VERSION.exec(await file(MANIFEST_SOURCE).text())?.[2] ?? stop(`There's no version in ${MANIFEST_SOURCE}.`);
+}
+
+async function writeVersion(version: string) {
+  const source = await file(MANIFEST_SOURCE).text();
+  await Bun.write(file(MANIFEST_SOURCE), source.replace(VERSION, `$1${version}$3`));
+}
+
+async function pack(): Promise<string> {
+  await $`blood test`;
+  await $`./build.sh`;
+  const { version } = await file("dist/manifest.json").json();
+  const name = `bloodhound-${version}.zip`;
+  await $`rm -f ${name}`;
+  await $`zip -qrX ../${name} . -x ${"*.DS_Store"}`.cwd(`${import.meta.dir}/dist`);
+  console.log(`Packed ${name}, ${(file(name).size / 1e6).toFixed(1)} MB.`);
+  return name;
+}
+
+function describe(status: Status) {
+  const line = (label: string, revision?: Revision) =>
+    console.log(`${label}: ${revision ? `${versionsOf(revision).join(", ") || "unknown version"}, ${revision.state.toLowerCase().replaceAll("_", " ")}` : "nothing"}`);
+  line("Published", status.publishedItemRevisionStatus);
+  line("Submitted", status.submittedItemRevisionStatus);
+  if (status.takenDown) console.log("It has been taken down for breaking a policy. The developer dashboard says why.");
+  if (status.warned) console.log("It has a policy warning. The developer dashboard says why.");
+}
+
+async function publish(replace: boolean) {
+  const store = await openStore();
+  const status = await store.status();
+  const waiting = status.submittedItemRevisionStatus?.state === "PENDING_REVIEW";
+  if (waiting && !replace) {
+    describe(status);
+    stop("Google is still reviewing that version. Wait, or run `bun store.ts publish --replace` to send this one instead, which starts the review over.");
+  }
+
+  const taken = [status.publishedItemRevisionStatus, status.submittedItemRevisionStatus].flatMap(versionsOf).sort(compare).at(-1);
+  if (taken && compare(await readVersion(), taken) <= 0) {
+    const parts = taken.split(".").map(Number);
+    while (parts.length < 3) parts.push(0);
+    parts[parts.length - 1]++;
+    await writeVersion(parts.join("."));
+    console.log(`The store has ${taken}, so this is ${parts.join(".")}. That's saved in ${MANIFEST_SOURCE}.`);
+  }
+  const zip = await pack();
+
+  // Only once there's something to replace it with.
+  if (waiting) await store.cancel();
+  let { uploadState } = await store.upload(file(zip));
+  for (let tries = 0; uploadState === "IN_PROGRESS" && tries < 60; tries++) {
+    await Bun.sleep(2000);
+    uploadState = (await store.status()).lastAsyncUploadState;
+  }
+  if (uploadState !== "SUCCEEDED") stop(`The upload didn't finish: ${uploadState}. The developer dashboard may say why.`);
+
+  const { state, warningInfo } = await store.publish();
+  for (const { description } of warningInfo?.warnings ?? []) console.log(`Warning: ${description}`);
+  console.log(`Submitted ${await readVersion()}: ${state.toLowerCase().replaceAll("_", " ")}.`);
+}
+
+const [command, ...flags] = process.argv.slice(2);
+const unknown = flags.filter((flag) => !(command === "publish" && flag === "--replace"));
+if (unknown.length) stop(`Unknown option: ${unknown.join(" ")}`);
+if (command === "pack") await pack();
+else if (command === "status") describe(await (await openStore()).status());
+else if (command === "publish") await publish(flags.includes("--replace"));
+else {
+  stop(`bun store.ts pack       test, build and zip the extension
+bun store.ts publish    do that, upload it and submit it for review
+                        --replace  take back a version that's still being reviewed
+bun store.ts status     show which versions are published and submitted`);
+}

@@ -1,0 +1,91 @@
+namespace site
+
+/// Where each button on the page goes.
+// Placeholder: the extension isn't in the Chrome Web Store yet.
+const STORE: str = "https://chromewebstore.google.com/"
+const REPO: str = "https://github.com/dylang/bloodhound"
+// Social sites need the whole address, so change this if the site moves.
+const SHARE: str = "https://bloodhound-investigator.vercel.app/share.png"
+
+/// Text as it's written in HTML.
+pub fn escape(text: str) -> str {
+    text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+}
+
+/// The definition in `source` whose first line starts with `head`, with the comments above it.
+pub fn excerpt(source: str, head: str) -> Option<str> {
+    let out: Vec<str> = []
+    let found = false
+    for line in source.lines() {
+        if !found && line.starts_with(head) { found = true }
+        else if !found && !line.starts_with("//") && !line.starts_with("@") {
+            out.clear()
+            continue
+        }
+        out.push(line.clone())
+        if found && (line == "}" || (line.starts_with(head) && line.ends_with("}"))) {
+            return .Some(std.text.join(out, "\n"))
+        }
+    }
+    .None
+}
+
+/// The colors of code on blood-lang.org, in the order the highlighter numbers them.
+priv fn inks() -> str {
+    let out: Vec<str> = []
+    for color in bloodhound.COLORS { out.push(color.ink()) }
+    std.text.join(out, " ")
+}
+
+/// What goes in one `{{slot}}` of the template. Its parts are separated by `|`.
+pub fn fill(slot: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let parts = slot.split("|")
+    match parts[0] {
+        "store" => STORE.clone(),
+        "repo" => REPO.clone(),
+        "share" => SHARE.clone(),
+        "inks" => inks(),
+        "file" => escape(std.sys.Fs.read_text(parts[1])?.trim()),
+        "excerpt" => {
+            let found = excerpt(std.sys.Fs.read_text(parts[1])?, parts[2])
+            if found is .Some(code) { escape(code) } else { fail std.Malformed { at: 0 } }
+        }
+        _ => fail std.Malformed { at: 0 },
+    }
+}
+
+/// The page: the template with every `{{slot}}` filled.
+pub fn render(template: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let out = ""
+    let pieces = template.split("{{")
+    out.push(pieces[0])
+    for i in 1..pieces.len() {
+        let parts = pieces[i].splitn("}}", 2)
+        if parts.len() < 2 { fail std.Malformed { at: i } }
+        out.push(fill(parts[0])?)
+        out.push(parts[1])
+    }
+    out
+}
+
+/// The extension's own scripts, unchanged, with a stand-in for the parts of Chrome they use.
+pub fn bundle() -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let out = "(() => {\n"
+    for name in ["site/web/chrome.js", "web/wasm.js", "web/overlay.js", "web/names.js", "web/bridge.js", "site/web/mist.js", "site/web/exhibits.js"] {
+        out.push(std.sys.Fs.read_text(name)?)
+        out.push("\n")
+    }
+    out.push("})();\n")
+    out
+}
+
+/// `site DIR` writes the page, its stylesheet for code and its script into DIR.
+pub fn main() needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let args = std.os.args()
+    let dir = if args.len() > 0 { args[0].clone() } else { "public" }
+    let page = render(std.sys.Fs.read_text("site/index.html")?)?
+    std.sys.write_text(std.path.join(dir, "index.html"), page)?
+    std.sys.write_text(std.path.join(dir, "bloodhound.js"), bundle()?)?
+    let colors = pack.stylesheet(bloodhound.GITHUB).replace("chrome-extension://__MSG_@@extension_id__/", "")
+    std.sys.write_text(std.path.join(dir, "bloodhound/colors.css"), colors)?
+}

@@ -1,0 +1,50 @@
+namespace bloodhound
+
+// Whether `label` can stand between the dots of a domain. It's already in lower case.
+priv fn is_label(label: str) -> bool {
+    if label.len() == 0 || label.starts_with("-") || label.ends_with("-") { return false }
+    for i in 0..label.len() {
+        let b = label.byte(i)
+        if !std.text.is_ascii_alnum(b) && b != '-' { return false }
+    }
+    true
+}
+
+priv fn lower(text: str) -> str {
+    let out = ""
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if b >= 128 { return "" }
+        out.push_byte(if std.text.is_ascii_upper(b) { (b + 32) & 127 } else { b & 127 })
+    }
+    out
+}
+
+/// The domain in what a person typed: a bare domain, one with a leading `*.` for its subdomains,
+/// or the address of any page on it.
+pub fn domain_in(typed: str) -> Option<str> {
+    let text = lower(typed.trim())
+    for scheme in ["https://", "http://"] {
+        if text.starts_with(scheme) { text = text[scheme.len()..text.len()].clone() }
+    }
+    for end in ["/", "?", "#", ":"] { text = text.split(end)[0].clone() }
+    let labels = text.split(".")
+    let first = if labels[0] == "*" { 1 } else { 0 }
+    if labels.len() < first + 2 { return .None }
+    for i in first..labels.len() {
+        if !is_label(labels[i]) { return .None }
+    }
+    .Some(text)
+}
+
+/// Whether one of `hosts` takes in `domain`.
+pub fn covers(hosts: [str], domain: str) -> bool {
+    for host in hosts {
+        if host == domain { return true }
+        if host.starts_with("*.") {
+            let parent = host[2..host.len()]
+            if domain == parent || domain.ends_with(".$parent") { return true }
+        }
+    }
+    false
+}

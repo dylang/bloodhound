@@ -1,0 +1,4 @@
+Workspace {
+    members: ["bloodhound", "mist", "pack", "site"]
+    toolchain: "0.0.24"
+}

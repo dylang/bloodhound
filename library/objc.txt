@@ -1,0 +1,210 @@
+> pkg/objc/block.blood
+namespace		objc	5	namespace objc	Sealed Apple 32-byte `Block_literal_1` Zero-RC handles (`BlockView`, `OnceBlock`, `ObjcBlock`, `BlockRef`). All block handle types are `NominalCrossing.Pinned` in `compiler/own/types.blood`.	
+const		objc.BLOCK_HEADER_BYTES	7	const BLOCK_HEADER_BYTES: u64 = 32		pkg/objc/objc_tests.blood:337
+const		objc.BLOCK_NEEDS_FREE	8	const BLOCK_NEEDS_FREE: u32 = 16777216		pkg/objc/objc_tests.blood:339
+const		objc.BLOCK_HAS_COPY_DISPOSE	9	const BLOCK_HAS_COPY_DISPOSE: u32 = 33554432		pkg/objc/objc_tests.blood:338
+const		objc.BLOCK_IS_GLOBAL	10	const BLOCK_IS_GLOBAL: u32 = 268435456		pkg/objc/objc_tests.blood:341
+const		objc.BLOCK_USE_STRET	11	const BLOCK_USE_STRET: u32 = 536870912		pkg/objc/objc_tests.blood:342
+const		objc.BLOCK_HAS_SIGNATURE	12	const BLOCK_HAS_SIGNATURE: u32 = 1073741824		pkg/objc/objc_tests.blood:338
+const		objc.BLOCK_FLAGS_OWNING	13	const BLOCK_FLAGS_OWNING: u32 = 1107296256		pkg/objc/objc_tests.blood:338
+const		objc.BLOCK_ONCE_UNCLAIMED	14	const BLOCK_ONCE_UNCLAIMED: i32 = 0		pkg/objc/objc_tests.blood:346
+const		objc.BLOCK_ONCE_RUNNING	15	const BLOCK_ONCE_RUNNING: i32 = 1		pkg/objc/objc_tests.blood:346
+const		objc.BLOCK_ONCE_DONE	16	const BLOCK_ONCE_DONE: i32 = 2		pkg/objc/objc_tests.blood:346
+struct		objc.BlockView	20	linear struct BlockView<F> { .. }	Synchronous stack block (`_NSConcreteStackBlock`, zero heap allocation, valid strictly for one call).	pkg/objc/objc_tests.blood:347
+struct		objc.BlockRef	22	linear struct BlockRef<Sig> { .. }	Linear non-copyable borrowed view of a live heap `ObjcBlock<Sig>`; cannot escape `with_block_ref`.	pkg/objc/objc_tests.blood:350
+struct		objc.ObjcBlock	24	linear struct ObjcBlock<Sig> { .. }	Repeatable heap block (`_Block_copy`, linear owner; `Pinned` in `own/types.blood`).	pkg/objc/objc_tests.blood:349
+struct		objc.OnceBlock	26	linear struct OnceBlock<Sig> { .. }	Single-shot heap block (`_Block_copy`, atomic one-shot claim, linear owner; `Pinned` in `own/types.blood`).	pkg/objc/objc_tests.blood:348
+service		objc.BlockSys	32	extern service BlockSys	Lets Blood call 2 functions written in C: `copy_raw` and `release_raw`. Code that calls them says `needs { BlockSys }`.	pkg/objc/objc_tests.blood:383
+op		objc.BlockSys.copy_raw	33	fn copy_raw(blk: BlockRaw) -> Option<BlockRaw> = "_Block_copy"	Calls the C function `copy_raw`.	
+op		objc.BlockSys.release_raw	34	fn release_raw(blk: BlockRaw)	Calls the C function `_Block_release`.	
+service		objc.BlockRuntime	38	service BlockRuntime	Sealed Objective-C block runtime service. A service with 3 functions: `_block_seal`, `copy_ptr` and `release_ptr`. Code that calls them says `needs { BlockRuntime }`, and its caller chooses what provides them.	pkg/objc/objc_tests.blood:91
+op		objc.BlockRuntime._block_seal	39	fn _block_seal() -> BlockRuntimeSeal	Part of the `BlockRuntime` service.	
+op		objc.BlockRuntime.copy_ptr	40	fn copy_ptr(move blk: BlockRaw) -> Option<BlockRaw>	Part of the `BlockRuntime` service.	
+op		objc.BlockRuntime.release_ptr	41	fn release_ptr(move blk: BlockRaw)	Part of the `BlockRuntime` service.	
+fn		objc.with_block_ref	89	fn with_block_ref<Sig, R: ?Discard>(b: ObjcBlock<Sig>, f: |BlockRef<Sig>| -> R from { f }) -> R	Scoped immutable borrow of `b` as a linear `BlockRef<Sig>` tied to `f`'s call frame. Because `BlockRef<Sig>` is `linear` and lent by view, `f` cannot copy, store, or return it.	pkg/objc/objc_tests.blood:354
+fn		objc.with_block_view	97	fn with_block_view<Sig, R: ?Discard>(b: ObjcBlock<Sig>, f: |BlockView<Sig>| -> R from { f }) -> R	Scoped one-call `BlockView<Sig>` borrow of `b`; ends automatically on exit from `f`.	pkg/objc/objc_tests.blood:358
+fn		objc.BlockRef.same	103	fn BlockRef.same<Sig>(a: BlockRef<Sig>, b: BlockRef<Sig>) -> bool		pkg/objc/objc_tests.blood:355
+fn		objc.block_clone	105	fn block_clone<Sig>(b: ObjcBlock<Sig>) -> ObjcBlock<Sig> needs { BlockRuntime }		pkg/objc/objc_tests.blood:360
+fn		objc.block_release	109	fn block_release<Sig>(move b: ObjcBlock<Sig>) needs { BlockRuntime }		pkg/objc/objc_tests.blood:361
+fn		objc.once_block_release	114	fn once_block_release<Sig>(move b: OnceBlock<Sig>) needs { BlockRuntime }		pkg/objc/objc_tests.blood:364
+> pkg/objc/cg.blood
+namespace		objc	6	namespace objc	CoreGraphics 64-bit Darwin geometry value types (`CgPoint`, `CgSize`, `CgRect`).	
+struct		objc.CgPoint	11	struct CgPoint { x: f64, y: f64 }	A 2D point matching CoreGraphics `CGPoint` (16 bytes on 64-bit Darwin).	pkg/objc/cg_weak_tests.blood:51
+struct		objc.CgSize	19	struct CgSize { width: f64, height: f64 }	A 2D size matching CoreGraphics `CGSize` (16 bytes on 64-bit Darwin).	pkg/objc/cg_weak_tests.blood:52
+struct		objc.CgRect	27	struct CgRect { origin: CgPoint, size: CgSize }	A 2D rectangle matching CoreGraphics `CGRect` (32 bytes on 64-bit Darwin).	pkg/objc/cg_weak_tests.blood:53
+fn		objc.CgPoint.zero	33	fn CgPoint.zero() -> CgPoint	Returns the origin point `(0.0, 0.0)`.	pkg/objc/cg_weak_tests.blood:55
+fn		objc.CgPoint.new	38	fn CgPoint.new(x: f64, y: f64) -> CgPoint	Constructs a `CgPoint` from `x` and `y` coordinates.	pkg/objc/cg_weak_tests.blood:57
+fn		objc.CgSize.zero	43	fn CgSize.zero() -> CgSize	Returns the zero size `(0.0, 0.0)`.	pkg/objc/cg_weak_tests.blood:62
+fn		objc.CgSize.new	48	fn CgSize.new(width: f64, height: f64) -> CgSize	Constructs a `CgSize` from `width` and `height`.	pkg/objc/cg_weak_tests.blood:64
+fn		objc.CgRect.zero	53	fn CgRect.zero() -> CgRect	Returns the zero rectangle at `(0.0, 0.0)` with size `(0.0, 0.0)`.	pkg/objc/cg_weak_tests.blood:69
+fn		objc.CgRect.new	58	fn CgRect.new(x: f64, y: f64, width: f64, height: f64) -> CgRect	Constructs a `CgRect` from origin `(x, y)` and dimensions `(width, height)`.	pkg/objc/cg_weak_tests.blood:71
+> pkg/objc/class_builder.blood
+namespace		objc	9	namespace objc	Linear Objective-C `ClassBuilder`: subclass `NSObject`, `NSView` or `NSAccessibilityElement` from Blood with ivars, instance and class methods and protocols, then register it, without a `.m` file.	
+enum		objc.ClassError	13	enum ClassError { InvalidName, InvalidTypes, InvalidAlignment, NullImp, AlreadyExists, AddFailed, InvalidIvar, AllocateFailed }	Why a `ClassBuilder` step or lookup was refused.	pkg/objc/class_builder_tests.blood:102
+variant		objc.ClassError.InvalidName	15	ClassError.InvalidName	A class, ivar or protocol name that is empty or holds a NUL byte. One of the 8 values that `ClassError` can be.	pkg/objc/class_builder_tests.blood:126
+variant		objc.ClassError.InvalidTypes	17	ClassError.InvalidTypes	A type encoding that is empty or holds a NUL byte. One of the 8 values that `ClassError` can be.	pkg/objc/class_builder_tests.blood:135
+variant		objc.ClassError.InvalidAlignment	19	ClassError.InvalidAlignment	An ivar alignment that is not a power of two in `1..=65536`. One of the 8 values that `ClassError` can be.	pkg/objc/class_builder_tests.blood:138
+variant		objc.ClassError.NullImp	21	ClassError.NullImp	An `Imp` whose address is `NULL`. One of the 8 values that `ClassError` can be.	pkg/objc/class_builder_tests.blood:141
+variant		objc.ClassError.AlreadyExists	23	ClassError.AlreadyExists	A class of that name already exists. One of the 8 values that `ClassError` can be.	pkg/objc/class_builder_tests.blood:269
+variant		objc.ClassError.AddFailed	25	ClassError.AddFailed	The runtime answered `NO`: the ivar, method or protocol is already on the class. One of the 8 values that `ClassError` can be.	pkg/objc/class_builder_tests.blood:148
+variant		objc.ClassError.InvalidIvar	27	ClassError.InvalidIvar	A zero-size ivar, or one whose aligned cumulative instance size exceeds `0x7FFF_FFFF` bytes (`objc4` keeps ivar sizes and offsets in 32 bits). One of the 8 values that `ClassError` can be.	pkg/objc/class_builder_tests.blood:136
+variant		objc.ClassError.AllocateFailed	29	ClassError.AllocateFailed	A null superclass, or `objc_allocateClassPair` refused a name no class holds yet. One of the 8 values that `ClassError` can be.	pkg/objc/class_builder_tests.blood:128
+struct		objc.ClassBuilder	36	linear struct ClassBuilder { .. }	An unregistered class pair under construction; end it with `register_class` or `dispose_class`.	pkg/objc/class_builder_tests.blood:112
+struct		objc.Imp	39	struct Imp { .. }	A method implementation (`IMP`): the address of an `@c_fn`, never `NULL`.	pkg/objc/class_builder_tests.blood:49
+struct		objc.ObjcProtocol	42	struct ObjcProtocol { .. }	A runtime `Protocol *`.	pkg/objc/class_builder_tests.blood:148
+struct		objc.Ivar	45	struct Ivar { .. }	An instance variable's byte offset from its object's base address.	pkg/objc/class_builder_tests.blood:74
+const		objc.ENC_ID	52	const ENC_ID: str = "@"	Objective-C type encodings for method and ivar signatures (`@encode`).	pkg/objc/class_builder_tests.blood:51
+const		objc.ENC_CLASS	53	const ENC_CLASS: str = "#"		
+const		objc.ENC_SEL	54	const ENC_SEL: str = ":"		pkg/objc/class_builder_tests.blood:51
+const		objc.ENC_VOID	55	const ENC_VOID: str = "v"		pkg/objc/class_builder_tests.blood:51
+const		objc.ENC_I32	56	const ENC_I32: str = "i"		
+const		objc.ENC_U32	57	const ENC_U32: str = "I"		
+const		objc.ENC_I64	58	const ENC_I64: str = "q"		
+const		objc.ENC_U64	59	const ENC_U64: str = "Q"		pkg/objc/class_builder_tests.blood:51
+const		objc.ENC_F32	60	const ENC_F32: str = "f"		
+const		objc.ENC_F64	61	const ENC_F64: str = "d"		
+const		objc.ENC_PTR	62	const ENC_PTR: str = "^v"		
+const		objc.ENC_CSTR	63	const ENC_CSTR: str = "*"		
+fn		objc.enc_bool	66	fn enc_bool(arch: std.os.CpuArch) -> str	`BOOL`'s encoding: `_Bool` (`B`) on arm64, `signed char` (`c`) on x86_64 macOS.	pkg/objc/class_builder_tests.blood:50
+service		objc.ClassRuntime	73	extern service ClassRuntime	Lets Blood call 16 functions written in C: `allocate_pair`, `register_pair`, `dispose_pair`, `add_ivar_raw`, `add_method_raw` and 11 more. Code that calls them says `needs { ClassRuntime }`.	pkg/objc/class_builder_tests.blood:74
+op		objc.ClassRuntime.allocate_pair	74	fn allocate_pair(superclass: ObjcClass, name: std.ffi.CStr, extra: u64) -> Option<ObjcClass> = "objc_allocateClassPair"	Calls the C function `allocate_pair`.	
+op		objc.ClassRuntime.register_pair	75	fn register_pair(cls: ObjcClass)	Calls the C function `objc_registerClassPair`.	
+op		objc.ClassRuntime.dispose_pair	76	fn dispose_pair(cls: ObjcClass)	Calls the C function `objc_disposeClassPair`.	
+op		objc.ClassRuntime.add_ivar_raw	77	fn add_ivar_raw(cls: ObjcClass, name: std.ffi.CStr, size: u64, log2_align: u8, types: std.ffi.CStr) -> u8	Calls the C function `class_addIvar`.	
+op		objc.ClassRuntime.add_method_raw	78	fn add_method_raw(cls: ObjcClass, sel: ObjcSel, imp: Imp, types: std.ffi.CStr) -> u8	Calls the C function `class_addMethod`.	
+op		objc.ClassRuntime.add_protocol_raw	79	fn add_protocol_raw(cls: ObjcClass, proto: ObjcProtocol) -> u8	Calls the C function `class_addProtocol`.	
+op		objc.ClassRuntime.get_protocol	80	fn get_protocol(name: std.ffi.CStr) -> Option<ObjcProtocol> = "objc_getProtocol"	Calls the C function `get_protocol`.	
+op		objc.ClassRuntime.protocol_name_raw	81	fn protocol_name_raw(proto: ObjcProtocol) -> Option<str> = "protocol_getName"	Calls the C function `protocol_name_raw`.	
+op		objc.ClassRuntime.instance_variable	82	fn instance_variable(cls: ObjcClass, name: std.ffi.CStr) -> Option<IvarRaw> = "class_getInstanceVariable"	Calls the C function `instance_variable`.	
+op		objc.ClassRuntime.ivar_offset_raw	83	fn ivar_offset_raw(iv: IvarRaw) -> i64	Calls the C function `ivar_getOffset`.	
+op		objc.ClassRuntime.superclass_raw	86	fn superclass_raw(cls: ObjcClass) -> Option<ObjcClass> = "class_getSuperclass"	`os: "macos"` covers every Darwin target (`os_tag() == 1`: macOS, iOS, simulators, Catalyst). Calls the C function `superclass_raw`.	
+op		objc.ClassRuntime.class_name_raw	87	fn class_name_raw(cls: ObjcClass) -> Option<str> = "class_getName"	Calls the C function `class_name_raw`.	
+op		objc.ClassRuntime.instance_size_raw	88	fn instance_size_raw(cls: ObjcClass) -> u64	Calls the C function `class_getInstanceSize`.	
+op		objc.ClassRuntime.conforms_raw	89	fn conforms_raw(cls: ObjcClass, proto: ObjcProtocol) -> u8	Calls the C function `class_conformsToProtocol`.	
+op		objc.ClassRuntime.class_of	90	fn class_of(obj: ClassObjRaw) -> Option<ObjcClass> = "object_getClass"	Calls the C function `class_of`.	
+op		objc.ClassRuntime.lookup_class	91	fn lookup_class(name: std.ffi.CStr) -> Option<ObjcClass> = "objc_getClass"	Calls the C function `lookup_class`.	
+fn		objc.align_to_log2	103	fn align_to_log2(align_bytes: u64) -> Option<u8>	`class_addIvar` takes `log2(alignment)`, not bytes: `8` must cross as `3`, or the ivar lands 256-byte aligned. `None` for `0`, a non-power of two, or anything above `65536`.	pkg/objc/class_builder_tests.blood:6
+fn		objc.Imp.from_c_fn	122	fn Imp.from_c_fn<F>(f: std.ffi.CFn<F>) -> Option<Imp>	The `IMP` at `f`'s address, or `None` for a null `CFn`.	pkg/objc/class_builder_tests.blood:49
+fn		objc.ObjcClass.same	126	fn ObjcClass.same(a: ObjcClass, b: ObjcClass) -> bool		pkg/objc/class_builder_tests.blood:262
+fn		objc.ObjcProtocol.same	127	fn ObjcProtocol.same(a: ObjcProtocol, b: ObjcProtocol) -> bool		
+fn		objc.allocate_class	130	fn allocate_class(superclass: ObjcClass, name: str) -> Result<ClassBuilder, ClassError> needs { ClassRuntime }	A new class pair named `name` under `superclass`, not yet registered.	pkg/objc/class_builder_tests.blood:126
+fn		objc.add_ivar	157	fn add_ivar(mut b: ClassBuilder, name: str, size: u64, align_bytes: u64, types: str) -> Result<(), ClassError> needs { ClassRuntime }	Adds instance variable `name` of `size` (`1..=0x7FFF_FFFF`) bytes aligned to `align_bytes`, encoded as `types`. An object-typed (`"@"`) ivar gets no ARC strong/weak layout: the runtime never retains or releases it.	pkg/objc/class_builder_tests.blood:134
+fn		objc.add_method	226	fn add_method(mut b: ClassBuilder, sel: ObjcSel, imp: Imp, types: str) -> Result<(), ClassError> needs { ClassRuntime, std.Unsafe }	Adds instance method `sel`. Unsafe: `imp`'s C signature must be `types` (`self`, `_cmd`, args).	pkg/objc/class_builder_tests.blood:141
+fn		objc.add_class_method	231	fn add_class_method(mut b: ClassBuilder, sel: ObjcSel, imp: Imp, types: str) -> Result<(), ClassError> needs { ClassRuntime, std.Unsafe }	Adds class method `sel` to the metaclass. Unsafe for the same reason as `add_method`.	pkg/objc/class_builder_tests.blood:142
+fn		objc.add_protocol	236	fn add_protocol(mut b: ClassBuilder, proto: ObjcProtocol) -> Result<(), ClassError> needs { ClassRuntime }	Declares conformance to `proto`; `AddFailed` when the class already conforms.	pkg/objc/class_builder_tests.blood:148
+fn		objc.register_class	242	fn register_class(move b: ClassBuilder) -> ObjcClass needs { ClassRuntime }	Registers the class pair, ending the builder; the class lives for the rest of the process.	pkg/objc/class_builder_tests.blood:259
+fn		objc.dispose_class	250	fn dispose_class(move b: ClassBuilder) needs { ClassRuntime }	Destroys the unregistered class pair, ending the builder; its name becomes free again.	pkg/objc/class_builder_tests.blood:115
+fn		objc.protocol	256	fn protocol(name: str) -> Option<ObjcProtocol> needs { ClassRuntime }	The protocol named `name`, or `None` when the runtime knows none (or `name` is not C text).	pkg/objc/class_builder_tests.blood:129
+fn		objc.protocol_name	265	fn protocol_name(p: ObjcProtocol) -> str needs { ClassRuntime }		pkg/objc/class_builder_tests.blood:234
+fn		objc.class_ivar	268	fn class_ivar(cls: ObjcClass, name: str) -> Option<Ivar> needs { ClassRuntime }	`cls`'s ivar named `name` (searched up the superclass chain), or `None`.	pkg/objc/class_builder_tests.blood:76
+fn		objc.ivar_offset	280	fn ivar_offset(iv: Ivar) -> u64		pkg/objc/class_builder_tests.blood:268
+fn		objc.class_superclass	283	fn class_superclass(cls: ObjcClass) -> Option<ObjcClass> needs { ClassRuntime }	`cls`'s superclass, or `None` for a root class (and always off Darwin).	pkg/objc/class_builder_tests.blood:262
+fn		objc.class_name	286	fn class_name(cls: ObjcClass) -> str needs { ClassRuntime }		pkg/objc/class_builder_tests.blood:261
+fn		objc.class_instance_size	287	fn class_instance_size(cls: ObjcClass) -> u64 needs { ClassRuntime }		pkg/objc/class_builder_tests.blood:174
+fn		objc.class_conforms_to_protocol	288	fn class_conforms_to_protocol(cls: ObjcClass, proto: ObjcProtocol) -> bool needs { ClassRuntime }		pkg/objc/class_builder_tests.blood:237
+fn		objc.object_class	291	fn object_class<T>(obj: Id<T>) -> Option<ObjcClass> needs { ClassRuntime }		pkg/objc/class_builder_tests.blood:75
+fn		objc.ivar_ptr	302	fn ivar_ptr<T>(obj: Id<T>, iv: Ivar) -> std.ffi.MutPtr<u8> needs { std.Unsafe }	The ivar's storage. Unsafe: `iv` must belong to `obj`'s class.	pkg/objc/class_builder_tests.blood:280
+fn		objc.ivar_get	308	fn ivar_get<V: std.Copy, T>(obj: Id<T>, iv: Ivar) -> V needs { std.Unsafe }	Reads ivar `iv` of `obj` as a `V`; traps when misaligned for `V`. Unsafe: `iv` must belong to `obj`'s class and hold at least `size_of<V>()` bytes of a `V`.	pkg/objc/class_builder_tests.blood:88
+fn		objc.ivar_set	315	fn ivar_set<V: std.Copy, T>(obj: Id<T>, iv: Ivar, move value: V) needs { std.Unsafe }	Writes `value` into ivar `iv` of `obj`; same contract as `ivar_get`.	pkg/objc/class_builder_tests.blood:95
+fn		objc.with_receiver	324	fn with_receiver<R: ?Discard>(this: std.ffi.Ptr<u8>, f: |Id<AnyObj>| -> R from { f }) -> R needs { std.Unsafe }	Scoped borrow of an IMP's `self` as an `Id<AnyObj>` that cannot escape `f`. Unsafe: `this` must be the live receiver the runtime passed in.	pkg/objc/class_builder_tests.blood:88
+> pkg/objc/main_thread.blood
+namespace		objc	6	namespace objc	Compile-time sealed `MainThread` capability for Darwin AppKit/UIKit operations (`NSWindow`, `NSView`, `UIWindow`, `UIView`) and thread-safe `libdispatch` main-queue wakeup helpers.	
+struct		objc.OffMainThread	14	struct OffMainThread {}	Failure returned when a runtime main-thread check runs off the Darwin main thread.	pkg/objc/objc_tests.blood:393
+struct		objc.DispatchQueueRaw	19	struct DispatchQueueRaw { .. }	Opaque marker for Darwin's static `struct dispatch_queue_s` (`&_dispatch_main_q`).	pkg/objc/objc_tests.blood:425
+service		objc.MainThread	22	service MainThread	Sealed proof that execution is on the Darwin main thread (AppKit / UIKit). A service with 2 functions: `_main_thread_seal` and `is_main_thread`. Code that calls them says `needs { MainThread }`, and its caller chooses what provides them.	pkg/objc/objc_tests.blood:48
+op		objc.MainThread._main_thread_seal	23	fn _main_thread_seal() -> MainThreadSeal	Part of the `MainThread` service.	
+op		objc.MainThread.is_main_thread	25	fn is_main_thread() -> bool	Returns `true` when executing on the main thread (`pthread_main_np() != 0` on Darwin). Part of the `MainThread` service.	pkg/objc/objc_tests.blood:416
+service		objc.MainThreadSys	28	extern service MainThreadSys	Lets Blood call 1 function written in C: `pthread_main_np`. Code that calls them says `needs { MainThreadSys }`.	pkg/objc/objc_tests.blood:415
+op		objc.MainThreadSys.pthread_main_np	29	fn pthread_main_np() -> i32	Calls the C function `pthread_main_np`.	
+service		objc.MainQueueSys	36	extern service MainQueueSys	Lets Blood call 2 functions written in C: `main_queue_ptr` and `async_f`. Code that calls them says `needs { MainQueueSys }`.	pkg/objc/objc_tests.blood:423
+op		objc.MainQueueSys.main_queue_ptr	38	fn main_queue_ptr() -> std.ffi.Ptr<DispatchQueueRaw>	Calls the C function `main_queue_ptr`.	
+op		objc.MainQueueSys.async_f	39	fn async_f(queue: std.ffi.Ptr<DispatchQueueRaw>, ctx: Option<std.ffi.Ptr<u8>>, work: std.ffi.CFn<fn(Option<std.ffi.Ptr<u8>>) -> ()>)	Calls the C function `dispatch_async_f`.	
+fn		objc.require_main_thread	55	fn require_main_thread() needs { MainThread } fails { OffMainThread }	Runtime belt-and-braces check that the current thread really is the main thread.	pkg/objc/objc_tests.blood:394
+fn		objc.dispatch_get_main_queue	61	fn dispatch_get_main_queue() -> Option<std.ffi.Ptr<DispatchQueueRaw>> needs { MainQueueSys }	Returns the process main dispatch queue (`&_dispatch_main_q`, equivalent to C's inline `dispatch_get_main_queue()`) on Darwin targets, or `None` off Darwin.	pkg/objc/objc_tests.blood:429
+fn		objc.dispatch_async_f	69	fn dispatch_async_f(queue: std.ffi.Ptr<DispatchQueueRaw>, ctx: Option<std.ffi.Ptr<u8>>, work: std.ffi.CFn<fn(Option<std.ffi.Ptr<u8>>) -> ()>) -> bool needs { MainQueueSys }	Submits `work(ctx)` to `queue` asynchronously via `dispatch_async_f`. Returns `false` when `queue` or `work` is null or off Darwin.	pkg/objc/objc_tests.blood:427
+fn		objc.dispatch_async_main_f	82	fn dispatch_async_main_f(ctx: Option<std.ffi.Ptr<u8>>, work: std.ffi.CFn<fn(Option<std.ffi.Ptr<u8>>) -> ()>) -> bool needs { MainQueueSys }	Submits `work(ctx)` to Darwin's main dispatch queue (`&_dispatch_main_q`) via `dispatch_async_f` to wake AppKit/UIKit from any thread or background task. Returns `false` if `work` is null or off Darwin. (Block-based `dispatch_async` awaits `CParam.Block` front-end wiring.)	pkg/objc/objc_tests.blood:426
+> pkg/objc/objc.blood
+namespace		objc	2	namespace objc	Sealed Objective-C handles and `AutoreleasePool` service (Law S1/S4: no raw `u64` forging).	
+struct		objc.ObjcClass	5	struct ObjcClass { .. }		pkg/objc/cg_weak_tests.blood:8
+struct		objc.ObjcSel	7	struct ObjcSel { .. }		pkg/objc/class_builder_tests.blood:49
+struct		objc.AnyObj	10	struct AnyObj {}		pkg/objc/cg_weak_tests.blood:10
+service		objc.Runtime	18	extern service Runtime	Lets Blood call 4 functions written in C: `pool_push`, `pool_pop`, `sel_register` and `get_class`. Code that calls them says `needs { Runtime }`.	pkg/objc/cg_weak_tests.blood:89
+op		objc.Runtime.pool_push	19	fn pool_push() -> Option<PoolToken> = "objc_autoreleasePoolPush"	Calls the C function `pool_push`.	
+op		objc.Runtime.pool_pop	20	fn pool_pop(token: PoolToken)	Calls the C function `objc_autoreleasePoolPop`.	
+op		objc.Runtime.sel_register	21	fn sel_register(name: std.ffi.CStr) -> ObjcSel	Calls the C function `sel_registerName`.	pkg/objc/try.blood:45
+op		objc.Runtime.get_class	22	fn get_class(name: std.ffi.CStr) -> Option<ObjcClass> = "objc_getClass"	Calls the C function `get_class`.	pkg/objc/objc_tests.blood:528
+service		objc.AutoreleasePool	46	service AutoreleasePool	Sealed autorelease pool capability. External namespaces cannot implement this service or push/pop `PoolToken` handles directly; live code binds `DarwinAutoreleasePool` (requiring `Runtime`) and enters pools via `with_autorelease_pool`. A service with 3 functions: `_pool_seal`, `push` and `pop`. Code that calls them says `needs { AutoreleasePool }`, and its caller chooses what provides them.	pkg/objc/objc_tests.blood:104
+op		objc.AutoreleasePool._pool_seal	47	fn _pool_seal() -> AutoreleasePoolSeal	Part of the `AutoreleasePool` service.	
+op		objc.AutoreleasePool.push	48	fn push() -> PoolToken from {}	Part of the `AutoreleasePool` service.	pkg/objc/objc_tests.blood:262
+op		objc.AutoreleasePool.pop	49	fn pop(move token: PoolToken)	Part of the `AutoreleasePool` service.	pkg/objc/objc_tests.blood:263
+fn		objc.with_autorelease_pool	72	fn with_autorelease_pool<R: ?Discard>(f: || -> R from { f } fails E) -> R needs { AutoreleasePool } fails E	Execute `f` inside a paired autorelease pool pushed before `f` and popped on every exit, forwarding any failure from `f` after releasing its pool token.	pkg/objc/objc_tests.blood:272
+> pkg/objc/retained.blood
+namespace		objc	6	namespace objc	Compile-time leak-proof +1 Objective-C ownership (`Id<T>` + `linear struct Retained<T>`).	
+struct		objc.Id	10	linear struct Id<T> { .. }	Linear non-copyable borrowed Objective-C pointer; cannot escape a scoped `with_id` closure.	pkg/objc/cg_weak_tests.blood:12
+struct		objc.Retained	12	linear struct Retained<T> { .. }	Linear `+1` Objective-C owner (pinned to current thread).	pkg/objc/cg_weak_tests.blood:10
+service		objc.ArcRuntime	18	extern service ArcRuntime	Lets Blood call 2 functions written in C: `retain_raw` and `release_raw`. Code that calls them says `needs { ArcRuntime }`.	pkg/objc/cg_weak_tests.blood:89
+op		objc.ArcRuntime.retain_raw	19	fn retain_raw(obj: ArcRaw) -> Option<ArcRaw> = "objc_retain"	Calls the C function `retain_raw`.	
+op		objc.ArcRuntime.release_raw	20	fn release_raw(obj: ArcRaw)	Calls the C function `objc_release`.	
+service		objc.ObjcArc	24	service ObjcArc	Sealed ARC runtime service. External namespaces cannot substitute a leaking layer. A service with 4 functions: `_arc_seal`, `retain_ptr`, `release_ptr` and `copy_ptr`. Code that calls them says `needs { ObjcArc }`, and its caller chooses what provides them.	pkg/objc/cg_weak_tests.blood:40
+op		objc.ObjcArc._arc_seal	25	fn _arc_seal() -> ObjcArcSeal	Part of the `ObjcArc` service.	
+op		objc.ObjcArc.retain_ptr	26	fn retain_ptr(move obj: ArcRaw) -> Option<ArcRaw>	Part of the `ObjcArc` service.	
+op		objc.ObjcArc.release_ptr	27	fn release_ptr(move obj: ArcRaw)	Part of the `ObjcArc` service.	
+op		objc.ObjcArc.copy_ptr	28	fn copy_ptr(move obj: ArcRaw) -> Option<ArcRaw>	Part of the `ObjcArc` service.	
+fn		objc.end_autoreleased	79	fn end_autoreleased<T>(move id: Id<T>) needs { AutoreleasePool }	Discharge a linear autoreleased `Id<T>` returned directly from an `@objc` call. Cannot be called on a view-borrowed `Id<T>` inside `with_id` (requires `move`).	pkg/objc/objc_tests.blood:547
+fn		objc.with_id	84	fn with_id<T, R: ?Discard>(r: Retained<T>, f: |Id<T>| -> R from { f }) -> R	Scoped immutable borrow of `r` as a linear `Id<T>`. Because `Id<T>` is `linear` and lent by view, `f` cannot copy, move, capture-store, or return `id`, closing UAF past `release` at compile time.	pkg/objc/cg_weak_tests.blood:35
+fn		objc.with_any	92	fn with_any<T, R: ?Discard>(id: Id<T>, f: |Id<AnyObj>| -> R from { f }) -> R	Scoped upcast of a borrowed `Id<T>` to `Id<AnyObj>` without leaking an untied pointer.	pkg/objc/objc_tests.blood:189
+fn		objc.retain	99	fn retain<T>(id: Id<T>) -> Retained<T> needs { ObjcArc }	Promote a live borrowed `Id<T>` to an independent `+1` `Retained<T>` via `objc_retain`.	pkg/objc/objc_tests.blood:239
+fn		objc.release	105	fn release<T>(move r: Retained<T>) needs { ObjcArc }	Consume and release a `+1` `Retained<T>` via `ObjcArc.release_ptr` (under `DarwinArc`, `TryRuntime.release` / `blood_objc_try_release`, guarding `objc_release` against throwing `-dealloc`).	pkg/objc/cg_weak_tests.blood:43
+fn		objc.retain_clone	110	fn retain_clone<T>(r: Retained<T>) -> Retained<T> needs { ObjcArc }		pkg/objc/objc_tests.blood:224
+fn		objc.into_any	114	fn into_any<T>(move r: Retained<T>) -> Retained<AnyObj>		pkg/objc/objc_tests.blood:226
+fn		objc.Id.same	119	fn Id.same<T>(a: Id<T>, b: Id<T>) -> bool		pkg/objc/objc_tests.blood:181
+fn		objc.Retained.same	120	fn Retained.same<T>(a: Retained<T>, b: Retained<T>) -> bool		pkg/objc/cg_weak_tests.blood:106
+trait		objc.Sendable	137	trait Sendable	Sealed marker trait for Objective-C object types that are intrinsically safe for cross-thread transfer without defensive `-copy`. A trait: types that have it provide `_sendable_seal`.	pkg/objc/objc_tests.blood:192
+op		objc.Sendable._sendable_seal	138	fn _sendable_seal(x: Self) -> SendableSeal	Part of the `Sendable` trait.	
+trait		objc.ImmutableCopySendable	144	trait ImmutableCopySendable	Sealed marker trait for Foundation value classes (`NsString`, `NsData`) whose Objective-C type allows mutable subclasses (`NSMutableString`, `NSMutableData`) and therefore requires an immutable `-copy` snapshot before entering `SendableRetained<T>`. A trait: types that have it provide `_copy_sendable_seal`.	pkg/objc/objc_tests.blood:204
+op		objc.ImmutableCopySendable._copy_sendable_seal	145	fn _copy_sendable_seal(x: Self) -> SendableSeal	Part of the `ImmutableCopySendable` trait.	
+struct		objc.SendableRetained	152	linear struct SendableRetained<T> { .. }	Thread-safe `+1` Objective-C owner (`linear`, structurally `Portable` via its `u64` handle). Constructible only for `Sendable` types (`into_sendable`) or via defensive `-copy` on `ImmutableCopySendable` types (`copy_into_sendable`).	pkg/objc/objc_tests.blood:180
+fn		objc.into_sendable	154	fn into_sendable<T: Sendable>(move r: Retained<T>) -> SendableRetained<T>		pkg/objc/objc_tests.blood:199
+fn		objc.copy_into_sendable	162	fn copy_into_sendable<T: ImmutableCopySendable>(move r: Retained<T>) -> Option<SendableRetained<T>> needs { ObjcArc }	Snapshot `r` via `-[obj copy]` (O(1) retain for already-immutable instances, fresh immutable copy for `NSMutableString`/`NSMutableData`) and release `r` unconditionally before returning. Returns `None` if `copy` returns `nil`, is unsupported, or raises an exception.	pkg/objc/objc_tests.blood:207
+fn		objc.from_sendable	175	fn from_sendable<T>(move s: SendableRetained<T>) -> Retained<T>		pkg/objc/objc_tests.blood:198
+fn		objc.with_sendable_id	182	fn with_sendable_id<T, R: ?Discard>(s: SendableRetained<T>, f: |Id<T>| -> R from { f }) -> R	Scoped immutable borrow of `s` as a linear `Id<T>` that cannot escape past `sendable_release`.	pkg/objc/objc_tests.blood:181
+fn		objc.SendableRetained.same	188	fn SendableRetained.same<T>(a: SendableRetained<T>, b: SendableRetained<T>) -> bool		pkg/objc/objc_tests.blood:195
+fn		objc.sendable_retain_clone	191	fn sendable_retain_clone<T>(s: SendableRetained<T>) -> SendableRetained<T> needs { ObjcArc }	Retain-clone an already-verified `SendableRetained<T>` (including immutable-copied `NsString`/`NsData`).	pkg/objc/objc_tests.blood:194
+fn		objc.sendable_release	196	fn sendable_release<T>(move s: SendableRetained<T>) needs { ObjcArc }		pkg/objc/objc_tests.blood:200
+struct		objc.MtlDevice	209	struct MtlDevice {}	Standard phantom markers for thread-safe Apple objects (`Sendable`), copy-on-send Foundation value classes (`ImmutableCopySendable`), and main-thread AppKit objects.	pkg/objc/objc_tests.blood:447
+struct		objc.MtlCommandQueue	211	struct MtlCommandQueue {}		pkg/objc/objc_tests.blood:448
+struct		objc.MtlTexture	213	struct MtlTexture {}		pkg/objc/objc_tests.blood:449
+struct		objc.NsString	215	struct NsString {}		pkg/objc/objc_tests.blood:452
+struct		objc.NsData	217	struct NsData {}		pkg/objc/objc_tests.blood:453
+struct		objc.NsUrl	219	struct NsUrl {}		pkg/objc/objc_tests.blood:450
+struct		objc.DispatchQueue	221	struct DispatchQueue {}		pkg/objc/objc_tests.blood:451
+struct		objc.NsWindow	223	struct NsWindow {}		pkg/objc/objc_tests.blood:251
+struct		objc.NsView	225	struct NsView {}		pkg/objc/objc_tests.blood:252
+> pkg/objc/try.blood
+namespace		objc	6	namespace objc	Objective-C `@try / @catch` bridge over `blood_objc_try`, the guard the compiler writes into a Darwin program's runtime (`compiler/llvm/objc/try.blood`).	
+struct		objc.RawException	11	linear struct RawException { .. }	Sealed linear retained `id` (the object an Objective-C `@throw` raised) consumed by `finish_try` so a caught exception can neither be forged, double-released, nor silently leaked on any branch (including `rc == 0`).	
+struct		objc.Exception	23	struct Exception { name: str, reason: str }	An Objective-C `NSException` caught at the FFI boundary.	pkg/objc/objc_tests.blood:527
+const		objc.UNKNOWN_EXCEPTION	26	const UNKNOWN_EXCEPTION: str = "BloodObjcUnknownException"	The name a thrown object that is not an `NSException` is reported under.	pkg/objc/objc_tests.blood:881
+const		objc.NON_NSEXCEPTION_REASON	28	const NON_NSEXCEPTION_REASON: str = "<non-NSException Objective-C object>"	The reason reported for a thrown non-`NSException` object without a `description`.	
+service		objc.TryRuntime	30	extern service TryRuntime	Lets Blood call 7 functions written in C: `run_try_c_fn`, `send_obj`, `send_utf8`, `send_is_kind`, `send_responds` and 2 more. Code that calls them says `needs { TryRuntime }`.	pkg/objc/cg_weak_tests.blood:89
+op		objc.TryRuntime.run_try_c_fn	33	fn run_try_c_fn(body: std.ffi.CFn<fn(Option<std.ffi.Ptr<u8>>) -> ()>, arg: Option<TryArgPtr>, mut out_exc: Option<RawExceptionSlot>) -> i32	`body` receives the opaque `void *` context as a nullable pointer, matching the C signature `void (*body)(void *)` where `ctx` may be `NULL` (when `arg == 0`). Calls the C function `blood_objc_try`.	pkg/objc/objc_tests.blood:590
+op		objc.TryRuntime.send_obj	37	fn send_obj(obj: ObjPtr, sel: ObjcSel) -> Option<ObjPtr> = "blood_objc_try_msg0_ptr"	The runtime's guarded sends: each sends from inside its own `@catch (...)`, so whatever a send throws ends there and the op answers `nil`, `0` or nothing. Private to this namespace: no other code releases or messages through them. Calls the C function `send_obj`.	pkg/objc/objc_tests.blood:876
+op		objc.TryRuntime.send_utf8	38	fn send_utf8(text: ObjPtr, sel: ObjcSel) -> Option<str> = "blood_objc_try_msg0_ptr"	Calls the C function `send_utf8`.	
+op		objc.TryRuntime.send_is_kind	39	fn send_is_kind(obj: ObjPtr, sel: ObjcSel, cls: ObjcClass) -> i32	Calls the C function `blood_objc_try_msg1_bool`.	
+op		objc.TryRuntime.send_responds	40	fn send_responds(obj: ObjPtr, sel: ObjcSel, query: ObjcSel) -> i32	Calls the C function `blood_objc_try_msg1_bool`.	pkg/objc/objc_tests.blood:884
+op		objc.TryRuntime.release	41	fn release(obj: ObjPtr)	Calls the C function `blood_objc_try_release`.	pkg/objc/retained.blood:41
+op		objc.TryRuntime.pool_pop	42	fn pool_pop(token: PoolToken)	Calls the C function `blood_objc_try_pool_pop`.	
+fn		objc.finish_try	126	fn finish_try(rc: i32, move raw_exc: Option<RawException>) needs { TryRuntime, Runtime } fails { Exception }	Inspect the status returned by `TryRuntime.run_try_c_fn` and convert any caught exception into `fails { objc.Exception }`, releasing the retained object cleanly on every path.	pkg/objc/objc_tests.blood:593
+fn		objc.try_c_fn	157	fn try_c_fn(body: std.ffi.CFn<fn(Option<std.ffi.Ptr<u8>>) -> ()>, arg: u64) needs { TryRuntime, Runtime } fails { Exception }	Run a `@c_fn` with explicit C-ABI signature `CFn<fn(Option<Ptr<u8>>) -> ()>` and an opaque `arg` (`0` passes `NULL` / `Option.None`) inside Objective-C `@try / @catch`, converting any thrown exception into `fails { objc.Exception }`.	pkg/objc/objc_tests.blood:534
+> pkg/objc/weak.blood
+namespace		objc	8	namespace objc	Address-stable Objective-C zeroing weak references (`Weak<T>`).	
+struct		objc.Weak	19	linear struct Weak<T> { .. }	Linear, address-stable Objective-C zeroing weak reference.	pkg/objc/cg_weak_tests.blood:29
+service		objc.WeakSys	24	extern service WeakSys	Low-level Darwin weak-reference runtime and heap-slot allocator bindings. `@target(os: "macos")` covers every Darwin target (`os_tag() == 1`: macOS, iOS, simulators, Catalyst). Lets Blood call 5 functions written in C: `alloc_slot`, `free_slot`, `init_weak`, `destroy_weak` and `load_weak_retained`. Code that calls them says `needs { WeakSys }`.	pkg/objc/cg_weak_tests.blood:34
+op		objc.WeakSys.alloc_slot	25	fn alloc_slot(count: u64, size: u64) -> Option<WeakSlot> = "calloc"	Calls the C function `alloc_slot`.	
+op		objc.WeakSys.free_slot	26	fn free_slot(slot: WeakSlot)	Calls the C function `free`.	
+op		objc.WeakSys.init_weak	27	fn init_weak(slot: WeakSlot, obj: Option<ObjPtr>) -> Option<ObjPtr> = "objc_initWeak"	Calls the C function `init_weak`.	
+op		objc.WeakSys.destroy_weak	28	fn destroy_weak(slot: WeakSlot)	Calls the C function `objc_destroyWeak`.	
+op		objc.WeakSys.load_weak_retained	29	fn load_weak_retained(slot: WeakSlot) -> Option<ObjPtr> = "objc_loadWeakRetained"	Calls the C function `load_weak_retained`.	
+fn		objc.weak_new	34	fn weak_new<T>(id: Id<T>) -> Weak<T> needs { WeakSys }	Creates a zeroing weak reference to `id` backed by a pinned 8-byte heap cell. Traps on allocation failure. Off Darwin, returns an inert empty `Weak<T>`.	pkg/objc/cg_weak_tests.blood:36
+fn		objc.weak_upgrade	54	fn weak_upgrade<T>(w: Weak<T>) -> Option<Retained<T>> needs { WeakSys }	Atomically upgrades `w` to an independent `+1` `Retained<T>` via `objc_loadWeakRetained`. Returns `None` if the target has been deallocated, `w` is empty, or off Darwin.	pkg/objc/cg_weak_tests.blood:41
+fn		objc.weak_drop	69	fn weak_drop<T>(move w: Weak<T>) needs { WeakSys }	Consumes `w`, unregisters its weak slot via `objc_destroyWeak`, and frees the heap cell.	pkg/objc/cg_weak_tests.blood:118

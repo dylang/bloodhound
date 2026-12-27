@@ -1,0 +1,7 @@
+/// The blood mist behind the web site. Builds to WebAssembly.
+Package {
+    name: "mist"
+    version: "0.1.0"
+    caps: []
+    ffi: Ffi { symbols: ["drift"] }
+}

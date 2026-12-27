@@ -1,0 +1,78 @@
+> pkg/merkle/merkle.blood
+namespace		merkle	18	namespace merkle	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+const		merkle.DIGEST_LEN	21	const DIGEST_LEN: u64 = 32	Byte length of every Merkle digest (SHA-256 and BLAKE3 both produce 32-byte digests).	pkg/merkle/merkle_tests.blood:253
+const		merkle.LEAF_PREFIX	24	const LEAF_PREFIX: u8 = 0x00	Domain-separation prefix byte prepended to every leaf payload: `H(0x00 || leaf_data)`.	pkg/merkle/merkle_tests.blood:280
+const		merkle.NODE_PREFIX	28	const NODE_PREFIX: u8 = 0x01	Domain-separation prefix byte prepended to every interior node pair: `H(0x01 || left || right)`.	pkg/merkle/merkle_tests.blood:252
+const		merkle.MAX_PROOF_DEPTH	31	const MAX_PROOF_DEPTH: u64 = 64	Maximum valid inclusion proof sibling count for any `u64` tree size (`tree_size <= 2^64 - 1`).	pkg/merkle/merkle_tests.blood:972
+enum		merkle.HashAlg	55	enum HashAlg { Sha256, Blake3 }	Cryptographic hash algorithm paired with RFC 6962 / RFC 9162 domain separation.	pkg/merkle/merkle_tests.blood:43
+variant		merkle.HashAlg.Sha256	56	HashAlg.Sha256	One of the 2 values that `HashAlg` can be.	pkg/merkle/merkle_tests.blood:291
+variant		merkle.HashAlg.Blake3	57	HashAlg.Blake3	One of the 2 values that `HashAlg` can be.	pkg/merkle/merkle_tests.blood:298
+struct		merkle.Digest	64	struct Digest { bytes: [u8; 32] }	A 32-byte Merkle digest (leaf hash, interior node hash, or tree root).	pkg/merkle/merkle_tests.blood:16
+struct		merkle.TreeHead	88	struct TreeHead { alg: HashAlg, tree_size: u64, root: Digest }	A committed Merkle tree head pairing the hash algorithm, leaf count, and root digest.	pkg/merkle/merkle_tests.blood:163
+enum		merkle.Error	96	enum Error { EmptyTree, IndexOutOfRange { index: u64, tree_size: u64 }, InvalidProofLength { expected: u64, actual: u64 }, AlgorithmMismatch { expected: HashAlg, actual: HashAlg }, TreeSizeMismatch { expected: u64, actual: u64 }, RootMismatch, InvalidHex { at: u64 }, .. }	Typed failure modes for Merkle operations, strict proof verification, and decoding.	pkg/merkle/merkle_tests.blood:26
+variant		merkle.Error.EmptyTree	98	Error.EmptyTree	Operation requires at least one leaf (`tree_size == 0`). One of the 10 values that `Error` can be.	pkg/merkle/merkle_tests.blood:517
+variant		merkle.Error.IndexOutOfRange	100	Error.IndexOutOfRange { index: u64, tree_size: u64 }	Leaf index is not within `0..tree_size`. One of the 10 values that `Error` can be.	pkg/merkle/merkle_tests.blood:533
+variant		merkle.Error.InvalidProofLength	102	Error.InvalidProofLength { expected: u64, actual: u64 }	Proof sibling count does not equal the unique canonical depth for `(leaf_index, tree_size)`. One of the 10 values that `Error` can be.	pkg/merkle/merkle_tests.blood:485
+variant		merkle.Error.AlgorithmMismatch	104	Error.AlgorithmMismatch { expected: HashAlg, actual: HashAlg }	Proof hash algorithm does not match the caller's expected `HashAlg`. One of the 10 values that `Error` can be.	pkg/merkle/merkle_tests.blood:642
+variant		merkle.Error.TreeSizeMismatch	106	Error.TreeSizeMismatch { expected: u64, actual: u64 }	Proof's `tree_size` does not match the committed `TreeHead.tree_size`. One of the 10 values that `Error` can be.	pkg/merkle/merkle_tests.blood:464
+variant		merkle.Error.LeafIndexMismatch	108	Error.LeafIndexMismatch { expected: u64, actual: u64 }	Proof's `leaf_index` does not match the caller's pinned `leaf_index`. One of the 10 values that `Error` can be.	pkg/merkle/merkle_tests.blood:496
+variant		merkle.Error.RootMismatch	110	Error.RootMismatch	Recomputed Merkle root does not match the expected root digest. One of the 10 values that `Error` can be.	pkg/merkle/merkle_tests.blood:461
+variant		merkle.Error.InvalidDigestLength	112	Error.InvalidDigestLength { actual: u64 }	Raw digest slice length was not `DIGEST_LEN` (32 bytes). One of the 10 values that `Error` can be.	pkg/merkle/merkle_tests.blood:657
+variant		merkle.Error.InvalidHex	114	Error.InvalidHex { at: u64 }	Hex-encoded digest was not 64 valid ASCII hexadecimal digits. One of the 10 values that `Error` can be.	pkg/merkle/merkle_tests.blood:665
+variant		merkle.Error.MalformedEncoding	116	Error.MalformedEncoding { at: u64 }	Binary-encoded proof is truncated, has trailing bytes, or carries an invalid header field. One of the 10 values that `Error` can be.	pkg/merkle/merkle_tests.blood:689
+fn		merkle.Digest.zero	121	fn Digest.zero() -> Digest	Returns the all-zero 32-byte digest.	pkg/merkle/merkle_tests.blood:17
+fn		merkle.Digest.from_bytes	127	fn Digest.from_bytes(bytes: [u8]) -> Digest fails { Error }	Copies a 32-byte slice into a `Digest`, failing `Error.InvalidDigestLength` for any other length.	pkg/merkle/merkle_tests.blood:657
+fn		merkle.Digest.from_hex	139	fn Digest.from_hex(hex: str) -> Digest fails { Error }	Parses a 64-character hexadecimal string (lower or upper case) into a `Digest`.	pkg/merkle/merkle_tests.blood:17
+fn		merkle.Digest.to_hex	152	fn Digest.to_hex(d: Digest) -> str	Formats `d` as 64 lowercase hexadecimal digits.	
+fn		merkle.HashAlg.empty_root	158	fn HashAlg.empty_root(alg: HashAlg) -> Digest	Canonical root digest of an empty tree (`H("")`) under `alg`.	
+fn		merkle.HashAlg.hash_leaf	296	fn HashAlg.hash_leaf(alg: HashAlg, data: [u8]) -> Digest	Domain-separated leaf hash: `H(0x00 || data)` under `alg`.	
+fn		merkle.HashAlg.hash_node	327	fn HashAlg.hash_node(alg: HashAlg, left: Digest, right: Digest) -> Digest	Domain-separated interior node hash: `H(0x01 || left || right)` under `alg`.	
+fn		merkle.expected_proof_len	345	fn expected_proof_len(leaf_index: u64, tree_size: u64) -> u64 fails { Error }	Unique canonical inclusion proof length (sibling count) for `leaf_index` in a tree of `tree_size` leaves under RFC 6962 / RFC 9162.	pkg/merkle/merkle_tests.blood:328
+> pkg/merkle/proof.blood
+namespace		merkle	6	namespace merkle	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		merkle.Proof	29	struct Proof { alg: HashAlg, leaf_index: u64, tree_size: u64, siblings: Vec<Digest> }	An RFC 6962 / RFC 9162 inclusion proof (audit path) binding a single leaf at `leaf_index` in a tree of `tree_size` leaves to its root under `alg`.	pkg/merkle/merkle_tests.blood:166
+fn		merkle.Proof.new	40	fn Proof.new(alg: HashAlg, leaf_index: u64, tree_size: u64, move siblings: Vec<Digest>) -> Proof	Constructs a `Proof` from its components.	pkg/merkle/merkle_tests.blood:166
+fn		merkle.Proof.depth	46	fn Proof.depth(p: Proof) -> u64	Number of sibling digests carried by `p`.	
+fn		merkle.Proof.validate_shape	52	fn Proof.validate_shape(p: Proof) fails { Error }	Validates structural invariants of `p` without hashing: `tree_size > 0`, `leaf_index < tree_size`, and `siblings.len() == expected_proof_len(...)`.	
+fn		merkle.Proof.compute_root_from_leaf_hash	104	fn Proof.compute_root_from_leaf_hash(p: Proof, leaf_hash: Digest) -> Digest fails { Error }	Recomputes the Merkle root implied by `p` and a pre-hashed, domain-separated `leaf_hash` (`p.alg.hash_leaf(leaf_data)`), following RFC 9162 §2.1.3.2 strictly.	
+fn		merkle.Proof.compute_root	111	fn Proof.compute_root(p: Proof, leaf_data: [u8]) -> Digest fails { Error }	Validates proof shape first, then hashes `leaf_data` with `p.alg.hash_leaf` and recomputes the Merkle root implied by `p`.	
+fn		merkle.Proof.verify	143	fn Proof.verify(p: Proof, head: TreeHead, leaf_data: [u8]) fails { Error }	Strictly verifies that `leaf_data` is included at `p.leaf_index` in the committed `head`.	
+fn		merkle.Proof.verify_at	155	fn Proof.verify_at(p: Proof, head: TreeHead, leaf_index: u64, leaf_data: [u8]) fails { Error }	Strictly verifies that `leaf_data` is included at the pinned `leaf_index` in `head`.	
+fn		merkle.Proof.verify_leaf_hash	165	fn Proof.verify_leaf_hash(p: Proof, head: TreeHead, leaf_hash: Digest) fails { Error }	Strictly verifies that a pre-hashed, domain-separated `leaf_hash` (`head.alg.hash_leaf(data)`) is included at `p.leaf_index` in the committed `head`.	
+fn		merkle.Proof.verify_leaf_hash_at	175	fn Proof.verify_leaf_hash_at(p: Proof, head: TreeHead, leaf_index: u64, leaf_hash: Digest) fails { Error }	Strictly verifies that a pre-hashed, domain-separated `leaf_hash` (`head.alg.hash_leaf(data)`) is included at the pinned `leaf_index` in `head`.	
+fn		merkle.Proof.encode	207	fn Proof.encode(p: Proof) -> Vec<u8> fails { Error }	Encodes `p` into its canonical binary wire format after validating its shape.	
+fn		merkle.Proof.decode	234	fn Proof.decode(bytes: [u8]) -> Proof fails { Error }	Strictly decodes a canonical binary-encoded `Proof`.	pkg/merkle/merkle_tests.blood:342
+> pkg/merkle/tree.blood
+namespace		merkle	12	namespace merkle	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		merkle.RootHasher	19	struct RootHasher { .. }	Streaming, zero-allocation RFC 6962 / RFC 9162 Merkle root hasher.	pkg/merkle/merkle_tests.blood:116
+fn		merkle.RootHasher.new	26	fn RootHasher.new(alg: HashAlg) -> RootHasher	Starts an empty streaming `RootHasher` for `alg`.	pkg/merkle/merkle_tests.blood:116
+fn		merkle.RootHasher.alg	36	fn RootHasher.alg(h: RootHasher) -> HashAlg	Hash algorithm configured on `h`.	
+fn		merkle.RootHasher.len	42	fn RootHasher.len(h: RootHasher) -> u64	Number of leaves absorbed so far.	
+fn		merkle.RootHasher.is_empty	48	fn RootHasher.is_empty(h: RootHasher) -> bool	Whether no leaves have been absorbed yet.	
+fn		merkle.RootHasher.reset	53	fn RootHasher.reset(mut h: RootHasher)	Resets `h` to an empty tree while keeping its `HashAlg`.	
+fn		merkle.RootHasher.push_leaf_hash	58	fn RootHasher.push_leaf_hash(mut h: RootHasher, leaf_hash: Digest) requires h.count < 0xffff_ffff_ffff_ffffu64	Appends one pre-hashed, domain-separated leaf digest (`alg.hash_leaf(data)`) to `h`.	
+fn		merkle.RootHasher.push_leaf	80	fn RootHasher.push_leaf(mut h: RootHasher, data: [u8]) requires h.count < 0xffff_ffff_ffff_ffffu64	Hashes `data` with `h.alg.hash_leaf(data)` and appends it to `h`.	
+fn		merkle.RootHasher.root	88	fn RootHasher.root(h: RootHasher) -> Digest	Computes the current Merkle root without modifying `h`.	
+fn		merkle.RootHasher.head	114	fn RootHasher.head(h: RootHasher) -> TreeHead	Snapshots the current committed `TreeHead` (`alg`, `tree_size`, `root`) without modifying `h`.	
+fn		merkle.root_from_leaf_hashes	124	fn root_from_leaf_hashes(alg: HashAlg, leaves: [Digest]) -> Digest	Computes the Merkle root of pre-hashed, domain-separated leaf digests in `O(log n)` stack space and zero heap allocations.	pkg/merkle/merkle_tests.blood:321
+fn		merkle.root_from_strs	144	fn root_from_strs(alg: HashAlg, leaves: [str]) -> Digest	Computes the Merkle root of UTF-8 string leaves in `O(log n)` stack space and zero heap allocations.	pkg/merkle/merkle_tests.blood:209
+struct		merkle.Builder	183	struct Builder { .. }	Incremental builder that collects domain-separated leaf hashes and finishes into an immutable `Tree`.	pkg/merkle/merkle_tests.blood:97
+fn		merkle.Builder.new	189	fn Builder.new(alg: HashAlg) -> Builder	Starts an empty `Builder` for `alg`.	pkg/merkle/merkle_tests.blood:441
+fn		merkle.Builder.with_capacity	195	fn Builder.with_capacity(alg: HashAlg, leaf_cap: u64) -> Builder	Starts a `Builder` pre-reserved for all levels of a tree with up to `leaf_cap` leaves, avoiding reallocation in `Builder.finish`.	pkg/merkle/merkle_tests.blood:97
+fn		merkle.Builder.alg	204	fn Builder.alg(b: Builder) -> HashAlg	Hash algorithm configured on `b`.	
+fn		merkle.Builder.len	210	fn Builder.len(b: Builder) -> u64	Number of leaves pushed so far.	
+fn		merkle.Builder.is_empty	216	fn Builder.is_empty(b: Builder) -> bool	Whether no leaves have been pushed yet.	
+fn		merkle.Builder.push_leaf	221	fn Builder.push_leaf(mut b: Builder, data: [u8])	Hashes `data` with `b.alg.hash_leaf(data)` and appends it to `b`.	
+fn		merkle.Builder.push_leaf_hash	226	fn Builder.push_leaf_hash(mut b: Builder, leaf_hash: Digest)	Appends an already domain-separated leaf digest (`alg.hash_leaf(data)`) to `b`.	
+fn		merkle.Builder.finish	231	fn Builder.finish(move b: Builder) -> Tree	Consumes `b` and builds the immutable binary Merkle `Tree`.	
+struct		merkle.Tree	237	struct Tree { .. }	An immutable, single-allocation flat-storage binary Merkle tree supporting `O(1)` root, head, and leaf-hash lookups and `O(log n)` zero-rehash inclusion proof generation.	pkg/merkle/merkle_tests.blood:96
+fn		merkle.Tree.new	244	fn Tree.new(alg: HashAlg) -> Tree	Constructs an empty `Tree` for `alg`.	pkg/merkle/merkle_tests.blood:111
+fn		merkle.Tree.from_leaf_hashes	254	fn Tree.from_leaf_hashes(alg: HashAlg, leaves: [Digest]) -> Tree	Builds a `Tree` from pre-hashed, domain-separated leaf digests (`alg.hash_leaf(data)`) in a single heap allocation.	pkg/merkle/merkle_tests.blood:312
+fn		merkle.Tree.from_strs	268	fn Tree.from_strs(alg: HashAlg, leaves: [str]) -> Tree	Builds a `Tree` from UTF-8 string leaves, hashing each leaf with `alg.hash_leaf` in a single heap allocation.	pkg/merkle/merkle_tests.blood:206
+fn		merkle.Tree.alg	325	fn Tree.alg(t: Tree) -> HashAlg	Hash algorithm used to build `t`.	
+fn		merkle.Tree.len	331	fn Tree.len(t: Tree) -> u64	Number of leaves in `t`.	
+fn		merkle.Tree.is_empty	337	fn Tree.is_empty(t: Tree) -> bool	Whether `t` contains zero leaves.	
+fn		merkle.Tree.root	343	fn Tree.root(t: Tree) -> Digest	Root digest of `t` (`alg.empty_root()` when `t` is empty).	
+fn		merkle.Tree.head	352	fn Tree.head(t: Tree) -> TreeHead	Returns the committed `TreeHead` (`alg`, `tree_size`, `root`) of `t`.	
+fn		merkle.Tree.leaf_hash	364	fn Tree.leaf_hash(t: Tree, index: u64) -> Digest fails { Error }	Returns the domain-separated leaf digest at `index`.	
+fn		merkle.Tree.proof	379	fn Tree.proof(t: Tree, index: u64) -> Proof fails { Error }	Generates the canonical RFC 6962 / RFC 9162 inclusion proof for the leaf at `index`.	

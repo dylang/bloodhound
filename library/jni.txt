@@ -1,0 +1,218 @@
+> pkg/jni/jni.blood
+namespace		jni	8	namespace jni	Minimal, opt-in pure-Blood JNI 1.6 `JNIEnv*` vtable bindings (zero C sources).	
+const		jni.JNI_VERSION_1_6	14	const JNI_VERSION_1_6: i32 = 0x0001_0006		pkg/jni/jni_tests.blood:228
+const		jni.JNI_OK	16	const JNI_OK: i32 = 0		pkg/jni/jni_tests.blood:229
+const		jni.JNI_ERR	17	const JNI_ERR: i32 = -1		pkg/jni/jni_tests.blood:229
+const		jni.JNI_EDETACHED	18	const JNI_EDETACHED: i32 = -2		pkg/jni/jni_tests.blood:229
+const		jni.JNI_EVERSION	19	const JNI_EVERSION: i32 = -3		pkg/jni/jni_tests.blood:229
+const		jni.JNI_ENOMEM	20	const JNI_ENOMEM: i32 = -4		pkg/jni/jni_tests.blood:230
+const		jni.JNI_EEXIST	21	const JNI_EEXIST: i32 = -5		pkg/jni/jni_tests.blood:230
+const		jni.JNI_EINVAL	22	const JNI_EINVAL: i32 = -6		pkg/jni/jni_tests.blood:230
+const		jni.JNI_FALSE	24	const JNI_FALSE: u8 = 0		pkg/jni/jni_tests.blood:231
+const		jni.JNI_TRUE	25	const JNI_TRUE: u8 = 1		pkg/jni/jni_tests.blood:231
+const		jni.JNI_COMMIT	27	const JNI_COMMIT: i32 = 1		pkg/jni/jni_tests.blood:231
+const		jni.JNI_ABORT	28	const JNI_ABORT: i32 = 2		pkg/jni/jni_tests.blood:231
+const		jni.SLOT_GET_VERSION	34	const SLOT_GET_VERSION: u64 = 4		pkg/jni/jni_tests.blood:233
+const		jni.SLOT_FIND_CLASS	35	const SLOT_FIND_CLASS: u64 = 6		pkg/jni/jni_tests.blood:233
+const		jni.SLOT_GET_SUPERCLASS	36	const SLOT_GET_SUPERCLASS: u64 = 10		pkg/jni/jni_tests.blood:234
+const		jni.SLOT_IS_ASSIGNABLE_FROM	37	const SLOT_IS_ASSIGNABLE_FROM: u64 = 11		pkg/jni/jni_tests.blood:234
+const		jni.SLOT_THROW	38	const SLOT_THROW: u64 = 13		pkg/jni/jni_tests.blood:234
+const		jni.SLOT_EXCEPTION_OCCURRED	39	const SLOT_EXCEPTION_OCCURRED: u64 = 15		pkg/jni/jni_tests.blood:235
+const		jni.SLOT_EXCEPTION_CLEAR	40	const SLOT_EXCEPTION_CLEAR: u64 = 17		pkg/jni/jni_tests.blood:235
+const		jni.SLOT_PUSH_LOCAL_FRAME	41	const SLOT_PUSH_LOCAL_FRAME: u64 = 19		pkg/jni/jni_tests.blood:236
+const		jni.SLOT_POP_LOCAL_FRAME	42	const SLOT_POP_LOCAL_FRAME: u64 = 20		pkg/jni/jni_tests.blood:236
+const		jni.SLOT_NEW_GLOBAL_REF	43	const SLOT_NEW_GLOBAL_REF: u64 = 21		pkg/jni/jni_tests.blood:237
+const		jni.SLOT_DELETE_GLOBAL_REF	44	const SLOT_DELETE_GLOBAL_REF: u64 = 22		pkg/jni/jni_tests.blood:237
+const		jni.SLOT_DELETE_LOCAL_REF	45	const SLOT_DELETE_LOCAL_REF: u64 = 23		pkg/jni/jni_tests.blood:237
+const		jni.SLOT_IS_SAME_OBJECT	46	const SLOT_IS_SAME_OBJECT: u64 = 24		pkg/jni/jni_tests.blood:238
+const		jni.SLOT_NEW_LOCAL_REF	47	const SLOT_NEW_LOCAL_REF: u64 = 25		pkg/jni/jni_tests.blood:238
+const		jni.SLOT_ENSURE_LOCAL_CAPACITY	48	const SLOT_ENSURE_LOCAL_CAPACITY: u64 = 26		pkg/jni/jni_tests.blood:238
+const		jni.SLOT_NEW_OBJECT_A	49	const SLOT_NEW_OBJECT_A: u64 = 30		pkg/jni/jni_tests.blood:239
+const		jni.SLOT_GET_OBJECT_CLASS	50	const SLOT_GET_OBJECT_CLASS: u64 = 31		pkg/jni/jni_tests.blood:239
+const		jni.SLOT_IS_INSTANCE_OF	51	const SLOT_IS_INSTANCE_OF: u64 = 32		pkg/jni/jni_tests.blood:239
+const		jni.SLOT_GET_METHOD_ID	52	const SLOT_GET_METHOD_ID: u64 = 33		pkg/jni/jni_tests.blood:240
+const		jni.SLOT_CALL_OBJECT_METHOD_A	53	const SLOT_CALL_OBJECT_METHOD_A: u64 = 36		pkg/jni/jni_tests.blood:242
+const		jni.SLOT_CALL_BOOLEAN_METHOD_A	54	const SLOT_CALL_BOOLEAN_METHOD_A: u64 = 39		pkg/jni/jni_tests.blood:242
+const		jni.SLOT_CALL_INT_METHOD_A	55	const SLOT_CALL_INT_METHOD_A: u64 = 51		pkg/jni/jni_tests.blood:243
+const		jni.SLOT_CALL_LONG_METHOD_A	56	const SLOT_CALL_LONG_METHOD_A: u64 = 54		pkg/jni/jni_tests.blood:243
+const		jni.SLOT_CALL_VOID_METHOD_A	57	const SLOT_CALL_VOID_METHOD_A: u64 = 63		pkg/jni/jni_tests.blood:243
+const		jni.SLOT_GET_FIELD_ID	58	const SLOT_GET_FIELD_ID: u64 = 94		pkg/jni/jni_tests.blood:241
+const		jni.SLOT_GET_OBJECT_FIELD	59	const SLOT_GET_OBJECT_FIELD: u64 = 95		pkg/jni/jni_tests.blood:246
+const		jni.SLOT_GET_INT_FIELD	60	const SLOT_GET_INT_FIELD: u64 = 100		pkg/jni/jni_tests.blood:246
+const		jni.SLOT_GET_LONG_FIELD	61	const SLOT_GET_LONG_FIELD: u64 = 101		pkg/jni/jni_tests.blood:246
+const		jni.SLOT_GET_STATIC_METHOD_ID	62	const SLOT_GET_STATIC_METHOD_ID: u64 = 113		pkg/jni/jni_tests.blood:240
+const		jni.SLOT_CALL_STATIC_OBJECT_METHOD_A	63	const SLOT_CALL_STATIC_OBJECT_METHOD_A: u64 = 116		pkg/jni/jni_tests.blood:244
+const		jni.SLOT_CALL_STATIC_BOOLEAN_METHOD_A	64	const SLOT_CALL_STATIC_BOOLEAN_METHOD_A: u64 = 119		pkg/jni/jni_tests.blood:244
+const		jni.SLOT_CALL_STATIC_INT_METHOD_A	65	const SLOT_CALL_STATIC_INT_METHOD_A: u64 = 131		pkg/jni/jni_tests.blood:245
+const		jni.SLOT_CALL_STATIC_LONG_METHOD_A	66	const SLOT_CALL_STATIC_LONG_METHOD_A: u64 = 134		pkg/jni/jni_tests.blood:245
+const		jni.SLOT_CALL_STATIC_VOID_METHOD_A	67	const SLOT_CALL_STATIC_VOID_METHOD_A: u64 = 143		pkg/jni/jni_tests.blood:245
+const		jni.SLOT_GET_STATIC_FIELD_ID	68	const SLOT_GET_STATIC_FIELD_ID: u64 = 144		pkg/jni/jni_tests.blood:241
+const		jni.SLOT_GET_STATIC_OBJECT_FIELD	69	const SLOT_GET_STATIC_OBJECT_FIELD: u64 = 145		pkg/jni/jni_tests.blood:247
+const		jni.SLOT_GET_STATIC_INT_FIELD	70	const SLOT_GET_STATIC_INT_FIELD: u64 = 150		pkg/jni/jni_tests.blood:247
+const		jni.SLOT_GET_STATIC_LONG_FIELD	71	const SLOT_GET_STATIC_LONG_FIELD: u64 = 151		pkg/jni/jni_tests.blood:247
+const		jni.SLOT_NEW_STRING_UTF	72	const SLOT_NEW_STRING_UTF: u64 = 167		pkg/jni/jni_tests.blood:248
+const		jni.SLOT_GET_STRING_UTF_LENGTH	73	const SLOT_GET_STRING_UTF_LENGTH: u64 = 168		pkg/jni/jni_tests.blood:248
+const		jni.SLOT_GET_STRING_UTF_CHARS	74	const SLOT_GET_STRING_UTF_CHARS: u64 = 169		pkg/jni/jni_tests.blood:249
+const		jni.SLOT_RELEASE_STRING_UTF_CHARS	75	const SLOT_RELEASE_STRING_UTF_CHARS: u64 = 170		pkg/jni/jni_tests.blood:249
+const		jni.SLOT_GET_ARRAY_LENGTH	76	const SLOT_GET_ARRAY_LENGTH: u64 = 171		pkg/jni/jni_tests.blood:250
+const		jni.SLOT_NEW_BYTE_ARRAY	77	const SLOT_NEW_BYTE_ARRAY: u64 = 176		pkg/jni/jni_tests.blood:250
+const		jni.SLOT_GET_BYTE_ARRAY_ELEMENTS	78	const SLOT_GET_BYTE_ARRAY_ELEMENTS: u64 = 184		pkg/jni/jni_tests.blood:251
+const		jni.SLOT_RELEASE_BYTE_ARRAY_ELEMENTS	79	const SLOT_RELEASE_BYTE_ARRAY_ELEMENTS: u64 = 192		pkg/jni/jni_tests.blood:251
+const		jni.SLOT_GET_BYTE_ARRAY_REGION	80	const SLOT_GET_BYTE_ARRAY_REGION: u64 = 200		pkg/jni/jni_tests.blood:252
+const		jni.SLOT_SET_BYTE_ARRAY_REGION	81	const SLOT_SET_BYTE_ARRAY_REGION: u64 = 208		pkg/jni/jni_tests.blood:252
+const		jni.SLOT_EXCEPTION_CHECK	82	const SLOT_EXCEPTION_CHECK: u64 = 228		pkg/jni/jni_tests.blood:235
+const		jni.VM_SLOT_DESTROY_JAVA_VM	88	const VM_SLOT_DESTROY_JAVA_VM: u64 = 3		pkg/jni/jni_tests.blood:254
+const		jni.VM_SLOT_ATTACH_CURRENT_THREAD	89	const VM_SLOT_ATTACH_CURRENT_THREAD: u64 = 4		pkg/jni/jni_tests.blood:254
+const		jni.VM_SLOT_DETACH_CURRENT_THREAD	90	const VM_SLOT_DETACH_CURRENT_THREAD: u64 = 5		pkg/jni/jni_tests.blood:255
+const		jni.VM_SLOT_GET_ENV	91	const VM_SLOT_GET_ENV: u64 = 6		pkg/jni/jni_tests.blood:255
+const		jni.VM_SLOT_ATTACH_CURRENT_THREAD_AS_DAEMON	92	const VM_SLOT_ATTACH_CURRENT_THREAD_AS_DAEMON: u64 = 7		pkg/jni/jni_tests.blood:256
+enum		jni.JniError	100	enum JniError { NullEnv, NullRef, InvalidUtf8, EmbeddedNul, PendingException, Failed { code: i32 } }	Failure modes returned by JNI boundary checks and calls.	pkg/jni/jni_tests.blood:319
+variant		jni.JniError.NullEnv	101	JniError.NullEnv	One of the 6 values that `JniError` can be.	
+variant		jni.JniError.NullRef	102	JniError.NullRef	One of the 6 values that `JniError` can be.	
+variant		jni.JniError.InvalidUtf8	103	JniError.InvalidUtf8	One of the 6 values that `JniError` can be.	
+variant		jni.JniError.EmbeddedNul	104	JniError.EmbeddedNul	One of the 6 values that `JniError` can be.	
+variant		jni.JniError.PendingException	105	JniError.PendingException	One of the 6 values that `JniError` can be.	
+variant		jni.JniError.Failed	106	JniError.Failed { code: i32 }	One of the 6 values that `JniError` can be.	pkg/jni/jni_tests.blood:319
+struct		jni.JniEnv	112	struct JniEnv { .. }	Borrowed `JNIEnv *` pointer (thread-local in JNI).	pkg/jni/jni_tests.blood:6
+fn		jni.JniEnv.from_raw	114	fn JniEnv.from_raw(raw: u64) -> JniEnv needs { std.Unsafe }		pkg/jni/jni_tests.blood:80
+fn		jni.JniEnv.raw	115	fn JniEnv.raw(e: JniEnv) -> u64		
+fn		jni.JniEnv.is_null	116	fn JniEnv.is_null(e: JniEnv) -> bool		
+fn		jni.JniEnv.null	117	fn JniEnv.null() -> JniEnv		pkg/jni/jni_tests.blood:70
+struct		jni.JavaVm	122	struct JavaVm { .. }	Borrowed `JavaVM *` pointer (process-wide in JNI).	pkg/jni/jni_tests.blood:7
+fn		jni.JavaVm.from_raw	124	fn JavaVm.from_raw(raw: u64) -> JavaVm needs { std.Unsafe }		pkg/jni/jni_tests.blood:81
+fn		jni.JavaVm.raw	125	fn JavaVm.raw(vm: JavaVm) -> u64		
+fn		jni.JavaVm.is_null	126	fn JavaVm.is_null(vm: JavaVm) -> bool		
+fn		jni.JavaVm.null	127	fn JavaVm.null() -> JavaVm		pkg/jni/jni_tests.blood:71
+struct		jni.JClass	132	struct JClass { .. }	Non-owning `jclass` handle.	pkg/jni/jni_tests.blood:8
+fn		jni.JClass.from_raw	134	fn JClass.from_raw(raw: u64) -> JClass needs { std.Unsafe }		pkg/jni/jni_tests.blood:82
+fn		jni.JClass.raw	135	fn JClass.raw(c: JClass) -> u64		
+fn		jni.JClass.is_null	136	fn JClass.is_null(c: JClass) -> bool		
+fn		jni.JClass.null	137	fn JClass.null() -> JClass		pkg/jni/jni_tests.blood:72
+fn		jni.JClass.as_object	138	fn JClass.as_object(c: JClass) -> JObject		
+struct		jni.JObject	143	struct JObject { .. }	Non-owning `jobject` handle.	pkg/jni/jni_tests.blood:9
+fn		jni.JObject.from_raw	145	fn JObject.from_raw(raw: u64) -> JObject needs { std.Unsafe }		pkg/jni/jni_tests.blood:63
+fn		jni.JObject.raw	146	fn JObject.raw(o: JObject) -> u64		
+fn		jni.JObject.is_null	147	fn JObject.is_null(o: JObject) -> bool		
+fn		jni.JObject.null	148	fn JObject.null() -> JObject		pkg/jni/jni_tests.blood:65
+struct		jni.JString	153	struct JString { .. }	Non-owning `jstring` handle.	pkg/jni/jni_tests.blood:10
+fn		jni.JString.from_raw	155	fn JString.from_raw(raw: u64) -> JString needs { std.Unsafe }		pkg/jni/jni_tests.blood:84
+fn		jni.JString.raw	156	fn JString.raw(s: JString) -> u64		
+fn		jni.JString.is_null	157	fn JString.is_null(s: JString) -> bool		
+fn		jni.JString.null	158	fn JString.null() -> JString		pkg/jni/jni_tests.blood:74
+fn		jni.JString.as_object	159	fn JString.as_object(s: JString) -> JObject		
+struct		jni.JByteArray	164	struct JByteArray { .. }	Non-owning `jbyteArray` handle.	pkg/jni/jni_tests.blood:11
+fn		jni.JByteArray.from_raw	166	fn JByteArray.from_raw(raw: u64) -> JByteArray needs { std.Unsafe }		pkg/jni/jni_tests.blood:85
+fn		jni.JByteArray.raw	167	fn JByteArray.raw(a: JByteArray) -> u64		
+fn		jni.JByteArray.is_null	168	fn JByteArray.is_null(a: JByteArray) -> bool		
+fn		jni.JByteArray.null	169	fn JByteArray.null() -> JByteArray		pkg/jni/jni_tests.blood:75
+fn		jni.JByteArray.as_object	170	fn JByteArray.as_object(a: JByteArray) -> JObject		
+struct		jni.JMethodId	175	struct JMethodId { .. }	Non-owning `jmethodID` handle.	pkg/jni/jni_tests.blood:12
+fn		jni.JMethodId.from_raw	177	fn JMethodId.from_raw(raw: u64) -> JMethodId needs { std.Unsafe }		pkg/jni/jni_tests.blood:86
+fn		jni.JMethodId.raw	178	fn JMethodId.raw(m: JMethodId) -> u64		
+fn		jni.JMethodId.is_null	179	fn JMethodId.is_null(m: JMethodId) -> bool		
+fn		jni.JMethodId.null	180	fn JMethodId.null() -> JMethodId		pkg/jni/jni_tests.blood:76
+struct		jni.JFieldId	185	struct JFieldId { .. }	Non-owning `jfieldID` handle.	pkg/jni/jni_tests.blood:13
+fn		jni.JFieldId.from_raw	187	fn JFieldId.from_raw(raw: u64) -> JFieldId needs { std.Unsafe }		pkg/jni/jni_tests.blood:87
+fn		jni.JFieldId.raw	188	fn JFieldId.raw(f: JFieldId) -> u64		
+fn		jni.JFieldId.is_null	189	fn JFieldId.is_null(f: JFieldId) -> bool		
+fn		jni.JFieldId.null	190	fn JFieldId.null() -> JFieldId		pkg/jni/jni_tests.blood:77
+struct		jni.LocalRef	194	linear struct LocalRef { .. }	Linear owning JNI local reference; consume via `delete_local_ref` or `LocalRef.into_raw`.	pkg/jni/jni_tests.blood:14
+fn		jni.LocalRef.from_raw	196	fn LocalRef.from_raw(raw: u64) -> LocalRef needs { std.Unsafe }		pkg/jni/jni_tests.blood:101
+fn		jni.LocalRef.raw	197	fn LocalRef.raw(r: LocalRef) -> u64		
+fn		jni.LocalRef.is_null	198	fn LocalRef.is_null(r: LocalRef) -> bool		
+fn		jni.LocalRef.as_object	199	fn LocalRef.as_object(r: LocalRef) -> JObject		
+fn		jni.LocalRef.into_raw	200	fn LocalRef.into_raw(move r: LocalRef) -> u64		pkg/jni/jni_tests.blood:103
+struct		jni.GlobalRef	207	linear struct GlobalRef { .. }	Linear owning JNI global reference; consume via `delete_global_ref` or `GlobalRef.into_raw`.	pkg/jni/jni_tests.blood:15
+fn		jni.GlobalRef.from_raw	209	fn GlobalRef.from_raw(raw: u64) -> GlobalRef needs { std.Unsafe }		pkg/jni/jni_tests.blood:109
+fn		jni.GlobalRef.raw	210	fn GlobalRef.raw(r: GlobalRef) -> u64		
+fn		jni.GlobalRef.is_null	211	fn GlobalRef.is_null(r: GlobalRef) -> bool		
+fn		jni.GlobalRef.as_object	212	fn GlobalRef.as_object(r: GlobalRef) -> JObject		
+fn		jni.GlobalRef.into_raw	213	fn GlobalRef.into_raw(move r: GlobalRef) -> u64		pkg/jni/jni_tests.blood:111
+struct		jni.JValue	222	struct JValue { .. }	8-byte JNI `jvalue` union slot on 64-bit little-endian targets (`aarch64` / `x86_64`). Narrower values occupy the low bytes with unused upper bits zeroed.	pkg/jni/jni_tests.blood:16
+fn		jni.JValue.from_bool	224	fn JValue.from_bool(v: bool) -> JValue		pkg/jni/jni_tests.blood:20
+fn		jni.JValue.from_i8	227	fn JValue.from_i8(v: i8) -> JValue		pkg/jni/jni_tests.blood:25
+fn		jni.JValue.from_u16	228	fn JValue.from_u16(v: u16) -> JValue		pkg/jni/jni_tests.blood:32
+fn		jni.JValue.from_i16	229	fn JValue.from_i16(v: i16) -> JValue		pkg/jni/jni_tests.blood:35
+fn		jni.JValue.from_i32	230	fn JValue.from_i32(v: i32) -> JValue		pkg/jni/jni_tests.blood:42
+fn		jni.JValue.from_i64	231	fn JValue.from_i64(v: i64) -> JValue		pkg/jni/jni_tests.blood:49
+fn		jni.JValue.from_f32	232	fn JValue.from_f32(v: f32) -> JValue		pkg/jni/jni_tests.blood:56
+fn		jni.JValue.from_f64	233	fn JValue.from_f64(v: f64) -> JValue		pkg/jni/jni_tests.blood:58
+fn		jni.JValue.from_obj	234	fn JValue.from_obj(v: JObject) -> JValue		pkg/jni/jni_tests.blood:64
+fn		jni.JValue.null	235	fn JValue.null() -> JValue		pkg/jni/jni_tests.blood:61
+fn		jni.JValue.raw	236	fn JValue.raw(v: JValue) -> u64		
+fn		jni.JValue.as_bool	238	fn JValue.as_bool(v: JValue) -> bool		
+fn		jni.JValue.as_i8	239	fn JValue.as_i8(v: JValue) -> i8		
+fn		jni.JValue.as_u16	240	fn JValue.as_u16(v: JValue) -> u16		
+fn		jni.JValue.as_i16	241	fn JValue.as_i16(v: JValue) -> i16		
+fn		jni.JValue.as_i32	242	fn JValue.as_i32(v: JValue) -> i32		
+fn		jni.JValue.as_i64	243	fn JValue.as_i64(v: JValue) -> i64		
+fn		jni.JValue.as_f32	244	fn JValue.as_f32(v: JValue) -> f32		
+fn		jni.JValue.as_f64	245	fn JValue.as_f64(v: JValue) -> f64		
+service		jni.JniCall	254	extern service JniCall	Lets Blood call 24 functions written in C: `put_int`, `put_bool`, `obj_field`, `i32_field`, `object_array` and 19 more. Code that calls them says `needs { JniCall }`.	pkg/jni/jni_tests.blood:130
+op		jni.JniCall.put_int	255	fn put_int(fp: u64, env: u64, obj: u64, field: u64, value: i32)	Calls the C function `put_int`.	
+op		jni.JniCall.put_bool	256	fn put_bool(fp: u64, env: u64, obj: u64, field: u64, value: u8)	Calls the C function `put_bool`.	
+op		jni.JniCall.obj_field	257	fn obj_field(fp: u64, env: u64, obj: u64, field: u64) -> u64	Calls the C function `obj_field`.	
+op		jni.JniCall.i32_field	258	fn i32_field(fp: u64, env: u64, cls: u64, field: u64) -> i32	Calls the C function `i32_field`.	
+op		jni.JniCall.object_array	259	fn object_array(fp: u64, env: u64, count: i32, cls: u64, initial: u64) -> u64	Calls the C function `object_array`.	
+op		jni.JniCall.i32_1	260	fn i32_1(fp: u64, env: u64) -> i32	Calls the C function `i32_1`.	
+op		jni.JniCall.i32_2	261	fn i32_2(fp: u64, env: u64, a: u64) -> i32	Calls the C function `i32_2`.	
+op		jni.JniCall.i32_1_i32	262	fn i32_1_i32(fp: u64, env: u64, a: i32) -> i32	Calls the C function `i32_1_i32`.	
+op		jni.JniCall.u8_1	263	fn u8_1(fp: u64, env: u64) -> u8	Calls the C function `u8_1`.	
+op		jni.JniCall.u8_3	264	fn u8_3(fp: u64, env: u64, a: u64, b: u64) -> u8	Calls the C function `u8_3`.	
+op		jni.JniCall.v_1	265	fn v_1(fp: u64, env: u64)	Calls the C function `v_1`.	
+op		jni.JniCall.v_2	266	fn v_2(fp: u64, env: u64, a: u64)	Calls the C function `v_2`.	
+op		jni.JniCall.u64_1	267	fn u64_1(fp: u64, env: u64) -> u64	Calls the C function `u64_1`.	
+op		jni.JniCall.u64_2	268	fn u64_2(fp: u64, env: u64, a: u64) -> u64	Calls the C function `u64_2`.	
+op		jni.JniCall.u64_1_i32	269	fn u64_1_i32(fp: u64, env: u64, a: i32) -> u64	Calls the C function `u64_1_i32`.	
+op		jni.JniCall.u64_1_cstr	270	fn u64_1_cstr(fp: u64, env: u64, @ptr s: [u8]) -> u64	Calls the C function `u64_1_cstr`.	
+op		jni.JniCall.u64_2_cstr2	271	fn u64_2_cstr2(fp: u64, env: u64, cls: u64, @ptr name: [u8], @ptr sig: [u8]) -> u64	Calls the C function `u64_2_cstr2`.	
+op		jni.JniCall.u64_call_a	272	fn u64_call_a(fp: u64, env: u64, target: u64, mid: u64, @ptr args: Option<[JValue]>) -> u64	Calls the C function `u64_call_a`.	
+op		jni.JniCall.u8_call_a	273	fn u8_call_a(fp: u64, env: u64, target: u64, mid: u64, @ptr args: Option<[JValue]>) -> u8	Calls the C function `u8_call_a`.	
+op		jni.JniCall.i32_call_a	274	fn i32_call_a(fp: u64, env: u64, target: u64, mid: u64, @ptr args: Option<[JValue]>) -> i32	Calls the C function `i32_call_a`.	
+op		jni.JniCall.i64_call_a	275	fn i64_call_a(fp: u64, env: u64, target: u64, mid: u64, @ptr args: Option<[JValue]>) -> i64	Calls the C function `i64_call_a`.	
+op		jni.JniCall.v_call_a	276	fn v_call_a(fp: u64, env: u64, target: u64, mid: u64, @ptr args: Option<[JValue]>)	Calls the C function `v_call_a`.	
+op		jni.JniCall.v_get_bytes	277	fn v_get_bytes(fp: u64, env: u64, arr: u64, start: i32, len: i32, @ptr mut out: [u8])	Calls the C function `v_get_bytes`.	
+op		jni.JniCall.v_set_bytes	278	fn v_set_bytes(fp: u64, env: u64, arr: u64, start: i32, len: i32, @ptr data: [u8])	Calls the C function `v_set_bytes`.	
+fn		jni.get_version	344	fn get_version(env: JniEnv) -> i32 needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:131
+fn		jni.exception_check	349	fn exception_check(env: JniEnv) -> bool needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:132
+fn		jni.exception_clear	354	fn exception_clear(env: JniEnv) needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:133
+fn		jni.exception_occurred	360	fn exception_occurred(env: JniEnv) -> JObject needs { std.Unsafe, JniCall } fails { JniError }	Returns the pending exception object, or `JObject.null()` when none is pending.	pkg/jni/jni_tests.blood:134
+fn		jni.find_class	371	fn find_class(env: JniEnv, name: str) -> JClass needs { std.Unsafe, JniCall } fails { JniError }	Loads a class by slash-separated binary name (e.g. `"java/lang/String"`). Validates `name` for embedded NUL bytes before reading the vtable.	pkg/jni/jni_tests.blood:135
+fn		jni.get_object_class	377	fn get_object_class(env: JniEnv, obj: JObject) -> JClass needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:136
+fn		jni.get_method_id	394	fn get_method_id(env: JniEnv, cls: JClass, name: str, sig: str) -> JMethodId needs { std.Unsafe, JniCall } fails { JniError }	Validates `name` and `sig` for embedded NUL bytes before reading the vtable.	pkg/jni/jni_tests.blood:137
+fn		jni.get_static_method_id	399	fn get_static_method_id(env: JniEnv, cls: JClass, name: str, sig: str) -> JMethodId needs { std.Unsafe, JniCall } fails { JniError }	Validates `name` and `sig` for embedded NUL bytes before reading the vtable.	pkg/jni/jni_tests.blood:138
+fn		jni.get_field_id	404	fn get_field_id(env: JniEnv, cls: JClass, name: str, sig: str) -> JFieldId needs { std.Unsafe, JniCall } fails { JniError }	Validates `name` and `sig` for embedded NUL bytes before reading the vtable.	pkg/jni/jni_tests.blood:139
+fn		jni.get_static_field_id	409	fn get_static_field_id(env: JniEnv, cls: JClass, name: str, sig: str) -> JFieldId needs { std.Unsafe, JniCall } fails { JniError }	Validates `name` and `sig` for embedded NUL bytes before reading the vtable.	pkg/jni/jni_tests.blood:140
+fn		jni.new_global_ref	417	fn new_global_ref(env: JniEnv, obj: JObject) -> GlobalRef needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:141
+fn		jni.delete_global_ref	425	fn delete_global_ref(env: JniEnv, move g: GlobalRef) needs { std.Unsafe, JniCall } fails { JniError }	Consumes `g` even if `env` is null. Passing a null `GlobalRef` with a valid `env` is a no-op.	pkg/jni/jni_tests.blood:143
+fn		jni.delete_local_ref	434	fn delete_local_ref(env: JniEnv, move l: LocalRef) needs { std.Unsafe, JniCall } fails { JniError }	Consumes `l` even if `env` is null. Passing a null `LocalRef` with a valid `env` is a no-op.	pkg/jni/jni_tests.blood:145
+fn		jni.push_local_frame	442	fn push_local_frame(env: JniEnv, cap: i32) needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:146
+fn		jni.pop_local_frame	451	fn pop_local_frame(env: JniEnv, result: JObject) -> JObject needs { std.Unsafe, JniCall } fails { JniError }	Pops the active local frame, preserving `result` (or `JObject.null()` for none) in the caller.	pkg/jni/jni_tests.blood:147
+fn		jni.is_same_object	456	fn is_same_object(env: JniEnv, a: JObject, b: JObject) -> bool needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:148
+fn		jni.is_instance_of	461	fn is_instance_of(env: JniEnv, obj: JObject, cls: JClass) -> bool needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:149
+fn		jni.new_object_a	483	fn new_object_a(env: JniEnv, cls: JClass, mid: JMethodId, args: [JValue]) -> JObject needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:150
+fn		jni.call_object_method_a	489	fn call_object_method_a(env: JniEnv, obj: JObject, mid: JMethodId, args: [JValue]) -> JObject needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:151
+fn		jni.call_boolean_method_a	495	fn call_boolean_method_a(env: JniEnv, obj: JObject, mid: JMethodId, args: [JValue]) -> bool needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:152
+fn		jni.call_int_method_a	501	fn call_int_method_a(env: JniEnv, obj: JObject, mid: JMethodId, args: [JValue]) -> i32 needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:153
+fn		jni.call_long_method_a	507	fn call_long_method_a(env: JniEnv, obj: JObject, mid: JMethodId, args: [JValue]) -> i64 needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:154
+fn		jni.call_void_method_a	513	fn call_void_method_a(env: JniEnv, obj: JObject, mid: JMethodId, args: [JValue]) needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:155
+fn		jni.call_static_object_method_a	519	fn call_static_object_method_a(env: JniEnv, cls: JClass, mid: JMethodId, args: [JValue]) -> JObject needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:156
+fn		jni.call_static_boolean_method_a	525	fn call_static_boolean_method_a(env: JniEnv, cls: JClass, mid: JMethodId, args: [JValue]) -> bool needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:157
+fn		jni.call_static_int_method_a	531	fn call_static_int_method_a(env: JniEnv, cls: JClass, mid: JMethodId, args: [JValue]) -> i32 needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:158
+fn		jni.call_static_long_method_a	537	fn call_static_long_method_a(env: JniEnv, cls: JClass, mid: JMethodId, args: [JValue]) -> i64 needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:159
+fn		jni.call_static_void_method_a	543	fn call_static_void_method_a(env: JniEnv, cls: JClass, mid: JMethodId, args: [JValue]) needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:160
+fn		jni.new_string_utf	558	fn new_string_utf(env: JniEnv, text: str) -> JString needs { std.Unsafe, JniCall } fails { JniError }	Creates a Java `String` via `NewStringUTF`. Encodes supplementary scalars (`U+10000..=U+10FFFF`) as 6-byte JNI Modified UTF-8 surrogate pairs; embedded NUL returns `JniError.EmbeddedNul` and malformed UTF-8 returns `JniError.InvalidUtf8` before reading the vtable.	pkg/jni/jni_tests.blood:161
+fn		jni.get_string_utf_length	564	fn get_string_utf_length(env: JniEnv, s: JString) -> i32 needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:162
+fn		jni.get_array_length	571	fn get_array_length(env: JniEnv, arr: JByteArray) -> i32 needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:163
+fn		jni.new_byte_array	578	fn new_byte_array(env: JniEnv, len: i32) -> JByteArray needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:164
+fn		jni.get_byte_array_region	585	fn get_byte_array_region(env: JniEnv, arr: JByteArray, start: i32, mut out: [u8]) needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:165
+fn		jni.set_byte_array_region	595	fn set_byte_array_region(env: JniEnv, arr: JByteArray, start: i32, data: [u8]) needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:166
+fn		jni.get_static_int_field	605	fn get_static_int_field(env: JniEnv, cls: JClass, field: JFieldId) -> i32 needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:342
+const		jni.SLOT_NEW_OBJECT_ARRAY	613	const SLOT_NEW_OBJECT_ARRAY: u64 = 172		pkg/jni/jni_tests.blood:341
+fn		jni.new_object_array	614	fn new_object_array(env: JniEnv, count: i32, cls: JClass, initial: JObject) -> JObject needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:343
+const		jni.SLOT_SET_BOOLEAN_FIELD	622	const SLOT_SET_BOOLEAN_FIELD: u64 = 105		pkg/jni/jni_tests.blood:337
+const		jni.SLOT_SET_INT_FIELD	623	const SLOT_SET_INT_FIELD: u64 = 109		pkg/jni/jni_tests.blood:337
+fn		jni.get_object_field	632	fn get_object_field(env: JniEnv, obj: JObject, field: JFieldId) -> JObject needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:336
+fn		jni.get_int_field	637	fn get_int_field(env: JniEnv, obj: JObject, field: JFieldId) -> i32 needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:338
+fn		jni.set_int_field	642	fn set_int_field(env: JniEnv, obj: JObject, field: JFieldId, value: i32) needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:340
+fn		jni.set_boolean_field	647	fn set_boolean_field(env: JniEnv, obj: JObject, field: JFieldId, value: bool) needs { std.Unsafe, JniCall } fails { JniError }		pkg/jni/jni_tests.blood:339

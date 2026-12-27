@@ -1,0 +1,20 @@
+namespace investigate
+
+layer Butler: Witness {
+    fn recall(room: str) -> str fails { std.NotFound } {
+        if room == "cellar" { return "a broken glass" }
+        "the rug glows\nthe clock stopped at 12:04"
+    }
+}
+
+test "the butler is lying" {
+    provide { Butler } {
+        assert follow("study")? == 1
+        assert follow("cellar")? == 0
+    }
+}
+
+test "tells blood from wine" {
+    assert examine("it glows in the dark") == .Blood
+    assert examine("a broken glass") == .Wine
+}

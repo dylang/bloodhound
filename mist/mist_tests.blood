@@ -1,0 +1,26 @@
+namespace mist
+
+const WIDE: u64 = 40
+const COUNT: u64 = 1000
+
+fn hand(frame: u64, reach: f32) -> Hand {
+    Hand { from_x: 12.0, from_y: 12.0, x: 15.0, y: 12.0, reach, seconds: 0.033, clock: frame.to_f32() * 0.033, frame: frame.to_u32() }
+}
+
+test "a passing hand drags mist along and it settles again" {
+    let cells = Vec.filled(COUNT * LAYERS, 0.0f32)
+    let out = Vec.filled(COUNT, 0u32)
+    let here = COUNT + 12 * WIDE + 14
+    drift_mist(hand(0, 0.0), WIDE, mut cells, mut out)
+    drift_mist(hand(1, 6.0), WIDE, mut cells, mut out)
+    assert cells[here] > 15.0
+    for i in 2..300 { drift_mist(hand(i, 0.0), WIDE, mut cells, mut out) }
+    assert std.f32.abs(cells[here]) < 5.0
+}
+
+test "mist stays put when stirred hard" {
+    let cells = Vec.filled(COUNT * LAYERS, 0.0f32)
+    let out = Vec.filled(COUNT, 0u32)
+    for i in 0..300 { drift_mist(hand(i, 9.0), WIDE, mut cells, mut out) }
+    for i in 0..COUNT { assert cells[i] >= 0.0 && cells[i] <= 1.0 }
+}

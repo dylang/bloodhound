@@ -1,0 +1,7 @@
+namespace mist
+
+/// Move the mist on by one frame and draw it, `width` pixels to a row.
+@export("drift")
+pub fn drift(hand: Hand, width: u32, mut cells: [f32], mut out: [u32]) {
+    drift_mist(hand, width.to_u64(), mut cells, mut out)
+}

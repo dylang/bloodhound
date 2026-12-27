@@ -1,0 +1,459 @@
+namespace bloodhound
+
+/// Everything that decides one frame of a tooltip's blood. Distances are CSS pixels from the
+/// canvas's top left corner and times are milliseconds. The browser fills this in field order.
+@derive(Copy)
+@repr(C)
+pub struct Scene {
+    /// The word the blood runs from.
+    pub word_x: f32, pub word_y: f32, pub word_w: f32, pub word_h: f32,
+    /// The pool that holds the tip's text.
+    pub pool_x: f32, pub pool_y: f32, pub pool_w: f32, pub pool_h: f32,
+    /// How long the tip had been open when it began to close, or has been open so far.
+    pub age: f32,
+    /// How long the tip has been closing: 0 while it's open.
+    pub closing: f32,
+    /// Drives waves and drips.
+    pub clock: f32,
+    pub pointer_x: f32, pub pointer_y: f32,
+    /// How firmly the pointer disturbs the pool, from 0 to 1.
+    pub stir: f32,
+    /// Device pixels in one CSS pixel.
+    pub scale: f32,
+    /// Varies the drips from word to word.
+    pub seed: f32,
+}
+
+/// How long a closing tip takes to break up, fall and fade.
+pub const DRAIN_MS: f32 = 800.0
+// How long it takes to let go of the word.
+const RELEASE_MS: f32 = 130.0
+// Opening is choreographed below in slower time, and played this many times faster.
+const HASTE: f32 = 2.4
+
+/// Clear canvas needed around the word and pool.
+pub const MARGIN: f32 = 26.0
+/// The same, below the pool, where drops fall.
+pub const FALL: f32 = 64.0
+/// The same once the tip closes and all of it falls.
+pub const SPLASH: f32 = 210.0
+
+/// A strand of blood: a line from `a` to `b` whose thickness changes along it.
+@derive(Copy)
+struct Strand {
+    ax: f32, ay: f32, ar: f32,
+    bx: f32, by: f32, br: f32,
+}
+
+@derive(Copy)
+struct Pool {
+    x: f32, y: f32, half_w: f32, half_h: f32, chop: f32,
+}
+
+/// The surface and air at one point of a coarse grid. The renderer blends between points.
+@derive(Copy, Default)
+struct Node {
+    /// Distance to the surface, negative inside the blood.
+    d: f32,
+    /// Slope of the surface, for lighting.
+    gx: f32, gy: f32,
+    ripple: f32,
+    /// How much of the blood here has faded, from 0 to 1.
+    faded: f32,
+}
+
+/// One of the drops that a closing pool breaks into.
+@derive(Copy)
+struct Drop {
+    shape: Strand, faded: f32,
+}
+
+const STEP: f32 = 2.0
+
+// Past these distances from the surface nothing changes: outside is empty and inside is one flat
+// color. The renderer skips both, which is most of the canvas.
+const EMPTY: f32 = 18.0
+const DEEP: f32 = -19.0
+// A strand farther away than this can't affect anything that's drawn.
+const FARTHEST: f32 = 30.0
+
+fn ease(from: f32, to: f32, x: f32) -> f32 { std.f32.smoothstep(from, to, x) }
+
+// Rises quickly, runs a little past 1, then settles there.
+fn surge(x: f32) -> f32 {
+    let p = std.f32.clamp(x, 0.0, 1.0) - 1.0
+    1.0f32 + 2.1 * p * p * p + 1.1 * p * p
+}
+
+@overflow(wrap)
+fn chance(a: i32, b: i32) -> f32 {
+    let h = a.to_u32() * 374761393 + b.to_u32() * 668265263
+    h = (h ^ (h >> 13)) * 1274126177
+    ((h ^ (h >> 16)) & 65535).to_f32() / 65535.0
+}
+
+fn noise(x: f32, y: f32) -> f32 {
+    let fx = std.f32.floor(x)
+    let fy = std.f32.floor(y)
+    let ix = fx.to_i32()
+    let iy = fy.to_i32()
+    let u = ease(0.0, 1.0, x - fx)
+    let v = ease(0.0, 1.0, y - fy)
+    let top = std.f32.lerp(chance(ix, iy), chance(ix + 1, iy), u)
+    let low = std.f32.lerp(chance(ix, iy + 1), chance(ix + 1, iy + 1), u)
+    std.f32.lerp(top, low, v)
+}
+
+fn box_distance(px: f32, py: f32, half_w: f32, half_h: f32, r: f32) -> f32 {
+    let qx = std.f32.abs(px) - half_w + r
+    let qy = std.f32.abs(py) - half_h + r
+    let ox = std.f32.max(qx, 0.0)
+    let oy = std.f32.max(qy, 0.0)
+    std.f32.sqrt(ox * ox + oy * oy) + std.f32.min(std.f32.max(qx, qy), 0.0) - r
+}
+
+fn Strand.distance(s: Strand, x: f32, y: f32) -> f32 {
+    let dx = s.bx - s.ax
+    let dy = s.by - s.ay
+    let long = dx * dx + dy * dy
+    let t = if long < 0.01 { 0.0f32 } else {
+        std.f32.clamp(((x - s.ax) * dx + (y - s.ay) * dy) / long, 0.0, 1.0)
+    }
+    let ex = x - s.ax - dx * t
+    let ey = y - s.ay - dy * t
+    std.f32.sqrt(ex * ex + ey * ey) - std.f32.lerp(s.ar, s.br, t)
+}
+
+fn Strand.near_row(s: Strand, y: f32) -> bool {
+    let far = std.f32.max(s.ar, s.br) + FARTHEST
+    y > std.f32.min(s.ay, s.by) - far && y < std.f32.max(s.ay, s.by) + far
+}
+
+fn Strand.near_column(s: Strand, x: f32) -> bool {
+    let far = std.f32.max(s.ar, s.br) + FARTHEST
+    x > std.f32.min(s.ax, s.bx) - far && x < std.f32.max(s.ax, s.bx) + far
+}
+
+// Joins two surfaces the way liquids do, with a neck up to `k` wide.
+fn merge(a: f32, b: f32, k: f32) -> f32 {
+    let h = std.f32.max(k - std.f32.abs(a - b), 0.0) / k
+    std.f32.min(a, b) - h * h * k * 0.25
+}
+
+fn Scene.below(s: Scene) -> bool { s.pool_y > s.word_y }
+
+/// The edge of the word nearest the pool.
+fn Scene.word_edge(s: Scene) -> f32 { if s.below() { s.word_y + s.word_h } else { s.word_y } }
+
+/// The edge of the pool nearest the word.
+fn Scene.pool_edge(s: Scene) -> f32 { if s.below() { s.pool_y } else { s.pool_y + s.pool_h } }
+
+/// Where the neck between them meets the pool.
+fn Scene.neck_x(s: Scene) -> f32 {
+    let x = s.word_x + s.word_w * 0.5
+    std.f32.clamp(x, s.pool_x + 18.0, std.f32.max(s.pool_x + s.pool_w - 18.0, s.pool_x + 18.0))
+}
+
+// The pool spreads out from the foot of the neck.
+fn Scene.pool(s: Scene) -> Pool {
+    let across = surge((s.age - 110.0) / 420.0)
+    let down = surge((s.age - 170.0) / 420.0)
+    Pool {
+        x: std.f32.lerp(s.neck_x(), s.pool_x + s.pool_w * 0.5, across),
+        y: std.f32.lerp(s.pool_edge(), s.pool_y + s.pool_h * 0.5, down),
+        half_w: std.f32.lerp(5.0, s.pool_w * 0.5, across),
+        half_h: std.f32.lerp(4.0, s.pool_h * 0.5, down),
+        chop: 0.7f32 + 3.0 * (1.0f32 - ease(150.0, 900.0, s.age)),
+    }
+}
+
+const DRIPS: u64 = 7
+
+fn Scene.strands(s: Scene, pool: Pool) -> Vec<Strand> {
+    let out: Vec<Strand> = []
+    let gone = std.f32.clamp(s.closing / RELEASE_MS, 0.0, 1.0)
+    if gone >= 1.0 { return out }
+
+    // A bead swells on the word, then reaches for the pool and stays joined by a thin neck.
+    let swell = ease(0.0, 130.0, s.age) * (1.0f32 - gone)
+    if swell > 0.0 {
+        let reach = ease(70.0, 200.0, s.age)
+        let x = s.word_x + s.word_w * 0.5
+        let y = s.word_edge()
+        let thin = std.f32.lerp(4.5, 2.4, ease(250.0, 650.0, s.age))
+        let pulse = 0.35f32 * std.f32.sin(s.clock * 0.004)
+        out.push(Strand { ax: x, ay: y, ar: 3.6f32 * swell, bx: x, by: y, br: 3.6f32 * swell })
+        out.push(Strand {
+            ax: x, ay: y, ar: (thin + pulse) * swell,
+            bx: std.f32.lerp(x, s.neck_x(), reach), by: std.f32.lerp(y, s.pool_edge(), reach),
+            br: (thin + 1.2 - pulse) * swell,
+        })
+    }
+
+    // Drips gather along the pool's lower edge, stretch, and let go.
+    let seed = s.seed.to_i32()
+    let ready = ease(330.0, 800.0, s.age)
+    let edge = pool.y + pool.half_h - 2.0
+    for i in 0..DRIPS {
+        let n = i.to_i32()
+        let luck = chance(seed + n, 17)
+        let size = chance(seed + n, 41)
+        let along = (i.to_f32() + 0.2 + 0.6 * luck) / DRIPS.to_f32()
+        let x = pool.x + (along * 2.0 - 1.0f32) * std.f32.max(pool.half_w - 14.0, 0.0)
+        let turn = std.f32.fract(s.clock / (3600.0f32 + 3800.0 * size) + luck)
+        let hang = ease(0.0, 0.72, turn)
+        let let_go = std.f32.max((turn - 0.72) / 0.28, 0.0)
+        let long = (5.0f32 + 13.0 * size) * hang * ready
+        let r = (1.7f32 + 1.8 * size) * hang * ready
+        let still = 1.0f32 - gone
+        out.push(Strand {
+            ax: x, ay: edge, ar: 3.4f32 * ready * still,
+            bx: x, by: edge + long * (1.0f32 - let_go) * still, br: r * (1.0f32 - 0.7 * let_go) * still,
+        })
+        if let_go > 0.0 {
+            let y = edge + long + 40.0 * let_go * let_go
+            // Ends far below zero, so the shadow goes as well as the drop.
+            let left = r * (1.0f32 - let_go * let_go) * still - 12.0 * ease(0.6, 1.0, let_go)
+            out.push(Strand { ax: x, ay: y - 5.0 * let_go, ar: std.f32.min(left * 0.4, left), bx: x, by: y, br: left })
+        }
+    }
+    out
+}
+
+// Pixels per millisecond, per millisecond.
+const GRAVITY: f32 = 0.0013
+// When the last drop lets go. They go in no order, so the whole pool falls apart at once.
+const LAST_DROP_MS: f32 = 130.0
+// How long the pool's surface takes to break up.
+const BREAK_MS: f32 = 210.0
+const SPACING: f32 = 21.0
+
+fn Scene.drops(s: Scene, pool: Pool) -> Vec<Drop> {
+    let out: Vec<Drop> = []
+    if s.closing <= 0.0 { return out }
+    let seed = s.seed.to_i32()
+    let cols = (pool.half_w * 2.0 / SPACING).to_u64() + 1
+    let rows = (pool.half_h * 2.0 / SPACING).to_u64() + 1
+    for row in 0..rows {
+        for col in 0..cols {
+            let n = seed + (row * cols + col).to_i32()
+            let across = (col.to_f32() + 0.1 + 0.8 * chance(n, 3)) / cols.to_f32()
+            let down = (row.to_f32() + 0.1 + 0.8 * chance(n, 5)) / rows.to_f32()
+            let size = chance(n, 23)
+            let start = LAST_DROP_MS * chance(n, 29)
+            let t = std.f32.max(s.closing - start, 0.0)
+            let life = t / (DRAIN_MS - LAST_DROP_MS)
+            if life >= 1.0 { continue }
+            let speed = GRAVITY * t * (0.75f32 + 0.35 * size)
+            let x = pool.x + (across * 2.0 - 1.0f32) * std.f32.max(pool.half_w - 5.0, 0.0) + (chance(n, 31) - 0.5f32) * 0.05 * t
+            let y = pool.y + (down * 2.0 - 1.0f32) * std.f32.max(pool.half_h - 5.0, 0.0) + speed * t * 0.5
+            // Small drops outnumber large ones.
+            let r = (2.2f32 + 6.0 * size * size) * ease(0.0, 90.0, s.closing) * (1.0f32 - 0.35 * life)
+            out.push(Drop {
+                shape: Strand {
+                    ax: x, ay: y - std.f32.min(speed * 34.0, r * 3.4), ar: r * (1.0f32 - 0.75 * ease(0.0, 0.35, life)),
+                    bx: x, by: y, br: r,
+                },
+                faded: ease(0.22, 1.0, life),
+            })
+        }
+    }
+    out
+}
+
+// How far the closing pool's surface has been eaten away at one point. It goes in ragged patches.
+fn Scene.eaten(s: Scene, x: f32, y: f32) -> f32 {
+    let gone = s.closing / BREAK_MS
+    let grain = 0.7f32 * noise(x * 0.075 + s.seed, y * 0.085) + 0.3 * noise(x * 0.2, y * 0.2 + s.seed)
+    34.0f32 * ease(grain * 0.7, grain * 0.7 + 0.3, gone)
+}
+
+// Adds a drop to the grid, looking only at the points it can reach.
+fn Drop.splash(drop: Drop, mut nodes: [Node], cols: u64, rows: u64) {
+    let s = drop.shape
+    let room = s.br + EMPTY + STEP
+    let left = (std.f32.max(s.bx - room, 0.0) / STEP).to_u64()
+    let top = (std.f32.max(s.ay - room, 0.0) / STEP).to_u64()
+    let right = std.num.min((std.f32.max(s.bx + room, 0.0) / STEP).to_u64() + 1, cols)
+    let bottom = std.num.min((std.f32.max(s.by + room, 0.0) / STEP).to_u64() + 1, rows)
+    for row in top..bottom {
+        for col in left..right {
+            let at = row * cols + col
+            let d = s.distance(col.to_f32() * STEP, row.to_f32() * STEP)
+            let share = std.f32.clamp(0.5f32 + (nodes[at].d - d) / 12.0, 0.0, 1.0)
+            nodes[at].faded = std.f32.lerp(nodes[at].faded, drop.faded, share)
+            nodes[at].d = merge(nodes[at].d, d, 6.0)
+        }
+    }
+}
+
+fn Scene.surface(s: Scene, pool: Pool, strands: [Strand], x: f32, y: f32) -> f32 {
+    let t = s.clock * 0.001
+    let far = box_distance(
+        x - pool.x, y - pool.y, pool.half_w, pool.half_h,
+        std.f32.min(13.0, std.f32.min(pool.half_w, pool.half_h)),
+    )
+    let d = if far > 70.0 || far < -30.0 { far } else {
+        far + pool.chop * 0.5 * (std.f32.sin(x * 0.055 + t * 2.3) + std.f32.sin(y * 0.07 - t * 1.9 + x * 0.021))
+    }
+    if s.closing > 0.0 && d < EMPTY {
+        // Thin the middle to match the edges, so holes open everywhere together.
+        d = std.f32.max(d, std.f32.lerp(DEEP, -7.0, ease(0.0, 70.0, s.closing))) + s.eaten(x, y)
+    }
+    if d > DEEP - 9.0 {
+        for strand in strands {
+            if strand.near_column(x) { d = merge(d, strand.distance(x, y), 9.0) }
+        }
+    }
+    // The surface clings to the pointer, which shows wherever it nears an edge.
+    if s.stir > 0.0 {
+        let px = x - s.pointer_x
+        let py = y - s.pointer_y
+        let bulge = std.f32.sqrt(px * px + py * py) - 13.0 * s.stir
+        d = merge(d, bulge + 5.0 * (1.0f32 - s.stir), 16.0)
+    }
+    d
+}
+
+fn Scene.ripple(s: Scene, x: f32, y: f32) -> f32 {
+    if s.stir <= 0.0 { return 0.0 }
+    let px = x - s.pointer_x
+    let py = y - s.pointer_y
+    let far = std.f32.sqrt(px * px + py * py)
+    if far > 70.0 { return 0.0 }
+    let fade = 1.0f32 - far / 70.0
+    std.f32.sin(far * 0.34 - s.clock * 0.011) * fade * fade * s.stir
+}
+
+fn byte(x: f32) -> u32 { std.f32.clamp(x, 0.0, 255.0).to_u32() }
+
+fn blend(a: Node, b: Node, t: f32) -> Node {
+    Node {
+        d: std.f32.lerp(a.d, b.d, t),
+        gx: std.f32.lerp(a.gx, b.gx, t),
+        gy: std.f32.lerp(a.gy, b.gy, t),
+        ripple: std.f32.lerp(a.ripple, b.ripple, t),
+        faded: std.f32.lerp(a.faded, b.faded, t),
+    }
+}
+
+// Wet and glossy: dark in the middle, brighter toward the rim, with light from the upper left.
+fn shade(n: Node, scale: f32, strength: f32, shadow: f32) -> u32 {
+    let cover = std.f32.clamp(0.5f32 - n.d * scale, 0.0, 1.0)
+    let red = 40.0f32
+    let green = 0.0f32
+    let blue = 8.0f32
+    let alpha = 0.0f32
+    if n.d > 0.0 && n.d < 12.0 {
+        let near = 1.0f32 - n.d / 12.0
+        alpha = shadow * near * near
+    }
+    if cover > 0.0 {
+        let deep = std.f32.max(-n.d, 0.0)
+        let rim = 1.0f32 - std.f32.min(deep / 7.0, 1.0)
+        let lit = (n.gx * -0.5 + n.gy * -0.86) * rim
+        let body = ease(0.0, 15.0, deep)
+        let wet = ease(0.42, 0.7, lit) * ease(0.6, 2.2, deep) * 150.0
+        let glow = lit * 46.0 + n.ripple * 26.0
+        let r = std.f32.lerp(176.0, 84.0, body) + glow + wet
+        let g = std.f32.lerp(12.0, 5.0, body) + glow * 0.16 + wet * 0.72
+        let b = std.f32.lerp(34.0, 18.0, body) + glow * 0.24 + wet * 0.76
+        let total = cover + alpha * (1.0f32 - cover)
+        let part = cover / total
+        red = std.f32.lerp(red, r, part)
+        green = std.f32.lerp(green, g, part)
+        blue = std.f32.lerp(blue, b, part)
+        alpha = total
+    }
+    byte(red) | byte(green) << 8 | byte(blue) << 16 | byte(alpha * strength * 255.0) << 24
+}
+
+// What `shade` gives away from the rim, where there's no lighting to work out.
+fn shade_plain(d: f32, ripple: f32, strength: f32, shadow: f32) -> u32 {
+    if d >= 12.0 { return 0 }
+    if d > 0.0 {
+        let near = 1.0f32 - d / 12.0
+        return 40 | 8 << 16 | byte(shadow * near * near * strength * 255.0) << 24
+    }
+    let body = ease(0.0, 15.0, -d)
+    let r = std.f32.lerp(176.0, 84.0, body)
+    let g = std.f32.lerp(12.0, 5.0, body)
+    let b = std.f32.lerp(34.0, 18.0, body)
+    let glow = ripple * 26.0
+    byte(r + glow) | byte(g + glow * 0.16) << 8 | byte(b + glow * 0.24) << 16 | byte(strength * 255.0) << 24
+}
+
+/// Draw one frame as RGBA pixels, `width` to a row.
+pub fn pour(shot: Scene, width: u64, mut out: [u32]) {
+    if width == 0 || shot.scale <= 0.0 { return }
+    let scene = Scene { age: shot.age * HASTE, ..shot }
+    let height = out.len() / width
+    let cols = (width.to_f32() / scene.scale / STEP).to_u64() + 2
+    let rows = (height.to_f32() / scene.scale / STEP).to_u64() + 2
+    let pool = scene.pool()
+    let strands = scene.strands(pool)
+
+    let nodes = Vec.filled(cols * rows, Node.default())
+    let nearby: Vec<Strand> = []
+    for row in 0..rows {
+        let y = row.to_f32() * STEP
+        nearby.clear()
+        for strand in strands {
+            if strand.near_row(y) { nearby.push(strand) }
+        }
+        for col in 0..cols {
+            let x = col.to_f32() * STEP
+            nodes[row * cols + col] = Node {
+                d: scene.surface(pool, nearby, x, y),
+                gx: 0.0, gy: 0.0,
+                ripple: scene.ripple(x, y),
+                faded: 0.0,
+            }
+        }
+    }
+    for drop in scene.drops(pool) { drop.splash(mut nodes, cols, rows) }
+    for row in 1..rows - 1 {
+        for col in 1..cols - 1 {
+            let at = row * cols + col
+            nodes[at].gx = (nodes[at + 1].d - nodes[at - 1].d) / (STEP * 2.0)
+            nodes[at].gy = (nodes[at + cols].d - nodes[at - cols].d) / (STEP * 2.0)
+        }
+    }
+
+    let flat = shade_plain(DEEP, 0.0, 1.0, 0.0)
+    let edge = 0.5f32 / scene.scale
+    // Loose drops cast much less shadow than the pool, or they look sooty on a light page.
+    let shadow = std.f32.lerp(0.34, 0.07, ease(40.0, BREAK_MS, scene.closing))
+    let per_pixel = 1.0f32 / (scene.scale * STEP)
+    for py in 0..height {
+        let v = (py.to_f32() + 0.5) * per_pixel
+        let row = v.to_u64()
+        let down = v - row.to_f32()
+        for px in 0..width {
+            let u = (px.to_f32() + 0.5) * per_pixel
+            let col = u.to_u64()
+            let at = row * cols + col
+            let across = u - col.to_f32()
+            let a = nodes[at]
+            let b = nodes[at + 1]
+            let c = nodes[at + cols]
+            let e = nodes[at + cols + 1]
+            let solid = a.faded + b.faded + c.faded + e.faded == 0.0
+            let calm = a.ripple == 0.0 && b.ripple == 0.0 && c.ripple == 0.0 && e.ripple == 0.0
+            out[py * width + px] = if a.d > EMPTY { 0 } else if solid && calm && a.d < DEEP { flat } else {
+                let d = std.f32.lerp(std.f32.lerp(a.d, b.d, across), std.f32.lerp(c.d, e.d, across), down)
+                let strength = if solid { 1.0f32 } else {
+                    1.0f32 - std.f32.lerp(std.f32.lerp(a.faded, b.faded, across), std.f32.lerp(c.faded, e.faded, across), down)
+                }
+                if d > edge || d < -7.0 {
+                    let ripple = if calm { 0.0f32 } else {
+                        std.f32.lerp(std.f32.lerp(a.ripple, b.ripple, across), std.f32.lerp(c.ripple, e.ripple, across), down)
+                    }
+                    shade_plain(d, ripple, strength, shadow)
+                } else {
+                    shade(blend(blend(a, b, across), blend(c, e, across), down), scene.scale, strength, shadow)
+                }
+            }
+        }
+    }
+}

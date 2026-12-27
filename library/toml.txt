@@ -1,0 +1,404 @@
+> pkg/toml/cst.blood
+namespace		toml	5	namespace toml	Lossless, span- and trivia-aware Concrete Syntax Tree (CST) for TOML 1.0 and 1.1.	
+struct		toml.Span	9	struct Span { start: u64, end: u64 }	A half-open byte range `[start, end)` in the original source bytes.	pkg/toml/edit_fmt_tests.blood:767
+fn		toml.Span.len	15	fn Span.len(sp: Span) -> u64		
+fn		toml.Span.is_empty	20	fn Span.is_empty(sp: Span) -> bool		
+struct		toml.KeySegment	23	struct KeySegment { span: Span, name: str }	One key segment in a dotted key or header, storing both its exact source span and decoded name.	pkg/toml/rules_tests.blood:1782
+struct		toml.AddrPart	31	struct AddrPart { key: str, aot_index: Option<u64> }	One component of a section's resolved semantic address. Plain tables have `aot_index: .None`; each ``array_of_tables`` instance carries its zero-based logical index.	pkg/toml/cst_path_tests.blood:38
+enum		toml.ArrayTrivia	38	enum ArrayTrivia { Blank, Comment { span: Span } }	Trivia (blank line or standalone comment) inside a multiline array or TOML 1.1 inline table.	pkg/toml/fmt.blood:95
+variant		toml.ArrayTrivia.Blank	39	ArrayTrivia.Blank	One of the 2 values that `ArrayTrivia` can be.	
+variant		toml.ArrayTrivia.Comment	40	ArrayTrivia.Comment { span: Span }	One of the 2 values that `ArrayTrivia` can be.	
+struct		toml.CstArrayItem	45	struct CstArrayItem { leading: Vec<ArrayTrivia>, value: CstValue, value_span: Span, same_line_pre_comma: Option<Span>, pre_comma_trivia: Vec<ArrayTrivia>, comma_span: Option<Span>, inline_comment: Option<Span> }	One element inside a TOML array, retaining leading trivia, pre-comma comments, comma span, and same-line inline comment.	pkg/toml/edit/containers.blood:147
+struct		toml.CstArray	56	struct CstArray { span: Span, multiline: bool, items: Vec<CstArrayItem>, trailing: Vec<ArrayTrivia> }	A TOML array `[...]`, preserving layout (`multiline`) and every comment and blank line.	pkg/toml/fmt.blood:115
+struct		toml.CstInlineEntry	64	struct CstInlineEntry { leading: Vec<ArrayTrivia>, keys: Vec<KeySegment>, key_span: Span, value: CstValue, value_span: Span, same_line_pre_comma: Option<Span>, pre_comma_trivia: Vec<ArrayTrivia>, comma_span: Option<Span>, inline_comment: Option<Span> }	One key-value entry inside a TOML inline table `{ ... }`.	pkg/toml/edit/containers.blood:158
+struct		toml.CstInlineTable	78	struct CstInlineTable { span: Span, multiline: bool, entries: Vec<CstInlineEntry>, trailing: Vec<ArrayTrivia> }	A TOML inline table `{ ... }` (single-line in 1.0, optionally multiline with comments and trailing commas in 1.1).	pkg/toml/edit_fmt_tests.blood:767
+enum		toml.CstValue	87	enum CstValue { Scalar { span: Span }, Array { arr: CstArray }, InlineTable { table: CstInlineTable } }	A CST value node. Scalars retain their exact source span so numbers, strings, escapes, and date-times never lose precision or spelling.	pkg/toml/rules_tests.blood:1801
+variant		toml.CstValue.Scalar	88	CstValue.Scalar { span: Span }	One of the 3 values that `CstValue` can be.	
+variant		toml.CstValue.Array	89	CstValue.Array { arr: CstArray }	One of the 3 values that `CstValue` can be.	
+variant		toml.CstValue.InlineTable	90	CstValue.InlineTable { table: CstInlineTable }	One of the 3 values that `CstValue` can be.	
+struct		toml.CstEntry	94	struct CstEntry { line_span: Span, indent_span: Span, keys: Vec<KeySegment>, key_span: Span, value_span: Span, value: CstValue, inline_comment: Option<Span>, eol_span: Span }	A top-level or table-level `key = value` statement with full line, indent, and comment spans.	pkg/toml/fmt.blood:353
+enum		toml.Item	106	enum Item { Blank { span: Span }, Comment { line_span: Span, text_span: Span }, Entry { entry: CstEntry } }	One item inside a section body.	pkg/toml/rules_tests.blood:1829
+variant		toml.Item.Blank	107	Item.Blank { span: Span }	One of the 3 values that `Item` can be.	
+variant		toml.Item.Comment	108	Item.Comment { line_span: Span, text_span: Span }	One of the 3 values that `Item` can be.	
+variant		toml.Item.Entry	109	Item.Entry { entry: CstEntry }	One of the 3 values that `Item` can be.	
+enum		toml.HeaderKind	114	enum HeaderKind { Root, Table, ArrayTable }	Which kind of section a `CstSection` represents.	
+variant		toml.HeaderKind.Root	115	HeaderKind.Root	One of the 3 values that `HeaderKind` can be.	
+variant		toml.HeaderKind.Table	116	HeaderKind.Table	One of the 3 values that `HeaderKind` can be.	
+variant		toml.HeaderKind.ArrayTable	117	HeaderKind.ArrayTable	One of the 3 values that `HeaderKind` can be.	
+struct		toml.CommentLine	122	struct CommentLine { line_span: Span, text_span: Span }	One comment line: full line span (including indent and EOL) plus `#...` text span.	
+struct		toml.CstSection	128	struct CstSection { kind: HeaderKind, leading_comments: Vec<CommentLine>, header_line_span: Span, header_indent_span: Span, header_keys: Vec<KeySegment>, header_inline_comment: Option<Span>, header_eol_span: Span, items: Vec<Item>, start_offset: u64, end_offset: u64, .. }	A document section: the implicit root section (index 0) or a `[table]` / ``aot`` section.	pkg/toml/edit/sections.blood:4
+struct		toml.AotCount	143	struct AotCount { prefix: Vec<AddrPart>, count: u64 }	Total item count seen for one ``array_of_tables`` address prefix.	pkg/toml/cst_path_tests.blood:37
+struct		toml.CstDoc	149	struct CstDoc { crlf: bool, sections: Vec<CstSection>, .. }	A lossless CST parsed from spec-validated TOML source bytes.	pkg/toml/edit_fmt_tests.blood:283
+fn		toml.parse_cst_bytes_with	792	fn parse_cst_bytes_with(bytes: [u8], spec: Spec) -> CstDoc fails { Error }	Validate `bytes` against `spec` and build its lossless CST.	pkg/toml/edit_fmt_tests.blood:283
+fn		toml.write_toml_basic_str	968	fn write_toml_basic_str(mut out: std.bytes.Bytes, text: str)	Append `text` encoded as a TOML basic string (valid in both TOML 1.0 and 1.1).	pkg/toml/edit.blood:81
+fn		toml.format_toml_string	1000	fn format_toml_string(text: str) -> str	Format `text` as a TOML basic string literal (valid in TOML 1.0 and 1.1).	pkg/toml/edit_fmt_tests.blood:313
+fn		toml.is_valid_bare_key	1016	fn is_valid_bare_key(key: str) -> bool	True if `key` can be written as a bare TOML key (`[A-Za-z0-9_-]+`).	pkg/toml/edit_fmt_tests.blood:448
+fn		toml.write_toml_key_seg	1022	fn write_toml_key_seg(mut out: std.bytes.Bytes, key: str)	Append one TOML key segment: bare when valid, basic-quoted otherwise.	pkg/toml/edit_fmt_tests.blood:455
+fn		toml.write_toml_key_path	1031	fn write_toml_key_path(mut out: std.bytes.Bytes, keys: [str])	Append a dotted key `k1.k2...` from decoded segment names.	pkg/toml/edit/containers.blood:467
+> pkg/toml/edit/batch.blood
+namespace		toml	2	namespace toml	Splice batching, CRLF tracking, sequential fallback, and replay flushing.	
+> pkg/toml/edit/containers.blood
+namespace		toml	2	namespace toml	Line-span helpers and CST array/inline-table element insertion, update, and deletion.	
+> pkg/toml/edit/sections.blood
+namespace		toml	2	namespace toml	Table-section placement/deletion, fast-target scalar scanning, and set/delete ops.	
+> pkg/toml/edit.blood
+namespace		toml	5	namespace toml	Comment-preserving TOML 1.0 / 1.1 editing (`--set` and `--del`).	
+enum		toml.EditError	9	enum EditError { Parse { error: Error }, NotFound { path: str }, Conflict { path: str, msg: str } }	Error raised when applying comment-preserving TOML edits.	pkg/toml/edit_fmt_tests.blood:85
+variant		toml.EditError.Parse	10	EditError.Parse { error: Error }	One of the 3 values that `EditError` can be.	pkg/toml/edit_fmt_tests.blood:86
+variant		toml.EditError.NotFound	11	EditError.NotFound { path: str }	One of the 3 values that `EditError` can be.	pkg/toml/edit_fmt_tests.blood:86
+variant		toml.EditError.Conflict	12	EditError.Conflict { path: str, msg: str }	One of the 3 values that `EditError` can be.	pkg/toml/edit_fmt_tests.blood:85
+enum		toml.EditOp	16	enum EditOp { Set { path: str, raw_value: str, as_string: bool }, Del { path: str, if_exists: bool } }	One comment-preserving edit operation.	pkg/toml/edit_fmt_tests.blood:582
+variant		toml.EditOp.Set	17	EditOp.Set { path: str, raw_value: str, as_string: bool }	One of the 2 values that `EditOp` can be.	
+variant		toml.EditOp.Del	18	EditOp.Del { path: str, if_exists: bool }	One of the 2 values that `EditOp` can be.	
+fn		toml.edit_bytes_with	224	fn edit_bytes_with(bytes: [u8], ops: [EditOp], spec: Spec) -> std.bytes.Bytes fails { EditError }	Apply a sequence of comment-preserving edits to TOML bytes under `spec`.	pkg/toml/edit_fmt_tests.blood:606
+fn		toml.edit_with	327	fn edit_with(text: str, ops: [EditOp], spec: Spec) -> str fails { EditError }	Apply a sequence of comment-preserving edits to a TOML string under `spec`.	pkg/toml/rules_tests.blood:1312
+fn		toml.edit	333	fn edit(text: str, ops: [EditOp]) -> str fails { EditError }	Apply a sequence of comment-preserving edits under TOML 1.1.	pkg/toml/rules_tests.blood:2311
+fn		toml.set_value_with	338	fn set_value_with(text: str, path: str, raw_value: str, spec: Spec) -> str fails { EditError }	Set `path` to TOML value literal `raw_value` under `spec`, preserving comments and formatting.	pkg/toml/edit_fmt_tests.blood:114
+fn		toml.set_value	344	fn set_value(text: str, path: str, raw_value: str) -> str fails { EditError }	Set `path` to TOML value literal `raw_value` under TOML 1.1.	pkg/toml/edit_fmt_tests.blood:7
+fn		toml.set_string_with	349	fn set_string_with(text: str, path: str, text_val: str, spec: Spec) -> str fails { EditError }	Set `path` to raw string `text_val` (automatically TOML-quoted) under `spec`.	pkg/toml/rules_tests.blood:2310
+fn		toml.delete_path_with	355	fn delete_path_with(text: str, path: str, if_exists: bool, spec: Spec) -> str fails { EditError }	Delete `path` under `spec`, preserving comments on other entries.	pkg/toml/edit_fmt_tests.blood:153
+fn		toml.delete_path	361	fn delete_path(text: str, path: str) -> str fails { EditError }	Delete `path` under TOML 1.1 (fails with `EditError.NotFound` if missing).	pkg/toml/edit_fmt_tests.blood:125
+fn		toml.split_assignment_with	367	fn split_assignment_with(expr: str, spec: Spec) -> (str, str) fails { Error }	Split a `PATH=VALUE` CLI assignment using the TOML path parser so quoted keys containing `=` (such as `"a=b"=1`) are split at the exact assignment `=` after the path.	pkg/toml/rules_tests.blood:1220
+> pkg/toml/fmt.blood
+namespace		toml	4	namespace toml	Comment-preserving canonical TOML 1.0 / 1.1 formatter. Guarantees semantic invariance (`parse(fmt(x)) == parse(x)`), first-pass idempotence (`fmt(fmt(x)) == fmt(x)`), and 100% comment preservation across every syntactic position.	
+struct		toml.FmtOptions	12	struct FmtOptions { indent: u64 = 2u64, sort_keys: bool = false, spec: Spec = .V1_1 }	Formatting options for `format_with` and `format_bytes_with` (`indent` must be `<= 64`).	pkg/toml/edit_fmt_tests.blood:164
+fn		toml.format_bytes_with	742	fn format_bytes_with(bytes: [u8], opts: FmtOptions) -> std.bytes.Bytes fails { Error }	Format TOML bytes canonically under `opts`, preserving all comments and exact scalar values.	pkg/toml/edit_fmt_tests.blood:754
+fn		toml.format_with	787	fn format_with(text: str, opts: FmtOptions) -> str fails { Error }	Format a TOML string canonically under `opts`.	pkg/toml/edit_fmt_tests.blood:164
+fn		toml.format	793	fn format(text: str) -> str fails { Error }	Format a TOML 1.1 string canonically with default options (2-space indent, original key order).	pkg/toml/edit_fmt_tests.blood:159
+> pkg/toml/json.blood
+namespace		toml	5	namespace toml	Writes a `Value` as RFC 8259 JSON. `encode_json` with `tagged: false` writes compact JSON: tables keep document order, date-times are their source text, and non-finite floats are `"nan"`, `"inf"` or `"-inf"`.	
+fn		toml.encode_json	7	fn encode_json(v: Value, tagged: bool) -> str		pkg/toml/edit_fmt_tests.blood:145
+fn		toml.encode_json_into	14	fn encode_json_into(v: Value, tagged: bool, mut out: std.bytes.Bytes)	Append one JSON value without a newline, leaving the caller's prefix intact.	pkg/toml/toml_tests.blood:517
+struct		toml.JsonCursor	36	struct JsonCursor { .. }	Resume serialization of the same immutable value after flushing `out`. Only interrupted containers need stack entries, in innermost-first order.	pkg/toml/rules_tests.blood:1120
+fn		toml.JsonCursor.new	41	fn JsonCursor.new(tagged: bool) -> JsonCursor		pkg/toml/rules_tests.blood:1120
+fn		toml.JsonCursor.fill	46	fn JsonCursor.fill(mut c: JsonCursor, v: Value, threshold: u64, mut out: std.bytes.Bytes) -> bool	Append complete tokens until the next member would start at or beyond `threshold` bytes. Returns true when done. Pass a positive threshold and clear `out` between calls; a single scalar or key may exceed the threshold.	
+fn		toml.write_scalar	475	fn write_scalar(mut out: std.bytes.Bytes, v: Value, tagged: bool)	Writes a scalar `Value` in plain or `toml-test` tagged JSON (no-op on containers).	
+fn		toml.write_json_str	492	fn write_json_str(mut out: std.bytes.Bytes, s: str)	Quote a TOML string as JSON using the standard library's SIMD escaper.	pkg/toml/parse/doc/tree.blood:518
+> pkg/toml/parse/core/document.blood
+namespace		toml	2	namespace toml	Document loop, table headers, assignments, and key-value/key-lexeme parsing.	
+fn		toml.assignment	468	fn assignment(mut p: Parser, s: [u8], src: str, segs: [SeekSeg], depth: u64, owner: NodeId, at: u64, key: KeyRef, scan: ValueScan, mut d: Doc) fails { Error }		
+fn		toml.parser_key_lexeme	718	fn parser_key_lexeme(mut p: Parser, s: [u8], quote_mode: Mode) -> Lexeme fails { Error }		
+> pkg/toml/parse/core/flat.blood
+namespace		toml	2	namespace toml	Flat and streaming skip, seek, keep, and JSON chunk scanners for LF-normalized TOML.	
+> pkg/toml/parse/core.blood
+namespace		toml	4	namespace toml	A strict TOML 1.1.0 / 1.0.0 reader. One pass over the text, a flat arena for document tables and arrays of tables (so a header can reopen a table without a mutable reference), and a value tree for everything that is sealed where it appears. Every rejection is a `Error` with a span.	
+enum		toml.EolMode	21	enum EolMode { Lf, Raw }	Whether the scanner reads LF-normalized text or raw source bytes (preserving CRLF spans).	
+variant		toml.EolMode.Lf	21	EolMode.Lf	One of the 2 values that `EolMode` can be.	
+variant		toml.EolMode.Raw	21	EolMode.Raw	One of the 2 values that `EolMode` can be.	
+fn		toml.scan_ascii_and_cr	93	fn scan_ascii_and_cr(s: [u8]) -> u8	Single-pass branchless SIMD scan: bit 0 = any byte `>= 0x80`, bit 1 = any `\r`.	pkg/toml/parse/doc.blood:385
+fn		toml.scan_bare_end	158	fn scan_bare_end(s: [u8], from: u64) -> u64	First offset `>= from` that is not a TOML bare-key byte (`A-Z`, `a-z`, `0-9`, `-`, `_`).	pkg/toml/cst.blood:275
+fn		toml.parser_at_eol	307	fn parser_at_eol(p: Parser, s: [u8]) -> bool		pkg/toml/parse/string.blood:72
+fn		toml.parser_eat_nl	312	fn parser_eat_nl(mut p: Parser, s: [u8]) -> bool		pkg/toml/parse/string.blood:75
+fn		toml.is_composite_val	357	fn is_composite_val(v: Value) -> bool		pkg/toml/parse/core/document.blood:162
+fn		toml.scan_plain_lit_at	378	fn scan_plain_lit_at(s: [u8], at: u64) -> u64	Caller must guarantee `at < s.len && s[at] == '\''`. Returns `end + 1` for a plain single-line literal string with no control chars or `'''`, else `0`.	pkg/toml/cst.blood:610
+fn		toml.scan_plain_str	388	fn scan_plain_str(s: [u8], at: u64) -> u64		pkg/toml/parse/value/fast.blood:497
+const		toml.AMODE_SKIP	436	const AMODE_SKIP: u8 = 0u8		pkg/toml/parse/core/document.blood:27
+const		toml.AMODE_JSON_NODE	437	const AMODE_JSON_NODE: u8 = 1u8		pkg/toml/parse/core/document.blood:27
+const		toml.AMODE_JSON_STREAM	438	const AMODE_JSON_STREAM: u8 = 2u8		pkg/toml/parse/core/document.blood:52
+const		toml.AMODE_SEEK_LEAF	439	const AMODE_SEEK_LEAF: u8 = 3u8		pkg/toml/parse/core/document.blood:73
+const		toml.AMODE_KEEP	440	const AMODE_KEEP: u8 = 4u8		pkg/toml/parse/core/document.blood:27
+> pkg/toml/parse/doc/tree.blood
+namespace		toml	2	namespace toml	TOML document arena pools, field-hash indexing, path stepping, materialization, and JSON tree emission.	
+fn		toml.doc_with_hint	23	fn doc_with_hint(src_len: u64, focus: Focus, hit_focus: Focus) -> Doc		pkg/toml/parse/core/document.blood:6
+fn		toml.doc_json_pools_on	37	fn doc_json_pools_on(d: Doc) -> bool	True only when the document root parses in JSON projection mode, which is the sole mode that shares the JSON-only `Doc.body_pool` and JSON `Doc.field_pool` paths.	
+fn		toml.node_body_len	40	fn node_body_len(d: Doc, raw: u64) -> u64		pkg/toml/parse/core/document.blood:254
+fn		toml.node_body_view	45	fn node_body_view(d: Doc, raw: u64) -> [u8]		pkg/toml/parse/core/document.blood:323
+fn		toml.ensure_body_pool	55	fn ensure_body_pool(mut d: Doc)		
+fn		toml.ensure_body_pool_full	60	fn ensure_body_pool_full(mut d: Doc)		pkg/toml/parse/core/document.blood:243
+fn		toml.ensure_body_cap	76	fn ensure_body_cap(mut body: std.bytes.Bytes, d: Doc, allow_full: bool, extra: u64)	Grows the detached `Doc.body_pool`. `allow_full` is false while a root body is still a small local prefix (a clean top-level ``package`` stream never pays `src_len` on the root); private promoted buffers never call this at all.	pkg/toml/parse/core/document.blood:67
+fn		toml.reserve_field_pool	100	fn reserve_field_pool(mut d: Doc, need: u64)	Reserves the shared field pool once. `want` is the JSON src-sized target or a 32-field baseline; `need` still acts as a lower bound when larger. In practice every caller arrives through `can_pool_field` (`count < SMALL_TABLE_LIMIT`), so `want` is normally the binding target.	
+fn		toml.can_pool_field	112	fn can_pool_field(d: Doc, raw: u64, count: u64) -> bool		
+fn		toml.pool_field_push	124	fn pool_field_push(mut d: Doc, raw: u64, f: Field, count: u64)		
+fn		toml.pool_fields_batch	136	fn pool_fields_batch(mut d: Doc, raw: u64, count: u64, starts: [u64; 32], lens: [u64; 32], shapes: [u8; 32], end_off: u64) -> bool	Batch-pools the active-leaf stack fields into a fresh (`pool_len == 0`) JSON node. Returns false when the node cannot use the pool; the caller then builds a private vector.	pkg/toml/parse/core/document.blood:255
+fn		toml.node_body_begin	156	fn node_body_begin(mut d: Doc, raw: u64) -> bool	Makes a node's body ready for append. Returns true when the body lives in `Doc.body_pool` at its tail (updates use `node_body_commit`), false when it lives in `node.body`. A pooled non-tail body is promoted once into `node.body` (strictly O(n)).	pkg/toml/parse/core/document.blood:514
+fn		toml.node_body_commit	177	fn node_body_commit(mut d: Doc, raw: u64, in_pool: bool)		pkg/toml/parse/core/document.blood:522
+fn		toml.node_append_bytes	189	fn node_append_bytes(mut d: Doc, raw: u64, xs: [u8])		pkg/toml/parse/core/document.blood:244
+fn		toml.active_body_begin	202	fn active_body_begin(mut d: Doc, raw: u64, mut body: std.bytes.Bytes) -> (bool, u64)	Transfers a node's body into `body` for `AMODE_JSON_NODE` buffering. Returns `(in_pool, start)`: when `in_pool`, `body` holds the detached `Doc.body_pool` and the node owns `body[start..]`; otherwise `body` holds the node's own `body`.	pkg/toml/parse/core/document.blood:333
+fn		toml.active_body_commit	232	fn active_body_commit(mut d: Doc, raw: u64, in_pool: bool, start: u64, mut body: std.bytes.Bytes)		pkg/toml/parse/core/document.blood:240
+fn		toml.doc_push_value	259	fn doc_push_value(mut d: Doc, move val: Value) -> u64		pkg/toml/parse/core/document.blood:565
+fn		toml.doc_free_value	266	fn doc_free_value(mut d: Doc, idx: u64)		
+fn		toml.decoded_push	271	fn decoded_push(mut decoded: Vec<str>, mut free: Vec<u64>, move text: str) -> u64		pkg/toml/parse/core.blood:416
+fn		toml.doc_free_decoded	283	fn doc_free_decoded(mut d: Doc, idx: u64)		
+fn		toml.doc_release_key	289	fn doc_release_key(mut d: Doc, key: KeyRef)		
+fn		toml.new_table	293	fn new_table(mut d: Doc, definition: Definition, focus: Focus) -> NodeId		pkg/toml/parse/core/flat.blood:360
+fn		toml.new_array	309	fn new_array(mut d: Doc, focus: Focus, first: NodeId) -> ArrayId		
+fn		toml.release_node_storage	324	fn release_node_storage(mut d: Doc, nid: NodeId, clear_body: bool)		
+fn		toml.next_segment	386	fn next_segment(i: u64, segs: [SeekSeg], hit: Focus) -> Focus		
+fn		toml.key_focus	391	fn key_focus(parent: Focus, segs: [SeekSeg], key: KeyRef, s: [u8], decoded: [str], hit: Focus) -> Focus		pkg/toml/parse/core/document.blood:470
+fn		toml.item_focus	398	fn item_focus(parent: Focus, segs: [SeekSeg], index: u64, hit: Focus) -> Focus		
+fn		toml.array_seek_target	411	fn array_seek_target(parent: Focus, segs: [SeekSeg]) -> i64		pkg/toml/parse/core/document.blood:304
+fn		toml.is_tail_one	420	fn is_tail_one(parent: Focus, segs: [SeekSeg]) -> bool		pkg/toml/parse/core/document.blood:345
+fn		toml.select_child	425	fn select_child(mut d: Doc, parent: Focus, focus: Focus, child: Child)		
+fn		toml.field_lookup_hashed	456	fn field_lookup_hashed(node: Node, s: [u8], decoded: [str], key: KeyRef, mut out_hash: u64, mut out_slot: u64) -> u64	Large tables use a private open-addressed index (`0` = empty, `idx + 1` = slot).	
+fn		toml.index_field_hash	476	fn index_field_hash(mut slots: buf<u64>, idx: u64, hash: u64)		pkg/toml/cst.blood:713
+fn		toml.push_slice_fast	484	fn push_slice_fast(mut out: std.bytes.Bytes, s: [u8], from: u64, len: u64)		pkg/toml/parse/core/flat.blood:589
+fn		toml.emit_safe_key	490	fn emit_safe_key(mut out: std.bytes.Bytes, comma: bool, s: [u8], kf: u64, kt: u64)		pkg/toml/parse/core/flat.blood:59
+fn		toml.emit_kv_safe_raw	497	fn emit_kv_safe_raw(mut out: std.bytes.Bytes, comma: bool, s: [u8], kf: u64, kt: u64, vf: u64, vt: u64)		pkg/toml/parse/core/flat.blood:60
+fn		toml.emit_obj_sep	504	fn emit_obj_sep(mut out: std.bytes.Bytes)		pkg/toml/parse/core/document.blood:194
+fn		toml.write_key_into	509	fn write_key_into(mut out: std.bytes.Bytes, comma: bool, s: [u8], decoded: [str], key: KeyRef)		pkg/toml/parse/core/document.blood:518
+fn		toml.index_or_grow_field_h	542	fn index_or_grow_field_h(mut node: Node, s: [u8], decoded: [str], count: u64, has_h: bool, known_h: u64, known_slot: u64)		
+fn		toml.index_or_grow_field	552	fn index_or_grow_field(mut node: Node, s: [u8], decoded: [str], count: u64)		pkg/toml/parse/core/document.blood:272
+fn		toml.append_field_h	557	fn append_field_h(mut d: Doc, raw: u64, s: [u8], key: KeyRef, tag: u64, payload: u64, known_h: u64, known_slot: u64)		pkg/toml/parse/core/document.blood:553
+fn		toml.append_field	599	fn append_field(mut node: Node, s: [u8], decoded: [str], key: KeyRef, tag: u64, payload: u64)	Appends a closed/sealed field to a fresh scratch `ROOT` node (`pool_len == 0`, `body_len == 0`); open table/array fields go through `append_field_open_h`.	pkg/toml/parse/value/fast.blood:160
+fn		toml.append_field_raw_h	608	fn append_field_raw_h(mut d: Doc, raw: u64, s: [u8], key: KeyRef, payload: u64, end_tag: u64, known_h: u64, known_slot: u64)	Appends a non-open field with a pre-packed `end_tag` (used for `TAG_SPAN_STR` / `TAG_INLINE_SCALAR`).	pkg/toml/parse/core/document.blood:545
+fn		toml.open_child_field	620	fn open_child_field(f: Field, s: [u8], at: u64) -> Child fails { Error }		
+fn		toml.doc_step_parent	641	fn doc_step_parent(mut d: Doc, s: [u8], segs: [SeekSeg], at: u64, cur: NodeId, key: KeyRef, mut depth: u64) -> NodeId fails { Error }		pkg/toml/parse/core/document.blood:462
+fn		toml.doc_step_dotted	662	fn doc_step_dotted(mut d: Doc, s: [u8], segs: [SeekSeg], at: u64, cur: NodeId, key: KeyRef) -> NodeId fails { Error }		pkg/toml/parse/core/document.blood:710
+fn		toml.append_item	689	fn append_item(mut d: Doc, id: ArrayId, segs: [SeekSeg]) -> NodeId	Superseded array elements cannot be reopened. A discarded item's storage is reusable even across unrelated intervening headers. The logical index counts every header, including the ones whose storage we recycled.	
+fn		toml.doc_finish_header	712	fn doc_finish_header(mut d: Doc, s: [u8], segs: [SeekSeg], at: u64, owner: NodeId, depth: u64, key: KeyRef, array: bool, mut out_arr_id: u64) fails { Error }		pkg/toml/parse/core/document.blood:452
+fn		toml.materialize_node_str	796	fn materialize_node_str(mut d: Doc, src: str, id: NodeId) -> Value	Infallible materialization backed by a pre-validated `src` (`src.len == s.len`), avoiding per-key/per-string UTF-8 re-validation and `Res<Value, Error>` SRET overhead.	pkg/toml/parse/doc.blood:301
+fn		toml.materialize_field_value	820	fn materialize_field_value(mut d: Doc, s: [u8], f: Field) -> Value fails { Error }		
+fn		toml.materialize_child	841	fn materialize_child(mut d: Doc, s: [u8], child: Child) -> Value fails { Error }		pkg/toml/parse/doc.blood:328
+fn		toml.materialize_node	854	fn materialize_node(mut d: Doc, s: [u8], id: NodeId) -> Value fails { Error }		pkg/toml/parse/doc.blood:301
+fn		toml.array_json	871	fn array_json(d: Doc, array: ArrayId, mut out: std.bytes.Bytes)		pkg/toml/parse/doc.blood:319
+fn		toml.node_json_body	880	fn node_json_body(d: Doc, id: NodeId, mut out: std.bytes.Bytes)		pkg/toml/parse/value/fast.blood:193
+fn		toml.node_json	909	fn node_json(d: Doc, id: NodeId, mut out: std.bytes.Bytes)	Compact JSON is accumulated a table at a time. Each open member reserves a gap after its key. Splice its (possibly reopened) child into that gap only after parsing the last header.	pkg/toml/parse/doc.blood:312
+> pkg/toml/parse/doc.blood
+namespace		toml	3	namespace toml	Header-addressable tables form an arena. Every field is either sealed by its assignment or points to a table that later headers can still reach.	
+struct		toml.NodeId	6	struct NodeId { raw: u64 }		pkg/toml/toml_tests.blood:1476
+struct		toml.ArrayId	9	struct ArrayId { raw: u64 }		pkg/toml/parse/doc/tree.blood:309
+const		toml.ROOT	11	const ROOT: NodeId = NodeId { raw: 0 }		pkg/toml/toml_tests.blood:1376
+const		toml.KEY_DECODED	16	const KEY_DECODED: u64 = 1u64 << 63	Compact `Copy` key reference: either a byte slice `s[from..to & KEY_END_MASK]` (with `KEY_JSON_SAFE` when already valid unescaped JSON), or an index into `Doc.decoded` when `KEY_DECODED` is set.	pkg/toml/parse/core.blood:416
+const		toml.KEY_JSON_SAFE	17	const KEY_JSON_SAFE: u64 = 1u64 << 62		pkg/toml/parse/core/document.blood:267
+const		toml.KEY_END_MASK	18	const KEY_END_MASK: u64 = KEY_JSON_SAFE - 1u64		pkg/toml/parse/doc/tree.blood:433
+struct		toml.KeyRef	21	struct KeyRef { from: u64, to: u64 }		pkg/toml/parse/core/document.blood:434
+fn		toml.key_end	33	fn key_end(k: KeyRef) -> u64		pkg/toml/parse/core/document.blood:451
+fn		toml.key_bytes_eq	56	fn key_bytes_eq(k: KeyRef, s: [u8], decoded: [str], other: [u8]) -> bool		pkg/toml/parse/doc/tree.blood:394
+fn		toml.key_same	65	fn key_same(a: KeyRef, b: KeyRef, s: [u8], decoded: [str]) -> bool		pkg/toml/parse/doc/tree.blood:443
+fn		toml.hash_bytes_fast	77	fn hash_bytes_fast(b: [u8]) -> u64	Fast one-shot 64-bit hash for internal open-addressed key tables (never exposed externally).	pkg/toml/cst.blood:646
+fn		toml.key_hash	104	fn key_hash(k: KeyRef, s: [u8], decoded: [str]) -> u64		pkg/toml/parse/doc/tree.blood:461
+enum		toml.Definition	115	enum Definition { Implicit, Explicit, Dotted { section: NodeId } }	A dotted prefix may be shared by assignments in the same section, but never redeclared as a header. Each section has a unique owning node.	pkg/toml/parse/doc/tree.blood:293
+variant		toml.Definition.Implicit	116	Definition.Implicit	One of the 3 values that `Definition` can be.	
+variant		toml.Definition.Explicit	117	Definition.Explicit	One of the 3 values that `Definition` can be.	
+variant		toml.Definition.Dotted	118	Definition.Dotted { section: NodeId }	One of the 3 values that `Definition` can be.	
+enum		toml.Focus	124	enum Focus { Skip, Seek { segment: u64 }, Keep, Json }	Follow a query only through matching keys and array indices. Unrelated branches still have to prove the same grammar and uniqueness rules.	pkg/toml/toml_tests.blood:832
+variant		toml.Focus.Skip	125	Focus.Skip	One of the 4 values that `Focus` can be.	
+variant		toml.Focus.Seek	126	Focus.Seek { segment: u64 }	One of the 4 values that `Focus` can be.	
+variant		toml.Focus.Keep	127	Focus.Keep	One of the 4 values that `Focus` can be.	
+variant		toml.Focus.Json	128	Focus.Json	One of the 4 values that `Focus` can be.	
+enum		toml.SeekSeg	134	enum SeekSeg { Key { name: str, index: i64 }, Index { index: i64 } }	Pre-classified query segment so dotted numeric keys avoid reparsing on every array element and bracket indices stay strictly typed (never matching tables). For `Key`, `index >= 0` holds its canonical decimal value fitting `i64`, else `-1`.	pkg/toml/toml_tests.blood:832
+variant		toml.SeekSeg.Key	135	SeekSeg.Key { name: str, index: i64 }	One of the 2 values that `SeekSeg` can be.	
+variant		toml.SeekSeg.Index	136	SeekSeg.Index { index: i64 }	One of the 2 values that `SeekSeg` can be.	
+enum		toml.SeekPlan	139	enum SeekPlan { Empty, Impossible, Stream { segs: Vec<SeekSeg> }, Materialize }		
+variant		toml.SeekPlan.Empty	140	SeekPlan.Empty	One of the 4 values that `SeekPlan` can be.	
+variant		toml.SeekPlan.Impossible	141	SeekPlan.Impossible	One of the 4 values that `SeekPlan` can be.	
+variant		toml.SeekPlan.Stream	142	SeekPlan.Stream { segs: Vec<SeekSeg> }	One of the 4 values that `SeekPlan` can be.	
+variant		toml.SeekPlan.Materialize	143	SeekPlan.Materialize	One of the 4 values that `SeekPlan` can be.	
+enum		toml.Child	147	enum Child { Table { id: NodeId }, Array { id: ArrayId } }		pkg/toml/parse/doc/tree.blood:425
+variant		toml.Child.Table	148	Child.Table { id: NodeId }	One of the 2 values that `Child` can be.	
+variant		toml.Child.Array	149	Child.Array { id: ArrayId }	One of the 2 values that `Child` can be.	
+enum		toml.Selected	152	enum Selected { Open { child: Child }, Closed { value: Value }, RawJson }		
+variant		toml.Selected.Open	153	Selected.Open { child: Child }	One of the 3 values that `Selected` can be.	
+variant		toml.Selected.Closed	154	Selected.Closed { value: Value }	One of the 3 values that `Selected` can be.	
+variant		toml.Selected.RawJson	155	Selected.RawJson	One of the 3 values that `Selected` can be.	
+const		toml.TAG_SEALED_SCALAR	158	const TAG_SEALED_SCALAR: u64 = 0u64		pkg/toml/parse/core/document.blood:266
+const		toml.TAG_SEALED_COMPOSITE	159	const TAG_SEALED_COMPOSITE: u64 = 1u64		pkg/toml/parse/core/document.blood:266
+const		toml.TAG_TABLE	160	const TAG_TABLE: u64 = 2u64		pkg/toml/toml_tests.blood:1377
+const		toml.TAG_ARRAY	161	const TAG_ARRAY: u64 = 3u64		pkg/toml/toml_tests.blood:1473
+const		toml.TAG_CLOSED_SCALAR	162	const TAG_CLOSED_SCALAR: u64 = 4u64		pkg/toml/parse/core/document.blood:566
+const		toml.TAG_CLOSED_COMPOSITE	163	const TAG_CLOSED_COMPOSITE: u64 = 5u64		pkg/toml/parse/core/document.blood:566
+const		toml.TAG_SPAN_STR	166	const TAG_SPAN_STR: u64 = 6u64	Unescaped source string span (only used in `.Keep` mode where `body` is unused): `payload = start`, `end_tag >> 3 = end`.	pkg/toml/parse/core/document.blood:630
+const		toml.TAG_INLINE_SCALAR	169	const TAG_INLINE_SCALAR: u64 = 7u64	Inline scalar packed directly in `Field` (only used in `.Keep` mode): `end_tag >> 3` holds `INLINE_*`, `payload` holds the raw bits for int/float.	pkg/toml/parse/core/document.blood:559
+const		toml.TAG_MASK	170	const TAG_MASK: u64 = 7u64		pkg/toml/parse/doc/tree.blood:787
+const		toml.INLINE_FALSE	172	const INLINE_FALSE: u64 = 0u64		pkg/toml/parse/core/document.blood:561
+const		toml.INLINE_TRUE	173	const INLINE_TRUE: u64 = 1u64		pkg/toml/parse/core/document.blood:561
+const		toml.INLINE_INT	174	const INLINE_INT: u64 = 2u64		pkg/toml/parse/core/document.blood:559
+const		toml.INLINE_FLOAT	175	const INLINE_FLOAT: u64 = 3u64		pkg/toml/parse/core/document.blood:560
+const		toml.SHAPE_SCALAR	177	const SHAPE_SCALAR: u64 = 0u64		pkg/toml/parse/core/document.blood:507
+const		toml.SHAPE_COMPOSITE	178	const SHAPE_COMPOSITE: u64 = 1u64		pkg/toml/parse/value/fast.blood:135
+struct		toml.Field	185	struct Field { from: u64, to: u64, payload: u64, end_tag: u64 }	32-byte `Copy` field descriptor (zero drop glue, zero padding). `end_tag` packs `body` offset `<< 3` above the 3-bit `TAG_*` discriminant. `payload` holds `NodeId.raw` for `TAG_TABLE`, `ArrayId.raw` for `TAG_ARRAY`, an index into `Doc.values` for `TAG_CLOSED_*`, or `0` for `TAG_SEALED_*`.	pkg/toml/toml_tests.blood:1376
+fn		toml.field_tag	193	fn field_tag(f: Field) -> u64		pkg/toml/toml_tests.blood:1503
+fn		toml.field_end	196	fn field_end(f: Field) -> u64		pkg/toml/parse/doc/tree.blood:823
+fn		toml.field_key	199	fn field_key(f: Field) -> KeyRef		pkg/toml/parse/doc/tree.blood:331
+struct		toml.Node	201	struct Node { definition: Definition = .Implicit, focus: Focus = .Skip, has_open: bool = false, fields_private: bool = false, open_count: u64 = 0, fields: Vec<Field> = [], pool_start: u64 = 0, pool_len: u64 = 0, hashes: Vec<u64> = [], body_start: u64 = 0, body_len: u64 = 0, .. }		pkg/toml/parse/doc/tree.blood:5
+struct		toml.TableArray	224	struct TableArray { focus: Focus, items: Vec<NodeId>, count: u64 = 1 }		pkg/toml/parse/doc/tree.blood:320
+struct		toml.Doc	230	struct Doc { nodes: Vec<Node>, arrays: Vec<TableArray> = [], field_pool: Vec<Field> = [], body_pool: std.bytes.Bytes = std.bytes.Bytes.new(), src_len: u64 = 0, decoded: Vec<str> = [], values: Vec<Value> = [], free_decoded: Vec<u64> = [], free_values: Vec<u64> = [], .. }		pkg/toml/toml_tests.blood:832
+const		toml.TAG_STR_PFX	266	const TAG_STR_PFX: [u8] = b"{\"type\":\"string\",\"value\":"		pkg/toml/json.blood:310
+const		toml.TAG_INT_PFX	267	const TAG_INT_PFX: [u8] = b"{\"type\":\"integer\",\"value\":\""		pkg/toml/parse/core/flat.blood:542
+const		toml.TAG_FLT_PFX	268	const TAG_FLT_PFX: [u8] = b"{\"type\":\"float\",\"value\":\""		pkg/toml/parse/core/flat.blood:543
+const		toml.TAG_TRUE	269	const TAG_TRUE: [u8] = b"{\"type\":\"bool\",\"value\":\"true\"}"		pkg/toml/parse/core/flat.blood:544
+const		toml.TAG_FALSE	270	const TAG_FALSE: [u8] = b"{\"type\":\"bool\",\"value\":\"false\"}"		pkg/toml/parse/core/flat.blood:544
+fn		toml.emit_tagged_str_raw	273	fn emit_tagged_str_raw(mut out: std.bytes.Bytes, quoted: [u8])		pkg/toml/parse/core/flat.blood:59
+fn		toml.emit_tagged_val	280	fn emit_tagged_val(mut out: std.bytes.Bytes, pfx: [u8], val: [u8])		pkg/toml/parse/value/fast.blood:263
+fn		toml.read_doc	286	fn read_doc(s: [u8], src: str, focus: Focus, hit_focus: Focus, segs: [SeekSeg], spec: Spec, mut out: std.bytes.Bytes) -> Option<Value> fails { Error }		
+fn		toml.read_doc_ex	288	fn read_doc_ex(s: [u8], src: str, focus: Focus, hit_focus: Focus, segs: [SeekSeg], spec: Spec, tagged: bool, mut out: std.bytes.Bytes) -> Option<Value> fails { Error }		
+fn		toml.parse_doc_checked	362	fn parse_doc_checked(text: [u8], src: str, has_cr: bool, focus: Focus, hit_focus: Focus, segs: [SeekSeg], spec: Spec, mut out: std.bytes.Bytes) -> Option<Value> fails { Error }		pkg/toml/fmt.blood:755
+fn		toml.parse_doc	369	fn parse_doc(text: str, focus: Focus, hit_focus: Focus, segs: [SeekSeg], spec: Spec, mut out: std.bytes.Bytes) -> Option<Value> fails { Error }		
+fn		toml.validate_and_parse_doc	375	fn validate_and_parse_doc(bytes: [u8], focus: Focus, hit_focus: Focus, segs: [SeekSeg], spec: Spec, mut out: std.bytes.Bytes) -> Option<Value> fails { Error }		
+fn		toml.validate_input	390	fn validate_input(bytes: [u8]) fails { Error }		
+fn		toml.read_values	396	fn read_values(text: str, focus: Focus, segs: [SeekSeg], spec: Spec) -> Option<Value> fails { Error }		
+fn		toml.check_with	428	fn check_with(text: str, spec: Spec) fails { Error }	Validate a whole TOML document under `spec` without retaining sealed values.	pkg/toml/rules_tests.blood:2291
+fn		toml.check	433	fn check(text: str) fails { Error }	Validate a whole TOML 1.1 document without retaining sealed values.	pkg/toml/rules_tests.blood:2290
+fn		toml.whole_document	437	fn whole_document(text: str, spec: Spec) -> Value fails { Error }		
+fn		toml.parse_with	443	fn parse_with(text: str, spec: Spec) -> Value fails { Error }	Parses a whole TOML document under `spec`. Byte offsets refer to the original input.	pkg/toml/rules_tests.blood:1138
+fn		toml.parse	448	fn parse(text: str) -> Value fails { Error }	Parses a whole TOML 1.1 document. Byte offsets refer to the original input.	pkg/toml/edit_fmt_tests.blood:23
+fn		toml.decode_utf8	459	fn decode_utf8(bytes: [u8]) -> str fails { Error }		pkg/toml/cst.blood:809
+fn		toml.parse_bytes_with	474	fn parse_bytes_with(bytes: [u8], spec: Spec) -> Value fails { Error }		pkg/toml/rules_tests.blood:1054
+fn		toml.parse_bytes	482	fn parse_bytes(bytes: [u8]) -> Value fails { Error }		pkg/toml/rules_tests.blood:2289
+fn		toml.check_bytes_with_cr	487	fn check_bytes_with_cr(bytes: [u8], spec: Spec) -> bool fails { Error }	Validate `bytes` under `spec` and return whether the input contained any `'\r'` byte.	pkg/toml/edit_fmt_tests.blood:600
+fn		toml.check_bytes_with	496	fn check_bytes_with(bytes: [u8], spec: Spec) fails { Error }		pkg/toml/rules_tests.blood:1057
+fn		toml.check_bytes	501	fn check_bytes(bytes: [u8]) fails { Error }		pkg/toml/rules_tests.blood:2292
+fn		toml.select_bytes_with	507	fn select_bytes_with(bytes: [u8], parts: [str], spec: Spec) -> Option<Value> fails { Error }	Validate all of the input under `spec` but materialize only the requested subtree. An empty path selects the document root.	pkg/toml/rules_tests.blood:1092
+fn		toml.select_bytes	519	fn select_bytes(bytes: [u8], parts: [str]) -> Option<Value> fails { Error }	Validate all of the input under TOML 1.1 but materialize only the requested subtree. An empty path selects the document root.	pkg/toml/rules_tests.blood:2297
+fn		toml.select_segments_bytes_with	526	fn select_segments_bytes_with(bytes: [u8], segs: [PathSeg], spec: Spec) -> Option<Value> fails { Error }	Validate all of the input under `spec` and materialize only the subtree named by `segs`, supporting dotted keys and typed bracket indices (including negative indices). An empty path selects the document root.	pkg/toml/rules_tests.blood:1085
+fn		toml.select_segments_bytes	543	fn select_segments_bytes(bytes: [u8], segs: [PathSeg]) -> Option<Value> fails { Error }	Validate all of the input under TOML 1.1 and materialize only the subtree named by `segs`.	pkg/toml/rules_tests.blood:2298
+enum		toml.SelectResult	549	enum SelectResult { Found, Missing }	Whether `select_json_into` or `select_json_into_with` wrote a value for the requested path.	pkg/toml/toml_tests.blood:736
+variant		toml.SelectResult.Found	550	SelectResult.Found	One of the 2 values that `SelectResult` can be.	
+variant		toml.SelectResult.Missing	551	SelectResult.Missing	One of the 2 values that `SelectResult` can be.	
+fn		toml.select_json_into_with	557	fn select_json_into_with(bytes: [u8], segs: [PathSeg], mut out: std.bytes.Bytes, spec: Spec) -> SelectResult fails { Error }	Validate all of the input under `spec` and append the compact JSON of `segs` to `out`. Returns `SelectResult.Found` when a value was written, or `SelectResult.Missing` (leaving `out` intact) when absent. Leaves `out` intact on syntax or UTF-8 errors.	pkg/toml/rules_tests.blood:1079
+fn		toml.select_json_into	583	fn select_json_into(bytes: [u8], segs: [PathSeg], mut out: std.bytes.Bytes) -> SelectResult fails { Error }	Validate all of the input under TOML 1.1 and append the compact JSON of `segs` to `out`. Returns `SelectResult.Found` when a value was written, or `SelectResult.Missing` when absent.	pkg/toml/rules_tests.blood:2304
+fn		toml.json_into_with	588	fn json_into_with(bytes: [u8], mut out: std.bytes.Bytes, spec: Spec) fails { Error }	Append the compact JSON projection under `spec`, leaving the prefix intact on syntax errors.	pkg/toml/rules_tests.blood:1064
+fn		toml.json_into	593	fn json_into(bytes: [u8], mut out: std.bytes.Bytes) fails { Error }	Append the compact JSON projection under TOML 1.1, leaving the prefix intact on syntax errors.	pkg/toml/rules_tests.blood:2305
+fn		toml.tagged_json_into_with	598	fn tagged_json_into_with(bytes: [u8], spec: Spec, mut out: std.bytes.Bytes) fails { Error }	Append the `toml-test` tagged JSON projection under `spec`, leaving the prefix intact on errors.	pkg/toml/rules_tests.blood:1071
+> pkg/toml/parse/string.blood
+namespace		toml	4	namespace toml	One scanner handles strings, document keys and quoted paths. Plain text stays in the input until an owned value is requested. Escapes are decoded even in skipped keys: uniqueness compares decoded bytes, never spellings.	
+enum		toml.Lexeme	6	enum Lexeme { Source { from: u64, to: u64 }, Decoded { text: str } }		pkg/toml/cst.blood:254
+variant		toml.Lexeme.Source	7	Lexeme.Source { from: u64, to: u64 }	One of the 2 values that `Lexeme` can be.	
+variant		toml.Lexeme.Decoded	8	Lexeme.Decoded { text: str }	One of the 2 values that `Lexeme` can be.	
+fn		toml.Lexeme.own	11	fn Lexeme.own(move key: Lexeme, s: [u8]) -> str fails { Error }		pkg/toml/cst.blood:261
+enum		toml.StringFault	21	enum StringFault { HexDigit { at: u64 }, Scalar { at: u64 }, Continuation { at: u64 }, EscapeEnd { at: u64 }, Escape { at: u64 }, End { at: u64 }, Control { at: u64 } }	The fast paths discard the byte offset and reason. Only the exact parser needs to locate a line and column or build an error message.	
+variant		toml.StringFault.HexDigit	22	StringFault.HexDigit { at: u64 }	One of the 7 values that `StringFault` can be.	
+variant		toml.StringFault.Scalar	23	StringFault.Scalar { at: u64 }	One of the 7 values that `StringFault` can be.	
+variant		toml.StringFault.Continuation	24	StringFault.Continuation { at: u64 }	One of the 7 values that `StringFault` can be.	
+variant		toml.StringFault.EscapeEnd	25	StringFault.EscapeEnd { at: u64 }	One of the 7 values that `StringFault` can be.	
+variant		toml.StringFault.Escape	26	StringFault.Escape { at: u64 }	One of the 7 values that `StringFault` can be.	
+variant		toml.StringFault.End	27	StringFault.End { at: u64 }	One of the 7 values that `StringFault` can be.	
+variant		toml.StringFault.Control	28	StringFault.Control { at: u64 }	One of the 7 values that `StringFault` can be.	
+fn		toml.StringFault.diagnostic	32	fn StringFault.diagnostic(e: StringFault, s: [u8]) -> Error		
+fn		toml.is_multiline	45	fn is_multiline(s: [u8], at: u64) -> bool		pkg/toml/parse/value.blood:94
+fn		toml.parser_hex_scalar	50	fn parser_hex_scalar(mut p: Parser, s: [u8], digits: u64) -> u32 fails { StringFault }		
+fn		toml.continuation	70	fn continuation(mut p: Parser, s: [u8]) fails { StringFault }	A line-ending backslash requires an actual newline after any horizontal space. It eats the indentation and blank lines up to the next non-whitespace byte.	
+fn		toml.parser_escape_into	81	fn parser_escape_into(mut p: Parser, s: [u8], multiline: bool, mode: Mode, mut out: std.bytes.Bytes) fails { StringFault }		
+fn		toml.scan_string_body	109	fn scan_string_body(mut p: Parser, s: [u8], multiline: bool, mode: Mode, mut out: std.bytes.Bytes) -> Option<Span> fails { StringFault }	Keys always use one opening delimiter. For multiline strings, up to two additional quotes belong to the text immediately before the delimiter.	
+fn		toml.parser_string	163	fn parser_string(mut p: Parser, s: [u8], multiline: bool, mode: Mode) -> Lexeme fails { Error }		pkg/toml/cst.blood:254
+fn		toml.scan_json_basic_str	174	fn scan_json_basic_str(s: [u8], at: u64) -> u64	Single-line basic string containing only JSON-identical short escapes (`\"`, `\\`, `\b`, `\f`, `\n`, `\r`, `\t`) and no raw control bytes; returns `end + 1` or `0`.	pkg/toml/parse/value/fast.blood:400
+fn		toml.scan_string_lf	296	fn scan_string_lf(mut at: u64, s: [u8], spec: Spec, mode: Mode, mut out: std.bytes.Bytes) -> bool		pkg/toml/parse/value/fast.blood:239
+> pkg/toml/parse/value/fast.blood
+namespace		toml	2	namespace toml	Array/inline whitespace helpers, exact/fast value scanners, and inline-table spilling.	
+fn		toml.skip_array_ws	13	fn skip_array_ws(mut at: u64, s: [u8]) fails { ValueFault }		
+fn		toml.skip_inline_ws	40	fn skip_inline_ws(mut at: u64, s: [u8], spec: Spec) fails { ValueFault }		
+fn		toml.inline_sep	45	fn inline_sep(mut at: u64, s: [u8], spec: Spec) -> bool fails { ValueFault }		
+fn		toml.array_next	92	fn array_next(mut at: u64, s: [u8], first: bool) -> bool fails { ValueFault }	Consume the opening bracket or the previous item's separator. A closing bracket ends the array both before and after a trailing comma.	pkg/toml/parse/value.blood:269
+fn		toml.inline_start	114	fn inline_start(mut at: u64, s: [u8], depth: u64, spec: Spec) -> bool fails { ValueFault }		pkg/toml/parse/value.blood:315
+fn		toml.inline_sep_exact	124	fn inline_sep_exact(mut p: Parser, s: [u8]) -> bool fails { Error }		pkg/toml/parse/value.blood:306
+fn		toml.value_exact	130	fn value_exact(mut at: u64, s: [u8], depth: u64, spec: Spec, mode: Mode, mut out: std.bytes.Bytes) -> u64 fails { Error }	Cold recovery after a speculative scan. Only JSON needs the parsed value.	pkg/toml/parse/core/document.blood:155
+fn		toml.check_value_exact	139	fn check_value_exact(mut at: u64, s: [u8], depth: u64, spec: Spec) -> u64 fails { Error }		pkg/toml/parse/core/document.blood:127
+fn		toml.spill_inline	169	fn spill_inline(mut at: u64, s: [u8], depth: u64, spec: Spec, mode: Mode, starts: [u64], lens: [u64], shapes: [u8], saved: u64, mut out: std.bytes.Bytes) -> bool	Keep the validated prefix and resume in Doc at the first complex or excess key. In JSON mode only the remaining fields need to be appended.	
+fn		toml.check_value_fast	201	fn check_value_fast(mut at: u64, s: [u8], depth: u64, spec: Spec) -> u8		pkg/toml/parse/core/document.blood:120
+fn		toml.scan_value_fast	209	fn scan_value_fast(mut at: u64, s: [u8], depth: u64, spec: Spec, mode: Mode, mut out: std.bytes.Bytes) -> u8	Check and JSON share one walk. On failure leave the cursor at the value; the caller rolls back any output before asking the exact parser for a diagnostic.	pkg/toml/parse/core/document.blood:154
+fn		toml.scan_array_fast	450	fn scan_array_fast(mut at: u64, s: [u8], depth: u64, spec: Spec, mode: Mode, mut out: std.bytes.Bytes) -> bool		pkg/toml/parse/core/flat.blood:174
+fn		toml.scan_inline_key	491	fn scan_inline_key(mut at: u64, s: [u8]) -> Option<Span>	Leave the cursor on the original key when Doc must handle it.	
+fn		toml.scan_inline_fast	514	fn scan_inline_fast(mut at: u64, s: [u8], depth: u64, spec: Spec, mode: Mode, mut out: std.bytes.Bytes) -> bool		
+> pkg/toml/parse/value/scalar.blood
+namespace		toml	2	namespace toml	`ScalarToken`, datetime/number scanning, and scalar JSON/check emission.	
+enum		toml.ScalarToken	7	enum ScalarToken { Bool { value: bool }, Integer { value: i64, raw: bool }, Special { value: f64 }, Decimal { underscores: bool }, Time { kind: DateKind, insert_at: u64 } }	Check mode needs neither float conversion nor an owned timestamp. A zero insert_at means no missing seconds.	
+variant		toml.ScalarToken.Bool	8	ScalarToken.Bool { value: bool }	One of the 5 values that `ScalarToken` can be.	
+variant		toml.ScalarToken.Integer	9	ScalarToken.Integer { value: i64, raw: bool }	One of the 5 values that `ScalarToken` can be.	
+variant		toml.ScalarToken.Special	10	ScalarToken.Special { value: f64 }	One of the 5 values that `ScalarToken` can be.	
+variant		toml.ScalarToken.Decimal	11	ScalarToken.Decimal { underscores: bool }	One of the 5 values that `ScalarToken` can be.	
+variant		toml.ScalarToken.Time	12	ScalarToken.Time { kind: DateKind, insert_at: u64 }	One of the 5 values that `ScalarToken` can be.	
+fn		toml.scan_scalar	16	fn scan_scalar(mut at: u64, s: [u8], spec: Spec) -> ScalarToken fails { ValueFault }		pkg/toml/parse/value/fast.blood:324
+fn		toml.scan_fixed2	68	fn scan_fixed2(mut at: u64, s: [u8]) -> u64 fails { ValueFault }		
+fn		toml.scan_time_body	99	fn scan_time_body(mut at: u64, s: [u8], spec: Spec, mut insert_at: u64) -> i64 fails { ValueFault }		pkg/toml/parse/value/fast.blood:306
+fn		toml.scan_offset	148	fn scan_offset(mut at: u64, s: [u8]) -> i64 fails { ValueFault }	Minutes east of UTC, `10000` when absent.	
+fn		toml.scan_datetime	179	fn scan_datetime(mut at: u64, s: [u8], spec: Spec, mut insert_at: u64) -> DateKind fails { ValueFault }		pkg/toml/parse/value/fast.blood:301
+fn		toml.scan_mag_pow2	268	fn scan_mag_pow2(mut at: u64, sb: [u8], base: u64, shift: u64, mut over: bool) -> u64 fails { ValueFault }		pkg/toml/parse/core/document.blood:645
+fn		toml.scan_frac_digits	299	fn scan_frac_digits(mut at: u64, s: [u8], mut has_under: bool) fails { ValueFault }		
+fn		toml.scan_number	332	fn scan_number(mut at: u64, s: [u8]) -> ScalarToken fails { ValueFault }		
+fn		toml.capture_time_src	388	fn capture_time_src(s: [u8], src: str, start: u64, end: u64, insert_at: u64, mode: Mode) -> str fails { Error }		pkg/toml/parse/value.blood:155
+fn		toml.push_time	397	fn push_time(mut out: std.bytes.Bytes, s: [u8], start: u64, end: u64, insert_at: u64)		
+fn		toml.scan_float_value	407	fn scan_float_value(s: [u8], start: u64, end: u64, has_under: bool) -> f64 fails { ValueFault }		pkg/toml/parse/value/fast.blood:266
+fn		toml.emit_scalar	461	fn emit_scalar(token: ScalarToken, s: [u8], start: u64, end: u64, tagged: bool, mut out: std.bytes.Bytes) fails { ValueFault }		pkg/toml/parse/value/fast.blood:325
+> pkg/toml/parse/value.blood
+namespace		toml	2	namespace toml	Scalars and containers: value dispatch, date-times, numbers, arrays and inline tables.	
+const		toml.FAST_SCALAR	4	const FAST_SCALAR: u8 = 0u8		pkg/toml/parse/core/document.blood:111
+const		toml.FAST_COMPOSITE	5	const FAST_COMPOSITE: u8 = 1u8		pkg/toml/parse/core/document.blood:162
+const		toml.FAST_FAIL	6	const FAST_FAIL: u8 = 2u8		pkg/toml/parse/core/document.blood:121
+fn		toml.matches_word	9	fn matches_word(s: [u8], at: u64, word: [u8]) -> bool		pkg/toml/parse/value/scalar.blood:32
+enum		toml.ValueFault	16	enum ValueFault { DateDigit { at: u64 }, Hour { at: u64 }, TimeColon { at: u64 }, Minute { at: u64 }, FractionWithoutSeconds { at: u64 }, SecondsColon { at: u64 }, Second { at: u64 }, FractionDigit { at: u64 }, OffsetHour { at: u64 }, OffsetColon { at: u64 }, DateDash { at: u64 }, .. }	Scanner failures carry only a byte offset and reason. Only the exact parser turns them into a diagnostic.	pkg/toml/parse/value/fast.blood:13
+variant		toml.ValueFault.DateDigit	17	ValueFault.DateDigit { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:71
+variant		toml.ValueFault.Hour	18	ValueFault.Hour { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:118
+variant		toml.ValueFault.TimeColon	19	ValueFault.TimeColon { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:119
+variant		toml.ValueFault.Minute	20	ValueFault.Minute { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:122
+variant		toml.ValueFault.FractionWithoutSeconds	21	ValueFault.FractionWithoutSeconds { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:126
+variant		toml.ValueFault.SecondsColon	22	ValueFault.SecondsColon { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:132
+variant		toml.ValueFault.Second	23	ValueFault.Second { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:136
+variant		toml.ValueFault.FractionDigit	24	ValueFault.FractionDigit { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:110
+variant		toml.ValueFault.OffsetHour	25	ValueFault.OffsetHour { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:168
+variant		toml.ValueFault.OffsetColon	26	ValueFault.OffsetColon { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:169
+variant		toml.ValueFault.OffsetMinute	27	ValueFault.OffsetMinute { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:172
+variant		toml.ValueFault.DateDash	28	ValueFault.DateDash { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:199
+variant		toml.ValueFault.Month	29	ValueFault.Month { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:202
+variant		toml.ValueFault.Day	30	ValueFault.Day { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:207
+variant		toml.ValueFault.LeapSecond	31	ValueFault.LeapSecond { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:219
+variant		toml.ValueFault.Underscore	32	ValueFault.Underscore { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:242
+variant		toml.ValueFault.InitialUnderscore	33	ValueFault.InitialUnderscore { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:284
+variant		toml.ValueFault.Digit	34	ValueFault.Digit { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:294
+variant		toml.ValueFault.IntegerRange	35	ValueFault.IntegerRange { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:322
+variant		toml.ValueFault.ExpectedNumber	36	ValueFault.ExpectedNumber { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:339
+variant		toml.ValueFault.LeadingZero	37	ValueFault.LeadingZero { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:360
+variant		toml.ValueFault.InvalidNumber	38	ValueFault.InvalidNumber { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:363
+variant		toml.ValueFault.DecimalPoint	39	ValueFault.DecimalPoint { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:369
+variant		toml.ValueFault.CommentControl	40	ValueFault.CommentControl { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/fast.blood:30
+variant		toml.ValueFault.InlineEnd	41	ValueFault.InlineEnd { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/fast.blood:49
+variant		toml.ValueFault.InlineSeparator	42	ValueFault.InlineSeparator { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/fast.blood:56
+variant		toml.ValueFault.InlineLineEnd	43	ValueFault.InlineLineEnd { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/fast.blood:57
+variant		toml.ValueFault.TrailingComma	44	ValueFault.TrailingComma { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/fast.blood:66
+variant		toml.ValueFault.InlineNewline	45	ValueFault.InlineNewline { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/fast.blood:69
+variant		toml.ValueFault.ExpectedValue	46	ValueFault.ExpectedValue { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:51
+variant		toml.ValueFault.Float	47	ValueFault.Float { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/scalar.blood:416
+variant		toml.ValueFault.ArraySeparator	48	ValueFault.ArraySeparator { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/fast.blood:102
+variant		toml.ValueFault.ArrayEnd	49	ValueFault.ArrayEnd { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/fast.blood:96
+variant		toml.ValueFault.Depth	50	ValueFault.Depth { at: u64 }	One of the 34 values that `ValueFault` can be.	pkg/toml/parse/value/fast.blood:115
+fn		toml.ValueFault.diagnostic	54	fn ValueFault.diagnostic(e: ValueFault, s: [u8]) -> Error		
+fn		toml.quoted_value	93	fn quoted_value(mut p: Parser, s: [u8]) -> Lexeme fails { Error }		
+fn		toml.parser_value	114	fn parser_value(mut p: Parser, s: [u8], depth: u64) -> Value fails { Error }	Exact values share scalar scanners but keep the tree and diagnostic paths independent of speculative container scans.	pkg/toml/edit.blood:113
+fn		toml.parser_value_src	118	fn parser_value_src(mut p: Parser, s: [u8], src: str, depth: u64) -> Value fails { Error }		pkg/toml/parse/core/document.blood:160
+enum		toml.ArraySink	164	enum ArraySink { Tree, Skip, Index { target: u64 }, Last }		
+variant		toml.ArraySink.Tree	164	ArraySink.Tree	One of the 4 values that `ArraySink` can be.	
+variant		toml.ArraySink.Skip	164	ArraySink.Skip	One of the 4 values that `ArraySink` can be.	
+variant		toml.ArraySink.Index	164	ArraySink.Index { target: u64 }	One of the 4 values that `ArraySink` can be.	
+variant		toml.ArraySink.Last	164	ArraySink.Last	One of the 4 values that `ArraySink` can be.	
+fn		toml.select_value_seek	166	fn select_value_seek(move v: Value, segs: [SeekSeg]) -> Option<Value>		
+fn		toml.select_closed	176	fn select_closed(mut p: Parser, s: [u8], depth: u64, segs: [SeekSeg]) -> (u64, Option<Value>) fails { Error }		pkg/toml/parse/core/document.blood:505
+fn		toml.parser_array_exact	203	fn parser_array_exact(mut p: Parser, s: [u8], src: str, depth: u64) -> Value fails { Error }		
+fn		toml.array_contents_exact	258	fn array_contents_exact(mut p: Parser, s: [u8], src: str, depth: u64, sink: ArraySink, mut items: Vec<Value>, mut last_start: u64) fails { Error }		
+> pkg/toml/value.blood
+namespace		toml	4	namespace toml	The value tree a TOML document reads into: every scalar is its own case, an array is a `Vec` of values, and a table is its entries in document order. A date-time keeps the source text and its RFC 3339 shape, so a writer can reproduce the value byte for byte.	
+enum		toml.Spec	8	enum Spec { V1_0, V1_1 }	Which TOML specification version the parser validates against.	pkg/toml/edit_fmt_tests.blood:570
+variant		toml.Spec.V1_0	9	Spec.V1_0	One of the 2 values that `Spec` can be.	pkg/toml/edit_fmt_tests.blood:570
+variant		toml.Spec.V1_1	10	Spec.V1_1	One of the 2 values that `Spec` can be.	pkg/toml/edit_fmt_tests.blood:570
+enum		toml.DateKind	15	enum DateKind { OffsetDateTime, LocalDateTime, LocalDate, LocalTime }	Which RFC 3339 shape a date-time scalar has.	pkg/toml/toml_tests.blood:88
+variant		toml.DateKind.OffsetDateTime	16	DateKind.OffsetDateTime	One of the 4 values that `DateKind` can be.	pkg/toml/toml_tests.blood:100
+variant		toml.DateKind.LocalDateTime	17	DateKind.LocalDateTime	One of the 4 values that `DateKind` can be.	pkg/toml/toml_tests.blood:101
+variant		toml.DateKind.LocalDate	18	DateKind.LocalDate	One of the 4 values that `DateKind` can be.	pkg/toml/toml_tests.blood:102
+variant		toml.DateKind.LocalTime	19	DateKind.LocalTime	One of the 4 values that `DateKind` can be.	pkg/toml/toml_tests.blood:103
+struct		toml.Entry	23	struct Entry { key: str, value: Value }	One table member, in the order the document wrote it.	pkg/toml/rules_tests.blood:937
+enum		toml.Value	30	enum Value { Str { v: str }, Int { v: i64 }, Float { v: f64 }, Bool { v: bool }, DateTime { raw: str, kind: DateKind }, Array { items: Vec<Value> }, Table { entries: Vec<Entry> } }	A TOML value. Tables and arrays own their children, so the tree is finite and bounded by the parser's nesting cap.	pkg/toml/edit_fmt_tests.blood:23
+variant		toml.Value.Str	31	Value.Str { v: str }	One of the 7 values that `Value` can be.	pkg/toml/toml_tests.blood:1077
+variant		toml.Value.Int	32	Value.Int { v: i64 }	One of the 7 values that `Value` can be.	pkg/toml/toml_tests.blood:195
+variant		toml.Value.Float	33	Value.Float { v: f64 }	One of the 7 values that `Value` can be.	pkg/toml/toml_tests.blood:110
+variant		toml.Value.Bool	34	Value.Bool { v: bool }	One of the 7 values that `Value` can be.	pkg/toml/toml_tests.blood:1075
+variant		toml.Value.DateTime	35	Value.DateTime { raw: str, kind: DateKind }	One of the 7 values that `Value` can be.	pkg/toml/toml_tests.blood:91
+variant		toml.Value.Array	36	Value.Array { items: Vec<Value> }	One of the 7 values that `Value` can be.	pkg/toml/toml_tests.blood:120
+variant		toml.Value.Table	37	Value.Table { entries: Vec<Entry> }	One of the 7 values that `Value` can be.	pkg/toml/toml_tests.blood:121
+struct		toml.Error	42	struct Error { line: u64, col: u64, offset: u64, msg: str }	Where a document stopped, in one-based lines and Unicode scalar columns plus a zero-based byte offset.	pkg/toml/cst_path_tests.blood:4
+fn		toml.Value.get	73	fn Value.get(v: Value, key: str) -> Option<Value>	The value under `key` in a table, or `None` when this is not a table or has no such member.	
+fn		toml.Value.get_str	80	fn Value.get_str(v: Value, key: str) -> Option<str>	The string under `key`, when it is one.	
+fn		toml.Value.get_int	87	fn Value.get_int(v: Value, key: str) -> Option<i64>	The integer under `key`, when it is one.	
+fn		toml.Value.get_bool	94	fn Value.get_bool(v: Value, key: str) -> Option<bool>	The boolean under `key`, when it is one.	
+fn		toml.Value.get_table	101	fn Value.get_table(v: Value, key: str) -> Option<Value>	The table under `key`, when it is one.	
+fn		toml.Value.get_array	108	fn Value.get_array(v: Value, key: str) -> Option<Vec<Value>>	The array under `key`, when it is one.	
+fn		toml.Value.get_float	114	fn Value.get_float(v: Value, key: str) -> Option<f64>		
+fn		toml.Value.get_datetime	121	fn Value.get_datetime(v: Value, key: str) -> Option<(str, DateKind)>	Return the exact source spelling alongside its RFC 3339 shape.	
+enum		toml.PathSeg	131	enum PathSeg { Key { name: str }, Index { index: i64 } }	One segment of a TOML query or edit path: a table key (which also indexes an array when written as a canonical unsigned decimal like `arr.0`) or an explicit bracket array index (`arr[0]`, `items[-1]`).	pkg/toml/edit_fmt_tests.blood:463
+variant		toml.PathSeg.Key	132	PathSeg.Key { name: str }	One of the 2 values that `PathSeg` can be.	pkg/toml/toml_tests.blood:876
+variant		toml.PathSeg.Index	133	PathSeg.Index { index: i64 }	One of the 2 values that `PathSeg` can be.	pkg/toml/toml_tests.blood:876
+fn		toml.parse_segments_with	216	fn parse_segments_with(path: str, spec: Spec) -> Vec<PathSeg> fails { Error }	Decode a query or edit path under `spec`, supporting dotted keys (`a.b.c`), TOML-quoted keys (`"a.b".x`, `'lit'.0`, `""`), and bracket array indices (`arr[0].name`, `items[-1]`).	pkg/toml/rules_tests.blood:1215
+fn		toml.parse_segments	222	fn parse_segments(path: str) -> Vec<PathSeg> fails { Error }	Decode a query or edit path under TOML 1.1.	pkg/toml/edit_fmt_tests.blood:463
+fn		toml.resolve_array_index	227	fn resolve_array_index(index: i64, len: u64) -> Option<u64>	Resolve a signed array index (supporting negative indices from the end) against `len`.	pkg/toml/edit.blood:141
+fn		toml.parse_path_with	241	fn parse_path_with(path: str, spec: Spec) -> Vec<str> fails { Error }	Decode a dotted query under `spec`, including TOML escapes, literal and empty keys, and non-negative bracket indices (`arr[0]`). Array indices are interpreted at lookup time, so `01` remains a valid table key.	pkg/toml/cst_path_tests.blood:30
+fn		toml.parse_path	261	fn parse_path(path: str) -> Vec<str> fails { Error }	Decode a dotted query once under TOML 1.1, including TOML escapes, literal and empty keys.	pkg/toml/cst_path_tests.blood:5
+fn		toml.Value.select_segments	299	fn Value.select_segments(move v: Value, segs: [PathSeg]) -> Option<Value>	Consume a document and return just the chosen subtree, supporting both dotted keys and explicit bracket indices (including negative indices like `items[-1]`).	pkg/toml/rules_tests.blood:1111
+fn		toml.Value.select	312	fn Value.select(move v: Value, parts: [str]) -> Option<Value>	Consume a document and return just the chosen subtree, with no deep copies. Array indices are zero-based canonical unsigned decimals; a numeric table key is always literal. An empty list selects the whole document.	pkg/toml/toml_tests.blood:596
+fn		toml.Value.query	321	fn Value.query(move v: Value, path: str) -> Option<Value> fails { Error }	Parse a dotted or bracket-indexed path and keep only the selected subtree. Malformed paths fail with coordinates in `path`; absent keys or indices return `None`.	pkg/toml/edit_fmt_tests.blood:23

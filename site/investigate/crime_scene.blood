@@ -1,0 +1,29 @@
+namespace investigate
+
+/// What the blacklight found on the study floor.
+@derive(Eq, Show, Copy)
+pub enum Stain { Blood, Wine, Rust }
+
+/// Someone who was awake at midnight.
+pub service Witness {
+    fn recall(room: str) -> str fails { std.NotFound }
+}
+
+/// Examine a stain. The butler says it's wine.
+pub fn examine(stain: str) -> Stain {
+    if stain.contains("glows") { return .Blood }
+    if stain.contains("glass") { return .Wine }
+    .Rust
+}
+
+/// Follow the blood out of a room and count the drops.
+pub fn follow(room: str) -> u64
+    needs { Witness } fails { std.NotFound }
+{
+    let drops: u64 = 0
+    let account = Witness.recall(room)?
+    for detail in account.split("\n") {
+        if examine(detail) == .Blood { drops += 1 }
+    }
+    drops
+}

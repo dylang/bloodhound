@@ -1,0 +1,179 @@
+namespace bloodhound
+
+@derive(Eq, Show, Copy)
+pub enum Sort { Word, Keyword, Attribute, Text, Number, Mark }
+
+/// One piece of code. `start` and `end` count bytes, and `at` counts UTF-16 units, as the DOM does.
+@derive(Copy)
+pub struct Token {
+    start: u64
+    end: u64
+    at: u32
+    /// Counts from 1.
+    line: u32
+    sort: Sort
+    /// Whether it starts its line.
+    first: bool
+}
+
+/// A comment with a line to itself. `start` is after the slashes.
+@derive(Copy)
+pub struct Remark {
+    line: u32
+    start: u64
+    end: u64
+    /// Whether it's a `///` comment.
+    doc: bool
+}
+
+/// Blood source, split into its code and its comments.
+pub struct Script {
+    text: str
+    tokens: Vec<Token>
+    remarks: Vec<Remark>
+}
+
+priv fn is_word_byte(byte: u8) -> bool {
+    (byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) || (byte >= 48 && byte <= 57) || byte == 95 || byte >= 128
+}
+
+pub fn read_script(source: str) -> Script {
+    let tokens: Vec<Token> = []
+    let remarks: Vec<Remark> = []
+    let spans: Vec<syntax.Span> = []
+    let lexer = syntax.start("blood")
+    let base: u64 = 0
+    let at: u32 = 0
+    let number: u32 = 0
+    for line in source.split("\n") {
+        number += 1
+        let bytes: [u8] = line
+        let first = true
+        syntax.lex_line(mut lexer, line, mut spans)
+        for span in spans {
+            let start = base + span.start
+            let end = base + span.end
+            let whole: Option<Sort> = match span.tone {
+                .StringLit => .Some(.Text),
+                .Number => .Some(.Number),
+                _ => if bytes[span.start] == 64 { .Some(.Attribute) } else { .None },
+            }
+            if span.tone is .Comment {
+                if first {
+                    let from = span.start
+                    while from < span.end && bytes[from] == 47 { from += 1 }
+                    remarks.push(Remark { line: number, start: base + from, end, doc: from - span.start >= 3 })
+                }
+            } else if whole is .Some(sort) {
+                tokens.push(Token { start, end, at, line: number, sort, first })
+                first = false
+            } else {
+                let i = span.start
+                let place = at
+                while i < span.end {
+                    let from = i
+                    i += 1
+                    let named = is_word_byte(bytes[from])
+                    if named { while i < span.end && is_word_byte(bytes[i]) { i += 1 } }
+                    if bytes[from] > 32 {
+                        let sort: Sort = if !named { .Mark } else if span.tone is .Keyword { .Keyword } else { .Word }
+                        tokens.push(Token { start: base + from, end: base + i, at: place, line: number, sort, first })
+                        first = false
+                    }
+                    place += utf16_len(line[from..i])
+                }
+            }
+            at += utf16_len(line[span.start..span.end])
+        }
+        at += 1
+        base += bytes.len() + 1
+    }
+    Script { text: source.clone(), tokens: join_raw_words(source, tokens), remarks }
+}
+
+// Makes one word of a name such as `r#test`, which is spelled like a keyword.
+priv fn join_raw_words(source: str, tokens: [Token]) -> Vec<Token> {
+    let out: Vec<Token> = []
+    let i: u64 = 0
+    while i < tokens.len() {
+        let token = tokens[i]
+        if i + 2 < tokens.len() && source[token.start..token.end] == "r" && tokens[i + 1].start == token.end
+            && source[tokens[i + 1].start..tokens[i + 1].end] == "#" && tokens[i + 2].start == tokens[i + 1].end {
+            out.push(Token { start: token.start, end: tokens[i + 2].end, at: token.at, line: token.line, sort: .Word, first: token.first })
+            i += 3
+        } else {
+            out.push(token)
+            i += 1
+        }
+    }
+    out
+}
+
+// Whether token `i` exists and reads `word`.
+pub fn Script.is(script: Script, i: u64, word: str) -> bool {
+    if i >= script.tokens.len() { return false }
+    let token = script.tokens[i]
+    token.sort != .Text && script.text[token.start..token.end] == word
+}
+
+pub fn Script.is_any(script: Script, i: u64, words: [str]) -> bool {
+    for word in words { if script.is(i, word) { return true } }
+    false
+}
+
+pub fn Script.is_word(script: Script, i: u64) -> bool {
+    i < script.tokens.len() && (script.tokens[i].sort == .Word || script.tokens[i].sort == .Keyword)
+}
+
+// Whether nothing separates token `i` from the one before it.
+pub fn Script.touches(script: Script, i: u64) -> bool {
+    i > 0 && i < script.tokens.len() && script.tokens[i].start == script.tokens[i - 1].end
+}
+
+// The place after the bracket that closes the one at `i`.
+pub fn Script.skip_brackets(script: Script, i: u64) -> u64 {
+    let depth: u64 = 0
+    let next = i
+    while next < script.tokens.len() {
+        if script.is_any(next, ["(", "[", "{"]) { depth += 1 }
+        if script.is_any(next, [")", "]", "}"]) {
+            if depth <= 1 { return next + 1 }
+            depth -= 1
+        }
+        next += 1
+    }
+    next
+}
+
+// The place after the dotted name at `i`.
+pub fn Script.skip_path(script: Script, i: u64) -> u64 {
+    let next = i
+    while script.is_word(next) {
+        next += 1
+        if !script.is(next, ".") || !script.is_word(next + 1) { break }
+        next += 1
+    }
+    next
+}
+
+// The code from one token to another, as written except for the `r#` of raw names.
+pub fn Script.source(script: Script, from: u64, to: u64) -> str {
+    if from >= to { return "" }
+    let text = script.text[script.tokens[from].start..script.tokens[to - 1].end].clone()
+    std.text.replace(text, "r#", "")
+}
+
+// The code from one token to another on a single line, without comments.
+pub fn Script.flat(script: Script, from: u64, to: u64) -> str {
+    let out = ""
+    for i in from..to {
+        // A list written one item to a line ends in a comma.
+        if script.is(i, ",") && script.is_any(i + 1, [")", "]", "}"]) { continue }
+        let after_open = i > 0 && script.is_any(i - 1, ["(", "["])
+        if i > from && !script.touches(i) && !after_open && !script.is_any(i, [")", "]", ","]) { out.push(" ") }
+        let token = script.tokens[i]
+        let text = script.text[token.start..token.end]
+        out.push(if token.sort == .Word && text.starts_with("r#") { text[2..text.len()] } else { text })
+    }
+    out
+}

@@ -1,0 +1,261 @@
+> pkg/otel/attribute.blood
+namespace		otel	2	namespace otel	OpenTelemetry span attributes, events, links, status, resource, scope, and span limits.	
+enum		otel.AttrValue	6	enum AttrValue { Bool(bool), Int(i64), Float(f64), Str(str), BoolArray(Vec<bool>), IntArray(Vec<i64>), FloatArray(Vec<f64>), StrArray(Vec<str>), Bytes(Vec<u8>) }	OTel `AnyValue` attribute value supporting scalars, homogeneous arrays, and raw bytes.	pkg/otel/otlp_scope_tests.blood:577
+variant		otel.AttrValue.Bool	7	AttrValue.Bool(bool)	One of the 9 values that `AttrValue` can be.	
+variant		otel.AttrValue.Int	8	AttrValue.Int(i64)	One of the 9 values that `AttrValue` can be.	
+variant		otel.AttrValue.Float	9	AttrValue.Float(f64)	One of the 9 values that `AttrValue` can be.	
+variant		otel.AttrValue.Str	10	AttrValue.Str(str)	One of the 9 values that `AttrValue` can be.	
+variant		otel.AttrValue.BoolArray	11	AttrValue.BoolArray(Vec<bool>)	One of the 9 values that `AttrValue` can be.	
+variant		otel.AttrValue.IntArray	12	AttrValue.IntArray(Vec<i64>)	One of the 9 values that `AttrValue` can be.	pkg/otel/otlp_scope_tests.blood:577
+variant		otel.AttrValue.FloatArray	13	AttrValue.FloatArray(Vec<f64>)	One of the 9 values that `AttrValue` can be.	
+variant		otel.AttrValue.StrArray	14	AttrValue.StrArray(Vec<str>)	One of the 9 values that `AttrValue` can be.	
+variant		otel.AttrValue.Bytes	15	AttrValue.Bytes(Vec<u8>)	One of the 9 values that `AttrValue` can be.	
+struct		otel.Attribute	20	struct Attribute { key: str, value: AttrValue }	Key-value attribute attached to a span, event, link, resource, or instrumentation scope.	pkg/otel/otlp_scope_tests.blood:450
+fn		otel.Attribute.str	27	fn Attribute.str(key: str, value: str) -> Attribute	Constructs a string attribute.	pkg/otel/otlp_scope_tests.blood:450
+fn		otel.Attribute.int	33	fn Attribute.int(key: str, value: i64) -> Attribute	Constructs a 64-bit signed integer attribute.	pkg/otel/otlp_tests.blood:37
+fn		otel.Attribute.float	39	fn Attribute.float(key: str, value: f64) -> Attribute	Constructs a 64-bit floating-point attribute.	pkg/otel/otlp_tests.blood:39
+fn		otel.Attribute.bool	45	fn Attribute.bool(key: str, value: bool) -> Attribute	Constructs a boolean attribute.	pkg/otel/otlp_tests.blood:35
+fn		otel.Attribute.bytes	51	fn Attribute.bytes(key: str, move value: Vec<u8>) -> Attribute	Constructs a raw bytes attribute.	pkg/otel/otlp_tests.blood:41
+fn		otel.Attribute.str_array	57	fn Attribute.str_array(key: str, move value: Vec<str>) -> Attribute	Constructs a string-array attribute.	pkg/otel/otlp_tests.blood:45
+fn		otel.Attribute.int_array	63	fn Attribute.int_array(key: str, move value: Vec<i64>) -> Attribute	Constructs an integer-array attribute.	pkg/otel/otlp_tests.blood:43
+fn		otel.Attribute.float_array	69	fn Attribute.float_array(key: str, move value: Vec<f64>) -> Attribute	Constructs a float-array attribute.	pkg/otel/otlp_tests.blood:44
+fn		otel.Attribute.bool_array	75	fn Attribute.bool_array(key: str, move value: Vec<bool>) -> Attribute	Constructs a boolean-array attribute.	pkg/otel/otlp_tests.blood:42
+enum		otel.SpanKind	81	enum SpanKind { Unspecified, Internal, Server, Client, Producer, Consumer }	OpenTelemetry `SpanKind` matching OTLP wire enum numbers (`0..=5`).	pkg/otel/otlp/proto.blood:1019
+variant		otel.SpanKind.Unspecified	82	SpanKind.Unspecified	One of the 6 values that `SpanKind` can be.	
+variant		otel.SpanKind.Internal	83	SpanKind.Internal	One of the 6 values that `SpanKind` can be.	
+variant		otel.SpanKind.Server	84	SpanKind.Server	One of the 6 values that `SpanKind` can be.	
+variant		otel.SpanKind.Client	85	SpanKind.Client	One of the 6 values that `SpanKind` can be.	
+variant		otel.SpanKind.Producer	86	SpanKind.Producer	One of the 6 values that `SpanKind` can be.	
+variant		otel.SpanKind.Consumer	87	SpanKind.Consumer	One of the 6 values that `SpanKind` can be.	
+fn		otel.SpanKind.to_i32	92	fn SpanKind.to_i32(k: SpanKind) -> i32	OTLP wire enum number for `k`.	
+fn		otel.SpanKind.from_i32	105	fn SpanKind.from_i32(v: i32) -> SpanKind	Decodes an OTLP wire enum number to `SpanKind`, defaulting unknown values to `Unspecified`.	pkg/otel/otlp/proto.blood:1047
+enum		otel.StatusCode	118	enum StatusCode { Unset, Ok, Error }	OpenTelemetry `StatusCode` matching OTLP wire enum numbers (`0..=2`).	pkg/otel/otlp/proto.blood:1007
+variant		otel.StatusCode.Unset	119	StatusCode.Unset	One of the 3 values that `StatusCode` can be.	
+variant		otel.StatusCode.Ok	120	StatusCode.Ok	One of the 3 values that `StatusCode` can be.	
+variant		otel.StatusCode.Error	121	StatusCode.Error	One of the 3 values that `StatusCode` can be.	
+fn		otel.StatusCode.to_i32	126	fn StatusCode.to_i32(c: StatusCode) -> i32	OTLP wire enum number for `c`.	
+fn		otel.StatusCode.from_i32	136	fn StatusCode.from_i32(v: i32) -> StatusCode	Decodes an OTLP wire enum number to `StatusCode`.	pkg/otel/otlp/proto.blood:1007
+struct		otel.SpanStatus	147	struct SpanStatus { code: StatusCode = .Unset, message: str = "" }	Span completion status with OTel precedence rules (`Ok` cannot be overwritten; `message` is only retained when `code == .Error`).	pkg/otel/otlp_scope_tests.blood:458
+fn		otel.SpanStatus.unset	154	fn SpanStatus.unset() -> SpanStatus	Default unset status.	pkg/otel/otlp/proto.blood:1028
+fn		otel.SpanStatus.ok	160	fn SpanStatus.ok() -> SpanStatus	Successful status (clears any error message).	pkg/otel/span_sampler_tests.blood:141
+fn		otel.SpanStatus.error	166	fn SpanStatus.error(message: str) -> SpanStatus	Error status with description `message`.	pkg/otel/otlp_tests.blood:65
+fn		otel.SpanStatus.update	172	fn SpanStatus.update(mut st: SpanStatus, code: StatusCode, message: str)	Applies an OTel status transition to `st` in place (`Unset` is ignored; `Ok` locks status).	
+struct		otel.SpanLimits	192	struct SpanLimits { max_attributes: u32 = 128u32, max_events: u32 = 128u32, max_links: u32 = 128u32, max_attributes_per_event: u32 = 128u32, max_attributes_per_link: u32 = 128u32, max_attribute_value_len: u32 = 0u32 }	Per-span recording bounds matching OpenTelemetry SDK defaults. `max_attribute_value_len == 0` disables string truncation.	pkg/otel/span_sampler_tests.blood:79
+fn		otel.SpanLimits.default	203	fn SpanLimits.default() -> SpanLimits	Default OTel SDK span limits (128 attributes/events/links, unlimited value length).	pkg/otel/span.blood:71
+fn		otel.truncate_utf8	209	fn truncate_utf8(s: str, max_len: u32) -> str	Truncates `s` to at most `max_len` bytes on a valid UTF-8 code-point boundary. Returns `s.clone()` unchanged when `max_len == 0` or `s.len() <= max_len`.	pkg/otel/span_sampler_tests.blood:119
+fn		otel.upsert_attribute	241	fn upsert_attribute(mut attrs: Vec<Attribute>, key: str, move val: AttrValue, max_attrs: u32, max_val_len: u32) -> bool	Inserts or updates `(key, val)` in `attrs` respecting `max_attrs` and `max_val_len`. Returns `true` when stored, `false` when dropped due to `max_attrs` (existing keys update in place).	pkg/otel/otlp/http.blood:233
+struct		otel.Event	271	struct Event { name: str, time_unix_nano: u64 = 0u64, attributes: Vec<Attribute> = [], dropped_attributes_count: u32 = 0u32 }	Timed event recorded on a span.	pkg/otel/otlp_tests.blood:49
+struct		otel.Link	280	struct Link { context: TraceContext, attributes: Vec<Attribute> = [], dropped_attributes_count: u32 = 0u32 }	Link from a span to another causal `TraceContext`.	pkg/otel/otlp_tests.blood:58
+struct		otel.Resource	288	struct Resource { attributes: Vec<Attribute> = [], schema_url: str = "", dropped_attributes_count: u32 = 0u32 }	Entity producing telemetry (for example `service.name`, `service.version`, `deployment.environment`).	pkg/otel/otlp_scope_tests.blood:120
+fn		otel.Resource.empty	296	fn Resource.empty() -> Resource	Empty `Resource`.	pkg/otel/otlp_scope_tests.blood:499
+fn		otel.Resource.with_service_name	301	fn Resource.with_service_name(name: str) -> Resource	Builds a `Resource` with `service.name` set.	pkg/otel/otlp_scope_tests.blood:120
+fn		otel.Resource.new	310	fn Resource.new(move attributes: Vec<Attribute>, schema_url: str = "") -> Resource	Builds a `Resource` from explicit attributes and optional `schema_url`.	pkg/otel/otlp_tests.blood:71
+struct		otel.Scope	320	struct Scope { name: str = "", version: str = "", schema_url: str = "", attributes: Vec<Attribute> = [], dropped_attributes_count: u32 = 0u32 }	Instrumentation library / module identity emitted in OTLP `ScopeSpans`.	pkg/otel/otlp_scope_tests.blood:21
+fn		otel.Scope.new	329	fn Scope.new(name: str, version: str = "", schema_url: str = "") -> Scope	Builds an instrumentation `Scope`.	pkg/otel/otlp_scope_tests.blood:21
+> pkg/otel/id.blood
+namespace		otel	3	namespace otel	OpenTelemetry trace-flag bits, W3C `TraceState`, always-valid `TraceContext`, package `Error`, and fast PRNG-backed `IdGenerator` over `std.log.{TraceId, SpanId, SpanContext}`.	
+const		otel.TRACESTATE_MAX_ENTRIES	6	const TRACESTATE_MAX_ENTRIES: u64 = 32u64	Maximum number of `tracestate` list members permitted by W3C Trace Context.	pkg/otel/propagate.blood:47
+const		otel.TRACESTATE_MAX_FIELD_LEN	9	const TRACESTATE_MAX_FIELD_LEN: u64 = 256u64	Maximum length in bytes of a `tracestate` key or value.	
+enum		otel.Error	13	enum Error { InvalidTraceId { detail: str }, InvalidSpanId { detail: str }, InvalidTraceState { detail: str }, InvalidBaggage { detail: str }, Proto { err: proto.Error }, Http { detail: str, status: u16, retryable: bool }, Encode { detail: str }, Shutdown, .. }	Errors raised by `pkg/otel` parsing, encoding, configuration, and OTLP export operations.	pkg/otel/id_propagate_tests.blood:120
+variant		otel.Error.InvalidTraceId	14	Error.InvalidTraceId { detail: str }	One of the 9 values that `Error` can be.	pkg/otel/otlp/proto.blood:954
+variant		otel.Error.InvalidSpanId	15	Error.InvalidSpanId { detail: str }	One of the 9 values that `Error` can be.	pkg/otel/otlp/proto.blood:961
+variant		otel.Error.InvalidTraceState	16	Error.InvalidTraceState { detail: str }	One of the 9 values that `Error` can be.	pkg/otel/propagate.blood:48
+variant		otel.Error.InvalidBaggage	17	Error.InvalidBaggage { detail: str }	One of the 9 values that `Error` can be.	pkg/otel/id_propagate_tests.blood:427
+variant		otel.Error.Proto	18	Error.Proto { err: proto.Error }	One of the 9 values that `Error` can be.	pkg/otel/otlp/proto.blood:1197
+variant		otel.Error.Http	19	Error.Http { detail: str, status: u16, retryable: bool }	One of the 9 values that `Error` can be.	pkg/otel/otlp_tests.blood:188
+variant		otel.Error.Encode	20	Error.Encode { detail: str }	One of the 9 values that `Error` can be.	pkg/otel/otlp_resp_tests.blood:8
+variant		otel.Error.InvalidConfig	21	Error.InvalidConfig { detail: str }	One of the 9 values that `Error` can be.	pkg/otel/otlp_tests.blood:1144
+variant		otel.Error.Shutdown	22	Error.Shutdown	One of the 9 values that `Error` can be.	
+const		otel.TRACE_FLAG_SAMPLED	26	const TRACE_FLAG_SAMPLED: u8 = 1u8	Sampled trace-flag bit (`0x01`, W3C Trace Context).	pkg/otel/id_propagate_tests.blood:69
+const		otel.TRACE_FLAG_RANDOM	31	const TRACE_FLAG_RANDOM: u8 = 2u8	Random trace-id flag bit (`0x02`, W3C Trace Context Level 2). Preserved on version-`00` `traceparent` headers; `std.log.SpanContext.parse_traceparent` masks future versions (`01..=fe`) to `TRACE_FLAG_SAMPLED` per Level 1.	pkg/otel/id_propagate_tests.blood:69
+struct		otel.TraceStateEntry	35	struct TraceStateEntry { key: str, value: str }	One vendor key-value entry in W3C `tracestate`.	pkg/otel/otlp/json.blood:48
+struct		otel.TraceState	42	struct TraceState { .. }	Ordered list of vendor-specific W3C `tracestate` entries (at most 32).	pkg/otel/id_propagate_tests.blood:105
+fn		otel.TraceState.empty	48	fn TraceState.empty() -> TraceState	An empty `TraceState` (zero heap allocations).	pkg/otel/id_propagate_tests.blood:132
+fn		otel.TraceState.is_empty	54	fn TraceState.is_empty(ts: TraceState) -> bool	Whether `ts` holds no entries.	
+fn		otel.TraceState.len	60	fn TraceState.len(ts: TraceState) -> u64	Number of entries in `ts`.	
+fn		otel.TraceState.entries	66	fn TraceState.entries(ts: TraceState) -> [TraceStateEntry]	Borrowed slice of entries in wire order (most recently updated first).	
+fn		otel.TraceState.get	71	fn TraceState.get(ts: TraceState, key: str) -> Option<str>	Looks up the value for `key`, or `None` when absent.	
+fn		otel.is_valid_tracestate_key	136	fn is_valid_tracestate_key(key: str) -> bool	Validates a W3C `tracestate` key (simple key `<= 256` or `tenant@system` `<= 241 + 1 + 14`).	pkg/otel/id_propagate_tests.blood:124
+fn		otel.is_valid_tracestate_value	163	fn is_valid_tracestate_value(value: str) -> bool	Validates a W3C `tracestate` value (`1..=256` printable ASCII excluding `,` and `=`, with no trailing space).	pkg/otel/id_propagate_tests.blood:127
+fn		otel.TraceState.insert	169	fn TraceState.insert(mut ts: TraceState, key: str, value: str) fails { Error }	Inserts or updates `(key, value)` at the front of `ts`, enforcing W3C key/value syntax and the 32-entry limit (dropping the oldest tail entry if inserting a new key when full).	
+fn		otel.TraceState.delete	200	fn TraceState.delete(mut ts: TraceState, key: str)	Removes `key` from `ts` when present, preserving the relative order of remaining entries.	
+fn		otel.TraceState.push_header	220	fn TraceState.push_header(ts: TraceState, mut out: std.bytes.Bytes)	Appends the W3C `tracestate` header value into `out`.	
+fn		otel.TraceState.to_header	233	fn TraceState.to_header(ts: TraceState) -> str	Formats `ts` as a W3C `tracestate` header value (empty string when empty).	
+struct		otel.TraceContext	243	struct TraceContext { span: std.log.SpanContext, trace_state: TraceState = TraceState.empty() }	Always-valid distributed trace context pairing a non-zero `std.log.SpanContext` (`traceparent`) with W3C `TraceState` (`tracestate`).	pkg/otel/id_propagate_tests.blood:66
+fn		otel.TraceContext.otlp_flags	257	fn TraceContext.otlp_flags(ctx: TraceContext) -> u32	Encodes the OTLP v1.3+ `Span.flags` / `Link.flags` 32-bit word for `ctx`.	
+struct		otel.IdGenerator	265	struct IdGenerator { .. }	Fast SplitMix64-based generator for non-zero `std.log.TraceId` and `std.log.SpanId` values. Seed once from `std.sys.Random` (`IdGenerator.from_random`) for production use or pass an explicit seed (`IdGenerator.seeded`) for deterministic tests and benchmarks.	pkg/otel/id_propagate_tests.blood:12
+fn		otel.IdGenerator.seeded	271	fn IdGenerator.seeded(seed: u64) -> IdGenerator	Deterministic `IdGenerator` initialized from `seed`.	pkg/otel/id_propagate_tests.blood:12
+fn		otel.IdGenerator.from_random	278	fn IdGenerator.from_random() -> IdGenerator needs { std.sys.Random } fails { std.os.Errno }	Production `IdGenerator` seeded from 8 bytes of OS entropy via `std.sys.Random`. Fails with `std.os.Errno { code: std.os.EIO }` if `std.sys.Random.bytes` does not return exactly 8 bytes.	pkg/otel/id_propagate_tests.blood:27
+fn		otel.IdGenerator.next_trace_id	287	fn IdGenerator.next_trace_id(mut g: IdGenerator) -> std.log.TraceId	Draws a non-zero 128-bit `std.log.TraceId`. SplitMix64 is a full-period bijection on `u64`, so two consecutive draws are never both zero.	
+fn		otel.IdGenerator.next_span_id	298	fn IdGenerator.next_span_id(mut g: IdGenerator) -> std.log.SpanId	Draws a non-zero 64-bit `std.log.SpanId`. SplitMix64 yields zero once per `2^64` draws, so this skips at most one draw.	
+> pkg/otel/otlp/http.blood
+namespace		otel	4	namespace otel	OTLP/HTTP trace exporter over `http.Client` with protobuf or JSON wire encoding, optional gzip compression, bounded retry with `Retry-After`, partial-success decoding, and standard `OTEL_*` environment configuration.	
+const		otel.DEFAULT_OTLP_HTTP_ENDPOINT	7	const DEFAULT_OTLP_HTTP_ENDPOINT: str = "http://localhost:4318/v1/traces"	Default OTLP/HTTP traces endpoint (`http://localhost:4318/v1/traces`).	pkg/otel/otlp_http_env_tests.blood:90
+enum		otel.OtlpProtocol	11	enum OtlpProtocol { Protobuf, Json }	OTLP/HTTP serialization format.	
+variant		otel.OtlpProtocol.Protobuf	12	OtlpProtocol.Protobuf	One of the 2 values that `OtlpProtocol` can be.	
+variant		otel.OtlpProtocol.Json	13	OtlpProtocol.Json	One of the 2 values that `OtlpProtocol` can be.	
+fn		otel.OtlpProtocol.content_type	18	fn OtlpProtocol.content_type(p: OtlpProtocol) -> str	Wire content-type header value for `p`.	
+enum		otel.Compression	27	enum Compression { None, Gzip }	Optional OTLP/HTTP request body compression.	
+variant		otel.Compression.None	28	Compression.None	One of the 2 values that `Compression` can be.	
+variant		otel.Compression.Gzip	29	Compression.Gzip	One of the 2 values that `Compression` can be.	
+struct		otel.OtlpHttpConfig	35	struct OtlpHttpConfig { endpoint: str = DEFAULT_OTLP_HTTP_ENDPOINT, protocol: OtlpProtocol = .Protobuf, compression: Compression = .None, headers: Vec<(str, str)> = [], timeout_ms: u64 = 10_000u64, max_retries: u32 = 3u32, initial_backoff_ms: u64 = 100u64, max_backoff_ms: u64 = 2000u64, .. }	Configuration for `OtlpHttpExporter`. `std.Show` redacts `headers` values as `<REDACTED>`.	pkg/otel/otlp_http_env_tests.blood:19
+fn		otel.OtlpHttpConfig.default	80	fn OtlpHttpConfig.default() -> OtlpHttpConfig	Default OTLP/HTTP exporter configuration (protobuf, uncompressed, `http://localhost:4318/v1/traces`).	pkg/otel/otlp_tests.blood:1159
+fn		otel.normalize_traces_endpoint	86	fn normalize_traces_endpoint(base: str) -> str	Appends `/v1/traces` to a base OTLP endpoint URL path when no signal path is present, preserving any trailing query string.	pkg/otel/otlp_tests.blood:692
+fn		otel.parse_otlp_headers_env	112	fn parse_otlp_headers_env(raw: str) -> Vec<(str, str)>	Parses comma-separated `k=v` header pairs from `OTEL_EXPORTER_OTLP_HEADERS` (with optional percent-decoding on values per OTel env spec).	
+fn		otel.OtlpHttpConfig.from_env	175	fn OtlpHttpConfig.from_env() -> OtlpHttpConfig needs { std.sys.Env } fails { Error }	Loads `OtlpHttpConfig` from standard OpenTelemetry environment variables: `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` / `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` / `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_TRACES_COMPRESSION` / `OTEL_EXPORTER_OTLP_COMPRESSION`,…	pkg/otel/otlp_http_env_tests.blood:19
+fn		otel.resource_from_env	228	fn resource_from_env() -> Resource needs { std.sys.Env }	Builds a `Resource` from `OTEL_RESOURCE_ATTRIBUTES` and `OTEL_SERVICE_NAME` (`OTEL_SERVICE_NAME` takes precedence over `service.name` in `OTEL_RESOURCE_ATTRIBUTES`, even when `OTEL_RESOURCE_ATTRIBUTES` supplies 128 or more distinct keys).	pkg/otel/otlp_tests.blood:220
+fn		otel.is_otlp_retryable_status	254	fn is_otlp_retryable_status(status: u16) -> bool	OTLP/HTTP retryable status codes per OpenTelemetry OTLP specification (§Retryable HTTP).	
+struct		otel.OtlpHttpExporter	302	struct OtlpHttpExporter { config: OtlpHttpConfig, .. }	Stateful OTLP/HTTP trace exporter with reusable encoding, gzip, DEFLATE scratch, and batch-drain buffers.	pkg/otel/otlp_tests.blood:167
+fn		otel.OtlpHttpExporter.new	311	fn OtlpHttpExporter.new(move config: OtlpHttpConfig = OtlpHttpConfig.default()) -> OtlpHttpExporter	Creates a new `OtlpHttpExporter` from `config`.	pkg/otel/otlp_tests.blood:167
+fn		otel.OtlpHttpExporter.export_request	460	fn OtlpHttpExporter.export_request(mut exp: OtlpHttpExporter, req: ExportTraceRequest) -> ExportResponse needs { http.Client, std.sys.Clock } fails { Error }	Encodes and exports `req` over OTLP/HTTP.	
+fn		otel.OtlpHttpExporter.export_spans	476	fn OtlpHttpExporter.export_spans(mut exp: OtlpHttpExporter, resource: Resource, spans: [SpanData]) -> ExportResponse needs { http.Client, std.sys.Clock } fails { Error }	Encodes and exports `(resource, spans)` over OTLP/HTTP without cloning `SpanData`.	
+fn		otel.OtlpHttpExporter.flush_batch	494	fn OtlpHttpExporter.flush_batch(mut exp: OtlpHttpExporter, mut batch: BatchProcessor) -> ExportResponse needs { http.Client, std.sys.Clock } fails { Error }	Drains one batch from `batch` using `exp`'s reusable batch buffer, exports it, and updates `batch`'s accounting.	
+fn		otel.OtlpHttpExporter.flush_all	528	fn OtlpHttpExporter.flush_all(mut exp: OtlpHttpExporter, mut batch: BatchProcessor) -> BatchStats needs { http.Client, std.sys.Clock } fails { Error }	Drains and exports all currently queued batches from `batch` until empty.	
+fn		otel.OtlpHttpExporter.flush_shared_batch	581	fn OtlpHttpExporter.flush_shared_batch(mut exp: OtlpHttpExporter, shared: SharedBatchProcessor) -> ExportResponse needs { http.Client, std.sys.Clock } fails { Error }	Drains one batch from `shared` (releasing the mutex before network I/O), exports it via `exp`'s reusable batch buffer, and records outcome accounting on `shared`.	
+fn		otel.OtlpHttpExporter.flush_shared_all	598	fn OtlpHttpExporter.flush_shared_all(mut exp: OtlpHttpExporter, shared: SharedBatchProcessor) -> BatchStats needs { http.Client, std.sys.Clock } fails { Error }	Drains and exports at most the count of spans pending in `shared` at entry (`shared.len()`), in FIFO batches of up to `max_export_batch_size` spans.	
+> pkg/otel/otlp/json.blood
+namespace		otel	5	namespace otel	Interoperable OTLP/HTTP JSON v1.x trace encoder (`application/json`). Follows the OpenTelemetry OTLP JSON Protobuf mapping: lowerCamelCase keys, lowercase hex `traceId`/`spanId`/`parentSpanId`, quoted decimal `fixed64`/`int64` strings, and standard base64 `bytesValue`.	
+fn		otel.encode_export_trace_json_into	329	fn encode_export_trace_json_into(req: ExportTraceRequest, mut out: std.bytes.Bytes)	Encodes `req` as OTLP/HTTP JSON into `out`.	pkg/otel/otlp/http.blood:470
+fn		otel.encode_export_trace_json	365	fn encode_export_trace_json(req: ExportTraceRequest) -> str	Encodes `req` as an OTLP/HTTP JSON string.	
+fn		otel.encode_spans_json_into	372	fn encode_spans_json_into(resource: Resource, spans: [SpanData], mut out: std.bytes.Bytes)	Encodes `(resource, spans)` directly into OTLP/HTTP JSON bytes inside `out`, grouping by scope.	pkg/otel/otlp_scope_tests.blood:352
+fn		otel.encode_spans_json	469	fn encode_spans_json(resource: Resource, spans: [SpanData]) -> str	Encodes `(resource, spans)` as a standalone OTLP/HTTP JSON string.	pkg/otel/otlp_scope_tests.blood:138
+fn		otel.decode_export_trace_response_json	478	fn decode_export_trace_response_json(data: [u8]) -> ExportResponse fails { Error }	Decodes an OTLP/HTTP JSON `ExportTraceServiceResponse` (including `partialSuccess`, accepting `rejectedSpans` as either a quoted Proto3 int64 string or a JSON integer).	pkg/otel/otlp_resp_tests.blood:7
+> pkg/otel/otlp/proto.blood
+namespace		otel	4	namespace otel	Interoperable OTLP/Protobuf v1.x trace wire encoder and decoder over `pkg/proto`. Uses exact precomputed submessage lengths for single-pass forward serialization with zero intermediate sub-buffers and zero memmove fixups.	
+struct		otel.ScopeSpans	8	struct ScopeSpans { scope: Scope = Scope {}, spans: Vec<SpanData> = [], schema_url: str = "" }	OTLP `ScopeSpans` message grouping spans from one `InstrumentationScope`.	pkg/otel/otlp_scope_tests.blood:452
+struct		otel.ResourceSpans	16	struct ResourceSpans { resource: Resource = Resource.empty(), scope_spans: Vec<ScopeSpans> = [], schema_url: str = "" }	OTLP `ResourceSpans` message grouping scoped spans from one `Resource`.	pkg/otel/otlp_scope_tests.blood:448
+struct		otel.ExportTraceRequest	24	struct ExportTraceRequest { resource_spans: Vec<ResourceSpans> = [] }	Top-level OTLP `ExportTraceServiceRequest`.	pkg/otel/otlp_scope_tests.blood:103
+struct		otel.PartialSuccess	30	struct PartialSuccess { rejected_spans: i64 = 0i64, error_message: str = "" }	OTLP `ExportTracePartialSuccess` returned by collectors on partial acceptance.	pkg/otel/otlp_resp_tests.blood:24
+struct		otel.ExportResponse	37	struct ExportResponse { partial_success: Option<PartialSuccess> = .None }	Top-level OTLP `ExportTraceServiceResponse`.	pkg/otel/otlp_resp_tests.blood:7
+fn		otel.encode_export_trace_request_into	489	fn encode_export_trace_request_into(req: ExportTraceRequest, mut out: std.bytes.Bytes)	Encodes `req` into OTLP/Protobuf wire bytes, appending into `out` (single-pass size cache, exact pre-reservation, zero redundant `size_span` walks).	pkg/otel/otlp/http.blood:469
+fn		otel.encode_export_trace_request	543	fn encode_export_trace_request(req: ExportTraceRequest) -> Vec<u8>	Encodes `req` as a standalone OTLP/Protobuf `Vec<u8>`.	
+fn		otel.encode_spans_proto_into	583	fn encode_spans_proto_into(resource: Resource, spans: [SpanData], mut out: std.bytes.Bytes)	Encodes `(resource, spans)` directly into OTLP/Protobuf wire bytes inside `out`, grouping spans by `InstrumentationScope` without cloning `SpanData`.	pkg/otel/otlp_scope_tests.blood:347
+fn		otel.encode_spans_proto	716	fn encode_spans_proto(resource: Resource, spans: [SpanData]) -> Vec<u8>	Encodes `(resource, spans)` as a standalone OTLP/Protobuf `Vec<u8>`.	pkg/otel/otlp_scope_tests.blood:131
+fn		otel.decode_export_trace_request	1180	fn decode_export_trace_request(data: [u8], options: proto.Options = proto.Options.standard()) -> ExportTraceRequest fails { Error }	Decodes an OTLP/Protobuf `ExportTraceServiceRequest` from raw wire bytes. Repeated singular embedded messages merge in wire order and cumulative cloned scope bytes are bounded.	pkg/otel/otlp_scope_tests.blood:132
+fn		otel.decode_export_trace_response	1239	fn decode_export_trace_response(data: [u8], options: proto.Options = proto.Options.standard()) -> ExportResponse fails { Error }	Decodes an OTLP/Protobuf `ExportTraceServiceResponse` (including `partial_success`).	pkg/otel/otlp_scope_tests.blood:378
+> pkg/otel/propagate.blood
+namespace		otel	3	namespace otel	W3C Trace Context (`tracestate`, with `traceparent` delegated to `std.log.SpanContext`) and W3C Baggage (`baggage`) propagation parsers, formatters, and `http.ClientHeaders` adapters.	
+const		otel.HEADER_TRACEPARENT	6	const HEADER_TRACEPARENT: str = "traceparent"	Canonical lowercase W3C header names.	
+const		otel.HEADER_TRACESTATE	7	const HEADER_TRACESTATE: str = "tracestate"		
+const		otel.HEADER_BAGGAGE	8	const HEADER_BAGGAGE: str = "baggage"		
+const		otel.BAGGAGE_MAX_ENTRIES	11	const BAGGAGE_MAX_ENTRIES: u64 = 180u64	W3C Baggage limits (180 list members, 8192 bytes total).	
+const		otel.BAGGAGE_MAX_BYTES	12	const BAGGAGE_MAX_BYTES: u64 = 8192u64		
+fn		otel.parse_tracestate_bytes	31	fn parse_tracestate_bytes(b: [u8]) -> TraceState fails { Error }	Parses raw W3C `tracestate` header bytes strictly without requiring an intermediate `str`. Pre-counts members for exact capacity and validates ASCII bytes before string creation. Rejects malformed members, duplicate keys, or headers exceeding 32 members.	pkg/otel/id_propagate_tests.blood:195
+fn		otel.parse_tracestate	88	fn parse_tracestate(header: str) -> TraceState fails { Error }	Parses a W3C `tracestate` header value strictly. Rejects malformed members, duplicate keys, or headers exceeding 32 members.	pkg/otel/id_propagate_tests.blood:105
+fn		otel.extract_trace_context_from_str	98	fn extract_trace_context_from_str(traceparent: str, tracestate: str) -> Option<TraceContext>	Extracts a remote `TraceContext` from raw `traceparent` and optional `tracestate` strings, delegating `traceparent` parsing to `std.log.SpanContext.parse_traceparent` (version `00` preserves all 8 flag bits including `TRACE_FLAG_RANDOM`; future versions `01..=fe` mask flags to `TRACE_FLAG_SAMPLED`…	pkg/otel/id_propagate_tests.blood:7
+fn		otel.inject_trace_context	111	fn inject_trace_context(ctx: TraceContext, mut headers: http.ClientHeaders) fails { Error }	Injects W3C `traceparent` (and non-empty `tracestate`) into `http.ClientHeaders`. Formats `traceparent` on the stack via `std.log.SpanContext.to_traceparent_bytes` without intermediate heap allocations.	pkg/otel/id_propagate_tests.blood:163
+fn		otel.extract_trace_context	165	fn extract_trace_context(headers: http.ClientHeaders) -> Option<TraceContext>	Extracts a remote W3C `TraceContext` directly from `http.ClientHeaders` raw byte entries (combining multiple `tracestate` headers without intermediate `str` or `Vec<str>` copies), delegating `traceparent` parsing to `std.log.SpanContext.parse_traceparent` (version `00` preserves all 8 flag bits;…	pkg/otel/id_propagate_tests.blood:164
+struct		otel.BaggageProperty	208	struct BaggageProperty { key: str, value: Option<str> = .None }	Optional property attached to a W3C Baggage list-member (`key` or `key=value`).	pkg/otel/id_propagate_tests.blood:183
+struct		otel.BaggageEntry	215	struct BaggageEntry { key: str, value: str, properties: Vec<BaggageProperty> = [] }	One W3C Baggage list-member (`key=value[;prop...]`).	pkg/otel/id_propagate_tests.blood:220
+struct		otel.Baggage	223	struct Baggage { .. }	W3C Baggage collection propagated across service boundaries (bounded to 180 entries / 8 KiB).	pkg/otel/id_propagate_tests.blood:180
+fn		otel.Baggage.empty	229	fn Baggage.empty() -> Baggage	An empty `Baggage` collection.	pkg/otel/id_propagate_tests.blood:180
+fn		otel.Baggage.len	235	fn Baggage.len(b: Baggage) -> u64	Number of entries in `b`.	
+fn		otel.Baggage.is_empty	241	fn Baggage.is_empty(b: Baggage) -> bool	Whether `b` contains zero entries.	
+fn		otel.Baggage.entries	247	fn Baggage.entries(b: Baggage) -> [BaggageEntry]	Borrowed slice of entries in insertion order.	
+fn		otel.Baggage.get	252	fn Baggage.get(b: Baggage, key: str) -> Option<str>	Looks up the value for `key`, or `None` when absent.	
+fn		otel.is_valid_baggage_key	280	fn is_valid_baggage_key(key: str) -> bool	Whether `key` is a valid HTTP token per RFC 9110 / W3C Baggage.	
+fn		otel.Baggage.insert	338	fn Baggage.insert(mut b: Baggage, key: str, value: str) fails { Error }	Inserts or updates `(key, value)` in `b` (enforcing valid token key and 180-entry cap).	
+fn		otel.Baggage.insert_with_properties	343	fn Baggage.insert_with_properties(mut b: Baggage, key: str, value: str, move properties: Vec<BaggageProperty>) fails { Error }	Inserts or updates `(key, value, properties)` in `b`. Fails with `Error.InvalidBaggage` if `key` or any property key is not a valid HTTP token (`1*tchar`), or if any property value contains bytes outside W3C `baggage-octet` (unlike the entry `value`, which `push_header` percent-encodes).	
+fn		otel.Baggage.delete	376	fn Baggage.delete(mut b: Baggage, key: str)	Removes `key` from `b` when present.	
+fn		otel.parse_baggage	398	fn parse_baggage(header: str) -> Baggage	Parses a single W3C `baggage` header string into `Baggage`, ignoring malformed members per W3C Baggage section 3.2, replacing invalid percent-decoded UTF-8 sequences with `U+FFFD` per section 3.3.1.3, and enforcing the 180-entry / 8192-byte bounds without truncating mid-member.	pkg/otel/id_propagate_tests.blood:217
+fn		otel.Baggage.push_header	527	fn Baggage.push_header(b: Baggage, mut out: std.bytes.Bytes)	Appends the W3C `baggage` header value into `out` (skipping any entry with an invalid key or property syntax and stopping before exceeding 8192 bytes).	
+fn		otel.Baggage.to_header	560	fn Baggage.to_header(b: Baggage) -> str	Formats `b` as a W3C `baggage` header value (empty string when empty).	
+fn		otel.inject_baggage	568	fn inject_baggage(bag: Baggage, mut headers: http.ClientHeaders) fails { Error }	Injects W3C `baggage` into `http.ClientHeaders` when non-empty.	pkg/otel/id_propagate_tests.blood:186
+fn		otel.extract_baggage	580	fn extract_baggage(headers: http.ClientHeaders) -> Baggage	Extracts W3C `baggage` directly from `http.ClientHeaders` raw entries (merging multiple headers).	pkg/otel/id_propagate_tests.blood:187
+> pkg/otel/sampler.blood
+namespace		otel	3	namespace otel	OpenTelemetry head-based trace samplers (`AlwaysOn`, `AlwaysOff`, `TraceIdRatio`, and `ParentBased`) with compact 56-bit precomputed thresholds (`Copy`, <= 48 bytes).	
+enum		otel.SamplingDecision	12	enum SamplingDecision { Drop, RecordOnly, RecordAndSample }	Head sampling decision returned by a `Sampler`.	pkg/otel/span_sampler_tests.blood:44
+variant		otel.SamplingDecision.Drop	13	SamplingDecision.Drop	One of the 3 values that `SamplingDecision` can be.	
+variant		otel.SamplingDecision.RecordOnly	14	SamplingDecision.RecordOnly	One of the 3 values that `SamplingDecision` can be.	
+variant		otel.SamplingDecision.RecordAndSample	15	SamplingDecision.RecordAndSample	One of the 3 values that `SamplingDecision` can be.	
+fn		otel.SamplingDecision.is_recording	20	fn SamplingDecision.is_recording(d: SamplingDecision) -> bool	Whether a span with decision `d` records attributes/events/links.	
+fn		otel.SamplingDecision.is_sampled	26	fn SamplingDecision.is_sampled(d: SamplingDecision) -> bool	Whether a span with decision `d` sets the W3C `SAMPLED` trace flag and is exported.	
+struct		otel.SamplingResult	32	struct SamplingResult { decision: SamplingDecision = .Drop, attributes: Vec<Attribute> = [], trace_state: TraceState = TraceState.empty() }	Full result of evaluating a `Sampler` for a span start.	
+struct		otel.SampleRule	43	struct SampleRule { threshold: u64 = SAMPLE_SCALE_U64 }	Single deterministic threshold rule encoded as a `u64` in `0..=2^56`: - `0` => always drop (`AlwaysOff`) - `2^56` => always record and sample (`AlwaysOn`) - `1..2^56` => record and sample iff `(trace_id.lo & (2^56 - 1)) < threshold`.	pkg/otel/span_sampler_tests.blood:52
+fn		otel.SampleRule.always_on	49	fn SampleRule.always_on() -> SampleRule	Always record and sample.	pkg/otel/span.blood:275
+fn		otel.SampleRule.always_off	55	fn SampleRule.always_off() -> SampleRule	Always drop.	pkg/otel/span_sampler_tests.blood:52
+fn		otel.SampleRule.ratio	61	fn SampleRule.ratio(ratio: f64) -> SampleRule	Deterministic `TraceIdRatioBased` rule for `ratio` clamped to `[0.0, 1.0]`. NaN is treated as `0.0` (fail closed).	
+fn		otel.SampleRule.decide	74	fn SampleRule.decide(rule: SampleRule, trace_id: std.log.TraceId) -> SamplingDecision	Evaluates `rule` against `trace_id` in a single branchless comparison.	
+struct		otel.Sampler	87	struct Sampler { parent_based: bool = false, root: SampleRule = SampleRule.always_on(), remote_parent_sampled: SampleRule = SampleRule.always_on(), remote_parent_not_sampled: SampleRule = SampleRule.always_off(), local_parent_sampled: SampleRule = SampleRule.always_on(), .. }	Built-in OTel head sampler (`Copy`, 48 bytes, zero dynamic dispatch or heap allocation). When `parent_based == false`, `root` is evaluated directly for every span. When `parent_based == true`, present parents select among the four parent-state rules and root spans evaluate `root`.	pkg/otel/otlp_tests.blood:387
+fn		otel.Sampler.always_on	98	fn Sampler.always_on() -> Sampler	Samples every span regardless of parent context.	pkg/otel/otlp_tests.blood:387
+fn		otel.Sampler.always_off	111	fn Sampler.always_off() -> Sampler	Drops every span regardless of parent context.	pkg/otel/otlp_tests.blood:398
+fn		otel.Sampler.trace_id_ratio	124	fn Sampler.trace_id_ratio(ratio: f64) -> Sampler	Deterministic `TraceIdRatioBased` sampler for `ratio` in `[0.0, 1.0]`.	pkg/otel/span_sampler_tests.blood:33
+fn		otel.Sampler.parent_based	143	fn Sampler.parent_based(root: SampleRule) -> Sampler	OTel spec default `ParentBased(root)` sampler: - No valid parent -> `root` - Remote sampled parent -> `AlwaysOn` - Remote unsampled parent -> `AlwaysOff` - Local sampled parent -> `AlwaysOn` - Local unsampled parent -> `AlwaysOff`	pkg/otel/span_sampler_tests.blood:52
+fn		otel.Sampler.parent_based_with	156	fn Sampler.parent_based_with(root: SampleRule, remote_parent_sampled: SampleRule, remote_parent_not_sampled: SampleRule, local_parent_sampled: SampleRule, local_parent_not_sampled: SampleRule) -> Sampler	Fully configurable `ParentBased` sampler overriding all five parent-state delegates.	
+fn		otel.Sampler.decide	175	fn Sampler.decide(s: Sampler, parent: Option<TraceContext>, trace_id: std.log.TraceId) -> SamplingDecision	Fast-path sampling decision without constructing a `SamplingResult` or copying `TraceState`.	
+fn		otel.Sampler.should_sample	193	fn Sampler.should_sample(s: Sampler, parent: Option<TraceContext>, trace_id: std.log.TraceId, _name: str, _kind: SpanKind) -> SamplingResult	Full OTel `should_sample` evaluation returning decision, attributes, and inherited `TraceState`.	
+> pkg/otel/span.blood
+namespace		otel	3	namespace otel	Span lifecycle, `Tracer`, bounded FIFO `BatchProcessor`, concurrent `SharedBatchProcessor`, and `MemoryExporter`.	
+const		otel.DEFAULT_MAX_QUEUE_SIZE	6	const DEFAULT_MAX_QUEUE_SIZE: u64 = 2048u64	Default bounded batch queue size (OTel SDK spec default: 2048).	
+const		otel.DEFAULT_MAX_EXPORT_BATCH_SIZE	9	const DEFAULT_MAX_EXPORT_BATCH_SIZE: u64 = 512u64	Default maximum spans per export batch (OTel SDK spec default: 512).	
+const		otel.DEFAULT_SCHEDULED_DELAY_MS	12	const DEFAULT_SCHEDULED_DELAY_MS: u64 = 5000u64	Default scheduled batch flush interval in milliseconds (OTel SDK spec default: 5000 ms).	
+const		otel.DEFAULT_EXPORT_TIMEOUT_MS	15	const DEFAULT_EXPORT_TIMEOUT_MS: u64 = 30_000u64	Default export timeout in milliseconds (OTel SDK spec default: 30000 ms).	
+struct		otel.SpanData	19	struct SpanData { context: TraceContext, parent_span_id: Option<std.log.SpanId> = .None, parent_is_remote: bool = false, name: str = "", kind: SpanKind = .Internal, start_time_unix_nano: u64 = 0u64, end_time_unix_nano: u64 = 0u64, attributes: Vec<Attribute> = [], .. }	Immutable completed span record ready for batching and OTLP export.	pkg/otel/otlp_scope_tests.blood:10
+fn		otel.SpanData.otlp_flags	39	fn SpanData.otlp_flags(s: SpanData) -> u32	Encodes the OTLP v1.3+ `Span.flags` 32-bit word for `s`.	
+fn		otel.SpanData.duration_ns	45	fn SpanData.duration_ns(s: SpanData) -> u64	Elapsed duration of `s` in nanoseconds (clamped to `0` if end < start).	
+struct		otel.Span	56	struct Span { context: TraceContext, parent_span_id: Option<std.log.SpanId> = .None, parent_is_remote: bool = false, name: str = "", kind: SpanKind = .Internal, start_time_unix_nano: u64 = 0u64, attributes: Vec<Attribute> = [], dropped_attributes_count: u32 = 0u32, .. }	Active in-flight span handle. When `is_recording == false` (unsampled / dropped), every recording mutation is an inline no-op with zero heap allocations.	pkg/otel/otlp_tests.blood:389
+fn		otel.Span.non_recording	77	fn Span.non_recording(move context: TraceContext) -> Span	Constructs a lightweight non-recording `Span` wrapping `context` (zero heap allocations).	
+fn		otel.Span.is_recording	86	fn Span.is_recording(s: Span) -> bool	Whether this span is actively recording telemetry.	
+fn		otel.Span.update_name	92	fn Span.update_name(mut s: Span, name: str)	Updates the span name when recording.	
+fn		otel.Span.set_attribute	99	fn Span.set_attribute(mut s: Span, key: str, move value: AttrValue)	Sets or updates an arbitrary `Attribute` value, enforcing `SpanLimits`.	
+fn		otel.Span.set_str	110	fn Span.set_str(mut s: Span, key: str, value: str)	Sets or updates a string attribute.	
+fn		otel.Span.set_int	117	fn Span.set_int(mut s: Span, key: str, value: i64)	Sets or updates an `i64` attribute.	
+fn		otel.Span.set_float	124	fn Span.set_float(mut s: Span, key: str, value: f64)	Sets or updates an `f64` attribute.	
+fn		otel.Span.set_bool	131	fn Span.set_bool(mut s: Span, key: str, value: bool)	Sets or updates a `bool` attribute.	
+fn		otel.Span.set_status	138	fn Span.set_status(mut s: Span, code: StatusCode, message: str = "")	Sets the span status following OTel precedence (`Ok` locks status; `Unset` is ignored).	
+fn		otel.Span.add_event	167	fn Span.add_event(mut s: Span, name: str, time_unix_nano: u64, move attributes: Vec<Attribute>)	Adds a timed event to the span, enforcing `max_events` and `max_attributes_per_event`.	
+fn		otel.Span.record_error	187	fn Span.record_error(mut s: Span, err_type: str, err_message: str, time_unix_nano: u64)	Records a semantic `"exception"` event with `exception.type` and `exception.message`.	
+fn		otel.Span.add_link	196	fn Span.add_link(mut s: Span, move context: TraceContext, move attributes: Vec<Attribute>)	Adds a causal link to the span, enforcing `max_links` and `max_attributes_per_link`.	
+fn		otel.Span.finish	217	fn Span.finish(move s: Span, end_time_unix_nano: u64) -> Option<SpanData>	Ends `s` at `end_time_unix_nano`, moving its recorded payload into `SpanData` with zero clones. Returns `None` for non-recording spans.	
+fn		otel.Span.finish_now	261	fn Span.finish_now(move s: Span) -> Option<SpanData> needs { std.sys.Clock }	Ends `s` using `std.sys.Clock.wall()`, clamping `end_time_unix_nano` to at least `s.start_time_unix_nano` so backward wall-clock jumps never emit negative durations.	
+struct		otel.TracerConfig	273	struct TracerConfig { scope: Scope = Scope {}, sampler: Sampler = Sampler.parent_based(SampleRule.always_on()), limits: SpanLimits = SpanLimits.default() }	Configuration for a `Tracer`.	pkg/otel/otlp_tests.blood:385
+struct		otel.Tracer	281	struct Tracer { scope: Scope, sampler: Sampler, limits: SpanLimits, .. }	Tracer that creates sampled or non-recording `Span` instances with an owned `IdGenerator`.	pkg/otel/otlp_tests.blood:385
+fn		otel.Tracer.seeded	289	fn Tracer.seeded(move config: TracerConfig, seed: u64) -> Tracer	Constructs a `Tracer` with a deterministic PRNG seed (for reproducible tests and benchmarks).	pkg/otel/otlp_tests.blood:385
+fn		otel.Tracer.new	299	fn Tracer.new(move config: TracerConfig) -> Tracer needs { std.sys.Random } fails { std.os.Errno }	Constructs a `Tracer` seeded from `std.sys.Random`.	
+fn		otel.Tracer.start_span	323	fn Tracer.start_span(mut t: Tracer, name: str, kind: SpanKind, parent: Option<TraceContext>, start_time_unix_nano: u64) -> Span	Starts a span at explicit `start_time_unix_nano` with optional `parent` context. When the sampler decides `Drop`, returns a zero-allocation non-recording `Span` carrying the propagated (unsampled) `TraceContext` (cloning `parent.trace_state` only when non-empty).	
+fn		otel.Tracer.start_root	377	fn Tracer.start_root(mut t: Tracer, name: str, start_time_unix_nano: u64) -> Span	Starts a root span at `start_time_unix_nano` with `SpanKind.Internal`.	
+fn		otel.Tracer.start_now	384	fn Tracer.start_now(mut t: Tracer, name: str, kind: SpanKind, parent: Option<TraceContext> = .None) -> Span needs { std.sys.Clock }	Starts a span using `std.sys.Clock.wall()` for its start timestamp. Evaluates the sampler first so dropped spans skip the wall-clock read.	
+struct		otel.BatchConfig	400	struct BatchConfig { max_queue_size: u64 = DEFAULT_MAX_QUEUE_SIZE, max_export_batch_size: u64 = DEFAULT_MAX_EXPORT_BATCH_SIZE, scheduled_delay_ms: u64 = DEFAULT_SCHEDULED_DELAY_MS, export_timeout_ms: u64 = DEFAULT_EXPORT_TIMEOUT_MS }	Bounded batching parameters matching OTel `BatchSpanProcessor` defaults.	pkg/otel/otlp_tests.blood:163
+fn		otel.BatchConfig.default	409	fn BatchConfig.default() -> BatchConfig	Default bounded batching configuration (2048 queue, 512 batch, 5000 ms delay).	pkg/otel/otlp_tests.blood:163
+struct		otel.BatchStats	415	struct BatchStats { enqueued: u64 = 0u64, dropped: u64 = 0u64, exported: u64 = 0u64, rejected: u64 = 0u64, export_errors: u64 = 0u64, queued: u64 = 0u64 }	Accounting snapshot reported by `BatchProcessor` and `SharedBatchProcessor`.	pkg/otel/otlp_tests.blood:178
+struct		otel.BatchProcessor	427	struct BatchProcessor { resource: Resource, config: BatchConfig, .. }	Bounded FIFO span batch processor (single-owner, zero lock overhead). Drops incoming spans when the queue reaches `max_queue_size` (never blocks callers) and ignores unsampled (`!context.span.is_sampled()`) spans per OTel SDK specification.	pkg/otel/otlp_tests.blood:163
+fn		otel.BatchProcessor.new	441	fn BatchProcessor.new(move resource: Resource, config: BatchConfig = BatchConfig.default()) -> BatchProcessor	Creates a bounded `BatchProcessor` for `resource` with `config`.	pkg/otel/otlp_tests.blood:163
+fn		otel.BatchProcessor.len	473	fn BatchProcessor.len(bp: BatchProcessor) -> u64	Number of spans currently buffered in the bounded queue.	
+fn		otel.BatchProcessor.is_empty	479	fn BatchProcessor.is_empty(bp: BatchProcessor) -> bool	Whether the bounded queue holds zero spans.	
+fn		otel.BatchProcessor.is_shutdown	485	fn BatchProcessor.is_shutdown(bp: BatchProcessor) -> bool	Whether `shutdown` has been invoked.	
+fn		otel.BatchProcessor.stats	491	fn BatchProcessor.stats(bp: BatchProcessor) -> BatchStats	Current accounting snapshot.	
+fn		otel.BatchProcessor.on_end	506	fn BatchProcessor.on_end(mut bp: BatchProcessor, move span: SpanData) -> bool	Enqueues a completed sampled span into the bounded FIFO queue. Returns `true` when enqueued; returns `false` (without incrementing `dropped`) for unsampled spans, or returns `false` and increments `dropped` when the queue is full or shut down.	
+fn		otel.BatchProcessor.end_span	521	fn BatchProcessor.end_span(mut bp: BatchProcessor, move span: Span, end_time_unix_nano: u64) -> bool	Finishes `span` at `end_time_unix_nano` and enqueues it if recording and sampled.	
+fn		otel.BatchProcessor.should_flush	531	fn BatchProcessor.should_flush(bp: BatchProcessor, now_ms: u64) -> bool	Whether the queue has reached `max_export_batch_size` or `scheduled_delay_ms` has elapsed since the last flush with at least one buffered span.	
+fn		otel.BatchProcessor.take_batch_up_to_into	540	fn BatchProcessor.take_batch_up_to_into(mut bp: BatchProcessor, now_ms: u64, max_spans: u64, mut out: Vec<SpanData>) -> u64	Drains up to `min(max_spans, max_export_batch_size)` spans in FIFO order into `out` (appending to `out`) and returns the number of spans drained.	
+fn		otel.BatchProcessor.take_batch_into	566	fn BatchProcessor.take_batch_into(mut bp: BatchProcessor, now_ms: u64, mut out: Vec<SpanData>) -> u64	Drains up to `max_export_batch_size` spans in FIFO order into `out` (appending to `out`) and returns the number of spans drained.	
+fn		otel.BatchProcessor.take_batch	571	fn BatchProcessor.take_batch(mut bp: BatchProcessor, now_ms: u64) -> Vec<SpanData>	Drains up to `max_export_batch_size` spans in FIFO order into a newly allocated `Vec`.	
+fn		otel.BatchProcessor.drain_all	579	fn BatchProcessor.drain_all(mut bp: BatchProcessor) -> Vec<SpanData>	Drains every span currently queued into a `Vec` in FIFO order.	
+fn		otel.BatchProcessor.shutdown	588	fn BatchProcessor.shutdown(mut bp: BatchProcessor) -> Vec<SpanData>	Marks `bp` shut down (rejecting subsequent `on_end` calls) and drains all remaining spans.	
+fn		otel.BatchProcessor.record_export_ok	596	fn BatchProcessor.record_export_ok(mut bp: BatchProcessor, sent: u64, rejected: u64)	Records export outcome accounting on `bp`, clamping `rejected` to `sent` and saturating totals at `std.u64.MAX` so `accepted + rejected == sent` per batch without overflowing even if a collector over-reports `rejected_spans`.	
+fn		otel.BatchProcessor.record_export_error	604	fn BatchProcessor.record_export_error(mut bp: BatchProcessor, failed_spans: u64)	Records an export transport failure on `bp`, saturating `export_errors` and `dropped` at `std.u64.MAX`.	
+struct		otel.SharedBatchProcessor	611	struct SharedBatchProcessor { .. }	Thread-safe, `Shareable + Portable` handle to a `BatchProcessor` guarded by `std.sync.Mutex`. Clone handles via `share` and release every handle via `release`.	pkg/otel/otlp_tests.blood:715
+fn		otel.SharedBatchProcessor.new	616	fn SharedBatchProcessor.new(move resource: Resource, config: BatchConfig = BatchConfig.default()) -> SharedBatchProcessor	Creates a new `SharedBatchProcessor`.	pkg/otel/otlp_tests.blood:759
+fn		otel.SharedBatchProcessor.share	624	fn SharedBatchProcessor.share(s: SharedBatchProcessor) -> SharedBatchProcessor	Increments the reference count and returns a sibling handle.	
+fn		otel.SharedBatchProcessor.release	630	fn SharedBatchProcessor.release(move s: SharedBatchProcessor)	Releases one handle; destroys the processor when the last handle drops.	
+fn		otel.SharedBatchProcessor.on_end	636	fn SharedBatchProcessor.on_end(s: SharedBatchProcessor, move span: SpanData) -> bool	Thread-safe `on_end` into the shared bounded queue.	
+fn		otel.SharedBatchProcessor.end_span	643	fn SharedBatchProcessor.end_span(s: SharedBatchProcessor, move span: Span, end_time_unix_nano: u64) -> bool	Thread-safe `end_span` into the shared bounded queue.	
+fn		otel.SharedBatchProcessor.take_batch	651	fn SharedBatchProcessor.take_batch(s: SharedBatchProcessor, now_ms: u64) -> Vec<SpanData>	Thread-safe `take_batch`.	
+fn		otel.SharedBatchProcessor.drain_all	658	fn SharedBatchProcessor.drain_all(s: SharedBatchProcessor) -> Vec<SpanData>	Thread-safe `drain_all`.	
+fn		otel.SharedBatchProcessor.shutdown	665	fn SharedBatchProcessor.shutdown(s: SharedBatchProcessor) -> Vec<SpanData>	Thread-safe `shutdown` returning all remaining buffered spans.	
+fn		otel.SharedBatchProcessor.stats	672	fn SharedBatchProcessor.stats(s: SharedBatchProcessor) -> BatchStats	Thread-safe `stats` snapshot.	
+fn		otel.SharedBatchProcessor.resource	679	fn SharedBatchProcessor.resource(s: SharedBatchProcessor) -> Resource	Thread-safe `resource` clone.	
+fn		otel.SharedBatchProcessor.len	686	fn SharedBatchProcessor.len(s: SharedBatchProcessor) -> u64	Thread-safe `len`.	
+fn		otel.SharedBatchProcessor.is_empty	693	fn SharedBatchProcessor.is_empty(s: SharedBatchProcessor) -> bool	Thread-safe `is_empty`.	
+fn		otel.SharedBatchProcessor.is_shutdown	700	fn SharedBatchProcessor.is_shutdown(s: SharedBatchProcessor) -> bool	Thread-safe `is_shutdown`.	
+fn		otel.SharedBatchProcessor.should_flush	707	fn SharedBatchProcessor.should_flush(s: SharedBatchProcessor, now_ms: u64) -> bool	Thread-safe `should_flush`.	
+fn		otel.SharedBatchProcessor.take_batch_up_to_into	714	fn SharedBatchProcessor.take_batch_up_to_into(s: SharedBatchProcessor, now_ms: u64, max_spans: u64, mut out: Vec<SpanData>) -> u64	Thread-safe `take_batch_up_to_into` reusing caller-provided storage.	
+fn		otel.SharedBatchProcessor.take_batch_into	726	fn SharedBatchProcessor.take_batch_into(s: SharedBatchProcessor, now_ms: u64, mut out: Vec<SpanData>) -> u64	Thread-safe `take_batch_into` reusing caller-provided storage.	
+fn		otel.SharedBatchProcessor.record_export_ok	733	fn SharedBatchProcessor.record_export_ok(s: SharedBatchProcessor, sent: u64, rejected: u64)	Thread-safe `record_export_ok`.	
+fn		otel.SharedBatchProcessor.record_export_error	740	fn SharedBatchProcessor.record_export_error(s: SharedBatchProcessor, failed_spans: u64)	Thread-safe `record_export_error`.	
+struct		otel.MemoryExporter	748	struct MemoryExporter { .. }	Simple in-memory span collector for deterministic tests and local inspection.	
+fn		otel.MemoryExporter.new	753	fn MemoryExporter.new() -> MemoryExporter	Creates an empty `MemoryExporter`.	
+fn		otel.MemoryExporter.export	758	fn MemoryExporter.export(mut e: MemoryExporter, move batch: Vec<SpanData>)	Appends a batch of spans to `e`.	
+fn		otel.MemoryExporter.spans	766	fn MemoryExporter.spans(e: MemoryExporter) -> [SpanData]	Borrowed slice of all exported spans.	
+fn		otel.MemoryExporter.len	771	fn MemoryExporter.len(e: MemoryExporter) -> u64	Number of exported spans stored.	
+fn		otel.MemoryExporter.clear	776	fn MemoryExporter.clear(mut e: MemoryExporter)	Empties collected spans while keeping buffer capacity.	

@@ -1,0 +1,70 @@
+> pkg/rational/codec.blood
+namespace		rational	12	namespace rational	Text parsing and formatting for `Rational`.	
+const		rational.MAX_PARSE_EXP	17	const MAX_PARSE_EXP: u64 = 1_000_000u64	Maximum decimal exponent magnitude accepted by `Rational.parse` / `Rational.parse_bytes` for both the written exponent and, for non-zero values, the shifted effective exponent `|exp - eff_frac_len|` (after trimming trailing fractional zeros).	pkg/rational/codec_tests.blood:124
+fn		rational.Rational.parse_bytes	139	fn Rational.parse_bytes(bytes: [u8]) -> Rational fails { std.Malformed, std.DivByZero }	Parses an exact rational from ASCII bytes. Accepts integers, fractions (`a/b`), decimals (`1.25`, `.5`, `5.`), and scientific notation (`1.5e-3`, `-2E+4`). Rejects whitespace and trailing garbage with `std.Malformed { at }`; rejects zero denominators (`1/0`, `0/0`) with `std.DivByZero`.	pkg/rational/codec_tests.blood:103
+fn		rational.Rational.parse	302	fn Rational.parse(s: str) -> Rational fails { std.Malformed, std.DivByZero }	Parses an exact rational from a string (`"42"`, `"-3/4"`, `"0.25"`, `"1.5e-3"`).	pkg/rational/diff_tests.blood:39
+fn		rational.Rational.format_into	311	fn Rational.format_into(x: Rational, mut buf: [u8]) -> u64 fails { std.Overflow }	Writes `x` into `buf` in canonical form (`"num"` if integer, else `"num/den"`). Zero heap allocations when `x` fits in `(i64, u64)`. Fails `std.Overflow` if `buf` is too small.	
+fn		rational.Rational.format_ratio_into	327	fn Rational.format_ratio_into(x: Rational, mut buf: [u8]) -> u64 fails { std.Overflow }	Writes `x` into `buf` always as `"num/den"` (even when `den == 1`). Zero heap allocations when `x` fits in `(i64, u64)`. Fails `std.Overflow` if `buf` is too small.	
+fn		rational.Rational.to_str	363	fn Rational.to_str(x: Rational) -> str	Formats `x` canonically (`"0"`, `"-5"`, `"3/4"`).	
+fn		rational.Rational.to_ratio_str	385	fn Rational.to_ratio_str(x: Rational) -> str	Formats `x` always as `"num/den"` (`"0/1"`, `"-5/1"`, `"3/4"`).	
+fn		rational.Rational.to_decimal_str	517	fn Rational.to_decimal_str(x: Rational, scale: u64) -> str requires scale <= std.bigint.MAX_LIMBS * 19u64	Formats `x` in fixed-point decimal notation with `scale` digits after the decimal point, rounding to nearest with halves rounded away from zero (matching Go `(*big.Rat).FloatString`). Requires `scale <= std.bigint.MAX_LIMBS * 19` so `10^scale` fits the BigInt power contract.	
+fn		rational.Rational.to_exact_decimal_str	558	fn Rational.to_exact_decimal_str(x: Rational) -> Option<str>	Formats `x` as an exact terminating decimal string if and only if its reduced denominator has no prime factors other than `2` and `5`; returns `.None` for repeating decimals (e.g.	
+> pkg/rational/gcd.blood
+namespace		rational	3	namespace rational	Internal unsigned 64-bit, 128-bit, and `BigInt` GCD and exact-width arithmetic helpers for `pkg/rational`.	
+> pkg/rational/rational.blood
+namespace		rational	10	namespace rational	Exact normalized signed rational numbers (`Rational`).	
+struct		rational.Rational	18	struct Rational { .. }	An exact, normalized signed fraction `num / den` with `den >= 1` and `gcd(|num|, den) == 1`.	pkg/rational/codec_tests.blood:103
+fn		rational.Rational.zero	112	fn Rational.zero() -> Rational	Returns `0` (`0/1`), allocation-free.	pkg/rational/codec_tests.blood:134
+fn		rational.Rational.one	118	fn Rational.one() -> Rational	Returns `1` (`1/1`), allocation-free.	pkg/rational/diff_tests.blood:112
+fn		rational.Rational.from_i64	124	fn Rational.from_i64(n: i64) -> Rational	Constructs exact integer `n / 1`, allocation-free.	pkg/rational/diff_tests.blood:50
+fn		rational.Rational.from_u64	130	fn Rational.from_u64(n: u64) -> Rational	Constructs exact non-negative integer `n / 1`, allocation-free when `n <= i64.MAX`.	pkg/rational/rational_tests.blood:78
+fn		rational.Rational.from_ratio	140	fn Rational.from_ratio(num: i64, den: i64) -> Rational fails { std.DivByZero }	Constructs normalized `num / den`. Fails `std.DivByZero` if `den == 0`. Handles every `(i64, i64)` pair without overflow, including `i64.MIN`.	pkg/rational/diff_tests.blood:49
+fn		rational.Rational.from_signed_u64	150	fn Rational.from_signed_u64(neg: bool, num: u64, den: u64) -> Rational fails { std.DivByZero }	Constructs normalized `(-1)^neg * num / den`. Fails `std.DivByZero` if `den == 0`.	pkg/rational/diff_tests.blood:466
+fn		rational.Rational.from_bigint	157	fn Rational.from_bigint(n: std.bigint.BigInt) -> Rational	Constructs exact integer `n / 1` from a `BigInt`, demoting to inline 64-bit without allocating when `n` fits in `i64`.	pkg/rational/diff_tests.blood:103
+fn		rational.Rational.from_bigint_ratio	165	fn Rational.from_bigint_ratio(num: std.bigint.BigInt, den: std.bigint.BigInt) -> Rational fails { std.DivByZero }	Constructs normalized `num / den` from `BigInt`s. Fails `std.DivByZero` if `den == 0`.	pkg/rational/diff_tests.blood:56
+fn		rational.Rational.from_f64	177	fn Rational.from_f64(x: f64) -> Option<Rational>	Converts a finite IEEE-754 `f64` to its exact dyadic rational value. Returns `.None` for NaN and infinities; maps both `+0.0` and `-0.0` to `0`.	pkg/rational/rational_tests.blood:212
+fn		rational.Rational.is_zero	219	fn Rational.is_zero(x: Rational) -> bool		
+fn		rational.Rational.is_one	227	fn Rational.is_one(x: Rational) -> bool		
+fn		rational.Rational.is_pos	235	fn Rational.is_pos(x: Rational) -> bool		
+fn		rational.Rational.is_neg	243	fn Rational.is_neg(x: Rational) -> bool		
+fn		rational.Rational.is_int	251	fn Rational.is_int(x: Rational) -> bool		
+fn		rational.Rational.signum	260	fn Rational.signum(x: Rational) -> i64	Returns `-1` for negative, `0` for zero, and `1` for positive values.	
+fn		rational.Rational.num	268	fn Rational.num(x: Rational) -> std.bigint.BigInt	Returns the canonical signed numerator as a `BigInt`.	
+fn		rational.Rational.den	276	fn Rational.den(x: Rational) -> std.bigint.BigInt	Returns the canonical positive denominator as a `BigInt`.	
+fn		rational.Rational.to_ratio_i64	286	fn Rational.to_ratio_i64(x: Rational) -> (i64, u64) fails { std.Overflow }	Returns `(num, den)` without allocation if the canonical numerator fits in `i64` and denominator fits in `u64`; fails `std.Overflow` otherwise.	
+fn		rational.Rational.cmp	462	fn Rational.cmp(a: Rational, b: Rational) -> Ordering		
+fn		rational.Rational.lt	467	fn Rational.lt(a: Rational, b: Rational) -> bool		
+fn		rational.Rational.le	472	fn Rational.le(a: Rational, b: Rational) -> bool		
+fn		rational.Rational.gt	477	fn Rational.gt(a: Rational, b: Rational) -> bool		
+fn		rational.Rational.ge	482	fn Rational.ge(a: Rational, b: Rational) -> bool		
+fn		rational.Rational.min	486	fn Rational.min(a: Rational, b: Rational) -> Rational		pkg/rational/rational_tests.blood:311
+fn		rational.Rational.max	490	fn Rational.max(a: Rational, b: Rational) -> Rational		pkg/rational/rational_tests.blood:312
+fn		rational.Rational.clamp	494	fn Rational.clamp(x: Rational, lo: Rational, hi: Rational) -> Rational		
+fn		rational.Rational.neg	507	fn Rational.neg(x: Rational) -> Rational		
+fn		rational.Rational.abs	525	fn Rational.abs(x: Rational) -> Rational		
+fn		rational.Rational.recip	547	fn Rational.recip(x: Rational) -> Rational fails { std.DivByZero }	Returns `1 / x`. Fails `std.DivByZero` if `x == 0`.	
+fn		rational.Rational.add	875	fn Rational.add(a: Rational, b: Rational) -> Rational		
+fn		rational.Rational.sub	888	fn Rational.sub(a: Rational, b: Rational) -> Rational		
+fn		rational.Rational.mul	901	fn Rational.mul(a: Rational, b: Rational) -> Rational		
+fn		rational.Rational.div	914	fn Rational.div(a: Rational, b: Rational) -> Rational fails { std.DivByZero }		
+fn		rational.Rational.add_i64	972	fn Rational.add_i64(a: Rational, b: i64) -> Rational	Scalar addition `a + b`.	
+fn		rational.Rational.sub_i64	981	fn Rational.sub_i64(a: Rational, b: i64) -> Rational	Scalar subtraction `a - b`.	
+fn		rational.Rational.mul_i64	990	fn Rational.mul_i64(a: Rational, b: i64) -> Rational	Scalar multiplication `a * b`.	
+fn		rational.Rational.div_i64	1001	fn Rational.div_i64(a: Rational, b: i64) -> Rational fails { std.DivByZero }	Scalar division `a / b`. Fails `std.DivByZero` if `b == 0`.	
+fn		rational.Rational.div_rem	1010	fn Rational.div_rem(a: Rational, b: Rational) -> (std.bigint.BigInt, Rational) fails { std.DivByZero }	Truncated division: returns `(q, r)` with `q = trunc(a / b)` and `r = a - q * b`, where `|r| < |b|` and `r` has the sign of `a` (or is zero).	
+fn		rational.Rational.rem	1041	fn Rational.rem(a: Rational, b: Rational) -> Rational fails { std.DivByZero }	Truncated remainder `a - trunc(a / b) * b`. Allocation-free on the inline 64-bit fast path.	
+fn		rational.Rational.div_euclid	1046	fn Rational.div_euclid(a: Rational, b: Rational) -> (std.bigint.BigInt, Rational) fails { std.DivByZero }	Euclidean division: returns `(q, r)` with `a = q * b + r` and `0 <= r < |b|`.	
+fn		rational.Rational.pow	1126	fn Rational.pow(x: Rational, exp: i32) -> Rational fails { std.DivByZero, std.Overflow }	Exact integer power `x^exp` (`0^0 == 1`). Fails `std.DivByZero` for `0` raised to a negative exponent, and `std.Overflow` if the exact numerator or denominator would exceed `std.bigint.MAX_LIMBS` limbs.	
+fn		rational.Rational.trunc_bigint	1183	fn Rational.trunc_bigint(x: Rational) -> std.bigint.BigInt	Truncates toward zero and returns the integer quotient as a `BigInt`.	
+fn		rational.Rational.floor_bigint	1199	fn Rational.floor_bigint(x: Rational) -> std.bigint.BigInt	Floors toward negative infinity and returns the integer as a `BigInt`.	
+fn		rational.Rational.ceil_bigint	1221	fn Rational.ceil_bigint(x: Rational) -> std.bigint.BigInt	Ceils toward positive infinity and returns the integer as a `BigInt`.	
+fn		rational.Rational.round_bigint	1243	fn Rational.round_bigint(x: Rational) -> std.bigint.BigInt	Rounds to the nearest integer, ties away from zero, returning a `BigInt`.	
+fn		rational.Rational.round_even_bigint	1269	fn Rational.round_even_bigint(x: Rational) -> std.bigint.BigInt	Rounds to the nearest integer, ties to even (banker's rounding), returning a `BigInt`.	
+fn		rational.Rational.trunc	1298	fn Rational.trunc(x: Rational) -> Rational	Truncates toward zero, returning an integer `Rational`.	
+fn		rational.Rational.floor	1310	fn Rational.floor(x: Rational) -> Rational	Floors toward negative infinity, returning an integer `Rational`.	
+fn		rational.Rational.ceil	1325	fn Rational.ceil(x: Rational) -> Rational	Ceils toward positive infinity, returning an integer `Rational`.	
+fn		rational.Rational.round	1340	fn Rational.round(x: Rational) -> Rational	Rounds to nearest integer (ties away from zero), returning an integer `Rational`.	
+fn		rational.Rational.round_even	1355	fn Rational.round_even(x: Rational) -> Rational	Rounds to nearest integer (ties to even), returning an integer `Rational`.	
+fn		rational.Rational.fract	1371	fn Rational.fract(x: Rational) -> Rational	Fractional part `x - trunc(x)`, with the same sign as `x` and `|fract(x)| < 1`.	
+fn		rational.Rational.to_f64_exact	1394	fn Rational.to_f64_exact(x: Rational) -> (f64, bool)	Exact IEEE-754 binary64 conversion (round to nearest, ties to even) returning `(value, exact)`. Matches Go's `(*big.Rat).Float64()` including subnormals, tie-to-even, saturation to `+-Inf`, and preserving `-0.0` when a negative fraction underflows to zero.	
+fn		rational.Rational.to_f64	1417	fn Rational.to_f64(x: Rational) -> f64	Converts `x` to the nearest IEEE-754 `f64` (ties to even).	

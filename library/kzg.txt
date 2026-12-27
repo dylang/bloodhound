@@ -1,0 +1,179 @@
+> pkg/kzg/kzg.blood
+namespace		kzg	6	namespace kzg	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		kzg.commit	10	fn commit(setup: Setup, poly: Polynomial) -> Commitment needs { BlstSys } fails { Error }	Commits to a canonical `Polynomial` `f(X)` under `setup`, returning `C = [f(tau)]_1`. Fails with `Error.DegreeTooLarge` when `poly.coeff_count() > setup.max_coeffs()`.	pkg/kzg/kzg_tests.blood:313
+fn		kzg.commit_coeffs	16	fn commit_coeffs(setup: Setup, coeffs: [Scalar]) -> Commitment needs { BlstSys } fails { Error }	Commits to raw monomial coefficients `[c_0, c_1, ..., c_d]` under `setup`. Strictly rejects `coeffs.len > setup.max_coeffs()` with `Error.DegreeTooLarge`.	pkg/kzg/kzg_tests.blood:650
+fn		kzg.open	26	fn open(setup: Setup, poly: Polynomial, point: Scalar) -> Opening needs { BlstSys } fails { Error }	Opens `poly` at evaluation point `point`, returning `Opening { point, value: poly(point), proof }` where `proof = [(poly(tau) - poly(point)) / (tau - point)]_1`. Fails with `Error.DegreeTooLarge` when `poly.coeff_count() > setup.max_coeffs()`.	pkg/kzg/kzg_tests.blood:316
+fn		kzg.verify	35	fn verify(setup: Setup, commitment: Commitment, point: Scalar, value: Scalar, proof: Proof) -> VerifyResult needs { BlstSys }	Verifies a single KZG10 opening claim: `e(commitment - [value]G1, G2) == e(proof, [tau]G2 - [point]G2)`.	pkg/kzg/kzg_tests.blood:325
+fn		kzg.verify_opening	73	fn verify_opening(setup: Setup, commitment: Commitment, opening: Opening) -> VerifyResult needs { BlstSys }	Convenience wrapper for `verify` taking an `Opening`.	pkg/kzg/kzg_tests.blood:319
+fn		kzg.verify_batch	124	fn verify_batch(setup: Setup, items: [BatchOpening]) -> VerifyResult needs { BlstSys } fails { Error }	Verifies a batch of KZG10 opening claims in two pairings using a deterministic, domain-separated Fiat-Shamir challenge bound to `setup.fingerprint()` and all batch items.	pkg/kzg/kzg_tests.blood:661
+fn		kzg.verify_batch_with_challenge	140	fn verify_batch_with_challenge(setup: Setup, items: [BatchOpening], challenge: Scalar) -> VerifyResult needs { BlstSys } fails { Error }	Verifies a batch of KZG10 opening claims in two pairings using explicit weights `[1, challenge, challenge^2, ..., challenge^{n-1}]`.	pkg/kzg/kzg_tests.blood:687
+fn		kzg.open_multi	205	fn open_multi(setup: Setup, poly: Polynomial, points: [Scalar]) -> MultiOpening needs { BlstSys } fails { Error }	Opens a single polynomial `poly` simultaneously at multiple distinct points `points`, producing one `G1` witness `proof = [(poly(tau) - I(tau)) / Z(tau)]_1` where `I` interpolates `(points[i], poly(points[i]))` and `Z(X) = prod (X - points[i])`.	pkg/kzg/kzg_tests.blood:329
+fn		kzg.verify_multi	241	fn verify_multi(setup: Setup, commitment: Commitment, points: [Scalar], values: [Scalar], proof: Proof) -> VerifyResult needs { BlstSys } fails { Error }	Verifies a multi-point KZG10 opening on a single commitment using `G2` powers of `tau`: `e(commitment - [I(tau)]_1, G2) == e(proof, [Z(tau)]_2)`.	pkg/kzg/kzg_tests.blood:756
+fn		kzg.verify_multi_opening	283	fn verify_multi_opening(setup: Setup, commitment: Commitment, opening: MultiOpening) -> VerifyResult needs { BlstSys } fails { Error }	Convenience wrapper for `verify_multi` taking a `MultiOpening`.	pkg/kzg/kzg_tests.blood:331
+> pkg/kzg/poly.blood
+namespace		kzg	8	namespace kzg	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		kzg.Polynomial	12	struct Polynomial { .. }	A canonical univariate polynomial `f(X) = c_0 + c_1*X + ... + c_d*X^d` over `Fr`.	pkg/kzg/kzg_tests.blood:193
+fn		kzg.Polynomial.zero	24	fn Polynomial.zero() -> Polynomial	Returns the zero polynomial `0`.	pkg/kzg/kzg_tests.blood:193
+fn		kzg.Polynomial.constant	29	fn Polynomial.constant(c: Scalar) -> Polynomial	Returns the constant polynomial `f(X) = c`.	pkg/kzg/kzg_tests.blood:216
+fn		kzg.Polynomial.from_coeffs	35	fn Polynomial.from_coeffs(coeffs: [Scalar]) -> Polynomial	Constructs a canonical polynomial from monomial coefficients `[c_0, c_1, ..., c_d]`.	pkg/kzg/kzg_tests.blood:199
+fn		kzg.Polynomial.is_zero	48	fn Polynomial.is_zero(p: Polynomial) -> bool	Returns `true` when `p` is the zero polynomial.	
+fn		kzg.Polynomial.degree	53	fn Polynomial.degree(p: Polynomial) -> Option<u64>	Returns `Option.None` for the zero polynomial, or `Option.Some(d)` for a degree-`d` polynomial.	
+fn		kzg.Polynomial.coeff_count	59	fn Polynomial.coeff_count(p: Polynomial) -> u64	Returns the number of canonical coefficients (`0` for zero polynomial, `degree + 1` otherwise).	
+fn		kzg.Polynomial.coeff	64	fn Polynomial.coeff(p: Polynomial, i: u64) -> Scalar	Returns the coefficient of `X^i` (`Scalar.zero()` when `i >= p.coeff_count()`).	
+fn		kzg.Polynomial.coeffs	70	fn Polynomial.coeffs(p: Polynomial) -> [Scalar] from { p }	Borrows the canonical monomial coefficient slice `[c_0, ..., c_d]`.	
+fn		kzg.Polynomial.evaluate	75	fn Polynomial.evaluate(p: Polynomial, x: Scalar) -> Scalar	Evaluates `p(x)` in `O(d)` using Horner's method.	
+fn		kzg.Polynomial.add	88	fn Polynomial.add(a: Polynomial, b: Polynomial) -> Polynomial	Polynomial addition `a(X) + b(X)`.	
+fn		kzg.Polynomial.sub	99	fn Polynomial.sub(a: Polynomial, b: Polynomial) -> Polynomial	Polynomial subtraction `a(X) - b(X)`.	
+fn		kzg.Polynomial.neg	110	fn Polynomial.neg(a: Polynomial) -> Polynomial	Polynomial negation `-a(X)`.	
+fn		kzg.Polynomial.scale	119	fn Polynomial.scale(a: Polynomial, s: Scalar) -> Polynomial	Scalar multiplication `s * a(X)`.	
+fn		kzg.Polynomial.mul	130	fn Polynomial.mul(a: Polynomial, b: Polynomial) -> Polynomial	Polynomial multiplication `a(X) * b(X)`.	
+fn		kzg.Polynomial.div_linear	152	fn Polynomial.div_linear(p: Polynomial, z: Scalar) -> (Polynomial, Scalar)	Exact synthetic (Ruffini) division by `(X - z)`: returns `(q, y)` satisfying `p(X) = q(X) * (X - z) + y` with `y = p(z)`.	
+fn		kzg.Polynomial.div_rem	175	fn Polynomial.div_rem(p: Polynomial, divisor: Polynomial) -> (Polynomial, Polynomial) fails { Error }	Euclidean polynomial division over `Fr[X]`: returns `(quotient, remainder)` satisfying `p(X) = quotient(X) * divisor(X) + remainder(X)` with `deg(remainder) < deg(divisor)`. Fails with `Error.InvalidPolynomial` when `divisor` is the zero polynomial.	
+fn		kzg.Polynomial.vanishing	241	fn Polynomial.vanishing(points: [Scalar]) -> Polynomial fails { Error }	Computes the monic vanishing polynomial `Z(X) = prod_i (X - points[i])`. Fails with `Error.InvalidPolynomial` when `points` is empty or contains duplicates.	pkg/kzg/kzg_tests.blood:246
+fn		kzg.Polynomial.interpolate	285	fn Polynomial.interpolate(points: [Scalar], values: [Scalar]) -> Polynomial fails { Error }	Lagrange interpolation: returns the unique polynomial `I(X)` of degree `< points.len` satisfying `I(points[i]) = values[i]` for all `i`. Fails with `Error.InvalidPolynomial` on empty input, mismatched lengths, or duplicate points.	pkg/kzg/kzg_tests.blood:243
+> pkg/kzg/scalar.blood
+namespace		kzg	8	namespace kzg	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		kzg.Scalar	44	struct Scalar { .. }	A canonical element of the BLS12-381 scalar field `Fr` (stored in Montgomery form).	pkg/kzg/kzg_tests.blood:97
+fn		kzg.Scalar.zero	124	fn Scalar.zero() -> Scalar	Additive identity `0` in `Fr`.	pkg/kzg/kzg_tests.blood:117
+fn		kzg.Scalar.one	129	fn Scalar.one() -> Scalar	Multiplicative identity `1` in `Fr`.	pkg/kzg/kzg_tests.blood:118
+fn		kzg.Scalar.from_u64	134	fn Scalar.from_u64(v: u64) -> Scalar	Constructs a `Scalar` from an unsigned 64-bit integer.	pkg/kzg/kzg_tests.blood:121
+fn		kzg.Scalar.is_zero	140	fn Scalar.is_zero(s: Scalar) -> bool	Returns `true` when `s == 0`.	
+fn		kzg.Scalar.from_le_bytes	146	fn Scalar.from_le_bytes(bytes: [u8]) -> Scalar fails { Error }	Strictly decodes 32 little-endian bytes into a canonical `Scalar` (`0 <= x < r`). Fails with `Error.InvalidScalar` if `bytes.len != 32` or the integer is `>= r`.	pkg/kzg/kzg_tests.blood:97
+fn		kzg.Scalar.from_be_bytes	160	fn Scalar.from_be_bytes(bytes: [u8]) -> Scalar fails { Error }	Strictly decodes 32 big-endian bytes into a canonical `Scalar` (`0 <= x < r`). Fails with `Error.InvalidScalar` if `bytes.len != 32` or the integer is `>= r`.	pkg/kzg/kzg_tests.blood:97
+fn		kzg.Scalar.from_be_bytes_mod_order	177	fn Scalar.from_be_bytes_mod_order(bytes: [u8]) -> Scalar	Reduces an arbitrary-length big-endian unsigned integer modulo `r`.	pkg/kzg/kzg_tests.blood:150
+fn		kzg.Scalar.from_le_bytes_mod_order	197	fn Scalar.from_le_bytes_mod_order(bytes: [u8]) -> Scalar	Reduces an arbitrary-length little-endian unsigned integer modulo `r`.	pkg/kzg/kzg_tests.blood:156
+fn		kzg.Scalar.to_le_bytes	215	fn Scalar.to_le_bytes(s: Scalar) -> [u8; 32]	Encodes `s` as 32 canonical little-endian bytes (`0 <= value < r`).	
+fn		kzg.Scalar.to_be_bytes	226	fn Scalar.to_be_bytes(s: Scalar) -> [u8; 32]	Encodes `s` as 32 canonical big-endian bytes (`0 <= value < r`).	
+fn		kzg.Scalar.add	237	fn Scalar.add(a: Scalar, b: Scalar) -> Scalar	Field addition `(a + b) mod r`.	
+fn		kzg.Scalar.sub	246	fn Scalar.sub(a: Scalar, b: Scalar) -> Scalar	Field subtraction `(a - b) mod r`.	
+fn		kzg.Scalar.neg	261	fn Scalar.neg(a: Scalar) -> Scalar	Field additive inverse `(-a) mod r`.	
+fn		kzg.Scalar.mul	271	fn Scalar.mul(a: Scalar, b: Scalar) -> Scalar	Field multiplication `(a * b) mod r`.	
+fn		kzg.Scalar.square	276	fn Scalar.square(a: Scalar) -> Scalar	Field squaring `a^2 mod r`.	
+fn		kzg.Scalar.pow_u64	281	fn Scalar.pow_u64(a: Scalar, exp: u64) -> Scalar	Exponentiation `a^exp mod r` by binary square-and-multiply.	
+fn		kzg.Scalar.inv	297	fn Scalar.inv(a: Scalar) -> Scalar fails { Error }	Field multiplicative inverse `a^{-1} mod r` (Fermat's little theorem `a^(r-2) mod r`). Fails with `Error.InvalidScalar` when `a == 0`.	
+fn		kzg.Scalar.hash_to_scalar	319	fn Scalar.hash_to_scalar(domain: [u8], data: [u8]) -> Scalar	Derives a domain-separated scalar from `(domain, data)` using 64-byte SHA-256 wide reduction (`SHA256(0x00 || len(domain) || domain || data) || SHA256(0x01 || len(domain) || domain || data)`), keeping modular bias below `2^-256`.	pkg/kzg/kzg_tests.blood:160
+> pkg/kzg/setup.blood
+namespace		kzg	10	namespace kzg	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		kzg.Setup	20	struct Setup { .. }	Validated, immutable BLS12-381 KZG10 trusted setup (monomial powers of `tau` in `G1` and `G2`).	pkg/kzg/kzg_tests.blood:302
+fn		kzg.Setup.from_compressed	90	fn Setup.from_compressed(g1_bytes: [u8], g2_bytes: [u8]) -> Setup needs { BlstSys } fails { Error }	Loads and validates a trusted setup from tightly packed canonical compressed points: `g1_bytes` (`48 * (D + 1)` bytes: `[G1, [tau]G1, ..., [tau^D]G1]`, `1 <= D + 1 <= MAX_SRS_G1_POINTS`) and `g2_bytes` (`96 * (K + 1)` bytes: `[G2, [tau]G2, ..., [tau^K]G2]`, `2 <= K + 1 <= MAX_SRS_G2_POINTS`).	pkg/kzg/kzg_tests.blood:461
+fn		kzg.Setup.from_compressed_with	99	fn Setup.from_compressed_with(g1_bytes: [u8], g2_bytes: [u8], validation: SetupValidation, entropy: [u8]) -> Setup needs { BlstSys } fails { Error }	Loads and validates a trusted setup from compressed points with an explicit `SetupValidation` policy and optional caller-supplied `entropy` (mixed into the batched pairing challenge).	pkg/kzg/kzg_tests.blood:1393
+fn		kzg.Setup.from_bytes	202	fn Setup.from_bytes(data: [u8]) -> Setup needs { BlstSys } fails { Error }	Loads and validates a trusted setup from `pkg/kzg`'s protocol-agnostic `BKZG01` binary container (magic, reserved zeros, `g1_count`, `g2_count`, compressed `G1` powers, compressed `G2` powers, trailing 32-byte SHA-256 checksum) with `SetupValidation.FullPairingCheck`.	pkg/kzg/kzg_tests.blood:520
+fn		kzg.Setup.from_bytes_with	208	fn Setup.from_bytes_with(data: [u8], validation: SetupValidation, entropy: [u8]) -> Setup needs { BlstSys } fails { Error }	Loads and validates a trusted setup from `BKZG01` bytes with an explicit validation policy and optional caller-supplied `entropy`.	pkg/kzg/kzg_tests.blood:448
+fn		kzg.Setup.export_compressed	242	fn Setup.export_compressed(setup: Setup) -> (Vec<u8>, Vec<u8>) needs { BlstSys }	Exports the compressed `G1` and `G2` power tables of `setup`.	
+fn		kzg.Setup.to_bytes	258	fn Setup.to_bytes(setup: Setup) -> Vec<u8> needs { BlstSys }	Serializes `setup` directly into the checksummed `BKZG01` binary container format using a single output buffer allocation.	
+fn		kzg.Setup.insecure_for_testing	291	fn Setup.insecure_for_testing(max_degree: u64, max_g2_degree: u64, tau: Scalar) -> Setup needs { BlstSys } fails { Error }	Generates a deterministic trusted setup from a caller-known secret `tau` (`tau != 0`).	pkg/kzg/kzg_tests.blood:302
+fn		kzg.Setup.max_degree	338	fn Setup.max_degree(s: Setup) -> u64	Maximum polynomial degree supported for `G1` commitments (`g1_count() - 1`).	
+fn		kzg.Setup.max_coeffs	341	fn Setup.max_coeffs(s: Setup) -> u64	Maximum number of monomial coefficients supported (`g1_count()`).	
+fn		kzg.Setup.max_g2_degree	344	fn Setup.max_g2_degree(s: Setup) -> u64	Maximum vanishing-polynomial degree supported in `G2` (`g2_count() - 1`, at least `1`).	
+fn		kzg.Setup.g1_count	347	fn Setup.g1_count(s: Setup) -> u64	Number of `G1` powers of `tau` in this setup.	
+fn		kzg.Setup.g2_count	350	fn Setup.g2_count(s: Setup) -> u64	Number of `G2` powers of `tau` in this setup.	
+fn		kzg.Setup.fingerprint	353	fn Setup.fingerprint(s: Setup) -> [u8; 32]	Domain-separated SHA-256 fingerprint of this setup's canonical compressed `G1` and `G2` points.	
+> pkg/kzg/sys.blood
+namespace		kzg	32	namespace kzg	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+service		kzg.BlstSys	124	extern service BlstSys	Lets Blood call 29 functions written in C: `p1_to_affine`, `p1_from_affine`, `p1_add_or_double`, `p1_add_or_double_affine`, `p1_double` and 24 more. Code that calls them says `needs { BlstSys }`.	pkg/kzg/kzg_tests.blood:272
+op		kzg.BlstSys.p1_to_affine	126	fn p1_to_affine(mut out: RawP1Affine, p: RawP1)	G1 curve operations, serialization, and prime-order subgroup validation. Calls the C function `blst_p1_to_affine`.	pkg/kzg/kzg.blood:53
+op		kzg.BlstSys.p1_from_affine	127	fn p1_from_affine(mut out: RawP1, p: RawP1Affine)	Calls the C function `blst_p1_from_affine`.	pkg/kzg/kzg.blood:47
+op		kzg.BlstSys.p1_add_or_double	128	fn p1_add_or_double(mut out: RawP1, a: RawP1, b: RawP1)	Calls the C function `blst_p1_add_or_double`.	pkg/kzg/kzg.blood:51
+op		kzg.BlstSys.p1_add_or_double_affine	129	fn p1_add_or_double_affine(mut out: RawP1, a: RawP1, b: RawP1Affine)	Calls the C function `blst_p1_add_or_double_affine`.	
+op		kzg.BlstSys.p1_double	130	fn p1_double(mut out: RawP1, a: RawP1)	Calls the C function `blst_p1_double`.	
+op		kzg.BlstSys.p1_cneg	131	fn p1_cneg(mut p: RawP1, cbit: i32)	Calls the C function `blst_p1_cneg`.	pkg/kzg/kzg.blood:49
+op		kzg.BlstSys.p1_mult	132	fn p1_mult(mut out: RawP1, p: RawP1, @ptr scalar: [u8], nbits: std.ffi.CSize)	Calls the C function `blst_p1_mult`.	
+op		kzg.BlstSys.p1_compress	133	fn p1_compress(@ptr mut out: [u8], p: RawP1)	Calls the C function `blst_p1_compress`.	
+op		kzg.BlstSys.p1_affine_compress	134	fn p1_affine_compress(@ptr mut out: [u8], p: RawP1Affine)	Calls the C function `blst_p1_affine_compress`.	
+op		kzg.BlstSys.p1_affine_serialize	135	fn p1_affine_serialize(@ptr mut out: [u8], p: RawP1Affine)	Calls the C function `blst_p1_affine_serialize`.	
+op		kzg.BlstSys.p1_uncompress	136	fn p1_uncompress(mut out: RawP1Affine, @ptr src: [u8]) -> u32	Calls the C function `blst_p1_uncompress`.	
+op		kzg.BlstSys.p1_deserialize	137	fn p1_deserialize(mut out: RawP1Affine, @ptr src: [u8]) -> u32	Calls the C function `blst_p1_deserialize`.	
+op		kzg.BlstSys.p1_affine_in_g1	138	fn p1_affine_in_g1(p: RawP1Affine) -> i32	Calls the C function `blst_p1_affine_in_g1`.	
+op		kzg.BlstSys.p1_affine_is_inf	139	fn p1_affine_is_inf(p: RawP1Affine) -> i32	Calls the C function `blst_p1_affine_is_inf`.	pkg/kzg/setup.blood:143
+op		kzg.BlstSys.p2_to_affine	142	fn p2_to_affine(mut out: RawP2Affine, p: RawP2)	G2 curve operations, serialization, and prime-order subgroup validation. Calls the C function `blst_p2_to_affine`.	pkg/kzg/kzg.blood:63
+op		kzg.BlstSys.p2_from_affine	143	fn p2_from_affine(mut out: RawP2, p: RawP2Affine)	Calls the C function `blst_p2_from_affine`.	pkg/kzg/kzg.blood:57
+op		kzg.BlstSys.p2_add_or_double	144	fn p2_add_or_double(mut out: RawP2, a: RawP2, b: RawP2)	Calls the C function `blst_p2_add_or_double`.	pkg/kzg/kzg.blood:61
+op		kzg.BlstSys.p2_add_or_double_affine	145	fn p2_add_or_double_affine(mut out: RawP2, a: RawP2, b: RawP2Affine)	Calls the C function `blst_p2_add_or_double_affine`.	
+op		kzg.BlstSys.p2_double	146	fn p2_double(mut out: RawP2, a: RawP2)	Calls the C function `blst_p2_double`.	
+op		kzg.BlstSys.p2_cneg	147	fn p2_cneg(mut p: RawP2, cbit: i32)	Calls the C function `blst_p2_cneg`.	pkg/kzg/kzg.blood:59
+op		kzg.BlstSys.p2_mult	148	fn p2_mult(mut out: RawP2, p: RawP2, @ptr scalar: [u8], nbits: std.ffi.CSize)	Calls the C function `blst_p2_mult`.	
+op		kzg.BlstSys.p2_affine_compress	149	fn p2_affine_compress(@ptr mut out: [u8], p: RawP2Affine)	Calls the C function `blst_p2_affine_compress`.	
+op		kzg.BlstSys.p2_affine_serialize	150	fn p2_affine_serialize(@ptr mut out: [u8], p: RawP2Affine)	Calls the C function `blst_p2_affine_serialize`.	
+op		kzg.BlstSys.p2_uncompress	151	fn p2_uncompress(mut out: RawP2Affine, @ptr src: [u8]) -> u32	Calls the C function `blst_p2_uncompress`.	
+op		kzg.BlstSys.p2_deserialize	152	fn p2_deserialize(mut out: RawP2Affine, @ptr src: [u8]) -> u32	Calls the C function `blst_p2_deserialize`.	
+op		kzg.BlstSys.p2_affine_in_g2	153	fn p2_affine_in_g2(p: RawP2Affine) -> i32	Calls the C function `blst_p2_affine_in_g2`.	
+op		kzg.BlstSys.p2_affine_is_inf	154	fn p2_affine_is_inf(p: RawP2Affine) -> i32	Calls the C function `blst_p2_affine_is_inf`.	pkg/kzg/setup.blood:139
+op		kzg.BlstSys.miller_loop	157	fn miller_loop(mut out: RawFp12, q: RawP2Affine, p: RawP1Affine)	Bilinear pairing evaluation and final verification. Calls the C function `blst_miller_loop`.	
+op		kzg.BlstSys.fp12_finalverify	158	fn fp12_finalverify(gt1: RawFp12, gt2: RawFp12) -> i32	Calls the C function `blst_fp12_finalverify`.	
+fn		kzg.G1Point.generator	541	fn G1Point.generator() -> G1Point	Returns the canonical BLS12-381 `G1` generator point.	pkg/kzg/kzg_tests.blood:273
+fn		kzg.G1Point.from_compressed	547	fn G1Point.from_compressed(bytes: [u8]) -> G1Point needs { BlstSys } fails { Error }	Strictly validates and decodes a 48-byte Zcash-compressed `G1` point (encoding, curve, and prime-order subgroup check).	pkg/kzg/kzg_tests.blood:343
+fn		kzg.G1Point.from_uncompressed	556	fn G1Point.from_uncompressed(bytes: [u8]) -> G1Point needs { BlstSys } fails { Error }	Strictly validates and decodes a 96-byte Zcash-uncompressed `G1` point (rejecting compressed flag, non-canonical coordinates, off-curve points, and cofactor points).	pkg/kzg/kzg_tests.blood:348
+fn		kzg.G1Point.to_uncompressed	562	fn G1Point.to_uncompressed(p: G1Point) -> [u8; 96] needs { BlstSys }	Encodes a validated `G1Point` into 96-byte Zcash uncompressed form.	
+fn		kzg.G1Point.add	570	fn G1Point.add(a: G1Point, b: G1Point) -> G1Point needs { BlstSys }	Group addition `a + b` in `G1`.	
+fn		kzg.G1Point.sub	581	fn G1Point.sub(a: G1Point, b: G1Point) -> G1Point needs { BlstSys }	Group subtraction `a - b` in `G1`.	
+fn		kzg.G1Point.neg	595	fn G1Point.neg(a: G1Point) -> G1Point needs { BlstSys }	Group negation `-a` in `G1`.	
+fn		kzg.G1Point.scale	604	fn G1Point.scale(a: G1Point, s: Scalar) -> G1Point needs { BlstSys }	Scalar multiplication `[s] a` in `G1`.	
+fn		kzg.G2Point.generator	610	fn G2Point.generator() -> G2Point	Returns the canonical BLS12-381 `G2` generator point.	pkg/kzg/kzg_tests.blood:338
+fn		kzg.G2Point.from_compressed	616	fn G2Point.from_compressed(bytes: [u8]) -> G2Point needs { BlstSys } fails { Error }	Strictly validates and decodes a 96-byte Zcash-compressed `G2` point (encoding, curve, and prime-order subgroup check).	pkg/kzg/kzg_tests.blood:344
+fn		kzg.G2Point.from_uncompressed	624	fn G2Point.from_uncompressed(bytes: [u8]) -> G2Point needs { BlstSys } fails { Error }	Strictly validates and decodes a 192-byte Zcash-uncompressed `G2` point.	pkg/kzg/kzg_tests.blood:350
+fn		kzg.G2Point.to_uncompressed	630	fn G2Point.to_uncompressed(p: G2Point) -> [u8; 192] needs { BlstSys }	Encodes a validated `G2Point` into 192-byte Zcash uncompressed form.	
+fn		kzg.Commitment.from_compressed	638	fn Commitment.from_compressed(bytes: [u8]) -> Commitment needs { BlstSys } fails { Error }	Strictly validates and decodes a 48-byte compressed KZG `Commitment`.	pkg/kzg/kzg_tests.blood:322
+fn		kzg.Commitment.from_uncompressed	643	fn Commitment.from_uncompressed(bytes: [u8]) -> Commitment needs { BlstSys } fails { Error }	Strictly validates and decodes a 96-byte uncompressed KZG `Commitment`.	pkg/kzg/kzg_tests.blood:1223
+fn		kzg.Commitment.to_uncompressed	648	fn Commitment.to_uncompressed(c: Commitment) -> [u8; 96] needs { BlstSys }	Encodes a `Commitment` into 96-byte Zcash uncompressed form.	
+fn		kzg.Commitment.add	653	fn Commitment.add(a: Commitment, b: Commitment) -> Commitment needs { BlstSys }	Homomorphic commitment addition: `commit(f) + commit(g) == commit(f + g)`.	
+fn		kzg.Commitment.sub	658	fn Commitment.sub(a: Commitment, b: Commitment) -> Commitment needs { BlstSys }	Homomorphic commitment subtraction: `commit(f) - commit(g) == commit(f - g)`.	
+fn		kzg.Commitment.neg	663	fn Commitment.neg(a: Commitment) -> Commitment needs { BlstSys }	Homomorphic commitment negation: `-commit(f) == commit(-f)`.	
+fn		kzg.Commitment.scale	668	fn Commitment.scale(a: Commitment, s: Scalar) -> Commitment needs { BlstSys }	Homomorphic scalar multiplication: `[s] commit(f) == commit(s * f)`.	
+fn		kzg.Proof.from_compressed	673	fn Proof.from_compressed(bytes: [u8]) -> Proof needs { BlstSys } fails { Error }	Strictly validates and decodes a 48-byte compressed KZG `Proof`.	pkg/kzg/kzg_tests.blood:323
+fn		kzg.Proof.from_uncompressed	678	fn Proof.from_uncompressed(bytes: [u8]) -> Proof needs { BlstSys } fails { Error }	Strictly validates and decodes a 96-byte uncompressed KZG `Proof`.	pkg/kzg/kzg_tests.blood:1229
+fn		kzg.Proof.to_uncompressed	683	fn Proof.to_uncompressed(p: Proof) -> [u8; 96] needs { BlstSys }	Encodes a `Proof` into 96-byte Zcash uncompressed form.	
+fn		kzg.Proof.add	688	fn Proof.add(a: Proof, b: Proof) -> Proof needs { BlstSys }	Homomorphic proof addition in `G1`.	
+fn		kzg.Proof.sub	693	fn Proof.sub(a: Proof, b: Proof) -> Proof needs { BlstSys }	Homomorphic proof subtraction in `G1`.	
+fn		kzg.Proof.neg	698	fn Proof.neg(a: Proof) -> Proof needs { BlstSys }	Homomorphic proof negation in `G1`.	
+fn		kzg.Proof.scale	703	fn Proof.scale(a: Proof, s: Scalar) -> Proof needs { BlstSys }	Homomorphic proof scalar multiplication in `G1`.	
+> pkg/kzg/types.blood
+namespace		kzg	5	namespace kzg	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+const		kzg.SCALAR_LEN	8	const SCALAR_LEN: u64 = 32u64	Canonical byte length of a BLS12-381 scalar (`Fr`) element.	pkg/kzg/scalar.blood:147
+const		kzg.G1_COMPRESSED_LEN	11	const G1_COMPRESSED_LEN: u64 = 48u64	Canonical byte length of a Zcash-compressed BLS12-381 `G1` point.	pkg/kzg/setup.blood:29
+const		kzg.G1_UNCOMPRESSED_LEN	14	const G1_UNCOMPRESSED_LEN: u64 = 96u64	Byte length of a Zcash-uncompressed BLS12-381 `G1` point.	pkg/kzg/sys.blood:201
+const		kzg.G2_COMPRESSED_LEN	17	const G2_COMPRESSED_LEN: u64 = 96u64	Canonical byte length of a Zcash-compressed BLS12-381 `G2` point.	pkg/kzg/setup.blood:30
+const		kzg.G2_UNCOMPRESSED_LEN	20	const G2_UNCOMPRESSED_LEN: u64 = 192u64	Byte length of a Zcash-uncompressed BLS12-381 `G2` point.	pkg/kzg/sys.blood:224
+const		kzg.COMMITMENT_LEN	23	const COMMITMENT_LEN: u64 = 48u64	Canonical byte length of a compressed KZG commitment (`G1`).	
+const		kzg.PROOF_LEN	26	const PROOF_LEN: u64 = 48u64	Canonical byte length of a compressed KZG opening proof (`G1`).	
+const		kzg.MAX_SRS_G1_POINTS	29	const MAX_SRS_G1_POINTS: u64 = 1_048_576u64	Upper bound on `G1` SRS points admitted by `Setup` constructors (prevents OOM DoS).	pkg/kzg/kzg_tests.blood:1426
+const		kzg.MAX_SRS_G2_POINTS	32	const MAX_SRS_G2_POINTS: u64 = 65_536u64	Upper bound on `G2` SRS points admitted by `Setup` constructors (prevents OOM DoS).	pkg/kzg/kzg_tests.blood:1433
+const		kzg.MAX_BATCH_OPENINGS	35	const MAX_BATCH_OPENINGS: u64 = 65_536u64	Upper bound on openings admitted in a single `verify_batch` call.	pkg/kzg/kzg.blood:126
+enum		kzg.Error	39	enum Error { MalformedEncoding, PointNotOnCurve, PointNotInSubgroup, InvalidScalar, InvalidSetup, DegreeTooLarge, InvalidPolynomial, InvalidInput }	Closed failure set for `pkg/kzg` operations.	pkg/kzg/kzg_tests.blood:95
+variant		kzg.Error.MalformedEncoding	41	Error.MalformedEncoding	Byte encoding is malformed (wrong length, invalid Zcash flags, or coordinate >= field modulus). One of the 8 values that `Error` can be.	pkg/kzg/kzg_tests.blood:362
+variant		kzg.Error.PointNotOnCurve	43	Error.PointNotOnCurve	Decoded curve point does not lie on the BLS12-381 curve. One of the 8 values that `Error` can be.	pkg/kzg/kzg_tests.blood:410
+variant		kzg.Error.PointNotInSubgroup	45	Error.PointNotInSubgroup	Decoded curve point is on the curve but outside the prime-order subgroup (`G1` or `G2`). One of the 8 values that `Error` can be.	pkg/kzg/kzg_tests.blood:397
+variant		kzg.Error.InvalidScalar	47	Error.InvalidScalar	Scalar is non-canonical (`>= r`) or is zero where a non-zero scalar is required. One of the 8 values that `Error` can be.	pkg/kzg/kzg_tests.blood:136
+variant		kzg.Error.InvalidSetup	50	Error.InvalidSetup	Trusted setup (SRS) is invalid (bad lengths, wrong generators, `tau == 0`, checksum mismatch, or failed pairing power-consistency check). One of the 8 values that `Error` can be.	pkg/kzg/kzg_tests.blood:434
+variant		kzg.Error.DegreeTooLarge	52	Error.DegreeTooLarge	Polynomial degree or multi-point opening size exceeds the trusted setup's capacity. One of the 8 values that `Error` can be.	pkg/kzg/kzg_tests.blood:645
+variant		kzg.Error.InvalidPolynomial	54	Error.InvalidPolynomial	Polynomial operation preconditions violated (zero divisor, empty or duplicate evaluation points). One of the 8 values that `Error` can be.	pkg/kzg/kzg_tests.blood:229
+variant		kzg.Error.InvalidInput	56	Error.InvalidInput	Structural argument error (e.g. batch count exceeds `MAX_BATCH_OPENINGS`). One of the 8 values that `Error` can be.	pkg/kzg/kzg_tests.blood:98
+enum		kzg.VerifyResult	65	enum VerifyResult { Valid, Invalid }	Cryptographic verification verdict for KZG opening proofs.	pkg/kzg/kzg.blood:41
+variant		kzg.VerifyResult.Valid	66	VerifyResult.Valid	One of the 2 values that `VerifyResult` can be.	
+variant		kzg.VerifyResult.Invalid	67	VerifyResult.Invalid	One of the 2 values that `VerifyResult` can be.	
+fn		kzg.VerifyResult.is_valid	71	fn VerifyResult.is_valid(r: VerifyResult) -> bool	Returns `true` strictly when verification succeeded.	
+enum		kzg.SetupValidation	77	enum SetupValidation { FullPairingCheck, BasePairingOnly }	Validation policy applied when loading an externally supplied trusted setup (SRS).	pkg/kzg/setup.blood:102
+variant		kzg.SetupValidation.FullPairingCheck	80	SetupValidation.FullPairingCheck	Validates every `G1`/`G2` encoding, curve membership, prime-order subgroup, canonical generators, non-zero `tau`, and batched pairing consistency across ALL `G1` and `G2` powers. One of the 2 values that `SetupValidation` can be.	pkg/kzg/setup.blood:154
+variant		kzg.SetupValidation.BasePairingOnly	84	SetupValidation.BasePairingOnly	Validates every `G1`/`G2` encoding, curve membership, prime-order subgroup, canonical generators, non-zero `tau`, and the base pairing `e([tau]G1, G2) == e(G1, [tau]G2)`. Use only when loading a ceremony file whose higher powers were already verified out-of-band. One of the 2 values that `SetupValidation` can be.	
+struct		kzg.G1Point	89	struct G1Point { .. }	Sealed, validated BLS12-381 `G1` prime-order subgroup point in canonical 48-byte Zcash compressed form.	pkg/kzg/kzg_tests.blood:273
+struct		kzg.G2Point	95	struct G2Point { .. }	Sealed, validated BLS12-381 `G2` prime-order subgroup point in canonical 96-byte Zcash compressed form.	pkg/kzg/kzg_tests.blood:338
+struct		kzg.Commitment	101	struct Commitment { .. }	Sealed, validated KZG polynomial commitment (`[f(tau)]_1` in canonical 48-byte compressed `G1`).	pkg/kzg/kzg_tests.blood:322
+struct		kzg.Proof	107	struct Proof { .. }	Sealed, validated KZG evaluation proof (`[q(tau)]_1` in canonical 48-byte compressed `G1`).	pkg/kzg/kzg_tests.blood:323
+struct		kzg.Opening	113	struct Opening { point: Scalar, value: Scalar, proof: Proof }	Result of opening a polynomial at a single point `point`: `value = f(point)` and witness `proof`.	pkg/kzg/kzg.blood:26
+struct		kzg.BatchOpening	121	struct BatchOpening { commitment: Commitment, point: Scalar, value: Scalar, proof: Proof }	One claim `(commitment, point, value, proof)` inside a `verify_batch` call.	pkg/kzg/kzg_tests.blood:660
+struct		kzg.MultiOpening	129	struct MultiOpening { points: Vec<Scalar>, values: Vec<Scalar>, proof: Proof }	Result of opening a single polynomial at multiple distinct points with one `G1` proof.	pkg/kzg/kzg.blood:209
+fn		kzg.G1Point.identity	150	fn G1Point.identity() -> G1Point	Returns the `G1` identity element (point at infinity).	pkg/kzg/kzg_tests.blood:352
+fn		kzg.G1Point.is_identity	155	fn G1Point.is_identity(p: G1Point) -> bool	Returns `true` when `p` is the `G1` point at infinity.	
+fn		kzg.G1Point.to_compressed	160	fn G1Point.to_compressed(p: G1Point) -> [u8; 48]	Returns the canonical 48-byte Zcash compressed representation of `p`.	
+fn		kzg.G2Point.identity	165	fn G2Point.identity() -> G2Point	Returns the `G2` identity element (point at infinity).	pkg/kzg/kzg_tests.blood:468
+fn		kzg.G2Point.is_identity	170	fn G2Point.is_identity(p: G2Point) -> bool	Returns `true` when `p` is the `G2` point at infinity.	
+fn		kzg.G2Point.to_compressed	175	fn G2Point.to_compressed(p: G2Point) -> [u8; 96]	Returns the canonical 96-byte Zcash compressed representation of `p`.	
+fn		kzg.Commitment.identity	180	fn Commitment.identity() -> Commitment	Returns the identity commitment (commitment to the zero polynomial).	pkg/kzg/kzg_tests.blood:949
+fn		kzg.Commitment.is_identity	185	fn Commitment.is_identity(c: Commitment) -> bool	Returns `true` when `c` is the identity commitment.	
+fn		kzg.Commitment.to_compressed	190	fn Commitment.to_compressed(c: Commitment) -> [u8; 48]	Returns the canonical 48-byte Zcash compressed representation of `c`.	
+fn		kzg.Commitment.as_g1	195	fn Commitment.as_g1(c: Commitment) -> G1Point	Converts a `Commitment` to a `G1Point` without re-validating.	
+fn		kzg.Commitment.from_g1	200	fn Commitment.from_g1(p: G1Point) -> Commitment	Wraps a validated `G1Point` as a `Commitment`.	pkg/kzg/kzg_tests.blood:578
+fn		kzg.Proof.identity	205	fn Proof.identity() -> Proof	Returns the identity proof (e.g. opening witness for any constant polynomial).	pkg/kzg/kzg_tests.blood:952
+fn		kzg.Proof.is_identity	210	fn Proof.is_identity(p: Proof) -> bool	Returns `true` when `p` is the identity proof.	
+fn		kzg.Proof.to_compressed	215	fn Proof.to_compressed(p: Proof) -> [u8; 48]	Returns the canonical 48-byte Zcash compressed representation of `p`.	
+fn		kzg.Proof.as_g1	220	fn Proof.as_g1(p: Proof) -> G1Point	Converts a `Proof` to a `G1Point` without re-validating.	
+fn		kzg.Proof.from_g1	225	fn Proof.from_g1(p: G1Point) -> Proof	Wraps a validated `G1Point` as a `Proof`.	pkg/kzg/kzg_tests.blood:608

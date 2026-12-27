@@ -1,0 +1,60 @@
+> pkg/flac/bits.blood
+namespace		flac	1	namespace flac		
+> pkg/flac/decode.blood
+namespace		flac	1	namespace flac		
+fn		flac.Decoder.decode_frame_into	414	fn Decoder.decode_frame_into(mut d: Decoder, packet: [u8], mut pcm: Vec<u8>) -> FrameInfo fails { Error }	Decode one complete standalone FLAC frame into `pcm`, reusing its capacity. `pcm` is cleared on entry and on failure.	
+fn		flac.decode_into	448	fn decode_into(data: [u8], max_bytes: u64, mut pcm: Vec<u8>) -> Format fails { Error }	Decode at most max_bytes of PCM. The destination is empty on failure. Expects a native fLaC stream; callers must strip any leading or trailing ID3 tags.	pkg/flac/decode_tests.blood:6
+> pkg/flac/encode.blood
+namespace		flac	1	namespace flac		
+struct		flac.Encoder	497	struct Encoder { .. }	Reusable streaming encoder for standalone FLAC frames (such as packets muxed into Matroska `A_FLAC` or ISO BMFF `fLaC`/`dfLa`, or written incrementally to a native `.flac` file).	pkg/flac/encode_tests.blood:408
+fn		flac.Encoder.new	522	fn Encoder.new(format: Format) -> Encoder fails { Error }	Create a streaming FLAC encoder for signed 4–32-bit PCM across 1–8 channels. Non-byte-multiple depths expect samples sign-extended to `ceil(bits / 8)` little-endian bytes inside `[-2^(bits-1), 2^(bits-1) - 1]`.	pkg/flac/encode_tests.blood:492
+fn		flac.Encoder.info	550	fn Encoder.info(e: Encoder) -> Info	Stream format and total samples per channel encoded so far.	
+fn		flac.Encoder.block_size	556	fn Encoder.block_size(e: Encoder) -> u64	Full frame size in interchannel samples (4,096). Every frame except the final one must supply exactly this many samples per channel.	
+fn		flac.Encoder.max_encoded_frame_bytes	563	fn Encoder.max_encoded_frame_bytes(e: Encoder) -> u64	Strict upper bound on the byte length of one encoded FLAC frame produced by this encoder (including frame header, subframe headers, worst-case stereo decorrelated side-channel extra bit, alignment padding, and CRC-16 footer).	
+fn		flac.Encoder.streaminfo	571	fn Encoder.streaminfo(e: Encoder) -> [u8; 34]	Return the 34-byte RFC 9639 §8.2 STREAMINFO block body for frames encoded so far without mutating encoder state. Before the first frame is encoded, `min_frame`, `max_frame`, `total`, and the MD5 signature are all zero (unknown).	
+fn		flac.Encoder.stream_header	584	fn Encoder.stream_header(e: Encoder) -> [u8; 42]	Return the 42-byte native `fLaC` marker plus single STREAMINFO metadata block (suitable as a native `.flac` file header or Matroska `A_FLAC` `CodecPrivate`).	
+fn		flac.Encoder.dfla	600	fn Encoder.dfla(e: Encoder) -> [u8; 42]	Return the 42-byte ISO BMFF `dfLa` (`FLACSpecificBox`) full-box payload: version `0`, three zero flag bytes, and a single STREAMINFO metadata block (RFC 9639 §10.3).	
+fn		flac.Encoder.encode_frame_into	616	fn Encoder.encode_frame_into(mut e: Encoder, pcm_le: [u8], mut packet: Vec<u8>) -> FrameInfo fails { Error }	Encode one complete standalone FLAC frame (`1..=4,096` samples per channel) into `packet`, reusing its capacity. `packet` is cleared on entry and on error, and a failed call leaves the encoder state unchanged.	
+fn		flac.Encoder.encode_frame	657	fn Encoder.encode_frame(mut e: Encoder, pcm_le: [u8]) -> Vec<u8> fails { Error }	Encode one complete standalone FLAC frame (`1..=4,096` samples per channel) into a new byte buffer.	
+fn		flac.encode	698	fn encode(format: Format, pcm_le: [u8]) -> Vec<u8> fails { Error }	Encode a nonempty sequence of complete signed 4–32-bit interleaved sample frames across 1–8 channels into a native `fLaC` stream. Non-byte-multiple depths expect sign-extended little-endian samples in `[-2^(bits-1), 2^(bits-1) - 1]`; out-of-range values fail with `Error.InvalidInput`.	pkg/flac/decode_tests.blood:155
+> pkg/flac/encode32.blood
+namespace		flac	6	namespace flac	Out-of-line signed `i64` PCM encoder for 32-bit and non-byte-multiple `4..=31`-bit PCM (1..=8 channels, RFC 9639), keeping 33-bit decorrelated stereo side channels and order-4/LPC residuals exact without widening the `i32` paths or perturbing 8/16/24-bit SIMD/hot-path codegen in `encode.blood`,…	
+> pkg/flac/flac.blood
+namespace		flac	3	namespace flac	Native and container-framed FLAC streams with packed, interleaved signed little-endian PCM (RFC 9639).	
+enum		flac.Error	6	enum Error { Truncated, Malformed, ChecksumMismatch, Unsupported, OutputTooLarge, InvalidInput }		pkg/flac/bits_tests.blood:23
+variant		flac.Error.Truncated	7	Error.Truncated	One of the 6 values that `Error` can be.	
+variant		flac.Error.Malformed	8	Error.Malformed	One of the 6 values that `Error` can be.	
+variant		flac.Error.ChecksumMismatch	9	Error.ChecksumMismatch	One of the 6 values that `Error` can be.	
+variant		flac.Error.Unsupported	10	Error.Unsupported	One of the 6 values that `Error` can be.	
+variant		flac.Error.OutputTooLarge	11	Error.OutputTooLarge	One of the 6 values that `Error` can be.	
+variant		flac.Error.InvalidInput	12	Error.InvalidInput	One of the 6 values that `Error` can be.	
+struct		flac.Format	22	struct Format { sample_rate: u32, channels: u8, bits_per_sample: u8 }	One to eight channels of signed integer PCM (4–32 bits per sample). Non-byte-multiple depths are sign-extended to the next whole byte in little-endian two's complement (RFC 9639 §8.2).	pkg/flac/decode_tests.blood:5
+fn		flac.Format.frame_bytes	32	fn Format.frame_bytes(f: Format) -> u64 fails { Error }	Number of PCM bytes for one sample from every channel across 4–32 bits per sample and 1–8 channels (`channels * ceil(bits_per_sample / 8)`). Non-byte-multiple depths are sign-extended to the next whole byte in little-endian two's complement (RFC 9639 §8.2).	
+struct		flac.Info	42	struct Info { format: Format, samples_per_channel: u64 }	The stream description before decoding. Zero means the sample count is unknown.	pkg/flac/encode_tests.blood:494
+struct		flac.Audio	47	struct Audio { format: Format, pcm_le: Vec<u8> }		pkg/flac/interop_tests.blood:13
+enum		flac.FramePosition	54	enum FramePosition { Frame(u64), Sample(u64) }	Frame locator carried in a FLAC frame header (RFC 9639 §9.1.5 and Appendix B.1).	pkg/flac/decode.blood:424
+variant		flac.FramePosition.Frame	56	FramePosition.Frame(u64)	Zero-based index of a fixed-block-size frame (sample offset is `index * max_block`). One of the 2 values that `FramePosition` can be.	pkg/flac/decode.blood:426
+variant		flac.FramePosition.Sample	58	FramePosition.Sample(u64)	Zero-based index of the first interchannel sample in the frame. One of the 2 values that `FramePosition` can be.	pkg/flac/decode.blood:424
+struct		flac.FrameInfo	63	struct FrameInfo { samples_per_channel: u64, position: FramePosition }	Summary of one decoded standalone FLAC frame.	pkg/flac/decode_tests.blood:188
+struct		flac.Frame	69	struct Frame { info: FrameInfo, pcm_le: Vec<u8> }	One decoded FLAC frame and its interleaved signed little-endian PCM.	pkg/flac/decode_tests.blood:184
+struct		flac.Decoder	78	struct Decoder { .. }	Reusable decoder for standalone FLAC frames extracted from a container. Reuse one instance across packets (and pass a reusable buffer to `decode_frame_into`) to avoid per-frame allocations after the first maximum-size block.	pkg/flac/decode_tests.blood:183
+fn		flac.Decoder.from_streaminfo	90	fn Decoder.from_streaminfo(streaminfo: [u8]) -> Decoder fails { Error }	Configure a frame decoder from a raw 34-byte STREAMINFO block body (RFC 9639 §8.2).	pkg/flac/decode_tests.blood:183
+fn		flac.Decoder.from_stream_header	96	fn Decoder.from_stream_header(data: [u8]) -> Decoder fails { Error }	Configure a frame decoder from a native `fLaC` marker and its metadata blocks, with no trailing audio bytes (as stored in Matroska `A_FLAC` `CodecPrivate`).	pkg/flac/encode_tests.blood:500
+fn		flac.Decoder.from_dfla	103	fn Decoder.from_dfla(data: [u8]) -> Decoder fails { Error }	Configure a frame decoder from an ISO BMFF `dfLa` (`FLACSpecificBox`) full-box payload: version byte `0`, three zero flag bytes, and FLAC metadata blocks with no trailing bytes (RFC 9639 §10.3).	pkg/flac/decode_tests.blood:328
+fn		flac.Decoder.info	108	fn Decoder.info(d: Decoder) -> Info	Stream format and declared sample count per channel (zero means unknown).	
+fn		flac.Decoder.max_frame_bytes	113	fn Decoder.max_frame_bytes(d: Decoder) -> u64	Maximum PCM byte length a single frame from this stream can produce.	
+fn		flac.Decoder.decode_frame	118	fn Decoder.decode_frame(mut d: Decoder, packet: [u8]) -> Frame fails { Error }	Decode one complete standalone FLAC frame into a new PCM buffer.	
+fn		flac.probe	126	fn probe(data: [u8]) -> Info fails { Error }	Reads the metadata without decoding any audio frames. Expects a native fLaC stream; callers must strip any leading or trailing ID3 tags.	pkg/flac/decode_tests.blood:62
+fn		flac.decode	132	fn decode(data: [u8], max_bytes: u64) -> Audio fails { Error }	Decodes a native fLaC stream of at most max_bytes of PCM. Callers must strip any leading or trailing ID3 tags.	pkg/flac/decode_tests.blood:57
+> pkg/flac/header.blood
+namespace		flac	1	namespace flac		
+> pkg/flac/lpc.blood
+namespace		flac	1	namespace flac		
+> pkg/flac/md5.blood
+namespace		flac	4	namespace flac	Private incremental RFC 1321 MD5 accumulator for `Encoder`'s STREAMINFO audio signature (RFC 9639 §8.2). `std.crypto` only exposes one-shot `md5` and `md5_into`, which `encode()` and `decode_into()` continue to call directly.	
+> pkg/flac/predict.blood
+namespace		flac	1	namespace flac		
+> pkg/flac/stream.blood
+namespace		flac	1	namespace flac		
+> pkg/flac/subframe.blood
+namespace		flac	1	namespace flac		

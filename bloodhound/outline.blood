@@ -1,0 +1,402 @@
+namespace bloodhound
+
+/// What a definition is.
+@derive(Eq, Show, Copy)
+pub enum Kind { Function, Struct, Enum, Variant, Service, Trait, Operation, Const, Alias, Namespace }
+
+/// Something a script gives a name to.
+@derive(Eq, Show)
+pub struct Definition {
+    pub kind: Kind
+    /// With its namespace, such as `shop.cart.Line.total`.
+    pub name: str
+    pub line: u32
+    /// How it's written, on one line and without its body.
+    pub signature: str
+    /// The start of its doc comment, then what its kind means. Backquotes mark code.
+    pub about: str
+    /// Whether every file can use it by its short name.
+    pub prelude: bool
+    pub private: bool
+}
+
+const MODIFIERS: [str; 4] = ["pub", "priv", "extern", "linear"]
+const DEFINERS: [str; 9] = ["fn", "struct", "enum", "union", "service", "trait", "const", "type", "namespace"]
+const OTHERS: [str; 3] = ["impl", "test", "prop"]
+// The words before a brace that belongs to a signature, not a body.
+const CLAUSES: [str; 4] = ["needs", "fails", "from", "ensures"]
+const LONGEST_ABOUT: u64 = 300
+const LONGEST_BODY: u64 = 260
+const LONGEST_VALUE: u64 = 70
+
+/// Everything `source` defines, in order. Functions inside an `impl` have no name of their own.
+pub fn outline(source: str) -> Vec<Definition> {
+    let script = read_script(source)
+    let out: Vec<Definition> = []
+    let space = ""
+    let i: u64 = 0
+    // A plain comment at the top is about the file, not about what comes first in it.
+    let top = true
+    while i < script.tokens.len() {
+        let head = read_head(script, i)
+        let at = head.next
+        if !script.is_any(at, DEFINERS) || !script.is_word(at + 1) {
+            i = if script.is(at, "{") { script.skip_brackets(at) } else { at + 1 }
+            if script.is_any(at, OTHERS) {
+                while i < script.tokens.len() && !script.is(i, "{") && !starts_item(script, i) { i += 1 }
+            }
+            continue
+        }
+        let name_end = script.skip_path(at + 1)
+        let short = script.source(at + 1, name_end)
+        let about = remarks_above(script, i, !top)
+        let line = script.tokens[at + 1].line
+        if script.is(at, "namespace") {
+            out.push(Definition { kind: .Namespace, name: short.clone(), line, signature: "namespace $short", about, prelude: false, private: false })
+            space = short
+            i = name_end
+            top = true
+            continue
+        }
+        top = false
+        let base = Definition {
+            kind: .Function, name: qualify(space, short), line, signature: "", about,
+            prelude: head.prelude, private: head.private,
+        }
+        if script.is(at, "fn") {
+            let extent = signature_extent(script, name_end)
+            out.push(Definition { signature: script.flat(head.shown, extent.shown), ..base })
+            i = extent.next
+        } else if script.is(at, "const") {
+            let equals = signature_extent(script, name_end).shown
+            // The value may start on the next line.
+            let end = if script.is(equals, "=") { line_end(script, equals + 1) } else { equals }
+            let brief = script.flat(equals, end).len() <= LONGEST_VALUE
+            out.push(Definition { kind: .Const, signature: script.flat(head.shown, if brief { end } else { equals }), ..base })
+            i = end
+        } else if script.is(at, "type") {
+            let end = line_end(script, name_end)
+            out.push(Definition { kind: .Alias, signature: script.flat(head.shown, end), ..base })
+            i = end
+        } else {
+            let extent = signature_extent(script, name_end)
+            let owner = Owner {
+                name: short, header: script.flat(head.shown, extent.shown),
+                from: extent.shown + 1, to: extent.next, foreign: script.is(at - (if at > 0 { 1u64 } else { 0u64 }), "extern"),
+            }
+            if !script.is(extent.shown, "{") {
+                out.push(Definition { kind: .Struct, signature: owner.header.clone(), ..base })
+            } else if script.is_any(at, ["service", "trait"]) {
+                read_operations(script, owner, script.is(at, "trait"), move base, mut out)
+            } else {
+                read_fields(script, owner, script.is(at, "enum"), move base, mut out)
+            }
+            i = if extent.next > at { extent.next } else { at + 1 }
+        }
+    }
+    out
+}
+
+/// The definitions as text, one to a line. Tabs separate the kind, `*` for the prelude, name, line,
+/// signature and explanation. `public` leaves out private ones.
+pub fn outline_text(source: str, public: bool) -> str {
+    let out = ""
+    for found in outline(source) {
+        if public && found.private { continue }
+        let kind = found.kind.word()
+        let mark = if found.prelude { "*" } else { "" }
+        out.push("$kind\t$mark\t${found.name}\t${found.line}\t${found.signature}\t${found.about}\n")
+    }
+    out
+}
+
+priv fn Kind.word(kind: Kind) -> str {
+    match kind {
+        .Function => "fn",
+        .Struct => "struct",
+        .Enum => "enum",
+        .Variant => "variant",
+        .Service => "service",
+        .Trait => "trait",
+        .Operation => "op",
+        .Const => "const",
+        .Alias => "type",
+        .Namespace => "namespace",
+    }
+}
+
+// Blood's own library writes full names, such as `fn std.Map.insert` in `namespace std`.
+priv fn qualify(space: str, name: str) -> str {
+    if space == "" || name.starts_with("$space.") { return name.clone() }
+    if name.starts_with("std.") && (space == "std" || space.starts_with("std.")) { return name.clone() }
+    "$space.$name"
+}
+
+// The attributes and modifiers before a definition.
+priv struct Head {
+    /// The place after them.
+    next: u64
+    /// Where the part worth showing starts.
+    shown: u64
+    prelude: bool
+    private: bool
+    /// The Objective-C method or class it connects to.
+    objc: str
+    class: bool
+}
+
+priv fn read_head(script: Script, from: u64) -> Head {
+    let head = Head { next: from, shown: from, prelude: false, private: false, objc: "", class: false }
+    while head.next < script.tokens.len() && script.tokens[head.next].sort == .Attribute {
+        let at = head.next
+        if script.is(at, "@prelude") { head.prelude = true }
+        head.next = at + 1
+        if script.is(at + 1, "(") && script.touches(at + 1) {
+            head.next = script.skip_brackets(at + 1)
+            if script.is_any(at, ["@objc", "@objc_class"]) && at + 3 < head.next + 1 {
+                head.objc = unquoted(script, at + 2)
+                head.class = script.is(at, "@objc_class")
+            }
+        }
+    }
+    head.shown = head.next
+    while script.is_any(head.next, MODIFIERS) {
+        if script.is(head.next, "priv") { head.private = true }
+        if script.is_any(head.next, ["pub", "priv"]) { head.shown = head.next + 1 }
+        head.next += 1
+    }
+    head
+}
+
+// The text inside the string at `i`, or "" if it isn't one.
+priv fn unquoted(script: Script, i: u64) -> str {
+    if i >= script.tokens.len() || script.tokens[i].sort != .Text { return "" }
+    let end = i + 1
+    while end < script.tokens.len() && script.tokens[end].sort == .Text && script.touches(end) { end += 1 }
+    std.text.trim_matches(script.source(i, end), "\"")
+}
+
+priv fn starts_item(script: Script, i: u64) -> bool {
+    if i >= script.tokens.len() || !script.tokens[i].first { return false }
+    script.tokens[i].sort == .Attribute || script.is_any(i, DEFINERS) || script.is_any(i, MODIFIERS) || script.is_any(i, OTHERS)
+}
+
+priv struct Extent {
+    /// Where the signature ends.
+    shown: u64
+    /// Where the whole definition ends.
+    next: u64
+}
+
+// Follows a definition from the end of its name.
+priv fn signature_extent(script: Script, from: u64) -> Extent {
+    let i = from
+    while i < script.tokens.len() {
+        if script.is_any(i, ["(", "["]) {
+            i = script.skip_brackets(i)
+        } else if script.is(i, "{") {
+            let end = script.skip_brackets(i)
+            if !script.is_any(i - 1, CLAUSES) { return Extent { shown: i, next: end } }
+            i = end
+        } else if script.is(i, "=") && !script.is_any(i + 1, ["=", ">"]) && !script.is_any(i - 1, ["=", "<", ">", "!"]) {
+            return Extent { shown: i, next: line_end(script, i) }
+        } else if script.is_any(i, ["}", ";"]) || starts_item(script, i) {
+            return Extent { shown: i, next: i }
+        } else {
+            i += 1
+        }
+    }
+    Extent { shown: i, next: i }
+}
+
+// Where the statement at `from` ends: the next line that no bracket holds open.
+priv fn line_end(script: Script, from: u64) -> u64 {
+    let i = from
+    while i < script.tokens.len() {
+        if i > from && script.tokens[i].first { return i }
+        if script.is_any(i, ["}", ";"]) { return i }
+        i = if script.is_any(i, ["(", "[", "{"]) { script.skip_brackets(i) } else { i + 1 }
+    }
+    i
+}
+
+// A definition with others inside it, and the tokens of its body.
+priv struct Owner {
+    name: str
+    header: str
+    from: u64
+    to: u64
+    /// Whether it's written outside Blood.
+    foreign: bool
+}
+
+// Reads a struct's fields or an enum's variants. Private fields are left out of the signature.
+priv fn read_fields(script: Script, owner: Owner, variants: bool, move base: Definition, mut out: Vec<Definition>) {
+    let list = ""
+    let cut = false
+    let found: Vec<Definition> = []
+    let i = owner.from
+    while i + 1 < owner.to {
+        if script.is_any(i, [",", ";"]) {
+            i += 1
+            continue
+        }
+        let start = i
+        let head = read_head(script, i)
+        i = head.next
+        while i + 1 < owner.to && !script.is_any(i, [",", ";"]) && !(i > head.next && script.tokens[i].first) {
+            i = if script.is_any(i, ["(", "[", "{"]) { script.skip_brackets(i) } else { i + 1 }
+        }
+        if head.private || i <= head.shown {
+            cut = true
+            continue
+        }
+        let field = script.flat(head.shown, i)
+        if variants && script.is_word(head.shown) {
+            let name = script.source(head.shown, head.shown + 1)
+            found.push(Definition {
+                kind: .Variant, name: "${base.name}.$name", line: script.tokens[head.shown].line,
+                signature: "${owner.name}.$field", about: remarks_above(script, start, true),
+                prelude: false, private: base.private,
+            })
+        }
+        if list.len() + field.len() > LONGEST_BODY {
+            cut = true
+            continue
+        }
+        if list != "" { list.push(", ") }
+        list.push(field)
+    }
+    if cut { list.push(if list == "" { ".." } else { ", .." }) }
+    let count = counted(found.len(), "value")
+    for variant in mut found {
+        variant.about = join_about(variant.about, "One of the $count that `${owner.name}` can be.")
+    }
+    let signature = if list == "" { "${owner.header} {}" } else { "${owner.header} { $list }" }
+    out.push(Definition { kind: if variants { .Enum } else { .Struct }, signature, ..base })
+    out.append_move(move found)
+}
+
+// Reads the functions of a service or trait, and says what kind of thing it is.
+priv fn read_operations(script: Script, owner: Owner, is_trait: bool, move base: Definition, mut out: Vec<Definition>) {
+    let found: Vec<Definition> = []
+    let names: Vec<str> = []
+    let classes: Vec<str> = []
+    let objc: u64 = 0
+    let i = owner.from
+    while i + 1 < owner.to {
+        let head = read_head(script, i)
+        let at = head.next
+        if !script.is(at, "fn") || !script.is_word(at + 1) {
+            i = if script.is(at, "{") { script.skip_brackets(at) } else { at + 1 }
+            continue
+        }
+        let name = script.source(at + 1, at + 2)
+        let extent = signature_extent(script, at + 2)
+        let note = if head.class {
+            "Gets the Objective-C class `${head.objc}`."
+        } else if head.objc != "" {
+            "Calls `${head.objc}` in Objective-C."
+        } else if owner.foreign {
+            let symbol = if script.is(extent.shown, "=") { unquoted(script, extent.shown + 1) } else { "" }
+            "Calls the C function `${if symbol == "" { name.clone() } else { symbol }}`."
+        } else if is_trait {
+            "Part of the `${owner.name}` trait."
+        } else {
+            "Part of the `${owner.name}` service."
+        }
+        if head.objc != "" { objc += 1 }
+        if head.class && !classes.contains(head.objc) { classes.push(head.objc.clone()) }
+        found.push(Definition {
+            kind: .Operation, name: "${base.name}.$name", line: script.tokens[at + 1].line,
+            signature: script.flat(head.shown, extent.shown),
+            about: join_about(remarks_above(script, i, true), note), prelude: false, private: base.private,
+        })
+        names.push(name)
+        i = if extent.next > at { extent.next } else { at + 1 }
+    }
+    let total = counted(names.len(), "function")
+    let needs = "Code that calls them says `needs { ${owner.name} }`"
+    let note = if names.len() == 0 {
+        ""
+    } else if is_trait {
+        "A trait: types that have it provide ${listed(names)}."
+    } else if owner.foreign && classes.len() > 0 {
+        // Apple's own classes start with NS.
+        let home = if classes[0].starts_with("NS") { "macOS" } else { "Objective-C" }
+        "Lets Blood call $total outside Blood, using ${listed(classes)} from $home. $needs."
+    } else if owner.foreign {
+        let language = if objc > 0 { "Objective-C" } else { "C" }
+        "Lets Blood call $total written in $language: ${listed(names)}. $needs."
+    } else {
+        "A service with $total: ${listed(names)}. $needs, and its caller chooses what provides them."
+    }
+    let about = join_about(base.about, note)
+    out.push(Definition { kind: if is_trait { .Trait } else { .Service }, signature: owner.header.clone(), about, ..base })
+    out.append_move(move found)
+}
+
+priv fn counted(count: u64, thing: str) -> str {
+    if count == 1 { "1 $thing" } else { "$count ${thing}s" }
+}
+
+// Up to six names, such as "`a`, `b` and 3 more".
+priv fn listed(names: [str]) -> str {
+    let shown = if names.len() <= 6 { names.len() } else { 5 }
+    let out = ""
+    for i in 0..shown {
+        if i > 0 { out.push(if i + 1 == names.len() { " and " } else { ", " }) }
+        out.push("`${names[i]}`")
+    }
+    if shown < names.len() { out.push(" and ${names.len() - shown} more") }
+    out
+}
+
+priv fn join_about(about: str, note: str) -> str {
+    if about == "" { return note.clone() }
+    if note == "" { return about.clone() }
+    "$about $note"
+}
+
+// The first paragraph of the comment that ends on the line above token `i`. `plain` allows `//`.
+priv fn remarks_above(script: Script, i: u64, plain: bool) -> str {
+    if i >= script.tokens.len() || !script.tokens[i].first { return "" }
+    let line = script.tokens[i].line
+    let low: u64 = 0
+    let high = script.remarks.len()
+    while low < high {
+        let middle = (low + high) / 2
+        if script.remarks[middle].line < line { low = middle + 1 } else { high = middle }
+    }
+    let from = low
+    let above = line - 1
+    while from > 0 && script.remarks[from - 1].line == above && (plain || script.remarks[from - 1].doc) {
+        from -= 1
+        above -= 1
+    }
+    let out = ""
+    for n in from..low {
+        let remark = script.remarks[n]
+        let words = std.text.trim(script.text[remark.start..remark.end])
+        if words == "" && out == "" { continue }
+        if words == "" || words.starts_with("```") || words.starts_with("|") { break }
+        if out != "" { out.push(" ") }
+        out.push(words)
+    }
+    let linked = std.text.replace(std.text.replace(out, "[[", "`"), "]]", "`")
+    shorten(std.text.replace(linked, "\t", " "))
+}
+
+// Cuts long text after a sentence, or after a word if the first sentence is too long.
+priv fn shorten(text: str) -> str {
+    if text.len() <= LONGEST_ABOUT { return text.clone() }
+    let bytes: [u8] = text
+    let sentence: u64 = 0
+    let word: u64 = 0
+    for i in 1..LONGEST_ABOUT {
+        if bytes[i] != 32 { continue }
+        word = i
+        if bytes[i - 1] == 46 { sentence = i }
+    }
+    if sentence > 40 { text[0..sentence].clone() } else { "${text[0..word]}…" }
+}

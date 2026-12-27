@@ -1,0 +1,141 @@
+> pkg/parquet/encoding/delta.blood
+namespace		parquet	2	namespace parquet	Parquet V2 `DELTA_BINARY_PACKED` integer decoder and fast 8-wide unpacker.	
+> pkg/parquet/encoding/dict_agg.blood
+namespace		parquet	2	namespace parquet	Direct RLE dictionary aggregation, SIMD OOB checks, and seen-entry marking.	
+> pkg/parquet/encoding/filter.blood
+namespace		parquet	2	namespace parquet	SWAR and packed-width RLE dictionary-code equality and bitset filters.	
+> pkg/parquet/encoding/rle.blood
+namespace		parquet	2	namespace parquet	ULEB128 varint, bit-packed unpackers, and RLE/legacy definition-level decoders.	
+> pkg/parquet/encoding.blood
+namespace		parquet	10	namespace parquet	Apache Parquet value & level encodings: - RLE / Bit-Packed Hybrid decoder with fast 8-at-a-time unpackers for widths 1..16 and generic shift-register decoding for widths 17..32. - Zero-allocation definition-level all-valid fast check and bitset decoding.	
+> pkg/parquet/meta.blood
+namespace		parquet	4	namespace parquet	Apache Parquet metadata structures and Thrift decoders (`FileMetaData`, `SchemaElement`, `RowGroup`, `ColumnChunk`, `ColumnMetaData`, `Statistics`, `KeyValue`, and `PageHeader` V1/V2/Dictionary).	
+enum		parquet.PhysicalType	19	enum PhysicalType { Boolean, Int32, Int64, Int96, Float, Double, ByteArray, FixedLenByteArray }	Parquet physical column types (`parquet.thrift` `Type`).	pkg/parquet/parquet_tests.blood:603
+variant		parquet.PhysicalType.Boolean	20	PhysicalType.Boolean	One of the 8 values that `PhysicalType` can be.	
+variant		parquet.PhysicalType.Int32	21	PhysicalType.Int32	One of the 8 values that `PhysicalType` can be.	
+variant		parquet.PhysicalType.Int64	22	PhysicalType.Int64	One of the 8 values that `PhysicalType` can be.	
+variant		parquet.PhysicalType.Int96	23	PhysicalType.Int96	One of the 8 values that `PhysicalType` can be.	
+variant		parquet.PhysicalType.Float	24	PhysicalType.Float	One of the 8 values that `PhysicalType` can be.	
+variant		parquet.PhysicalType.Double	25	PhysicalType.Double	One of the 8 values that `PhysicalType` can be.	
+variant		parquet.PhysicalType.ByteArray	26	PhysicalType.ByteArray	One of the 8 values that `PhysicalType` can be.	
+variant		parquet.PhysicalType.FixedLenByteArray	27	PhysicalType.FixedLenByteArray	One of the 8 values that `PhysicalType` can be.	
+fn		parquet.PhysicalType.label	55	fn PhysicalType.label(pt: PhysicalType) -> str		
+enum		parquet.RepetitionType	70	enum RepetitionType { Required, Optional, Repeated }	Parquet field repetition types (`parquet.thrift` `FieldRepetitionType`).	
+variant		parquet.RepetitionType.Required	71	RepetitionType.Required	One of the 3 values that `RepetitionType` can be.	
+variant		parquet.RepetitionType.Optional	72	RepetitionType.Optional	One of the 3 values that `RepetitionType` can be.	
+variant		parquet.RepetitionType.Repeated	73	RepetitionType.Repeated	One of the 3 values that `RepetitionType` can be.	
+fn		parquet.RepetitionType.label	83	fn RepetitionType.label(rt: RepetitionType) -> str		
+enum		parquet.Encoding	93	enum Encoding { Plain, PlainDictionary, Rle, BitPacked, DeltaBinaryPacked, DeltaLengthByteArray, DeltaByteArray, RleDictionary, ByteStreamSplit }	Parquet page/value encodings (`parquet.thrift` `Encoding`).	pkg/parquet/reader/page.blood:107
+variant		parquet.Encoding.Plain	94	Encoding.Plain	One of the 9 values that `Encoding` can be.	
+variant		parquet.Encoding.PlainDictionary	95	Encoding.PlainDictionary	One of the 9 values that `Encoding` can be.	
+variant		parquet.Encoding.Rle	96	Encoding.Rle	One of the 9 values that `Encoding` can be.	
+variant		parquet.Encoding.BitPacked	97	Encoding.BitPacked	One of the 9 values that `Encoding` can be.	
+variant		parquet.Encoding.DeltaBinaryPacked	98	Encoding.DeltaBinaryPacked	One of the 9 values that `Encoding` can be.	
+variant		parquet.Encoding.DeltaLengthByteArray	99	Encoding.DeltaLengthByteArray	One of the 9 values that `Encoding` can be.	
+variant		parquet.Encoding.DeltaByteArray	100	Encoding.DeltaByteArray	One of the 9 values that `Encoding` can be.	
+variant		parquet.Encoding.RleDictionary	101	Encoding.RleDictionary	One of the 9 values that `Encoding` can be.	
+variant		parquet.Encoding.ByteStreamSplit	102	Encoding.ByteStreamSplit	One of the 9 values that `Encoding` can be.	
+enum		parquet.CompressionCodec	134	enum CompressionCodec { Uncompressed, Snappy, Gzip, Lzo, Brotli, Lz4, Zstd, Lz4Raw }	Parquet compression codecs (`parquet.thrift` `CompressionCodec`).	pkg/parquet/parquet_tests.blood:406
+variant		parquet.CompressionCodec.Uncompressed	135	CompressionCodec.Uncompressed	One of the 8 values that `CompressionCodec` can be.	
+variant		parquet.CompressionCodec.Snappy	136	CompressionCodec.Snappy	One of the 8 values that `CompressionCodec` can be.	
+variant		parquet.CompressionCodec.Gzip	137	CompressionCodec.Gzip	One of the 8 values that `CompressionCodec` can be.	
+variant		parquet.CompressionCodec.Lzo	138	CompressionCodec.Lzo	One of the 8 values that `CompressionCodec` can be.	
+variant		parquet.CompressionCodec.Brotli	139	CompressionCodec.Brotli	One of the 8 values that `CompressionCodec` can be.	
+variant		parquet.CompressionCodec.Lz4	140	CompressionCodec.Lz4	One of the 8 values that `CompressionCodec` can be.	
+variant		parquet.CompressionCodec.Zstd	141	CompressionCodec.Zstd	One of the 8 values that `CompressionCodec` can be.	
+variant		parquet.CompressionCodec.Lz4Raw	142	CompressionCodec.Lz4Raw	One of the 8 values that `CompressionCodec` can be.	
+enum		parquet.PageType	172	enum PageType { DataPage, IndexPage, DictionaryPage, DataPageV2 }	Parquet page types (`parquet.thrift` `PageType`).	
+variant		parquet.PageType.DataPage	173	PageType.DataPage	One of the 4 values that `PageType` can be.	
+variant		parquet.PageType.IndexPage	174	PageType.IndexPage	One of the 4 values that `PageType` can be.	
+variant		parquet.PageType.DictionaryPage	175	PageType.DictionaryPage	One of the 4 values that `PageType` can be.	
+variant		parquet.PageType.DataPageV2	176	PageType.DataPageV2	One of the 4 values that `PageType` can be.	
+struct		parquet.KeyValue	189	struct KeyValue { key: str, value: Option<str> }	Parquet `KeyValue` metadata entry.	
+struct		parquet.Statistics	196	struct Statistics { has_min_value: bool, has_max_value: bool, min_value: Vec<u8>, max_value: Vec<u8>, has_legacy_min: bool, has_legacy_max: bool, legacy_min: Vec<u8>, legacy_max: Vec<u8>, null_count: Option<i64>, distinct_count: Option<i64>, is_min_value_exact: Option<bool>, .. }	Parquet `Statistics` for a column chunk or data page.	pkg/parquet/parquet_tests.blood:616
+fn		parquet.Statistics.empty	211	fn Statistics.empty() -> Statistics		pkg/parquet/parquet_tests.blood:617
+struct		parquet.SchemaElement	230	struct SchemaElement { phys_type: Option<PhysicalType>, type_length: Option<i32>, repetition: Option<RepetitionType>, name: str, num_children: Option<i32>, converted_type: Option<i32>, scale: Option<i32>, precision: Option<i32>, field_id: Option<i32>, is_unsigned: bool, .. }	Parquet `SchemaElement`.	
+struct		parquet.LeafColumn	246	struct LeafColumn { col_index: u64, name: str, phys_type: PhysicalType, repetition: RepetitionType, type_length: i32, is_unsigned: bool, is_non_lex_bytes: bool, has_type_defined_order: bool }	Resolved flat leaf column descriptor.	pkg/parquet/parquet_tests.blood:603
+struct		parquet.ColumnMetaData	259	struct ColumnMetaData { phys_type: PhysicalType, encodings: Vec<Encoding>, path_in_schema: Vec<str>, codec: CompressionCodec, num_values: i64, total_uncompressed_size: i64, total_compressed_size: i64, data_page_offset: i64, index_page_offset: Option<i64>, statistics: Option<Statistics>, .. }	Parquet `ColumnMetaData`.	pkg/parquet/parquet_tests.blood:1059
+struct		parquet.ColumnChunk	276	struct ColumnChunk { file_path: Option<str>, file_offset: i64, meta_data: Option<ColumnMetaData> }	Parquet `ColumnChunk`.	pkg/parquet/parquet_tests.blood:1058
+struct		parquet.RowGroup	284	struct RowGroup { columns: Vec<ColumnChunk>, total_byte_size: i64, num_rows: i64, file_offset: Option<i64>, total_compressed_size: Option<i64> }	Parquet `RowGroup`.	
+struct		parquet.FileMetaData	294	struct FileMetaData { version: i32, schema: Vec<SchemaElement>, leaves: Vec<LeafColumn>, num_rows: i64, row_groups: Vec<RowGroup>, key_value_metadata: Vec<KeyValue>, created_by: Option<str> }	Parquet `FileMetaData`.	pkg/parquet/reader/stats.blood:196
+struct		parquet.DataPageHeader	306	struct DataPageHeader { num_values: i32, encoding: Encoding, def_level_encoding: Encoding, rep_level_encoding: Encoding }	Parquet `DataPageHeader` (V1).	pkg/parquet/parquet_tests.blood:1479
+struct		parquet.DataPageHeaderV2	315	struct DataPageHeaderV2 { num_values: i32, num_nulls: i32, num_rows: i32, encoding: Encoding, def_levels_byte_length: i32, rep_levels_byte_length: i32, is_compressed: bool }	Parquet `DataPageHeaderV2` (V2).	pkg/parquet/parquet_tests.blood:2539
+struct		parquet.DictionaryPageHeader	327	struct DictionaryPageHeader { num_values: i32, encoding: Encoding, is_sorted: bool }	Parquet `DictionaryPageHeader`.	pkg/parquet/reader/page.blood:75
+struct		parquet.PageHeader	335	struct PageHeader { page_type: PageType, uncompressed_page_size: i32, compressed_page_size: i32, crc: Option<i32>, data_v1: Option<DataPageHeader>, data_v2: Option<DataPageHeaderV2>, dictionary: Option<DictionaryPageHeader> }	Parquet `PageHeader`.	pkg/parquet/parquet_tests.blood:1474
+fn		parquet.find_column	939	fn find_column(meta: FileMetaData, name: str) -> u64 fails { Error }	Find a leaf column index by exact column name.	
+> pkg/parquet/reader/filter_dict.blood
+namespace		parquet	2	namespace parquet	Selection-bitset word helpers and dictionary predicate evaluation.	
+> pkg/parquet/reader/filter_plain.blood
+namespace		parquet	2	namespace parquet	Delta and plain-encoding SIMD/word64 predicate evaluation.	
+> pkg/parquet/reader/page.blood
+namespace		parquet	2	namespace parquet	Dictionary page loading and data page header/decompression preparation.	
+> pkg/parquet/reader/stats.blood
+namespace		parquet	2	namespace parquet	Scalar comparisons, row-group statistics pruning, and column-chunk stats.	
+fn		parquet.stats_can_match	108	fn stats_can_match(st: Statistics, num_rows: i64, leaf: LeafColumn, pred: Predicate) -> bool	Check whether a row group's `Statistics` can possibly satisfy `pred`. Returns `false` only when pruning is provably sound: - Empty or all-null row groups always prune.	pkg/parquet/parquet_tests.blood:819
+fn		parquet.row_group_can_match	203	fn row_group_can_match(meta: FileMetaData, rg_idx: u64, preds: Vec<Predicate>) -> bool fails { Error }	Return true if row group `rg_idx` survives all predicate statistics checks.	pkg/parquet/parquet_tests.blood:445
+> pkg/parquet/reader/sum.blood
+namespace		parquet	2	namespace parquet	Plain, dictionary, and selection-bitset column-chunk summation.	
+> pkg/parquet/reader/unsigned.blood
+namespace		parquet	3	namespace parquet	Interpret integer physical values as unsigned after dictionary lookup or wrapping DELTA reconstruction at the physical width.	
+> pkg/parquet/reader.blood
+namespace		parquet	4	namespace parquet	Byte-slice, column-pruned Apache Parquet reader with row-group min/max statistics pruning, definition-level null bitmap handling, late-materialized selection-bitset filtering, and reusable scratch buffers (zero `unsafe`, zero FFI, zero host I/O).	
+enum		parquet.CmpOp	8	enum CmpOp { Eq, Ne, Lt, Le, Gt, Ge }	Comparison operator for `filter-sum` predicates.	pkg/parquet/parquet_tests.blood:2036
+variant		parquet.CmpOp.Eq	9	CmpOp.Eq	One of the 6 values that `CmpOp` can be.	
+variant		parquet.CmpOp.Ne	10	CmpOp.Ne	One of the 6 values that `CmpOp` can be.	
+variant		parquet.CmpOp.Lt	11	CmpOp.Lt	One of the 6 values that `CmpOp` can be.	
+variant		parquet.CmpOp.Le	12	CmpOp.Le	One of the 6 values that `CmpOp` can be.	
+variant		parquet.CmpOp.Gt	13	CmpOp.Gt	One of the 6 values that `CmpOp` can be.	
+variant		parquet.CmpOp.Ge	14	CmpOp.Ge	One of the 6 values that `CmpOp` can be.	
+enum		parquet.PredValue	19	enum PredValue { Int { v: i64 }, Float { v: f64 }, Bytes { v: Vec<u8> } }	Typed scalar literal for a filter predicate.	pkg/parquet/reader/filter_dict.blood:51
+variant		parquet.PredValue.Int	20	PredValue.Int { v: i64 }	One of the 3 values that `PredValue` can be.	
+variant		parquet.PredValue.Float	21	PredValue.Float { v: f64 }	One of the 3 values that `PredValue` can be.	
+variant		parquet.PredValue.Bytes	22	PredValue.Bytes { v: Vec<u8> }	One of the 3 values that `PredValue` can be.	
+struct		parquet.Predicate	27	struct Predicate { col_index: u64, op: CmpOp, value: PredValue }	Resolved predicate bound to a leaf column index.	pkg/parquet/integer_tests.blood:19
+struct		parquet.QueryScratch	34	struct QueryScratch { .. }	Reusable scratch buffers shared across row groups and pages to avoid heap churn.	pkg/parquet/parquet_tests.blood:768
+fn		parquet.QueryScratch.new	49	fn QueryScratch.new() -> QueryScratch		pkg/parquet/parquet_tests.blood:768
+struct		parquet.SumResult	68	struct SumResult { count: u64, nulls: u64, sum: I128 }	Result of `sum` over a single integer column.	pkg/parquet/reader/sum.blood:99
+struct		parquet.ColStatsResult	76	struct ColStatsResult { count: u64, nulls: u64, has_int: bool, min_int: i64, max_int: i64, has_uint: bool, min_uint: u64, max_uint: u64, has_bytes: bool, min_bytes: Vec<u8>, max_bytes: Vec<u8>, has_float: bool, min_float: f64, max_float: f64 }	Result of exact `stats` over a single column.	pkg/parquet/parquet_tests.blood:1934
+struct		parquet.FilterSumResult	97	struct FilterSumResult { count: u64, sums: Vec<I128>, has_val: Vec<bool> }	Result of `filter-sum`.	
+fn		parquet.read_metadata_slice	104	fn read_metadata_slice(file: [u8]) -> FileMetaData fails { Error }	Read and validate `FileMetaData` from an in-memory Parquet file byte slice.	pkg/parquet/integer_tests.blood:12
+fn		parquet.sum_column_slice	147	fn sum_column_slice(file: [u8], meta: FileMetaData, col_idx: u64) -> SumResult fails { Error }	Sum an `INT32` or `INT64` column over an in-memory Parquet file slice.	pkg/parquet/integer_tests.blood:14
+fn		parquet.stats_column_slice	172	fn stats_column_slice(file: [u8], meta: FileMetaData, col_idx: u64) -> ColStatsResult fails { Error }	Compute exact `count`/`nulls`/`min`/`max` for a column over a byte slice.	pkg/parquet/integer_tests.blood:16
+fn		parquet.filter_sum_slice	217	fn filter_sum_slice(file: [u8], meta: FileMetaData, preds: Vec<Predicate>, sum_cols: Vec<u64>) -> FilterSumResult fails { Error }	Execute `filter-sum` over an in-memory Parquet file slice.	pkg/parquet/integer_tests.blood:20
+> pkg/parquet/snappy.blood
+namespace		parquet	3	namespace parquet	Parquet page codec dispatch (`UNCOMPRESSED`, `SNAPPY`, `ZSTD`, `GZIP`), delegating raw Snappy block decompression to `pkg/snappy`.	
+> pkg/parquet/thrift.blood
+namespace		parquet	3	namespace parquet	Shared error types, exact 128-bit signed integer accumulator, and Apache Thrift TCompactProtocol decoder for Parquet metadata and page headers.	
+const		parquet.MAX_THRIFT_DEPTH	6	const MAX_THRIFT_DEPTH: u64 = 32	Maximum Thrift struct/container nesting depth allowed during decode/skip.	pkg/parquet/parquet_tests.blood:1808
+const		parquet.MAX_FOOTER_BYTES	9	const MAX_FOOTER_BYTES: u64 = 134217728	Maximum footer length accepted (128 MiB).	pkg/parquet/meta.blood:366
+const		parquet.MAX_PAGE_BYTES	12	const MAX_PAGE_BYTES: u64 = 67108864	Maximum uncompressed or compressed page size accepted (64 MiB).	pkg/parquet/parquet_tests.blood:731
+const		parquet.MAX_RG_ROWS	15	const MAX_RG_ROWS: u64 = 67108864	Maximum number of rows allowed in a single row group (64M; caps selection bitset at 8 MiB).	pkg/parquet/parquet_tests.blood:724
+const		parquet.MAX_PAGE_VALUES	18	const MAX_PAGE_VALUES: u64 = 16777216	Maximum number of values allowed in a single data or dictionary page (16M).	pkg/parquet/parquet_tests.blood:743
+const		parquet.MAX_LIST_LEN	21	const MAX_LIST_LEN: u64 = 16777216	Maximum number of elements allowed in a single Thrift list or map.	
+enum		parquet.Error	41	enum Error { InvalidMagic, Truncated, InvalidFooterLength, InvalidThrift, DepthLimit, Overflow, UnsupportedCodec { code: i32 }, UnsupportedEncoding { code: i32 }, UnsupportedType { code: i32 }, UnsupportedSchema { msg: str }, InvalidSnappy, InvalidZstd, InvalidGzip, .. }	Typed errors returned by `parquet` on malformed files or unsupported features.	pkg/parquet/integer_tests.blood:101
+variant		parquet.Error.InvalidMagic	42	Error.InvalidMagic	One of the 21 values that `Error` can be.	
+variant		parquet.Error.Truncated	43	Error.Truncated	One of the 21 values that `Error` can be.	
+variant		parquet.Error.InvalidFooterLength	44	Error.InvalidFooterLength	One of the 21 values that `Error` can be.	
+variant		parquet.Error.InvalidThrift	45	Error.InvalidThrift	One of the 21 values that `Error` can be.	
+variant		parquet.Error.DepthLimit	46	Error.DepthLimit	One of the 21 values that `Error` can be.	
+variant		parquet.Error.Overflow	47	Error.Overflow	One of the 21 values that `Error` can be.	
+variant		parquet.Error.UnsupportedCodec	48	Error.UnsupportedCodec { code: i32 }	One of the 21 values that `Error` can be.	
+variant		parquet.Error.UnsupportedEncoding	49	Error.UnsupportedEncoding { code: i32 }	One of the 21 values that `Error` can be.	
+variant		parquet.Error.UnsupportedType	50	Error.UnsupportedType { code: i32 }	One of the 21 values that `Error` can be.	
+variant		parquet.Error.UnsupportedSchema	51	Error.UnsupportedSchema { msg: str }	One of the 21 values that `Error` can be.	
+variant		parquet.Error.InvalidSnappy	52	Error.InvalidSnappy	One of the 21 values that `Error` can be.	
+variant		parquet.Error.InvalidZstd	53	Error.InvalidZstd	One of the 21 values that `Error` can be.	
+variant		parquet.Error.InvalidGzip	54	Error.InvalidGzip	One of the 21 values that `Error` can be.	
+variant		parquet.Error.InvalidBitWidth	55	Error.InvalidBitWidth { width: u64 }	One of the 21 values that `Error` can be.	
+variant		parquet.Error.InvalidRle	56	Error.InvalidRle	One of the 21 values that `Error` can be.	
+variant		parquet.Error.InvalidDictionary	57	Error.InvalidDictionary	One of the 21 values that `Error` can be.	
+variant		parquet.Error.InvalidPage	58	Error.InvalidPage	One of the 21 values that `Error` can be.	pkg/parquet/integer_tests.blood:101
+variant		parquet.Error.InvalidDelta	59	Error.InvalidDelta	One of the 21 values that `Error` can be.	
+variant		parquet.Error.ColumnNotFound	60	Error.ColumnNotFound { name: str }	One of the 21 values that `Error` can be.	
+variant		parquet.Error.InvalidQuery	61	Error.InvalidQuery { msg: str }	One of the 21 values that `Error` can be.	
+variant		parquet.Error.SizeLimit	62	Error.SizeLimit	One of the 21 values that `Error` can be.	
+struct		parquet.I128	67	struct I128 { hi: i64, lo: u64 }	Exact two's-complement signed 128-bit integer accumulator (`hi * 2^64 + lo`).	pkg/parquet/integer_tests.blood:15
+fn		parquet.I128.zero	72	fn I128.zero() -> I128		pkg/parquet/integer_tests.blood:15
+fn		parquet.I128.add_i64	78	fn I128.add_i64(mut a: I128, x: i64)		
+fn		parquet.I128.add_assign	89	fn I128.add_assign(mut a: I128, other: I128)		
+fn		parquet.I128.push_decimal	113	fn I128.push_decimal(a: I128, mut out: std.bytes.Bytes)	Append the canonical base-10 decimal representation of `a` to `out`.	
+struct		parquet.ThriftCursor	153	struct ThriftCursor { .. }	Cursor tracking the current offset within a byte slice for TCompactProtocol decoding.	pkg/parquet/parquet_tests.blood:283
+fn		parquet.ThriftCursor.new	158	fn ThriftCursor.new(start: u64, end: u64) -> ThriftCursor		pkg/parquet/parquet_tests.blood:283

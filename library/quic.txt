@@ -1,0 +1,258 @@
+> pkg/quic/conn.blood
+namespace		quic	8	namespace quic	Capability-free sans-I/O QUIC v1 connection and reusable TLS 1.3 contexts.	
+struct		quic.ClientTlsCtx	14	linear struct ClientTlsCtx { .. }	Reusable, immutable client TLS 1.3 context (trust store, ALPN, verification policy).	pkg/quic/conn_tests.blood:98
+struct		quic.ServerTlsCtx	23	linear struct ServerTlsCtx { .. }	Reusable, immutable server TLS 1.3 context (certificate chain, private key, ALPN).	pkg/quic/conn_tests.blood:99
+struct		quic.Connection	32	linear struct Connection { .. }	Sans-I/O QUIC v1 connection handle (RFC 9000 / 9001 / 9002 / 9221).	pkg/quic/conn_tests.blood:67
+struct		quic.PacketBatch	78	struct PacketBatch { packet_count: u64, total_bytes: u64 }	Packet batch returned by `Connection.write_packets_batch`.	
+fn		quic.ClientTlsCtx.new	84	fn ClientTlsCtx.new(config: ClientConfig) -> ClientTlsCtx needs { Native } fails { Error }	Builds a reusable client TLS 1.3 context from `cfg`.	pkg/quic/conn_tests.blood:124
+fn		quic.ClientTlsCtx.close	117	fn ClientTlsCtx.close(move ctx: ClientTlsCtx) needs { Native }	Releases the native client TLS 1.3 context.	
+fn		quic.ServerTlsCtx.new	125	fn ServerTlsCtx.new(config: ServerConfig) -> ServerTlsCtx needs { Native } fails { Error }	Builds a reusable server TLS 1.3 context from PEM certificate chain, private key, and ALPNs.	pkg/quic/conn_tests.blood:126
+fn		quic.ServerTlsCtx.close	150	fn ServerTlsCtx.close(move ctx: ServerTlsCtx) needs { Native }	Releases the native server TLS 1.3 context.	
+fn		quic.Connection.client_with_tls	182	fn Connection.client_with_tls(tls: ClientTlsCtx, server_name: str, transport: TransportConfig, local_addr: std.sys.SocketAddr, remote_addr: std.sys.SocketAddr, now_ns: u64) -> Connection needs { Native } fails { Error }	Opens a sans-I/O QUIC v1 client connection using a pre-built `ClientTlsCtx`.	pkg/quic/conn_tests.blood:106
+fn		quic.Connection.server_with_tls	215	fn Connection.server_with_tls(tls: ServerTlsCtx, initial_pkt: [u8], transport: TransportConfig, local_addr: std.sys.SocketAddr, remote_addr: std.sys.SocketAddr, now_ns: u64) -> Connection needs { Native } fails { Error }	Opens a sans-I/O QUIC v1 server connection from the client's first Initial packet (`>= 1200B`).	pkg/quic/conn_tests.blood:114
+fn		quic.Connection.destroy	247	fn Connection.destroy(move c: Connection) needs { Native }	Releases all native QUIC and TLS state owned by this connection.	
+fn		quic.Connection.role	255	fn Connection.role(c: Connection) -> Role	Returns whether this connection is a `Role.Client` or `Role.Server`.	
+fn		quic.Connection.read_packet	343	fn Connection.read_packet(mut c: Connection, pkt: [u8], local_addr: std.sys.SocketAddr, remote_addr: std.sys.SocketAddr, now_ns: u64) needs { Native } fails { Error }	Feeds one incoming UDP datagram into the QUIC state machine at timestamp `now_ns`.	
+fn		quic.Connection.write_packet	356	fn Connection.write_packet(mut c: Connection, mut out: std.bytes.Bytes, now_ns: u64) -> u64 needs { Native } fails { Error }	Emits up to one outgoing QUIC packet into `out` (appended after existing bytes).	
+fn		quic.Connection.write_packets_batch	380	fn Connection.write_packets_batch(mut c: Connection, mut out: std.bytes.Bytes, mut lens: Vec<u32>, max_packets: u64, now_ns: u64) -> PacketBatch needs { Native } fails { Error }	Emits up to `max_packets` outgoing QUIC packets in a single native call into `out`, recording each packet's byte length into `lens` (cleared first).	
+fn		quic.Connection.next_expiry_ns	420	fn Connection.next_expiry_ns(c: Connection) -> Option<u64> needs { Native }	Returns the next absolute timer deadline in nanoseconds, or `.None` when no timer is armed.	
+fn		quic.Connection.handle_expiry	429	fn Connection.handle_expiry(mut c: Connection, now_ns: u64) needs { Native } fails { Error }	Notifies the QUIC state machine that `now_ns` has reached or passed `next_expiry_ns()`.	
+fn		quic.Connection.close	438	fn Connection.close(mut c: Connection, app_error_code: u64, reason: str, mut out: std.bytes.Bytes, now_ns: u64) -> u64 needs { Native } fails { Error }	Initiates an application-level QUIC `CONNECTION_CLOSE` (RFC 9000 §10.2) and appends the terminal packet to `out`, returning its length (`0` if already draining).	
+fn		quic.Connection.is_handshake_completed	468	fn Connection.is_handshake_completed(c: Connection) -> bool needs { Native }	Returns `true` once the TLS 1.3 + QUIC cryptographic handshake has completed.	
+fn		quic.Connection.is_closing	475	fn Connection.is_closing(c: Connection) -> bool needs { Native }	Returns `true` when the connection is in the RFC 9000 closing period.	
+fn		quic.Connection.is_draining	482	fn Connection.is_draining(c: Connection) -> bool needs { Native }	Returns `true` when the connection is in the RFC 9000 draining period.	
+fn		quic.Connection.is_closed	489	fn Connection.is_closed(c: Connection) -> bool needs { Native }	Returns `true` when the connection is closing, draining, or closed by timeout.	
+fn		quic.Connection.negotiated_alpn	496	fn Connection.negotiated_alpn(c: Connection) -> Option<str> needs { Native }	Returns the ALPN protocol selected during the TLS 1.3 handshake, if negotiated.	
+fn		quic.Connection.close_info	508	fn Connection.close_info(c: Connection) -> Option<CloseInfo> needs { Native }	Returns details of the local or peer `CONNECTION_CLOSE` error if the connection has closed.	
+fn		quic.Connection.stats	524	fn Connection.stats(c: Connection) -> ConnStats needs { Native }	Returns a snapshot of RFC 9002 RTT, congestion window, and packet/byte counters.	
+fn		quic.Connection.remote_params	544	fn Connection.remote_params(c: Connection) -> Option<RemoteParams> needs { Native }	Returns the peer's advertised QUIC transport parameters once received during the handshake.	
+fn		quic.Connection.streams_bidi_left	563	fn Connection.streams_bidi_left(c: Connection) -> u64 needs { Native }	Returns the number of additional bidirectional streams this endpoint may open right now.	
+fn		quic.Connection.streams_uni_left	570	fn Connection.streams_uni_left(c: Connection) -> u64 needs { Native }	Returns the number of additional unidirectional streams this endpoint may open right now.	
+fn		quic.Connection.max_data_left	577	fn Connection.max_data_left(c: Connection) -> u64 needs { Native }	Returns the remaining connection-level send flow-control credit in bytes.	
+fn		quic.Connection.max_datagram_size	584	fn Connection.max_datagram_size(c: Connection) -> u64 needs { Native }	Returns the maximum RFC 9221 unreliable datagram payload size negotiated with the peer (`0` if unsupported).	
+fn		quic.Connection.initiate_key_update	591	fn Connection.initiate_key_update(mut c: Connection, now_ns: u64) needs { Native } fails { Error }	Initiates an RFC 9001 §6 1-RTT key update on this connection.	
+fn		quic.Connection.local_scids	599	fn Connection.local_scids(c: Connection) -> Vec<ConnectionId> needs { Native }	Returns all currently active local Source Connection IDs (for UDP demultiplexing).	
+fn		quic.Connection.open_bidi_stream	625	fn Connection.open_bidi_stream(mut c: Connection) -> StreamId needs { Native } fails { Error }	Opens a new locally-initiated bidirectional stream (`4n` for client, `4n+1` for server).	
+fn		quic.Connection.open_uni_stream	635	fn Connection.open_uni_stream(mut c: Connection) -> StreamId needs { Native } fails { Error }	Opens a new locally-initiated unidirectional stream (`4n+2` for client, `4n+3` for server).	
+fn		quic.Connection.stream_write	649	fn Connection.stream_write(mut c: Connection, id: StreamId, data: [u8], fin: bool) -> u64 needs { Native } fails { Error }	Queues `data` onto `id`, optionally marking the stream FIN once all bytes of `data` are queued.	
+fn		quic.Connection.stream_finish	670	fn Connection.stream_finish(mut c: Connection, id: StreamId) needs { Native } fails { Error }	Half-closes the send side of `id` with FIN and zero additional payload bytes.	
+fn		quic.Connection.stream_read	675	fn Connection.stream_read(mut c: Connection, id: StreamId, mut out: std.bytes.Bytes, max_bytes: u64) -> StreamRead needs { Native } fails { Error }	Reads up to `max_bytes` from stream `id`, appending to `out` and advancing flow-control windows.	
+fn		quic.Connection.stream_reset	712	fn Connection.stream_reset(mut c: Connection, id: StreamId, app_error_code: u64) needs { Native } fails { Error }	Abruptly terminates sending on `id` by transmitting `RESET_STREAM(app_error_code)` (RFC 9000 §19.4).	
+fn		quic.Connection.stream_stop_sending	724	fn Connection.stream_stop_sending(mut c: Connection, id: StreamId, app_error_code: u64) needs { Native } fails { Error }	Requests the peer stop transmitting on `id` via `STOP_SENDING(app_error_code)` (RFC 9000 §19.5).	
+fn		quic.Connection.stream_state	736	fn Connection.stream_state(c: Connection, id: StreamId) -> StreamState needs { Native } fails { Error }	Returns the current buffered state and peer reset/stop-sending signals for stream `id`.	
+fn		quic.Connection.next_event	756	fn Connection.next_event(mut c: Connection) -> Option<Event> needs { Native }	Pops the next coalesced connection or stream event in FIFO order.	
+fn		quic.Connection.send_datagram	784	fn Connection.send_datagram(mut c: Connection, data: [u8]) needs { Native } fails { Error }	Enqueues an RFC 9221 unreliable datagram for transmission once the handshake completes.	
+fn		quic.Connection.recv_datagram	794	fn Connection.recv_datagram(mut c: Connection, mut out: std.bytes.Bytes) -> Option<u64> needs { Native } fails { Error }	Pops the next received RFC 9221 unreliable datagram, appending it to `out`.	
+fn		quic.write_version_negotiation	820	fn write_version_negotiation(client_scid: [u8], client_dcid: [u8], mut out: std.bytes.Bytes) -> u64 needs { Native } fails { Error }	Generates an RFC 9000 §17.2.1 Version Negotiation packet advertising QUIC v1 (`0x00000001`).	pkg/quic/conn_tests.blood:351
+> pkg/quic/endpoint.blood
+namespace		quic	6	namespace quic	Live UDP QUIC v1 `Client` and `Server` endpoints built over `Connection`, `std.sys.Net`, `std.sys.Clock`, and `std.sys.Poll`.	
+struct		quic.Client	116	linear struct Client { .. }	Live UDP QUIC v1 client connection.	pkg/quic/endpoint_tests.blood:74
+fn		quic.Client.connect	194	fn Client.connect(remote: std.sys.SocketAddr, config: ClientConfig) -> Client needs { Native, std.sys.Net, std.sys.Clock, std.sys.Poll } fails { Error }		pkg/quic/endpoint_tests.blood:74
+fn		quic.Client.local_addr	221	fn Client.local_addr(c: Client) -> std.sys.SocketAddr	Returns the local bound UDP socket address.	
+fn		quic.Client.remote_addr	224	fn Client.remote_addr(c: Client) -> std.sys.SocketAddr	Returns the remote server UDP socket address.	
+fn		quic.Client.negotiated_alpn	227	fn Client.negotiated_alpn(c: Client) -> Option<str> needs { Native }	Returns the ALPN protocol negotiated during the TLS 1.3 handshake.	
+fn		quic.Client.stats	230	fn Client.stats(c: Client) -> ConnStats needs { Native }	Returns a snapshot of RFC 9002 transport statistics.	
+fn		quic.Client.remote_params	233	fn Client.remote_params(c: Client) -> Option<RemoteParams> needs { Native }	Returns the server's advertised QUIC transport parameters.	
+fn		quic.Client.is_closed	236	fn Client.is_closed(c: Client) -> bool needs { Native }	Returns `true` if the connection is closing, draining, or closed.	
+fn		quic.Client.close_info	239	fn Client.close_info(c: Client) -> Option<CloseInfo> needs { Native }	Returns details of the connection close frame if closed.	
+fn		quic.Client.max_datagram_size	242	fn Client.max_datagram_size(c: Client) -> u64 needs { Native }	Returns the maximum RFC 9221 unreliable datagram payload size negotiated with the server.	
+fn		quic.Client.open_bidi_stream	245	fn Client.open_bidi_stream(mut c: Client) -> StreamId needs { Native } fails { Error }	Opens a new client-initiated bidirectional stream (`0, 4, 8, ...`).	
+fn		quic.Client.open_uni_stream	250	fn Client.open_uni_stream(mut c: Client) -> StreamId needs { Native } fails { Error }	Opens a new client-initiated unidirectional stream (`2, 6, 10, ...`).	
+fn		quic.Client.stream_write	255	fn Client.stream_write(mut c: Client, id: StreamId, data: [u8], fin: bool) -> u64 needs { Native } fails { Error }	Queues `data` on `id` without blocking; call `flush()` or `drive_once()` to transmit.	
+fn		quic.Client.stream_write_all	260	fn Client.stream_write_all(mut c: Client, id: StreamId, data: [u8], fin: bool) needs { Native, std.sys.Net, std.sys.Clock, std.sys.Poll } fails { Error }	Writes all of `data` (and optional `fin`) onto `id`, pumping UDP packets until fully queued and flushed.	
+fn		quic.Client.stream_finish	292	fn Client.stream_finish(mut c: Client, id: StreamId) needs { Native, std.sys.Net, std.sys.Clock } fails { Error }	Half-closes the send side of `id` and flushes the FIN packet.	
+fn		quic.Client.stream_read	301	fn Client.stream_read(mut c: Client, id: StreamId, mut out: std.bytes.Bytes, max_bytes: u64) -> StreamRead needs { Native } fails { Error }	Reads currently buffered bytes from `id` without waiting for network I/O.	
+fn		quic.Client.stream_read_to_end	311	fn Client.stream_read_to_end(mut c: Client, id: StreamId, mut out: std.bytes.Bytes, max_bytes: u64, timeout_ms: u64) -> u64 needs { Native, std.sys.Net, std.sys.Clock, std.sys.Poll } fails { Error }	Drives the connection until stream `id` reaches FIN (or `max_bytes` are read), appending to `out`.	
+fn		quic.Client.stream_reset	334	fn Client.stream_reset(mut c: Client, id: StreamId, app_error_code: u64) needs { Native, std.sys.Net, std.sys.Clock } fails { Error }	Sends `RESET_STREAM(app_error_code)` on `id` and flushes.	
+fn		quic.Client.stream_stop_sending	344	fn Client.stream_stop_sending(mut c: Client, id: StreamId, app_error_code: u64) needs { Native, std.sys.Net, std.sys.Clock } fails { Error }	Sends `STOP_SENDING(app_error_code)` on `id` and flushes.	
+fn		quic.Client.stream_state	354	fn Client.stream_state(c: Client, id: StreamId) -> StreamState needs { Native } fails { Error }	Returns buffered state for stream `id`.	
+fn		quic.Client.send_datagram	359	fn Client.send_datagram(mut c: Client, data: [u8]) needs { Native, std.sys.Net, std.sys.Clock } fails { Error }	Enqueues an RFC 9221 unreliable datagram and flushes it onto the UDP socket.	
+fn		quic.Client.recv_datagram	368	fn Client.recv_datagram(mut c: Client, mut out: std.bytes.Bytes) -> Option<u64> needs { Native } fails { Error }	Pops the next received RFC 9221 unreliable datagram into `out`.	
+fn		quic.Client.initiate_key_update	376	fn Client.initiate_key_update(mut c: Client) needs { Native, std.sys.Clock } fails { Error }	Initiates an RFC 9001 §6 1-RTT key update.	
+fn		quic.Client.next_event	381	fn Client.next_event(mut c: Client) -> Option<Event> needs { Native }	Pops the next coalesced event from the underlying QUIC connection.	
+fn		quic.Client.flush	386	fn Client.flush(mut c: Client) needs { Native, std.sys.Net, std.sys.Clock } fails { Error }	Flushes all ready outgoing QUIC packets onto the UDP socket in batches.	
+fn		quic.Client.drive_once	461	fn Client.drive_once(mut c: Client, timeout_ms: u64) needs { Native, std.sys.Net, std.sys.Clock, std.sys.Poll } fails { Error }		
+fn		quic.Client.send_close	497	fn Client.send_close(mut c: Client, app_error_code: u64, reason: str) needs { Native, std.sys.Net, std.sys.Clock }	Sends an RFC 9000 application `CONNECTION_CLOSE` packet without releasing `c` (the caller must still consume `c` via `Client.close` or `Client.destroy`). No-op if the underlying QUIC connection is already closed.	
+fn		quic.Client.close	520	fn Client.close(move c: Client, app_error_code: u64, reason: str) needs { Native, std.sys.Net, std.sys.Clock, std.sys.Poll }	Sends a graceful RFC 9000 application `CONNECTION_CLOSE` packet and releases all resources.	
+fn		quic.Client.destroy	530	fn Client.destroy(move c: Client) needs { Native, std.sys.Net, std.sys.Poll }	Releases all native QUIC, TLS, poller, and UDP socket resources without sending a close packet.	
+enum		quic.ServerEvent	544	enum ServerEvent { PeerConnected { conn_id: u64, peer_addr: std.sys.SocketAddr }, StreamOpened { conn_id: u64, stream_id: StreamId }, StreamReadable { conn_id: u64, stream_id: StreamId, fin: bool }, StreamWritable { conn_id: u64, stream_id: StreamId }, .. }	Events emitted by `Server.next_event`.	pkg/quic/server_policy_tests.blood:43
+variant		quic.ServerEvent.PeerConnected	545	ServerEvent.PeerConnected { conn_id: u64, peer_addr: std.sys.SocketAddr }	One of the 9 values that `ServerEvent` can be.	
+variant		quic.ServerEvent.StreamOpened	546	ServerEvent.StreamOpened { conn_id: u64, stream_id: StreamId }	One of the 9 values that `ServerEvent` can be.	
+variant		quic.ServerEvent.StreamReadable	547	ServerEvent.StreamReadable { conn_id: u64, stream_id: StreamId, fin: bool }	One of the 9 values that `ServerEvent` can be.	
+variant		quic.ServerEvent.StreamWritable	548	ServerEvent.StreamWritable { conn_id: u64, stream_id: StreamId }	One of the 9 values that `ServerEvent` can be.	
+variant		quic.ServerEvent.StreamReset	549	ServerEvent.StreamReset { conn_id: u64, stream_id: StreamId, error_code: u64 }	One of the 9 values that `ServerEvent` can be.	
+variant		quic.ServerEvent.StreamStopSending	550	ServerEvent.StreamStopSending { conn_id: u64, stream_id: StreamId, error_code: u64 }	One of the 9 values that `ServerEvent` can be.	
+variant		quic.ServerEvent.StreamClosed	551	ServerEvent.StreamClosed { conn_id: u64, stream_id: StreamId, error_code: u64 }	One of the 9 values that `ServerEvent` can be.	
+variant		quic.ServerEvent.DatagramReceived	552	ServerEvent.DatagramReceived { conn_id: u64 }	One of the 9 values that `ServerEvent` can be.	
+variant		quic.ServerEvent.PeerClosed	553	ServerEvent.PeerClosed { conn_id: u64, is_application: bool, code: u64 }	One of the 9 values that `ServerEvent` can be.	
+struct		quic.Server	575	linear struct Server { u64>, u64>, .. }	Multi-connection live UDP QUIC v1 server.	pkg/quic/endpoint_tests.blood:14
+fn		quic.Server.bind	601	fn Server.bind(local: std.sys.SocketAddr, config: ServerConfig) -> Server needs { Native, std.sys.Net, std.sys.Poll } fails { Error }	Binds a QUIC v1 server on `local` (pass port `0` for an ephemeral port).	pkg/quic/endpoint_tests.blood:14
+fn		quic.Server.local_addr	664	fn Server.local_addr(s: Server) -> std.sys.SocketAddr	Returns the bound local UDP address (with assigned ephemeral port when bound to port `0`).	
+fn		quic.Server.next_event	726	fn Server.next_event(mut s: Server) -> Option<ServerEvent>	Pops the next queued `ServerEvent` in FIFO order.	
+fn		quic.Server.flush_all	902	fn Server.flush_all(mut s: Server) needs { Native, std.sys.Net, std.sys.Clock } fails { Error }	Flushes pending outgoing packets across all active server connections.	
+fn		quic.Server.drive_once	1102	fn Server.drive_once(mut s: Server, timeout_ms: u64) needs { Native, std.sys.Net, std.sys.Clock, std.sys.Poll } fails { Error }	Drives one poll/recv/timer/flush cycle on the server UDP socket, waiting at most `timeout_ms`.	
+fn		quic.Server.open_bidi_stream	1159	fn Server.open_bidi_stream(mut s: Server, conn_id: u64) -> StreamId needs { Native } fails { Error }	Opens a server-initiated bidirectional stream (`1, 5, 9, ...`) on `conn_id`.	
+fn		quic.Server.open_uni_stream	1166	fn Server.open_uni_stream(mut s: Server, conn_id: u64) -> StreamId needs { Native } fails { Error }	Opens a server-initiated unidirectional stream (`3, 7, 11, ...`) on `conn_id`.	
+fn		quic.Server.stream_write	1173	fn Server.stream_write(mut s: Server, conn_id: u64, stream_id: StreamId, data: [u8], fin: bool) -> u64 needs { Native } fails { Error }	Queues `data` (and optional `fin`) on `stream_id` of `conn_id`.	
+fn		quic.Server.stream_finish	1187	fn Server.stream_finish(mut s: Server, conn_id: u64, stream_id: StreamId) needs { Native } fails { Error }	Half-closes the send side of `stream_id` on `conn_id`.	
+fn		quic.Server.stream_read	1198	fn Server.stream_read(mut s: Server, conn_id: u64, stream_id: StreamId, mut out: std.bytes.Bytes, max_bytes: u64) -> StreamRead needs { Native } fails { Error }	Reads up to `max_bytes` from `stream_id` on `conn_id`, appending to `out`.	
+fn		quic.Server.stream_reset	1212	fn Server.stream_reset(mut s: Server, conn_id: u64, stream_id: StreamId, app_error_code: u64) needs { Native } fails { Error }	Sends `RESET_STREAM(app_error_code)` on `stream_id` of `conn_id`.	
+fn		quic.Server.stream_stop_sending	1224	fn Server.stream_stop_sending(mut s: Server, conn_id: u64, stream_id: StreamId, app_error_code: u64) needs { Native } fails { Error }	Sends `STOP_SENDING(app_error_code)` on `stream_id` of `conn_id`.	
+fn		quic.Server.send_datagram	1236	fn Server.send_datagram(mut s: Server, conn_id: u64, data: [u8]) needs { Native } fails { Error }	Enqueues an RFC 9221 unreliable datagram on `conn_id`.	
+fn		quic.Server.recv_datagram	1247	fn Server.recv_datagram(mut s: Server, conn_id: u64, mut out: std.bytes.Bytes) -> Option<u64> needs { Native } fails { Error }	Pops the next received RFC 9221 unreliable datagram from `conn_id` into `out`.	
+fn		quic.Server.negotiated_alpn	1257	fn Server.negotiated_alpn(s: Server, conn_id: u64) -> Option<str> needs { Native } fails { Error }	Returns the negotiated ALPN protocol on `conn_id`.	
+fn		quic.Server.conn_stats	1263	fn Server.conn_stats(s: Server, conn_id: u64) -> ConnStats needs { Native } fails { Error }	Returns RFC 9002 transport statistics for `conn_id`.	
+fn		quic.Server.close_conn	1269	fn Server.close_conn(mut s: Server, conn_id: u64, app_error_code: u64, reason: str) needs { Native, std.sys.Net, std.sys.Clock } fails { Error }	Sends a graceful `CONNECTION_CLOSE` to `conn_id` and removes the peer from the server.	
+fn		quic.Server.close	1291	fn Server.close(move s: Server) needs { Native, std.sys.Net, std.sys.Clock, std.sys.Poll }	Gracefully closes all active connections and releases the server UDP socket, poller, and TLS context.	
+> pkg/quic/ffi.blood
+namespace		quic	10	namespace quic	Narrow C-ABI bindings to `quic_shim.c` (libngtcp2 + libngtcp2_crypto_ossl + OpenSSL).	
+service		quic.Native	146	extern service Native	Lets Blood call 36 functions written in C: `tls_client_new`, `tls_server_new`, `tls_free`, `conn_client_new`, `conn_server_new` and 31 more. Code that calls them says `needs { Native }`.	pkg/quic/conn_tests.blood:71
+op		quic.Native.tls_client_new	147	fn tls_client_new(alpn_wire: [u8], ca_pem: [u8], ca_file: [u8], verify_peer: u32, mut err_buf: [u8], mut err_len: std.ffi.CSize) -> Option<std.ffi.MutPtr<u8>> = "blood_quic_tls_client_new"	Calls the C function `tls_client_new`.	pkg/quic/conn.blood:102
+op		quic.Native.tls_server_new	156	fn tls_server_new(cert_pem: [u8], key_pem: [u8], alpn_wire: [u8], mut err_buf: [u8], mut err_len: std.ffi.CSize) -> Option<std.ffi.MutPtr<u8>> = "blood_quic_tls_server_new"	Calls the C function `tls_server_new`.	pkg/quic/conn.blood:136
+op		quic.Native.tls_free	164	fn tls_free(tls_ctx: std.ffi.MutPtr<u8>)	Calls the C function `blood_quic_tls_free`.	pkg/quic/conn.blood:120
+op		quic.Native.conn_client_new	166	fn conn_client_new(tls_ctx: std.ffi.MutPtr<u8>, server_name: [u8], is_ip: u32, mut local: RawAddr, mut remote: RawAddr, mut cfg: RawTransportCfg, now_ns: u64, mut err_buf: [u8], mut err_len: std.ffi.CSize) -> Option<std.ffi.MutPtr<u8>> = "blood_quic_conn_client_new"	Calls the C function `conn_client_new`.	pkg/quic/conn.blood:197
+op		quic.Native.conn_server_new	178	fn conn_server_new(tls_ctx: std.ffi.MutPtr<u8>, initial_pkt: [u8], mut local: RawAddr, mut remote: RawAddr, mut cfg: RawTransportCfg, now_ns: u64, mut err_buf: [u8], mut err_len: std.ffi.CSize) -> Option<std.ffi.MutPtr<u8>> = "blood_quic_conn_server_new"	Calls the C function `conn_server_new`.	pkg/quic/conn.blood:230
+op		quic.Native.conn_free	189	fn conn_free(conn: std.ffi.MutPtr<u8>)	Calls the C function `blood_quic_conn_free`.	pkg/quic/conn.blood:250
+op		quic.Native.conn_read_pkt	191	fn conn_read_pkt(conn: std.ffi.MutPtr<u8>, pkt: [u8], mut local: RawAddr, mut remote: RawAddr, now_ns: u64) -> i32	Calls the C function `blood_quic_conn_read_pkt`.	pkg/quic/conn.blood:328
+op		quic.Native.conn_write_pkt	199	fn conn_write_pkt(conn: std.ffi.MutPtr<u8>, mut out: [u8], now_ns: u64, mut written_out: std.ffi.CSize) -> i32	Calls the C function `blood_quic_conn_write_pkt`.	pkg/quic/conn.blood:365
+op		quic.Native.conn_write_batch	206	fn conn_write_batch(conn: std.ffi.MutPtr<u8>, mut out: [u8], mut pkt_lens: [u32], mut pkt_remotes: [RawAddr], now_ns: u64, mut pkts_out: std.ffi.CSize, mut bytes_out: std.ffi.CSize) -> i32	Calls the C function `blood_quic_conn_write_batch`.	pkg/quic/conn.blood:279
+op		quic.Native.conn_expiry	216	fn conn_expiry(conn: std.ffi.MutPtr<u8>) -> u64	Calls the C function `blood_quic_conn_expiry`.	pkg/quic/conn.blood:421
+op		quic.Native.conn_handle_expiry	218	fn conn_handle_expiry(conn: std.ffi.MutPtr<u8>, now_ns: u64) -> i32	Calls the C function `blood_quic_conn_handle_expiry`.	pkg/quic/conn.blood:430
+op		quic.Native.conn_close	220	fn conn_close(conn: std.ffi.MutPtr<u8>, app_code: u64, reason: [u8], mut out: [u8], now_ns: u64, mut written_out: std.ffi.CSize) -> i32	Calls the C function `blood_quic_conn_close`.	pkg/quic/conn.blood:450
+op		quic.Native.conn_status	229	fn conn_status(conn: std.ffi.MutPtr<u8>, mut out: RawConnStatus)	Calls the C function `blood_quic_conn_status`.	pkg/quic/conn.blood:470
+op		quic.Native.conn_alpn	231	fn conn_alpn(conn: std.ffi.MutPtr<u8>, mut out: [u8]) -> i32	Calls the C function `blood_quic_conn_alpn`.	pkg/quic/conn.blood:498
+op		quic.Native.conn_close_reason	233	fn conn_close_reason(conn: std.ffi.MutPtr<u8>, mut out: [u8]) -> std.ffi.CSize	Calls the C function `blood_quic_conn_close_reason`.	pkg/quic/conn.blood:513
+op		quic.Native.conn_stats	235	fn conn_stats(conn: std.ffi.MutPtr<u8>, mut out: RawConnStats)	Calls the C function `blood_quic_conn_stats`.	pkg/quic/conn.blood:526
+op		quic.Native.conn_remote_params	237	fn conn_remote_params(conn: std.ffi.MutPtr<u8>, mut out: RawRemoteParams) -> i32	Calls the C function `blood_quic_conn_remote_params`.	pkg/quic/conn.blood:546
+op		quic.Native.conn_remote_addr	239	fn conn_remote_addr(conn: std.ffi.MutPtr<u8>, mut out: RawAddr) -> i32	Calls the C function `blood_quic_conn_remote_addr`.	pkg/quic/conn.blood:309
+op		quic.Native.conn_key_update	241	fn conn_key_update(conn: std.ffi.MutPtr<u8>, now_ns: u64) -> i32	Calls the C function `blood_quic_conn_key_update`.	pkg/quic/conn.blood:592
+op		quic.Native.conn_scids	243	fn conn_scids(conn: std.ffi.MutPtr<u8>, @ptr mut out: [u8], max_cids: std.ffi.CSize, @ptr mut lens_out: [u8]) -> std.ffi.CSize	Calls the C function `blood_quic_conn_scids`.	pkg/quic/conn.blood:603
+op		quic.Native.stream_open	250	fn stream_open(conn: std.ffi.MutPtr<u8>, is_uni: u32, mut stream_id_out: i64) -> i32	Calls the C function `blood_quic_stream_open`.	pkg/quic/conn.blood:627
+op		quic.Native.stream_write	256	fn stream_write(conn: std.ffi.MutPtr<u8>, stream_id: i64, data: [u8], fin: u32, mut written_out: std.ffi.CSize) -> i32	Calls the C function `blood_quic_stream_write`.	pkg/quic/conn.blood:656
+op		quic.Native.stream_readable	264	fn stream_readable(conn: std.ffi.MutPtr<u8>, stream_id: i64, mut avail_out: std.ffi.CSize, mut fin_out: u32) -> i32	Calls the C function `blood_quic_stream_readable`.	pkg/quic/conn.blood:683
+op		quic.Native.stream_read	271	fn stream_read(conn: std.ffi.MutPtr<u8>, stream_id: i64, mut out: [u8], mut read_out: std.ffi.CSize, mut fin_out: u32) -> i32	Calls the C function `blood_quic_stream_read`.	pkg/quic/conn.blood:695
+op		quic.Native.stream_reset	279	fn stream_reset(conn: std.ffi.MutPtr<u8>, stream_id: i64, app_code: u64) -> i32	Calls the C function `blood_quic_stream_reset`.	pkg/quic/conn.blood:717
+op		quic.Native.stream_stop_sending	285	fn stream_stop_sending(conn: std.ffi.MutPtr<u8>, stream_id: i64, app_code: u64) -> i32	Calls the C function `blood_quic_stream_stop_sending`.	pkg/quic/conn.blood:729
+op		quic.Native.stream_state	291	fn stream_state(conn: std.ffi.MutPtr<u8>, stream_id: i64, mut out: RawStreamState) -> i32	Calls the C function `blood_quic_stream_state`.	pkg/quic/conn.blood:738
+op		quic.Native.conn_stream_count	297	fn conn_stream_count(conn: std.ffi.MutPtr<u8>) -> std.ffi.CSize	Calls the C function `blood_quic_conn_stream_count`.	pkg/quic/conn.blood:262
+op		quic.Native.conn_next_event	299	fn conn_next_event(conn: std.ffi.MutPtr<u8>, mut out: RawEvent) -> i32	Calls the C function `blood_quic_conn_next_event`.	pkg/quic/conn.blood:758
+op		quic.Native.dgram_send	304	fn dgram_send(conn: std.ffi.MutPtr<u8>, data: [u8]) -> i32	Calls the C function `blood_quic_dgram_send`.	pkg/quic/conn.blood:785
+op		quic.Native.dgram_recv	309	fn dgram_recv(conn: std.ffi.MutPtr<u8>, mut out: [u8], mut len_out: std.ffi.CSize) -> i32	Calls the C function `blood_quic_dgram_recv`.	pkg/quic/conn.blood:802
+op		quic.Native.write_version_neg	315	fn write_version_neg(dcid: [u8], scid: [u8], mut out: [u8], mut written_out: std.ffi.CSize) -> i32	Calls the C function `blood_quic_write_version_neg`.	pkg/quic/conn.blood:829
+op		quic.Native.tune_udp_fd	322	fn tune_udp_fd(fd: i32, buf_bytes: u32) -> i32	Calls the C function `blood_quic_tune_udp_fd`.	pkg/quic/endpoint.blood:98
+op		quic.Native.udp_send_batch	324	fn udp_send_batch(fd: i32, mut remote: RawAddr, @ptr buf: [u8], @ptr lens: [u32], count: std.ffi.CSize, mut sent_out: std.ffi.CSize) -> i32	Calls the C function `blood_quic_udp_send_batch`.	pkg/quic/endpoint.blood:65
+op		quic.Native.udp_recv_batch	333	fn udp_recv_batch(fd: i32, @ptr mut buf: [u8], slot_stride: std.ffi.CSize, @ptr mut lens_out: [u32], @ptr mut addrs_out: [RawAddr], max_pkts: std.ffi.CSize, mut recv_out: std.ffi.CSize) -> i32	Calls the C function `blood_quic_udp_recv_batch`.	pkg/quic/endpoint.blood:1026
+op		quic.Native.conn_recv_udp_batch	343	fn conn_recv_udp_batch(fd: i32, conn: std.ffi.MutPtr<u8>, mut local: RawAddr, now_ns: u64, max_pkts: std.ffi.CSize, mut read_out: std.ffi.CSize) -> i32	Calls the C function `blood_quic_conn_recv_udp_batch`.	pkg/quic/endpoint.blood:413
+> pkg/quic/packet.blood
+namespace		quic	3	namespace quic	Pure Blood RFC 9000 §17 QUIC packet header parser for connection-ID demultiplexing, Initial size checks, and stateless Version Negotiation routing.	
+enum		quic.PacketKind	7	enum PacketKind { VersionNegotiation, Initial, ZeroRtt, Handshake, Retry, Short }	QUIC packet header form / type (RFC 9000 §17).	
+variant		quic.PacketKind.VersionNegotiation	8	PacketKind.VersionNegotiation	One of the 6 values that `PacketKind` can be.	
+variant		quic.PacketKind.Initial	9	PacketKind.Initial	One of the 6 values that `PacketKind` can be.	
+variant		quic.PacketKind.ZeroRtt	10	PacketKind.ZeroRtt	One of the 6 values that `PacketKind` can be.	
+variant		quic.PacketKind.Handshake	11	PacketKind.Handshake	One of the 6 values that `PacketKind` can be.	
+variant		quic.PacketKind.Retry	12	PacketKind.Retry	One of the 6 values that `PacketKind` can be.	
+variant		quic.PacketKind.Short	13	PacketKind.Short	One of the 6 values that `PacketKind` can be.	
+struct		quic.PacketHeader	18	struct PacketHeader { kind: PacketKind, version: u32, fixed_bit: bool, dcid: ConnectionId, scid: ConnectionId, token_offset: u64, token_len: u64 }	Parsed unencrypted QUIC packet header metadata.	
+fn		quic.parse_packet_header	33	fn parse_packet_header(pkt: [u8], local_dcid_len: u64) -> PacketHeader fails { Error }	Inspects the unencrypted header of a QUIC datagram `pkt`.	pkg/quic/conn_tests.blood:353
+> pkg/quic/types.blood
+namespace		quic	3	namespace quic	Public QUIC v1 (RFC 9000 / 9001 / 9002 / 9221) types, configuration, stream identifiers, transport error codes, events, and diagnostics for `pkg/quic`.	
+const		quic.VERSION_1	6	const VERSION_1: u32 = 0x0000_0001u32	QUIC version 1 wire identifier (RFC 9000 §15).	pkg/quic/varint_tests.blood:102
+const		quic.VERSION_2	9	const VERSION_2: u32 = 0x6b33_43cfu32	QUIC version 2 wire identifier (RFC 9369).	
+const		quic.MAX_VARINT	12	const MAX_VARINT: u64 = 4_611_686_018_427_387_903u64	Maximum value representable in a QUIC variable-length integer (2^62 - 1, RFC 9000 §16).	pkg/quic/varint_tests.blood:31
+const		quic.MIN_INITIAL_UDP_PAYLOAD	15	const MIN_INITIAL_UDP_PAYLOAD: u64 = 1200u64	Minimum UDP payload size required for QUIC v1 Initial packets (RFC 9000 §14.1).	pkg/quic/conn_tests.blood:111
+const		quic.MAX_CID_LEN	18	const MAX_CID_LEN: u64 = 20u64	Maximum connection ID length in QUIC v1 (RFC 9000 §17.2).	pkg/quic/conn.blood:601
+enum		quic.Role	22	enum Role { Client, Server }	Local endpoint role in a QUIC connection.	pkg/quic/conn.blood:34
+variant		quic.Role.Client	23	Role.Client	One of the 2 values that `Role` can be.	
+variant		quic.Role.Server	24	Role.Server	One of the 2 values that `Role` can be.	
+enum		quic.StreamDir	29	enum StreamDir { Bidi, Uni }	Directionality of a QUIC stream (RFC 9000 §2.1).	
+variant		quic.StreamDir.Bidi	30	StreamDir.Bidi	One of the 2 values that `StreamDir` can be.	
+variant		quic.StreamDir.Uni	31	StreamDir.Uni	One of the 2 values that `StreamDir` can be.	
+enum		quic.CongestionControl	36	enum CongestionControl { Reno, Cubic, Bbr }	Congestion control algorithm (RFC 9002 / BBRv2).	
+variant		quic.CongestionControl.Reno	37	CongestionControl.Reno	One of the 3 values that `CongestionControl` can be.	
+variant		quic.CongestionControl.Cubic	38	CongestionControl.Cubic	One of the 3 values that `CongestionControl` can be.	
+variant		quic.CongestionControl.Bbr	39	CongestionControl.Bbr	One of the 3 values that `CongestionControl` can be.	
+enum		quic.VerifyMode	48	enum VerifyMode { VerifyPeer, InsecureSkipVerify }	Server certificate verification policy for QUIC clients.	pkg/quic/endpoint_tests.blood:163
+variant		quic.VerifyMode.VerifyPeer	49	VerifyMode.VerifyPeer	One of the 2 values that `VerifyMode` can be.	pkg/quic/endpoint_tests.blood:163
+variant		quic.VerifyMode.InsecureSkipVerify	50	VerifyMode.InsecureSkipVerify	One of the 2 values that `VerifyMode` can be.	pkg/quic/endpoint_tests.blood:163
+struct		quic.StreamId	60	struct StreamId { .. }	Typed QUIC stream identifier (62-bit unsigned integer, RFC 9000 §2.1).	pkg/quic/conn_tests.blood:440
+fn		quic.StreamId.from_raw	65	fn StreamId.from_raw(raw: u64) -> StreamId fails { Error }	Validates and wraps a raw 62-bit QUIC stream identifier.	pkg/quic/varint_tests.blood:61
+fn		quic.StreamId.raw	78	fn StreamId.raw(id: StreamId) -> u64	Returns the underlying 62-bit wire stream ID.	
+fn		quic.StreamId.is_client_initiated	81	fn StreamId.is_client_initiated(id: StreamId) -> bool	Returns `true` for client-initiated streams (even IDs: `0, 2, 4, 6, ...`).	
+fn		quic.StreamId.is_server_initiated	84	fn StreamId.is_server_initiated(id: StreamId) -> bool	Returns `true` for server-initiated streams (odd IDs: `1, 3, 5, 7, ...`).	
+fn		quic.StreamId.is_bidirectional	87	fn StreamId.is_bidirectional(id: StreamId) -> bool	Returns `true` for bidirectional streams (`(id & 2) == 0`).	
+fn		quic.StreamId.is_unidirectional	90	fn StreamId.is_unidirectional(id: StreamId) -> bool	Returns `true` for unidirectional streams (`(id & 2) == 2`).	
+fn		quic.StreamId.initiator	93	fn StreamId.initiator(id: StreamId) -> Role	Returns the initiator role encoded in the stream ID.	
+fn		quic.StreamId.direction	98	fn StreamId.direction(id: StreamId) -> StreamDir	Returns the stream direction encoded in the stream ID.	
+fn		quic.StreamId.is_writable_by	103	fn StreamId.is_writable_by(id: StreamId, role: Role) -> bool	Returns whether a local endpoint in `role` is permitted to write to this stream.	
+fn		quic.StreamId.is_readable_by	109	fn StreamId.is_readable_by(id: StreamId, role: Role) -> bool	Returns whether a local endpoint in `role` is permitted to read from this stream.	
+struct		quic.ConnectionId	116	struct ConnectionId { .. }	Fixed-capacity QUIC v1 connection identifier (0..=20 bytes, RFC 9000 §17.2).	pkg/quic/endpoint_tests.blood:587
+fn		quic.ConnectionId.from_bytes	122	fn ConnectionId.from_bytes(src: [u8]) -> ConnectionId fails { Error }	Validates and copies `src` (`0..=20` bytes) into a `ConnectionId`.	pkg/quic/server_policy_tests.blood:160
+fn		quic.ConnectionId.empty	134	fn ConnectionId.empty() -> ConnectionId	Returns the empty (0-byte) connection ID.	pkg/quic/endpoint_tests.blood:587
+fn		quic.ConnectionId.len	139	fn ConnectionId.len(cid: ConnectionId) -> u64	Number of active bytes in this connection ID (`0..=20`).	
+fn		quic.ConnectionId.is_empty	142	fn ConnectionId.is_empty(cid: ConnectionId) -> bool	Returns `true` when this connection ID is zero bytes long.	
+fn		quic.ConnectionId.write_to	145	fn ConnectionId.write_to(cid: ConnectionId, mut out: std.bytes.Bytes)	Appends this connection ID's bytes to `out`.	
+fn		quic.ConnectionId.to_bytes	153	fn ConnectionId.to_bytes(cid: ConnectionId) -> std.bytes.Bytes	Returns an owned copy of this connection ID's bytes.	
+fn		quic.ConnectionId.byte	160	fn ConnectionId.byte(cid: ConnectionId, i: u64) -> Option<u8>	Returns the `i`-th byte of this connection ID, or `.None` if out of range.	
+const		quic.ERR_NO_ERROR	166	const ERR_NO_ERROR: u64 = 0x00u64	Standard QUIC v1 transport error codes (RFC 9000 §20.1).	pkg/quic/endpoint_tests.blood:107
+const		quic.ERR_INTERNAL_ERROR	167	const ERR_INTERNAL_ERROR: u64 = 0x01u64		
+const		quic.ERR_CONNECTION_REFUSED	168	const ERR_CONNECTION_REFUSED: u64 = 0x02u64		
+const		quic.ERR_FLOW_CONTROL_ERROR	169	const ERR_FLOW_CONTROL_ERROR: u64 = 0x03u64		
+const		quic.ERR_STREAM_LIMIT_ERROR	170	const ERR_STREAM_LIMIT_ERROR: u64 = 0x04u64		
+const		quic.ERR_STREAM_STATE_ERROR	171	const ERR_STREAM_STATE_ERROR: u64 = 0x05u64		
+const		quic.ERR_FINAL_SIZE_ERROR	172	const ERR_FINAL_SIZE_ERROR: u64 = 0x06u64		
+const		quic.ERR_FRAME_ENCODING_ERROR	173	const ERR_FRAME_ENCODING_ERROR: u64 = 0x07u64		
+const		quic.ERR_TRANSPORT_PARAMETER_ERROR	174	const ERR_TRANSPORT_PARAMETER_ERROR: u64 = 0x08u64		
+const		quic.ERR_CONNECTION_ID_LIMIT_ERROR	175	const ERR_CONNECTION_ID_LIMIT_ERROR: u64 = 0x09u64		
+const		quic.ERR_PROTOCOL_VIOLATION	176	const ERR_PROTOCOL_VIOLATION: u64 = 0x0Au64		
+const		quic.ERR_INVALID_TOKEN	177	const ERR_INVALID_TOKEN: u64 = 0x0Bu64		
+const		quic.ERR_APPLICATION_ERROR	178	const ERR_APPLICATION_ERROR: u64 = 0x0Cu64		
+const		quic.ERR_CRYPTO_BUFFER_EXCEEDED	179	const ERR_CRYPTO_BUFFER_EXCEEDED: u64 = 0x0Du64		
+const		quic.ERR_KEY_UPDATE_ERROR	180	const ERR_KEY_UPDATE_ERROR: u64 = 0x0Eu64		
+const		quic.ERR_AEAD_LIMIT_REACHED	181	const ERR_AEAD_LIMIT_REACHED: u64 = 0x0Fu64		
+const		quic.ERR_NO_VIABLE_PATH	182	const ERR_NO_VIABLE_PATH: u64 = 0x10u64		
+const		quic.ERR_CRYPTO_ERROR_BASE	183	const ERR_CRYPTO_ERROR_BASE: u64 = 0x0100u64		
+enum		quic.Error	187	enum Error { InvalidConfig { detail: str }, InvalidArgument { detail: str }, TlsError { detail: str }, ProtocolError { detail: str }, InvalidState { detail: str }, StreamNotFound { id: u64 }, StreamLimit, StreamState { detail: str }, FlowControl, WouldBlock, Draining, .. }	Typed error set for `pkg/quic`.	pkg/quic/conn_tests.blood:71
+variant		quic.Error.InvalidConfig	188	Error.InvalidConfig { detail: str }	One of the 18 values that `Error` can be.	pkg/quic/server_policy_tests.blood:30
+variant		quic.Error.InvalidArgument	189	Error.InvalidArgument { detail: str }	One of the 18 values that `Error` can be.	pkg/quic/varint_tests.blood:49
+variant		quic.Error.TlsError	190	Error.TlsError { detail: str }	One of the 18 values that `Error` can be.	pkg/quic/conn.blood:51
+variant		quic.Error.ProtocolError	191	Error.ProtocolError { detail: str }	One of the 18 values that `Error` can be.	pkg/quic/conn_tests.blood:111
+variant		quic.Error.InvalidState	192	Error.InvalidState { detail: str }	One of the 18 values that `Error` can be.	pkg/quic/endpoint.blood:898
+variant		quic.Error.StreamNotFound	193	Error.StreamNotFound { id: u64 }	One of the 18 values that `Error` can be.	
+variant		quic.Error.StreamLimit	194	Error.StreamLimit	One of the 18 values that `Error` can be.	
+variant		quic.Error.StreamState	195	Error.StreamState { detail: str }	One of the 18 values that `Error` can be.	pkg/quic/conn_tests.blood:156
+variant		quic.Error.FlowControl	196	Error.FlowControl	One of the 18 values that `Error` can be.	
+variant		quic.Error.WouldBlock	197	Error.WouldBlock	One of the 18 values that `Error` can be.	
+variant		quic.Error.Closed	198	Error.Closed { is_application: bool, code: u64, reason: str }	One of the 18 values that `Error` can be.	pkg/quic/conn_tests.blood:345
+variant		quic.Error.Draining	199	Error.Draining	One of the 18 values that `Error` can be.	
+variant		quic.Error.Timeout	200	Error.Timeout	One of the 18 values that `Error` can be.	pkg/quic/conn_tests.blood:399
+variant		quic.Error.BufferTooSmall	201	Error.BufferTooSmall { needed: u64 }	One of the 18 values that `Error` can be.	pkg/quic/varint_tests.blood:51
+variant		quic.Error.VersionNegotiation	202	Error.VersionNegotiation	One of the 18 values that `Error` can be.	
+variant		quic.Error.IoError	203	Error.IoError { detail: str }	One of the 18 values that `Error` can be.	pkg/quic/endpoint.blood:41
+variant		quic.Error.OutOfMemory	204	Error.OutOfMemory	One of the 18 values that `Error` can be.	
+variant		quic.Error.InternalError	205	Error.InternalError { detail: str }	One of the 18 values that `Error` can be.	
+struct		quic.TransportConfig	213	struct TransportConfig { max_idle_timeout_ms: u64 = 30_000u64, initial_max_data: u64 = 16_777_216u64, initial_max_stream_data_bidi_local: u64 = 4_194_304u64, initial_max_stream_data_bidi_remote: u64 = 4_194_304u64, initial_max_stream_data_uni: u64 = 1_048_576u64, .. }	QUIC transport parameters and congestion-control tuning.	pkg/quic/conn_tests.blood:46
+struct		quic.ClientConfig	238	struct ClientConfig { server_name: str = "", alpn: Vec<str> = ["h3"], ca_pem: Option<std.bytes.Bytes> = .None, ca_file: Option<str> = .None, verify: VerifyMode = .VerifyPeer, transport: TransportConfig = TransportConfig {} }	Client TLS + QUIC configuration.	pkg/quic/conn_tests.blood:55
+const		quic.DEFAULT_MAX_CONNECTIONS	248	const DEFAULT_MAX_CONNECTIONS: u64 = 1024u64	Default maximum concurrent handshaking and established peers accepted by `Server`.	pkg/quic/server_policy_tests.blood:14
+struct		quic.ServerConfig	251	struct ServerConfig { cert_pem: std.bytes.Bytes, key_pem: std.bytes.Bytes, alpn: Vec<str> = ["h3"], transport: TransportConfig = TransportConfig {}, max_connections: u64 = DEFAULT_MAX_CONNECTIONS }	Server TLS + QUIC configuration.	pkg/quic/conn_tests.blood:46
+struct		quic.CloseInfo	264	struct CloseInfo { is_application: bool, code: u64, frame_type: u64, reason: str }	Details of a QUIC `CONNECTION_CLOSE` (transport or application layer).	pkg/http/h3/conn.blood:108
+struct		quic.StreamRead	273	struct StreamRead { bytes_read: u64, fin: bool }	Result of reading from a QUIC stream.	pkg/quic/conn.blood:680
+struct		quic.StreamState	280	struct StreamState { readable_bytes: u64, tx_queued_bytes: u64, tx_writable_bytes: u64, rx_fin: bool, tx_fin_queued: bool, tx_fin_sent: bool, peer_reset: Option<u64>, peer_stop_sending: Option<u64>, closed: bool }	Snapshot of a single stream's buffered state and peer signals.	pkg/quic/conn.blood:736
+struct		quic.ConnStats	294	struct ConnStats { latest_rtt_ns: u64, min_rtt_ns: u64, smoothed_rtt_ns: u64, rttvar_ns: u64, cwnd: u64, bytes_in_flight: u64, pkt_sent: u64, bytes_sent: u64, pkt_recv: u64, bytes_recv: u64, pkt_lost: u64, bytes_lost: u64 }	Connection-level QUIC transport statistics (RFC 9002).	pkg/http/h3/conn.blood:112
+struct		quic.RemoteParams	311	struct RemoteParams { max_idle_timeout_ns: u64, initial_max_data: u64, initial_max_stream_data_bidi_local: u64, initial_max_stream_data_bidi_remote: u64, initial_max_stream_data_uni: u64, initial_max_streams_bidi: u64, initial_max_streams_uni: u64, max_udp_payload_size: u64, .. }	Peer-advertised QUIC transport parameters.	pkg/quic/conn.blood:544
+enum		quic.Event	326	enum Event { HandshakeCompleted, StreamOpened { id: StreamId }, StreamReadable { id: StreamId, fin: bool }, StreamWritable { id: StreamId }, StreamReset { id: StreamId, error_code: u64 }, StreamStopSending { id: StreamId, error_code: u64 }, DatagramReceived, ScidsChanged, .. }	Connection lifecycle and stream events emitted by `Connection.next_event`.	pkg/quic/conn.blood:756
+variant		quic.Event.HandshakeCompleted	327	Event.HandshakeCompleted	One of the 10 values that `Event` can be.	
+variant		quic.Event.StreamOpened	328	Event.StreamOpened { id: StreamId }	One of the 10 values that `Event` can be.	
+variant		quic.Event.StreamReadable	329	Event.StreamReadable { id: StreamId, fin: bool }	One of the 10 values that `Event` can be.	
+variant		quic.Event.StreamWritable	330	Event.StreamWritable { id: StreamId }	One of the 10 values that `Event` can be.	
+variant		quic.Event.StreamReset	331	Event.StreamReset { id: StreamId, error_code: u64 }	One of the 10 values that `Event` can be.	
+variant		quic.Event.StreamStopSending	332	Event.StreamStopSending { id: StreamId, error_code: u64 }	One of the 10 values that `Event` can be.	
+variant		quic.Event.StreamClosed	333	Event.StreamClosed { id: StreamId, error_code: u64 }	One of the 10 values that `Event` can be.	
+variant		quic.Event.DatagramReceived	334	Event.DatagramReceived	One of the 10 values that `Event` can be.	
+variant		quic.Event.ConnectionClosed	335	Event.ConnectionClosed { is_application: bool, code: u64 }	One of the 10 values that `Event` can be.	
+variant		quic.Event.ScidsChanged	336	Event.ScidsChanged	One of the 10 values that `Event` can be.	
+> pkg/quic/varint.blood
+namespace		quic	6	namespace quic	RFC 9000 §16 variable-length integer encoding and decoding.	
+struct		quic.VarintDecoded	10	struct VarintDecoded { value: u64, len: u64 }	Result of decoding one QUIC variable-length integer.	pkg/http/h3/frame.blood:36
+fn		quic.varint_len	17	fn varint_len(value: u64) -> u64 fails { Error }	Returns the minimal encoded byte length (`1`, `2`, `4`, or `8`) for `value`, failing `Error.InvalidArgument` when `value > MAX_VARINT`.	pkg/quic/varint_tests.blood:16
+fn		quic.encode_varint	26	fn encode_varint(value: u64, mut out: std.bytes.Bytes) -> u64 fails { Error }	Appends the minimal RFC 9000 §16 encoding of `value` to `out`, returning bytes written.	pkg/quic/varint_tests.blood:14
+fn		quic.decode_varint	64	fn decode_varint(src: [u8], offset: u64) -> VarintDecoded fails { Error }	Decodes one RFC 9000 §16 variable-length integer starting at `src[offset..]`.	pkg/quic/varint_tests.blood:18

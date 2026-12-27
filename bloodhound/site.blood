@@ -1,0 +1,47 @@
+namespace bloodhound
+
+/// Where one kind of repository web site keeps its code.
+pub struct Site {
+    /// A leading `*.` also takes in every subdomain.
+    pub hosts: [str; 2]
+    /// Holds a file page's whole source as its `value`, when the page has one.
+    pub source: str
+    /// Each rendered line of a file page. Its `id` ends with the 1-based line number.
+    pub line: str
+    /// Each block of Blood in a README, issue or comment.
+    pub block: str
+    /// The code from each Blood file in search results.
+    pub result: str
+    /// Each line in `result`.
+    pub result_line: str
+    /// The link from a line in `result` to that line of its file. Its text is the line number.
+    pub result_link: str
+    /// The panel around a file page's code.
+    pub panel: str
+    /// A file page's line numbers.
+    pub number: str
+    /// Matches inside code that the site has already colored.
+    pub colored: str
+}
+
+pub const GITHUB: Site = Site {
+    hosts: ["github.com", "*.ghe.com"],
+    source: "#read-only-cursor-text-area",
+    line: ".react-file-line[id^=\"LC\"]",
+    block: ".markdown-body pre[lang=\"blood\" i] > code",
+    // Every site has `.code-list`, but older GitHub Enterprise puts all the results in one.
+    result: ".code-list:has(> table .blob-num a:is([href*=\".blood#L\"], [href$=\".blood\"])), .code-list-item table:has(.blob-num a:is([href*=\".blood#L\"], [href$=\".blood\"]))",
+    result_line: ".blob-code-inner",
+    result_link: ".blob-num a",
+    panel: "[class*=\"blobContentSection\"]",
+    number: ".react-line-number",
+    colored: "[class^=\"pl-\"]",
+}
+
+/// Whether a URL path is a GitHub page that shows one Blood file:
+/// `/owner/repo/blob/ref/path.blood`, or the same with `blame`.
+pub fn is_file_path(path: str) -> bool {
+    if !path.ends_with(".blood") { return false }
+    let parts = path.split("/")
+    parts.len() >= 6 && (parts[3] == "blob" || parts[3] == "blame")
+}

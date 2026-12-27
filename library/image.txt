@@ -1,0 +1,585 @@
+> pkg/image/abi.blood
+namespace		image.abi	1	namespace image.abi		
+const		image.abi.OK	3	const OK: i32 = 0		pkg/image/probe_tests.blood:317
+const		image.abi.UNSUPPORTED	4	const UNSUPPORTED: i32 = 1		pkg/image/probe_tests.blood:321
+const		image.abi.DECODE_ERROR	5	const DECODE_ERROR: i32 = 2		pkg/image/abi_tests.blood:12
+const		image.abi.SIZE_ERROR	6	const SIZE_ERROR: i32 = 3		pkg/image/cabi/abi_tests.blood:28
+const		image.abi.OUTPUT_TOO_SMALL	7	const OUTPUT_TOO_SMALL: i32 = 4		pkg/image/probe_tests.blood:324
+fn		image.abi.c_probe	43	fn c_probe(bytes: [u8], max_pixels: u32, mut out: [u8]) -> i32	Writes width, height, format, source channels, and the alpha hint into a caller-owned 16-byte little-endian record. No allocation is proportional to image dimensions.	pkg/image/probe_tests.blood:316
+fn		image.abi.c_normalize	65	fn c_normalize(bytes: [u8], max_width: u32, max_height: u32, max_base64_bytes: u64, max_pixels: u32, auto_resize: bool, background: u32, mut out: [u8]) -> i64	Normalized content is returned in caller-owned storage: zero means unchanged, a positive value is the encoded byte count, and a negative value is the negated probe-style status. Size errors also leave width/height/input-base64-length in the 16-byte output record.	pkg/image/probe_tests.blood:331
+> pkg/image/bmp/encode.blood
+namespace		image	1	namespace image		
+fn		image.bmp_encode	9	fn bmp_encode(source: view Image) -> Vec<u8> fails { Error }	Encodes an RGBA8 frame as a bottom-up 32-bit BI_BITFIELDS BMP with a BITMAPV4HEADER whose explicit BGRA masks keep RGB hidden under alpha 0. Rejects a source whose byte count is not exactly four bytes per pixel; a 32-bit row needs no padding.	pkg/image/bmp_tests.blood:283
+> pkg/image/bmp.blood
+namespace		image	1	namespace image		
+> pkg/image/cabi/abi.blood
+namespace		image.cabi	1	namespace image.cabi		
+fn		image.cabi.c_probe	6	fn c_probe(bytes: [u8], max_pixels: u32, mut out: [u8]) -> i32	Writes width, height, format, source channels, and the alpha hint into a caller-owned 16-byte little-endian record. No allocation is proportional to image dimensions.	pkg/image/cabi/abi_tests.blood:8
+fn		image.cabi.c_normalize	14	fn c_normalize(bytes: [u8], max_width: u32, max_height: u32, max_base64_bytes: u64, max_pixels: u32, auto_resize: bool, background: u32, mut out: [u8]) -> i64	Normalized content is returned in caller-owned storage: zero means unchanged, a positive value is the encoded byte count, and a negative value is the negated probe-style status. Size errors also leave width/height/input-base64-length in the 16-byte output record.	pkg/image/cabi/abi_tests.blood:20
+fn		image.cabi.c_root	38	fn c_root() -> u32	Keep-alive root for builds rooted at the ABI package.	pkg/image/cabi/abi_tests.blood:4
+> pkg/image/decode.blood
+namespace		image	1	namespace image		
+fn		image.png_encode	3	fn png_encode(source: Image) -> Vec<u8> fails { Error }		pkg/image/fuzz_tests.blood:138
+fn		image.decode	58	fn decode(bytes: [u8], caps: Caps) -> Image fails { Error }		pkg/image/bmp_tests.blood:44
+fn		image.decode_into	67	fn decode_into(bytes: [u8], caps: Caps, mut out: Vec<u8>) -> Header fails { Error }	Decodes `bytes` as tightly packed RGBA8 pixels appended onto `out` and returns the image header. Clear `out` first to reuse its capacity across calls; on failure `out` is unchanged.	pkg/image/jpeg_tests.blood:230
+fn		image.decode_jpeg_into	77	fn decode_jpeg_into(bytes: [u8], caps: Caps, options: JpegOptions, mut out: Vec<u8>) -> (u32, u32) fails { Error }	Decodes a JPEG frame with `options` appended onto `out` as RGBA8 pixels and returns `(w, h)`. Clear `out` first to reuse its capacity across calls; on failure `out` is unchanged.	pkg/image/jpeg_tests.blood:270
+fn		image.decode_source	150	fn decode_source(bytes: [u8], move source: Source, caps: Caps, rendering: Vp8Rendering) -> Image fails { Error }		pkg/image/bmp_tests.blood:346
+fn		image.decode_source_into	157	fn decode_source_into(bytes: [u8], move source: Source, caps: Caps, rendering: Vp8Rendering, mut out: Vec<u8>) -> Header fails { Error }	Decodes a probed `source` as tightly packed RGBA8 pixels appended onto `out` and returns its header. On failure `out` is left unchanged.	pkg/image/bmp_tests.blood:361
+> pkg/image/diff.blood
+namespace		image	1	namespace image		
+struct		image.Rect	5	struct Rect { x: u32, y: u32, w: u32, h: u32 }	A pixel rectangle, half-open on its right and bottom edges.	pkg/image/diff_tests.blood:54
+struct		image.DiffOptions	11	struct DiffOptions { tolerance: u8 = 0 }	A pixel's delta is its largest absolute channel difference. `DiffOptions.within(1)` absorbs the ±1 LSB rounding that GPU and Metal blends commonly introduce; the comparison itself runs on the CPU.	pkg/image/diff_tests.blood:24
+fn		image.DiffOptions.exact	13	fn DiffOptions.exact() -> DiffOptions		pkg/image/diff_tests.blood:24
+fn		image.DiffOptions.within	16	fn DiffOptions.within(tolerance: u8) -> DiffOptions	Allow pixels whose largest absolute channel difference is at most `tolerance`.	pkg/image/diff_tests.blood:35
+struct		image.DiffReport	22	struct DiffReport { w: u32, h: u32, tolerance: u8, exact: u64 = 0, within_tolerance: u64 = 0, mismatched: u64 = 0, max_delta: u8 = 0, histogram: [u64; 256] = [0; 256], dirty: Option<Rect> = .None }	Frame-parity verdict. Each pixel counts once in `exact`, `within_tolerance` or `mismatched`; `histogram[d]` counts the pixels whose delta is `d`. `dirty` bounds the mismatched pixels.	
+fn		image.DiffReport.total_pixels	34	fn DiffReport.total_pixels(r: DiffReport) -> u64		
+fn		image.DiffReport.passed	36	fn DiffReport.passed(r: DiffReport) -> bool		
+fn		image.diff	40	fn diff(expected: view Image, actual: view Image, options: DiffOptions) -> DiffReport fails { Error }	Compare two RGBA8 frames of the same size. Invalid buffers fail `Malformed` or `Unsupported` as in `resize`; frames of different sizes fail `Unsupported`.	pkg/image/diff_tests.blood:24
+> pkg/image/entropy.blood
+namespace		image.entropy	1	namespace image.entropy		
+struct		image.entropy.Codes	7	struct Codes { words: [u32; 280], single: Option<u32> }	Packed LSB-first canonical codes shared by the PNG residual and VP8L writers. A singleton alphabet has one length to describe, but consumes no bits per pixel. Otherwise the low nibble is the code's bit count.	pkg/image/webp/encode.blood:487
+fn		image.entropy.reverse_code	13	fn reverse_code(bits: u32, length: u32) -> u32		
+fn		image.entropy.canonical	48	fn canonical(freq: [u32], limit: u32) -> Codes requires freq.len() <= 280 && limit >= 1 && limit <= 15	The largest alphabet has 280 leaves / 559 nodes. Internal nodes follow both children so one backwards walk assigns all depths. Leaves are radix-sorted by weight and merged through two sorted queues, so each tree build is O(n) rather than rescanning the active set per pop.	pkg/image/l1_png_fast_tests.blood:139
+struct		image.entropy.Writer	147	struct Writer { .. }		pkg/image/webp_encode_tests.blood:136
+fn		image.entropy.Writer.new	153	fn Writer.new(capacity: u64) -> Writer		pkg/image/webp_encode_tests.blood:136
+fn		image.entropy.Writer.push_bytes	157	fn Writer.push_bytes(mut w: Writer, data: [u8]) requires w.used == 0		
+fn		image.entropy.Writer.flush_parts	164	fn Writer.flush_parts(move w: Writer) -> (Vec<u8>, u64, u64)	Flush whole pending bytes into the backing buffer and return `(bytes, acc, used)` with `used < 8`.	
+fn		image.entropy.Writer.from_parts	177	fn Writer.from_parts(move bytes: Vec<u8>, acc: u64, used: u64) -> Writer requires used < 8	Reassemble a writer from a byte buffer and at most seven trailing bits.	pkg/image/webp_encode_tests.blood:148
+fn		image.entropy.Writer.put	202	fn Writer.put(mut w: Writer, value: u32, width: u32) requires width <= 60		
+fn		image.entropy.Writer.code	210	fn Writer.code(mut w: Writer, packed: u32)		
+fn		image.entropy.Writer.quad	218	fn Writer.quad(mut w: Writer, a: u32, b: u32, c: u32, d: u32)	Pack the two halves independently. Four codes of up to 15 bits share one reservoir update, for both PNG and lossless WebP.	
+fn		image.entropy.Writer.finish	226	fn Writer.finish(move w: Writer) -> Vec<u8>		
+> pkg/image/flatten.blood
+namespace		image	1	namespace image		
+fn		image.flatten_rgba	53	fn flatten_rgba(source: view Image, background: u32) -> Image fails { Error }	Blend straight RGBA8 onto the low 24 bits of 0xRRGGBB. The result is opaque.	pkg/image/resize_internal_tests.blood:19
+> pkg/image/gif/encode.blood
+namespace		image	1	namespace image		
+fn		image.gif_encode	9	fn gif_encode(source: view Image) -> Vec<u8> fails { Error }	Encodes one RGBA image as a single-frame GIF89a with a global colour table. A source is representable when every alpha sample is 0 or 255, at most 256 distinct RGBA colours occur, and every transparent pixel shares one hidden RGB triplet.	pkg/image/fuzz_tests.blood:140
+> pkg/image/gif.blood
+namespace		image	1	namespace image		
+enum		image.GifDisposal	5	enum GifDisposal { Unspecified, Keep, Background, Previous }	The graphic control extension specifies how to dispose of a displayed frame.	
+variant		image.GifDisposal.Unspecified	5	GifDisposal.Unspecified	One of the 4 values that `GifDisposal` can be.	
+variant		image.GifDisposal.Keep	5	GifDisposal.Keep	One of the 4 values that `GifDisposal` can be.	
+variant		image.GifDisposal.Background	5	GifDisposal.Background	One of the 4 values that `GifDisposal` can be.	
+variant		image.GifDisposal.Previous	5	GifDisposal.Previous	One of the 4 values that `GifDisposal` can be.	
+struct		image.GifFrame	18	struct GifFrame { delay_ms: u32, disposal: GifDisposal }	Timing and disposal for the image now in `GifReader.frame()`.	pkg/image/gif_tests.blood:342
+struct		image.GifReader	34	struct GifReader { .. }	`gif_next` updates one canvas in place. A frame with Previous disposal saves just its affected rectangle, not a second full animation.	pkg/image/gif_tests.blood:394
+fn		image.GifReader.frame	55	fn GifReader.frame(r: GifReader) -> view Image from { r }	The composed canvas after the last `gif_next`, all zeros before the first. The next frame is drawn onto it.	
+fn		image.GifReader.loop_count	59	fn GifReader.loop_count(r: GifReader) -> Option<u32>	NETSCAPE loop count once the stream has reached it; 0 means forever.	
+fn		image.gif_next	453	fn gif_next(data: [u8], mut r: GifReader) -> Option<GifFrame> fails { Error }	Pass the same stream used by gif_open on every call. A successful step replaces `reader.frame()`; the trailer returns None and leaves the last frame.	pkg/image/gif_tests.blood:255
+fn		image.gif_open	571	fn gif_open(data: [u8], caps: Caps) -> GifReader fails { Error }	Opens a bounded animation cursor. The header is validated by `inspect`, so the canvas is never larger than `caps.max_pixels`; each frame's own pixel count is checked before its index buffer is allocated. Later frames that reach past the canvas are clipped, as browsers do.	pkg/image/gif_tests.blood:254
+> pkg/image/jpeg/encode/fdct.blood
+namespace		image.jpeg	2	namespace image.jpeg	SIMD 8x8 transpose, forward DCT, and `i16`/`i32` quantization kernels for JPEG encoding.	
+fn		image.jpeg.mulhi_u16x16	113	fn mulhi_u16x16(a: simd<i16, 16>, b: simd<u16, 16>) -> simd<i16, 16>		pkg/image/l2b_jpeg_fast_tests.blood:218
+fn		image.jpeg.init_ac_positions	258	fn init_ac_positions(mut positions: [u64; 2048])	Populate the map from each eight-lane inverted zero mask (`value == 0`) for one row to AC positions in zigzag scan order (bit 0 cleared), in place.	pkg/image/jpeg_internal_tests.blood:190
+> pkg/image/jpeg/encode.blood
+namespace		image.jpeg	1	namespace image.jpeg		
+const		image.jpeg.LUMA_QUANT	3	const LUMA_QUANT: [u16; 64]		pkg/image/jpeg_tests.blood:109
+const		image.jpeg.CHROMA_QUANT	9	const CHROMA_QUANT: [u16; 64]		pkg/image/jpeg_tests.blood:111
+struct		image.jpeg.EncodeTable	17	struct EncodeTable { entries: [u32; 256] }		
+struct		image.jpeg.BitWriter	42	struct BitWriter { bytes: Vec<u8>, buffer: u64, count: u32, stage: [u8; 16392], pos: u64 }		
+fn		image.jpeg.scaled_quant	57	fn scaled_quant(base: [u16; 64], quality: u32) -> [u16; 64]	Scale a quantization table for a JPEG quality factor, clamped to 1..=100.	pkg/image/jpeg_tests.blood:109
+fn		image.jpeg.rgba8_to_ycc_420	133	fn rgba8_to_ycc_420(rgba: simd<i32, 8>) -> (simd<i16, 8>, simd<i32, 8>, simd<i32, 8>)		pkg/image/l2b_jpeg_fast_tests.blood:788
+fn		image.jpeg.encode	497	fn encode(source: view image.Image, quality: u32) -> Vec<u8> fails { image.Error }		pkg/image/l2b_jpeg_fast_tests.blood:159
+fn		image.jpeg.encode_420	501	fn encode_420(source: view image.Image, quality: u32) -> Vec<u8> fails { image.Error }		pkg/image/l2b_jpeg_fast_tests.blood:158
+> pkg/image/jpeg/entropy/baseline.blood
+namespace		image.jpeg	2	namespace image.jpeg	Decode sequential baseline scans and stream 4:2:0 and 4:4:4 rows.	
+fn		image.jpeg.decode_baseline_420_stream	301	fn decode_baseline_420_stream(data: [u8], segment: Segment, meta: Metadata, dc0: view Huffman, ac0: view Huffman, dc1: view Huffman, ac1: view Huffman, dc2: view Huffman, ac2: view Huffman, q0: [u16; 64], q1: [u16; 64], q2: [u16; 64], alloc_x0: u32, alloc_x1: u32, alloc_x2: u32, conv: image.JpegConversion, mut dst: [u8]) fails { image.Error }	Stream a single-scan baseline 4:2:0 YCbCr image directly into `dst` one MCU row at a time, keeping the two ping-pong Y/Cb/Cr strip buffers in L2 instead of allocating full-frame planes.	pkg/image/l2b_jpeg_fast_tests.blood:844
+fn		image.jpeg.decode_baseline_422_stream	508	fn decode_baseline_422_stream(data: [u8], segment: Segment, meta: Metadata, dc0: view Huffman, ac0: view Huffman, dc1: view Huffman, ac1: view Huffman, dc2: view Huffman, ac2: view Huffman, q0: [u16; 64], q1: [u16; 64], q2: [u16; 64], alloc_x0: u32, alloc_x1: u32, alloc_x2: u32, conv: image.JpegConversion, mut dst: [u8]) fails { image.Error }	Stream a single-scan baseline 4:2:2 YCbCr image directly into `dst` one 8-row MCU band at a time.	pkg/image/jpeg_tests.blood:408
+fn		image.jpeg.decode_baseline_gray_stream	520	fn decode_baseline_gray_stream(data: [u8], segment: Segment, meta: Metadata, dc0: view Huffman, ac0: view Huffman, q0: [u16; 64], alloc_x0: u32, conv: image.JpegConversion, mut dst: [u8]) fails { image.Error }	Stream a single-scan baseline grayscale image directly into `dst` one 8-row block band at a time.	pkg/image/jpeg_tests.blood:411
+fn		image.jpeg.decode_baseline_444_stream	561	fn decode_baseline_444_stream(data: [u8], segment: Segment, meta: Metadata, dc0: view Huffman, ac0: view Huffman, dc1: view Huffman, ac1: view Huffman, dc2: view Huffman, ac2: view Huffman, q0: [u16; 64], q1: [u16; 64], q2: [u16; 64], alloc_x0: u32, alloc_x1: u32, alloc_x2: u32, conv: image.JpegConversion, mut dst: [u8]) fails { image.Error }	Stream a single-scan baseline 4:4:4 YCbCr image directly into `dst` one 8-row MCU band at a time.	pkg/image/l2b_jpeg_fast_tests.blood:975
+> pkg/image/jpeg/entropy/blocks.blood
+namespace		image.jpeg	2	namespace image.jpeg	Decode baseline blocks and progressive coefficient updates.	
+> pkg/image/jpeg/entropy/scans.blood
+namespace		image.jpeg	2	namespace image.jpeg	Dispatch JPEG scans and decode baseline and progressive scan segments.	
+fn		image.jpeg.fast_refill_16	21	fn fast_refill_16(seg: [u8], at_in: u64, buf_in: u64, cnt_in: u64) -> (u64, u64, u64) fails { image.Error }		pkg/image/l2b_jpeg_fast_tests.blood:333
+fn		image.jpeg.block_ac_nz_mask	70	fn block_ac_nz_mask(coeffs: [i16], base: u64, positions: view [u64; 2048]) -> u64	Zigzag-ordered bitmask of nonzero AC coefficients in `coeffs[base..base + 64]`.	pkg/image/l2b_jpeg_fast_tests.blood:237
+fn		image.jpeg.block_ac_nz_mask_banded	80	fn block_ac_nz_mask_banded(blk: [i16], positions: view [u64; 2048], se: u32) -> u64	Zigzag-ordered bitmask of nonzero AC coefficients in `blk[0..64]`, skipping rows 4..7 when `se <= 9` (since `max(ZIGZAG[1..=9]) = 24 < 32`).	pkg/image/l2b_jpeg_fast_tests.blood:430
+fn		image.jpeg.refine_mask_bits_slow	104	fn refine_mask_bits_slow(seg: [u8], at_in: u64, buf_in: u64, cnt_in: u64, mut coeffs: [i16], base: u64, mask_in: u64, p1: i32) -> (u64, u64, u64) fails { image.Error }		pkg/image/l2b_jpeg_fast_tests.blood:450
+fn		image.jpeg.refine_mask_bits	125	fn refine_mask_bits(seg: [u8], at_in: u64, buf_in: u64, cnt_in: u64, mut coeffs: [i16], base: u64, mask_in: u64, p1: i32) -> (u64, u64, u64) fails { image.Error }		pkg/image/l2b_jpeg_fast_tests.blood:709
+> pkg/image/jpeg/entropy.blood
+namespace		image.jpeg	1	namespace image.jpeg		
+const		image.jpeg.DEFAULT_DC_LUMA_COUNTS	3	const DEFAULT_DC_LUMA_COUNTS: [u8; 17] = [0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]		pkg/image/jpeg_tests.blood:398
+const		image.jpeg.DEFAULT_DC_CHROMA_COUNTS	4	const DEFAULT_DC_CHROMA_COUNTS: [u8; 17] = [0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0]		pkg/image/jpeg/encode.blood:490
+const		image.jpeg.DEFAULT_AC_LUMA_COUNTS	5	const DEFAULT_AC_LUMA_COUNTS: [u8; 17] = [0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d]		pkg/image/jpeg_tests.blood:399
+const		image.jpeg.DEFAULT_AC_CHROMA_COUNTS	6	const DEFAULT_AC_CHROMA_COUNTS: [u8; 17] = [0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77]		pkg/image/jpeg/encode.blood:491
+const		image.jpeg.DEFAULT_DC_SYMBOLS	7	const DEFAULT_DC_SYMBOLS: [u8; 12] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]		pkg/image/jpeg_tests.blood:398
+const		image.jpeg.DEFAULT_AC_LUMA_SYMBOLS	8	const DEFAULT_AC_LUMA_SYMBOLS: [u8; 162]		pkg/image/jpeg_tests.blood:399
+const		image.jpeg.DEFAULT_AC_CHROMA_SYMBOLS	31	const DEFAULT_AC_CHROMA_SYMBOLS: [u8; 162]		pkg/image/jpeg/encode.blood:491
+fn		image.jpeg.default_huffman	55	fn default_huffman(mut dc: Vec<Huffman>, mut ac: Vec<Huffman>) requires dc.len() >= 2 && ac.len() >= 2		pkg/image/jpeg_tests.blood:495
+fn		image.jpeg.build_prefix	68	fn build_prefix(mut table: Huffman) fails { image.Error }	Map canonical codes up to ten bits into a 1024-entry lookup table, packing the signed EXTEND value whenever it fits in the same window. Longer codes keep canonical maxcode/valoffset bounds for the rare fallback scan starting at length 11.	pkg/image/jpeg_internal_tests.blood:137
+fn		image.jpeg.build_prefix_opts	72	fn build_prefix_opts(mut table: Huffman, with_fast_ac: bool) fails { image.Error }		pkg/image/jpeg_internal_tests.blood:188
+fn		image.jpeg.huff_decode	360	fn huff_decode(data: [u8], mut bits: Bits, end: u64, table: view Huffman, recover_invalid: bool) -> u8 fails { image.Error }		pkg/image/jpeg_tests.blood:515
+> pkg/image/jpeg/idct.blood
+namespace		image.jpeg	1	namespace image.jpeg		
+fn		image.jpeg.pack_rows8_vecs	165	fn pack_rows8_vecs(rows: [simd<i32, 8>; 8], conversion: image.JpegConversion) -> (simd<i32, 8>, simd<i32, 8>)		pkg/image/l2b_jpeg_fast_tests.blood:314
+fn		image.jpeg.store_packed_vecs	187	fn store_packed_vecs(p0145: simd<i32, 8>, p2367: simd<i32, 8>, mut dst: [u8], origin: u64, stride: u64)		pkg/image/l2b_jpeg_fast_tests.blood:316
+fn		image.jpeg.pack_rows8	207	fn pack_rows8(rows: [simd<i32, 8>; 8], conversion: image.JpegConversion) -> [u64; 8]		pkg/image/l2b_jpeg_fast_tests.blood:313
+fn		image.jpeg.idct8_full	222	fn idct8_full(coeffs: [i16], base: u64, quant: [i32], conversion: image.JpegConversion, mut plane: Vec<u8>, stride: u64, bx: u32, by: u32) requires coeffs.len() >= 64 && base <= coeffs.len() - 64 && quant.len() >= 64		pkg/image/jpeg_internal_tests.blood:364
+fn		image.jpeg.fill_dc8	238	fn fill_dc8(dc_raw: i16, q0: i32, conversion: image.JpegConversion, mut dst: [u8], origin: u64, stride: u64)		pkg/image/l2b_jpeg_fast_tests.blood:461
+fn		image.jpeg.butterfly4_top4_shift11	256	fn butterfly4_top4_shift11(v0: simd<i32, 4>, v1: simd<i32, 4>, v2: simd<i32, 4>, v3: simd<i32, 4>) -> [simd<i32, 4>; 8]		pkg/image/l2b_jpeg_fast_tests.blood:674
+fn		image.jpeg.load_dequant4	279	fn load_dequant4(cs: [i16], qs: [i32], at: u64) -> simd<i32, 4>		pkg/image/l2b_jpeg_fast_tests.blood:668
+fn		image.jpeg.transpose_4x8	288	fn transpose_4x8(cols: [simd<i32, 4>; 8]) -> (simd<i32, 8>, simd<i32, 8>, simd<i32, 8>, simd<i32, 8>)		pkg/image/l2b_jpeg_fast_tests.blood:679
+fn		image.jpeg.idct8_slice_top	302	fn idct8_slice_top(coeffs: view [i16; 256], quant: view [i32; 64], conversion: image.JpegConversion, mut dst: [u8], origin: u64, stride: u64, k_after: u32)		pkg/image/l2b_jpeg_fast_tests.blood:28
+fn		image.jpeg.idct8_slice	372	fn idct8_slice(coeffs: [i16], base: u64, quant: [i32], conversion: image.JpegConversion, mut dst: [u8], origin: u64, stride: u64) requires coeffs.len() >= 64 && base <= coeffs.len() - 64 && quant.len() >= 64		pkg/image/l2b_jpeg_fast_tests.blood:29
+fn		image.jpeg.idct_block_q32	512	fn idct_block_q32(coeffs: [i16], base: u64, quant: [i32], scale: u32, conversion: image.JpegConversion, mut plane: Vec<u8>, stride: u64, bx: u32, by: u32) requires coeffs.len() >= 64 && base <= coeffs.len() - 64 && quant.len() >= 64 requires (scale == 8 && plane.len() >= 8u64 && bx.to_u64() <= plane.len() - 8u64 && stride <= (plane.len() - 8u64 - bx.to_u64()) / (by.to_u64() + 7u64)) || (scale == 4 && plane.len() >= 4u64 && bx.to_u64() <= plane.len() - 4u64 && stride <= (plane.len() - 4u64 - bx.to_u64()) / (by.to_u64() + 3u64)) || (scale == 2 && plane.len() >= 2u64 && bx.to_u64() <= plane.len() - 2u64 && stride <= (plane.len() - 2u64 - bx.to_u64()) / (by.to_u64() + 1u64)) || (scale == 1 && plane.len() >= 1u64 && bx.to_u64() <= plane.len() - 1u64 && (by == 0u32 || stride <= (plane.len() - 1u64 - bx.to_u64()) / by.to_u64()))		pkg/image/jpeg_internal_tests.blood:294
+fn		image.jpeg.widen_quant	526	fn widen_quant(quant: [u16; 64]) -> [i32; 64]		pkg/image/jpeg_internal_tests.blood:294
+> pkg/image/jpeg/parse.blood
+namespace		image.jpeg	1	namespace image.jpeg		
+struct		image.jpeg.Frame	148	struct Frame { .. }	Only a decoder that has consumed SOF can hand off a frame.	pkg/image/probe.blood:67
+fn		image.jpeg.inspect_header	221	fn inspect_header(data: [u8], caps: image.Caps) -> image.Header fails { image.Error }		pkg/image/decode.blood:102
+fn		image.jpeg.read_frame	229	fn read_frame(data: [u8], caps: image.Caps) -> (image.Header, Frame) fails { image.Error }		pkg/image/jpeg_tests.blood:566
+fn		image.jpeg.decode_frame	377	fn decode_frame(data: [u8], header: image.Header, move frame: Frame, caps: image.Caps, options: image.JpegOptions) -> image.Image fails { image.Error }		pkg/image/jpeg_tests.blood:574
+fn		image.jpeg.decode_frame_into	385	fn decode_frame_into(data: [u8], header: image.Header, move frame: Frame, caps: image.Caps, options: image.JpegOptions, mut out: Vec<u8>) -> (u32, u32) fails { image.Error }	Decodes a probed JPEG frame as RGBA8 pixels appended onto `out`, returning `(w, h)`. On failure `out` is left unchanged.	pkg/image/jpeg_tests.blood:591
+> pkg/image/jpeg/render/ycc_rows.blood
+namespace		image.jpeg	2	namespace image.jpeg	4:2:2/4:2:0/4:4:0 YCC fancy-upsampled row rendering and `render` entry for `image.jpeg`.	
+fn		image.jpeg.render_ycc_422_row	6	fn render_ycc_422_row(y_plane: [u8], luma: u64, cb_plane: [u8], u: u64, cr_plane: [u8], v: u64, width: u32, down_w: u32, mut dst: [u8], row: u64)	Render one 4:2:2 horizontal fancy-upsampled row into `dst` using `i16x16` SIMD. Shared by streaming 4:2:2 decoding and full-plane rendering.	pkg/image/l2b_jpeg_fast_tests.blood:394
+fn		image.jpeg.render_ycc	72	fn render_ycc(components: [Component], plans: [SamplePlan], meta: Metadata) -> image.Image		pkg/image/jpeg_internal_tests.blood:417
+fn		image.jpeg.chroma_h16_steps	133	fn chroma_h16_steps(width: u32, down_w: u32, c_stride: u64) -> u64	Compute how many 16-pixel SIMD strips the cached 4:2:0 quad renderer executes for the given row shape.	pkg/image/l2b_jpeg_fast_tests.blood:548
+fn		image.jpeg.seed_chroma_h16	141	fn seed_chroma_h16(cb0: [u8], cr0: [u8], steps: u64, mut hbuf: [i16])	Seed the interleaved 4-vector-per-strip horizontal chroma cache with duplicated top chroma rows.	pkg/image/l2b_jpeg_fast_tests.blood:556
+fn		image.jpeg.render_ycc_420_quad_cached	163	fn render_ycc_420_quad_cached(yr0: [u8], yr1: [u8], yr2: [u8], yr3: [u8], cb0: [u8], cb1: [u8], cb2: [u8], cb3: [u8], cr0: [u8], cr1: [u8], cr2: [u8], cr3: [u8], width: u32, down_w: u32, steps: u64, mut hbuf: [i16], mut dst: [u8], out0: u64)	Render four adjacent 4:2:0 output rows reusing cached horizontal chroma taps for `(cb0, cb1, cr0, cr1)` from `hbuf` and updating `hbuf` in place with `(cb2, cb3, cr2, cr3)` for the following quad.	pkg/image/l2b_jpeg_fast_tests.blood:574
+fn		image.jpeg.render_into	369	fn render_into(mut components: Vec<Component>, meta: Metadata, options: image.JpegOptions, mut out: Vec<u8>) -> (u32, u32) fails { image.Error }	Renders decoded JPEG components as RGBA8 pixels appended onto `out`, returning `(w, h)`. On failure `out` is left unchanged.	pkg/image/jpeg_tests.blood:327
+fn		image.jpeg.render	460	fn render(mut components: Vec<Component>, meta: Metadata, options: image.JpegOptions) -> image.Image fails { image.Error }		pkg/image/jpeg_tests.blood:33
+> pkg/image/jpeg/render.blood
+namespace		image.jpeg	1	namespace image.jpeg		
+struct		image.jpeg.SamplePlan	88	struct SamplePlan { stride: u64, down_w: u32, down_h: u32, hr: u32, vr: u32, fancy: bool }		pkg/image/jpeg_internal_tests.blood:411
+fn		image.jpeg.sample_component	130	fn sample_component(comp: Component, meta: Metadata, x: u32, y: u32, scale: u32) -> u8 fails { image.Error }		pkg/image/jpeg_tests.blood:9
+fn		image.jpeg.lanes	144	fn lanes(value: i32) -> simd<i32, 4>		pkg/image/jpeg/idct.blood:257
+fn		image.jpeg.lanes8	147	fn lanes8(value: i32) -> simd<i32, 8>		pkg/image/jpeg/encode/fdct.blood:148
+fn		image.jpeg.rgb8	163	fn rgb8(y: simd<i32, 8>, cb: simd<i32, 8>, cr: simd<i32, 8>) -> simd<i32, 8>	Eight packed RGBA words across 256-bit `i32x8` lanes, bit-identical to `rgb4`.	pkg/image/l2b_jpeg_fast_tests.blood:71
+fn		image.jpeg.expand16	233	fn expand16(data: [u8], at: u64) -> (simd<i32, 8>, simd<i32, 8>) requires data.len >= 16 && at <= data.len - 16	Sixteen contiguous bytes widened straight into two i32x8 vectors.	pkg/image/l2b_jpeg_fast_tests.blood:54
+fn		image.jpeg.chroma_pre16_centered	254	fn chroma_pre16_centered(near: simd<i16, 16>) -> simd<i16, 16>	Pre-scale a shared nearest chroma row by three and fold both the 4:2:0 parity bias and -128 * 16 = -2048 so (pre + far) >> 4 yields chroma - 128 directly.	pkg/image/l2b_jpeg_fast_tests.blood:538
+fn		image.jpeg.render_chunk16_centered	316	fn render_chunk16_centered(y_row: [u8], lx: u64, mut dst: [u8], out_at: u64, cbc: simd<i16, 16>, crc: simd<i16, 16>)		pkg/image/l2b_jpeg_fast_tests.blood:520
+fn		image.jpeg.render_chunk16_fast	341	fn render_chunk16_fast(y_row: [u8], lx: u64, mut dst: [u8], out_at: u64, cb: simd<i16, 16>, cr: simd<i16, 16>)		pkg/image/l2b_jpeg_fast_tests.blood:519
+fn		image.jpeg.render_chunk16_i16	351	fn render_chunk16_i16(y_row: [u8], lx: u64, mut dst: [u8], out_at: u64, cb: simd<i16, 16>, cr: simd<i16, 16>) requires y_row.len() >= 16 && lx <= y_row.len() - 16 && dst.len() >= 64 && out_at <= dst.len() - 64	Convert 16 YCbCr pixels directly from `i16x16` upsampled chroma into 64 RGBA8 bytes, bit-identical to `ycc_rgb`. Uses `vpmulhw` for R and B and `vpmaddwd` for G.	pkg/image/l2b_jpeg_fast_tests.blood:53
+fn		image.jpeg.render_gray_row	370	fn render_gray_row(plane: [u8], src_off: u64, width: u32, mut dst: [u8], row: u64)	Render one grayscale row into RGBA8 in `dst`, 16 pixels per iteration via `u8x16.swizzle` and two 32-byte stores with `nuw` loop bounds for clean vector codegen.	pkg/image/l2b_jpeg_fast_tests.blood:364
+fn		image.jpeg.render_ycc_444_row	522	fn render_ycc_444_row(y_plane: [u8], luma: u64, cb_plane: [u8], u: u64, cr_plane: [u8], v: u64, width: u32, mut dst: [u8], row: u64)		pkg/image/l2b_jpeg_fast_tests.blood:286
+fn		image.jpeg.fancy_h_slice	574	fn fancy_h_slice(plane: [u8], base: u64, down_w: u32, x: u32) -> i32		pkg/image/l2b_jpeg_fast_tests.blood:397
+> pkg/image/jpeg/types.blood
+namespace		image.jpeg	1	namespace image.jpeg		
+const		image.jpeg.HUFF_UNPACKED	11	const HUFF_UNPACKED: u32 = 0x1000_0000	Huffman entry layout: low 16 bits hold the signed EXTEND value when packed, bits 16..23 the symbol byte, bits 24..27 the consumed bit count (code plus payload when packed, code length otherwise; 16 is stored as 0 because no entry consumes zero bits), and bit 28 marks an unpacked entry whose payload…	pkg/image/l2_jpeg_fast_tests.blood:115
+const		image.jpeg.HUFF_SUBTABLE	12	const HUFF_SUBTABLE: u32 = 0x4000_0000		pkg/image/l2b_jpeg_fast_tests.blood:811
+const		image.jpeg.HUFF_SLOW	13	const HUFF_SLOW: u32 = 0x8000_0000		pkg/image/jpeg_tests.blood:458
+const		image.jpeg.ZIGZAG	15	const ZIGZAG: [u8; 64]		pkg/image/jpeg_internal_tests.blood:152
+const		image.jpeg.NATURAL_PAD	28	const NATURAL_PAD: [u8; 128] = { let out = [63; 128] for i in 0..64 { out[i] = ZIGZAG[i] } out }	ZIGZAG padded with 63 so a malformed overrun clamps without a branch, and masked to 63 by the reader so the coefficient slot is statically safe.	pkg/image/jpeg/entropy.blood:408
+struct		image.jpeg.Metadata	35	struct Metadata { w: u32, h: u32, max_h: u32, max_v: u32, restart_interval: u32, adobe_transform: u8, has_adobe: bool, has_jfif: bool, rgb_component_ids: bool, scanned: u32, progressive: bool }		pkg/image/jpeg_internal_tests.blood:240
+const		image.jpeg.NATURAL_PAD2	55	const NATURAL_PAD2: [u8; 256]	Single- or two-symbol 11-bit baseline AC lookup tables (`fast_ac_n` and `fast_ac`). `fast_ac_n[w]` holds total consumed bits (1..11), or 0 for unpacked/long entries.	pkg/image/jpeg/entropy/baseline.blood:94
+struct		image.jpeg.Huffman	61	struct Huffman { present: bool, counts: [u8; 17], symbols: Vec<u8>, prefix: [u32; 1024] = [0; 1024], secondary: [u32; 512] = [0; 512], fast_ac_n: [u8; 2048] = [0; 2048], fast_ac: [u64; 2048] = [0; 2048], safe_k: u32 = 48, maxcode: [i32; 17] = [-1; 17], built: bool = false, .. }		pkg/image/jpeg_internal_tests.blood:95
+fn		image.jpeg.Huffman.empty	75	fn Huffman.empty() -> Huffman		pkg/image/jpeg_internal_tests.blood:95
+struct		image.jpeg.Component	79	struct Component { id: u8, h: u32, v: u32, tq: u32, quant: [u16; 64], quant_latched: bool, actual_x: u32, actual_y: u32, alloc_x: u32, alloc_y: u32, coeffs: Vec<i16>, plane: Vec<u8> }		pkg/image/jpeg_internal_tests.blood:243
+struct		image.jpeg.ScanComponent	95	struct ScanComponent { index: u32, dc: u32, ac: u32 }		pkg/image/jpeg_internal_tests.blood:249
+struct		image.jpeg.Segment	102	struct Segment { start: u64, end: u64 }		pkg/image/jpeg_internal_tests.blood:239
+struct		image.jpeg.Scan	107	struct Scan { components: Vec<ScanComponent>, ss: u32, se: u32, ah: u32, al: u32 }		pkg/image/jpeg_internal_tests.blood:245
+struct		image.jpeg.Bits	116	struct Bits { at: u64, buffer: u64, count: u64 }		pkg/image/jpeg_internal_tests.blood:106
+fn		image.jpeg.ceil_div	122	fn ceil_div(value: u32, divisor: u32) -> u32		pkg/image/jpeg_tests.blood:615
+fn		image.jpeg.scaled_dimension	126	fn scaled_dimension(value: u32, scale: u32) -> u32		pkg/image/jpeg_tests.blood:620
+> pkg/image/jpeg.blood
+namespace		image	1	namespace image		
+fn		image.jpeg_encode	3	fn jpeg_encode(source: Image, quality: u32) -> Vec<u8> fails { Error }		pkg/image/fuzz_tests.blood:139
+fn		image.jpeg_encode_420	9	fn jpeg_encode_420(source: Image, quality: u32) -> Vec<u8> fails { Error }	Baseline JPEG with one chroma sample per 2×2 luma block. Like jpeg_encode, accepts quality 1–100 and ignores the alpha channel.	pkg/image/jpeg_internal_tests.blood:60
+enum		image.JpegConversion	17	enum JpegConversion { Scalar, Pillow }	The scalar IJG range table folds samples to signed ten bits before clipping; the native packed IDCT saturates directly. The two readers also differ on whether to round the final CMYK product.	pkg/image/jpeg_internal_tests.blood:357
+variant		image.JpegConversion.Scalar	17	JpegConversion.Scalar	One of the 2 values that `JpegConversion` can be.	pkg/image/jpeg_internal_tests.blood:357
+variant		image.JpegConversion.Pillow	17	JpegConversion.Pillow	One of the 2 values that `JpegConversion` can be.	pkg/image/jpeg_internal_tests.blood:357
+struct		image.JpegOptions	20	struct JpegOptions { scale: u32 = 8, conversion: JpegConversion = .Pillow }		pkg/image/jpeg_internal_tests.blood:241
+fn		image.jpeg_decode	27	fn jpeg_decode(bytes: [u8], caps: Caps, scale: u32) -> Image fails { Error }	Scaled JPEG, in eighths. The portable scaled ABI uses scalar IJG range limiting and truncating CMYK. Use jpeg_decode_with for Pillow rounding.	pkg/image/jpeg_internal_tests.blood:72
+fn		image.jpeg_decode_with	32	fn jpeg_decode_with(bytes: [u8], caps: Caps, options: JpegOptions) -> Image fails { Error }	Decode at 1, 2, 4 or 8 eighths. The defaults match image.decode.	pkg/image/jpeg_tests.blood:268
+> pkg/image/lod.blood
+namespace		image	1	namespace image		
+const		image.LOD_EDGES	6	const LOD_EDGES: [u32; 6] = [128, 256, 512, 1024, 2048, 4096]	Longest-edge tiers a cached LOD may take, smallest first.	
+enum		image.Lod	9	enum Lod { Natural, Edge(u32) }		
+variant		image.Lod.Natural	9	Lod.Natural	One of the 2 values that `Lod` can be.	
+variant		image.Lod.Edge	9	Lod.Edge(u32)	One of the 2 values that `Lod` can be.	
+fn		image.lod_for	13	fn lod_for(w: u32, h: u32, target_w: u32, target_h: u32) -> Lod	The smallest tier whose edge covers the longer target side. A source no larger than that tier, or a target beyond the largest tier, stays `Natural`: never upscale.	pkg/image/lod_tests.blood:17
+fn		image.lod_size	24	fn lod_size(w: u32, h: u32, lod: Lod) -> (u32, u32)	The raster size of `lod` for a `w x h` source. The longer side becomes the tier edge and the shorter side rounds half up, at least one pixel. An empty source stays empty and `Edge(0)` is empty.	pkg/image/lod_tests.blood:26
+struct		image.ContentDigest	46	struct ContentDigest { .. }	BLAKE3 of the encoded bytes in derive-key mode, as four little-endian words.	pkg/image/lod_tests.blood:92
+fn		image.ContentDigest.of	48	fn ContentDigest.of(bytes: [u8]) -> ContentDigest		pkg/image/lod_tests.blood:92
+struct		image.LodKey	58	struct LodKey { content: ContentDigest, lod: Lod }	`content` digests the encoded bytes, so equal files share entries whatever their path.	
+struct		image.LodLimits	61	struct LodLimits { max_bytes: u64 = 67_108_864, max_entries: u64 = 128 }		pkg/image/lod_tests.blood:44
+fn		image.LodLimits.default	67	fn LodLimits.default() -> LodLimits		pkg/image/lod_tests.blood:44
+struct		image.LodStats	70	struct LodStats { hits: u64 = 0, misses: u64 = 0, evictions: u64 = 0, evicted_bytes: u64 = 0 }		pkg/image/lod_tests.blood:49
+struct		image.LodCache	89	struct LodCache { u64> = std.Map.new<LodKey, u64>(), .. }	Decoded LODs under a byte and entry budget, evicting the least recently loaded. `resident` is always the sum of the entries' pixel bytes. `head` is the least-recently-used index and `tail` is the most-recently-used index.	pkg/image/lod_tests.blood:44
+fn		image.LodCache.new	99	fn LodCache.new(limits: LodLimits) -> LodCache		pkg/image/lod_tests.blood:44
+fn		image.LodCache.stats	101	fn LodCache.stats(c: LodCache) -> LodStats		
+fn		image.LodCache.used_bytes	103	fn LodCache.used_bytes(c: LodCache) -> u64		
+fn		image.LodCache.len	105	fn LodCache.len(c: LodCache) -> u64		
+fn		image.LodCache.get_view	108	fn LodCache.get_view(c: LodCache, key: LodKey) -> Option<view Image>	Borrows the resident raster for `key` without changing its recency.	
+fn		image.LodCache.load	136	fn LodCache.load(mut c: LodCache, bytes: [u8], target_w: u32, target_h: u32, caps: Caps) -> LodKey fails { Error }	Make the LOD of `bytes` covering `target_w x target_h` resident and return its key. `caps` bounds the source header before any pixel is allocated, and a LOD larger than the whole budget fails `PixelLimit` before decoding.	
+fn		image.lod_evict	163	fn lod_evict(mut c: LodCache, incoming: u64)		pkg/image/lod_tests.blood:111
+> pkg/image/normalize.blood
+namespace		image	1	namespace image		
+fn		image.base64_len	3	fn base64_len(byte_len: u64) -> u64		pkg/image/probe_tests.blood:298
+struct		image.CandidateSize	8	struct CandidateSize { w: u32, h: u32 }		pkg/image/resize_tests.blood:108
+fn		image.next_candidate_size	17	fn next_candidate_size(previous: CandidateSize) -> CandidateSize		pkg/image/resize_tests.blood:108
+fn		image.normalize	116	fn normalize(bytes: [u8], limits: Limits) -> NormalizeResult		pkg/image/probe_tests.blood:306
+> pkg/image/pixels.blood
+namespace		image	1	namespace image		
+struct		image.Window	6	struct Window { start: u32, offset: u32, count: u32 }		pkg/image/l4_resize_fast_tests.blood:377
+fn		image.pixel_bytes	14	fn pixel_bytes(w: u32, h: u32, limit: u64) -> u64 fails { Error }	Validate both the caller's budget and the single-raster ceiling before converting the pixel count to a byte count. A u32 x u32 product fits u64.	pkg/image/bmp.blood:226
+fn		image.source_bytes	21	fn source_bytes(source: view Image, limit: u64) -> u64 fails { Error }	Encoders and processors all consume exactly one tightly packed RGBA8 raster.	pkg/image/bmp/encode.blood:13
+fn		image.expand4	34	fn expand4(data: [u8], at: u64) -> simd<i32, 4>		pkg/image/jpeg/render/ycc_rows.blood:54
+fn		image.expand8	49	fn expand8(data: [u8], at: u64) -> simd<i32, 8>	Zero-extend 8 contiguous bytes from `data[at..at + 8]` into 8 `i32` lanes. Lowers to a single `load_u64_le` bounds check and one `VPMOVZXBD` on AVX2.	pkg/image/jpeg/render.blood:547
+fn		image.clip4	64	fn clip4(value: simd<i32, 4>) -> simd<i32, 4>		pkg/image/jpeg/render.blood:157
+fn		image.clip8	72	fn clip8(value: simd<i32, 8>) -> simd<i32, 8>		pkg/image/jpeg/idct.blood:156
+fn		image.pack_rgb4	83	fn pack_rgb4(rgba: simd<u8, 16>) -> simd<u8, 16>		pkg/image/png/filter/emit.blood:19
+fn		image.expand_rgb	98	fn expand_rgb(rgb: [u8], mut rgba: [u8], offset: u64, bgr: bool)	Expand four RGB triples per shuffle. The last four bytes of a vector load are lookahead only; leave the final pixels to the bounded tail.	pkg/image/bmp_tests.blood:391
+fn		image.tr8_lo3	159	fn tr8_lo3(x: simd<i32, 8>, y: simd<i32, 8>) -> simd<i32, 8>		pkg/image/resample/h8.blood:87
+fn		image.tr8_hi3	166	fn tr8_hi3(x: simd<i32, 8>, y: simd<i32, 8>) -> simd<i32, 8>		pkg/image/resample/h8.blood:87
+fn		image.transpose8	174	fn transpose8(v: [simd<i32, 8>; 8]) -> [simd<i32, 8>; 8]	In-register 3-stage butterfly transpose of an 8x8 `i32` matrix (28 shuffles, zero spills).	pkg/image/jpeg/idct.blood:5
+> pkg/image/png/encode.blood
+namespace		image.png	1	namespace image.png		
+fn		image.png.encode	223	fn encode(source: view image.Image) -> Vec<u8> fails { image.Error }	Encode RGBA8, storing RGB8 when every alpha sample is 255.	pkg/image/png_tests.blood:552
+> pkg/image/png/filter/emit.blood
+namespace		image.png	2	namespace image.png	Bulk RGBA and RGB PNG scanline filter emission loops.	
+fn		image.png.filter_rgb_bulk0	94	fn filter_rgb_bulk0(src: [u8], mut dst: [u8], blocks: u64)	Non-wrapping bulk 2x16-byte (8 RGBA -> 24 RGB) filter loops (4-byte trailing slack in `dst` so each 12-byte packed output stores via one 16-byte write).	pkg/image/l1_png_fast_tests.blood:457
+fn		image.png.filter_rgb_bulk_sub	107	fn filter_rgb_bulk_sub(rc: [u8], rp: [u8], mut dst: [u8], blocks: u64)		pkg/image/l1_png_fast_tests.blood:458
+fn		image.png.filter_rgb_bulk_avg	122	fn filter_rgb_bulk_avg(rc: [u8], rp: [u8], ac: [u8], mut dst: [u8], blocks: u64)		pkg/image/l1_png_fast_tests.blood:459
+fn		image.png.filter_rgb_bulk_paeth	137	fn filter_rgb_bulk_paeth(rc: [u8], rp: [u8], ac: [u8], ap: [u8], mut dst: [u8], blocks: u64)		pkg/image/l1_png_fast_tests.blood:460
+> pkg/image/png/filter/score_emit.blood
+namespace		image.png	2	namespace image.png	Same/zero-row detection and fused 32-byte scoring with speculative filter emission.	
+fn		image.png.store_rgb8_from_32	15	fn store_rgb8_from_32(r: simd<u8, 32>, shuf: simd<u8, 32>, mut dst: [u8], di: u64)		pkg/image/png_tests.blood:619
+fn		image.png.zero_bytes	25	fn zero_bytes(mut dst: [u8], from: u64, count: u64)	Zero `count` bytes in `dst[from..from + count]` using 32-byte SIMD stores.	pkg/image/png_tests.blood:616
+fn		image.png.try_same_row_tag	48	fn try_same_row_tag(row: [u8], above: [u8], rgb: bool) -> u8	Return `0` when every active byte in `row` is zero and matches `above`, `2` when `row` matches `above` with at least one nonzero active byte, or `255` otherwise. Performs no writes so callers backed by zeroed buffers can skip `zero_bytes`.	pkg/image/png_tests.blood:1270
+fn		image.png.try_same_or_zero_row	125	fn try_same_or_zero_row(row: [u8], above: [u8], rgb: bool, mut out: [u8]) -> u8	Fast path for scanlines identical to `above` (returning `0` when all active bytes are zero and `2` otherwise, matching `select_filter`'s tie-break), or `255` when any active byte differs (leaving `out` untouched).	pkg/image/png_tests.blood:408
+fn		image.png.score_emit_rgba_sub	174	fn score_emit_rgba_sub(rc: [u8], ac: [u8], rp: [u8], ap: [u8], mut dst: [u8], mut totals: [u32; 5]) requires rc.len() == ac.len() && rc.len() == rp.len() && rc.len() == ap.len() && rc.len() == dst.len()		pkg/image/png_tests.blood:630
+fn		image.png.score_emit_rgba_up	178	fn score_emit_rgba_up(rc: [u8], ac: [u8], rp: [u8], ap: [u8], mut dst: [u8], mut totals: [u32; 5]) requires rc.len() == ac.len() && rc.len() == rp.len() && rc.len() == ap.len() && rc.len() == dst.len()		pkg/image/png_tests.blood:631
+fn		image.png.score_emit_rgba_avg	182	fn score_emit_rgba_avg(rc: [u8], ac: [u8], rp: [u8], ap: [u8], mut dst: [u8], mut totals: [u32; 5]) requires rc.len() == ac.len() && rc.len() == rp.len() && rc.len() == ap.len() && rc.len() == dst.len()		pkg/image/png_tests.blood:632
+fn		image.png.score_emit_rgba_paeth	186	fn score_emit_rgba_paeth(rc: [u8], ac: [u8], rp: [u8], ap: [u8], mut dst: [u8], mut totals: [u32; 5]) requires rc.len() == ac.len() && rc.len() == rp.len() && rc.len() == ap.len() && rc.len() == dst.len()		pkg/image/png_tests.blood:633
+fn		image.png.score_emit_rgb_sub	231	fn score_emit_rgb_sub(rc: [u8], ac: [u8], rp: [u8], ap: [u8], mut dst: [u8], mut totals: [u32; 5]) requires rc.len() == ac.len() && rc.len() == rp.len() && rc.len() == ap.len()		pkg/image/png_tests.blood:643
+fn		image.png.score_emit_rgb_up	235	fn score_emit_rgb_up(rc: [u8], ac: [u8], rp: [u8], ap: [u8], mut dst: [u8], mut totals: [u32; 5]) requires rc.len() == ac.len() && rc.len() == rp.len() && rc.len() == ap.len()		pkg/image/png_tests.blood:644
+fn		image.png.score_emit_rgb_avg	239	fn score_emit_rgb_avg(rc: [u8], ac: [u8], rp: [u8], ap: [u8], mut dst: [u8], mut totals: [u32; 5]) requires rc.len() == ac.len() && rc.len() == rp.len() && rc.len() == ap.len()		pkg/image/png_tests.blood:645
+fn		image.png.score_emit_rgb_paeth	243	fn score_emit_rgb_paeth(rc: [u8], ac: [u8], rp: [u8], ap: [u8], mut dst: [u8], mut totals: [u32; 5]) requires rc.len() == ac.len() && rc.len() == rp.len() && rc.len() == ap.len()		pkg/image/png_tests.blood:646
+> pkg/image/png/filter.blood
+namespace		image.png	1	namespace image.png		
+fn		image.png.paeth16	14	fn paeth16(left: simd<u8, 16>, up: simd<u8, 16>, diag: simd<u8, 16>) -> simd<u8, 16>	Paeth's distances to left and up are |up-diag| and |left-diag|. The diagonal can win only when left and up straddle it. In that case its distance is their absolute difference, which fits one byte.	pkg/image/png/filter/emit.blood:144
+fn		image.png.paeth32	31	fn paeth32(left: simd<u8, 32>, up: simd<u8, 32>, diag: simd<u8, 32>) -> simd<u8, 32>		pkg/image/png_tests.blood:1325
+fn		image.png.average16	42	fn average16(a: simd<u8, 16>, b: simd<u8, 16>) -> simd<u8, 16>		pkg/image/png/filter/emit.blood:129
+fn		image.png.sum_u16x16	92	fn sum_u16x16(acc: simd<u16, 16>) -> u32		pkg/image/png_tests.blood:1263
+fn		image.png.filter_row_hint	319	fn filter_row_hint(row: [u8], above: [u8], rgb: bool, hint: u8, mut out: [u8]) -> u8	Filter straight from RGBA in a single pass when `hint` matches the winning filter, returning the chosen filter byte (`0..=4`). Output bytes and filter choice are bit-identical to `select_filter` + `filter_rgb`/`filter_rgba`.	pkg/image/png_tests.blood:382
+fn		image.png.filter_row	443	fn filter_row(row: [u8], above: [u8], rgb: bool, mut out: [u8])	Filter straight from RGBA. Opaque rows drop the redundant alpha lane only at the store, so no RGB staging buffer is needed.	pkg/image/l1_png_fast_tests.blood:327
+fn		image.png.wave8_rgb_avg	462	fn wave8_rgb_avg(mut raw: [u8], r0: u64, prev: u64, stride: u64, row_bytes: u64)	8-row `u8x32` diagonal-wavefront in-place Average unfilter for RGB8 (`bpp == 3`). Writes exact 12-byte stores per row so unread bytes and inter-row filter bytes are untouched. `prev` and the 8 target rows must be pairwise disjoint.	pkg/image/png_tests.blood:1637
+> pkg/image/png/palette.blood
+namespace		image	1	namespace image		
+fn		image.png_plte_entries	8	fn png_plte_entries(color: u8, depth: u8, len: u64) -> Option<u32>	The palette entry count a `PLTE` chunk of `len` bytes declares, or `None` when `color` forbids `PLTE` (only color types `2`, `3`, and `6` allow one), the chunk is empty, not a whole number of RGB triples, longer than the 256 entries a palette buffer holds, or — for an indexed image — wider than…	pkg/image/png_palette_tests.blood:47
+fn		image.png_trns_len_ok	21	fn png_trns_len_ok(color: u8, len: u64, plte_entries: Option<u32>) -> bool	Whether a `tRNS` chunk of `len` bytes fits its color type: exactly one sample for grayscale, three for truecolor, and for an indexed image between one alpha and the `PLTE` entries it extends. Truecolor-alpha and grayscale-alpha images carry no `tRNS`.	pkg/image/png_palette_tests.blood:52
+> pkg/image/png/unfilter.blood
+namespace		image	2	namespace image	Per-row Sub, Up, Average, and Paeth PNG unfilters plus palette/RGB helpers.	
+fn		image.png_paeth2	22	fn png_paeth2(mut raw: [u8], data: u64, src: u64, prev: u64, row_bytes: u64)	Fast single-row `bpp == 2` (GrayAlpha8 / Gray16) Paeth unfilter using 8-byte (4-pixel) batched loads and branchless `i16x8` `paeth_step_i16` (handles alternating-filter rows where multi-row strips break).	pkg/image/png_tests.blood:600
+fn		image.png_average2	104	fn png_average2(mut raw: [u8], data: u64, src: u64, prev: u64, row_bytes: u64)	Fast single-row `bpp == 2` Average unfilter with 8-byte batched loads/stores and register-carried `a0, a1` channels.	pkg/image/png_tests.blood:602
+fn		image.png_paeth1	147	fn png_paeth1(mut raw: [u8], data: u64, src: u64, prev: u64, row_bytes: u64)	Fast single-row `bpp == 1` (Gray8 / Palette8) Paeth unfilter with 8-byte batched loads/stores and register-carried `a, c` (for alternating rows).	pkg/image/png_tests.blood:604
+fn		image.png_emit_pal8_checked	185	fn png_emit_pal8_checked(row: [u8], width: u64, pal: [u32], plen: u64, mut rgba: [u8], at: u64) -> bool	Expand one 8-bit palette row (`step == 4`) using a pre-copied 256-entry palette slice so `& 255` eliminates per-pixel palette bounds checks.	pkg/image/png_tests.blood:611
+fn		image.png_wave2_bpp8	233	fn png_wave2_bpp8(mut raw: [u8], r0: u64, prev: u64, stride: u64, row_bytes: u64, filter: u8)	2-row diagonal-wavefront in-place Average/Paeth unfilter for `bpp == 8` (RGBA16). `filter` must be `3` (Average) or `4` (Paeth).	pkg/image/png_tests.blood:597
+fn		image.png_expand_rgb_rows_inplace	275	fn png_expand_rgb_rows_inplace(mut b: [u8], w: u64, h: u64)	Expand `h` RGB8 rows stored uncompacted at `y * (3 * w + 1) + 1` in `b` directly into tightly packed RGBA8 at `y * (4 * w)` from bottom to top, eliminating the intermediate compaction pass for `w >= 8`.	pkg/image/png_tests.blood:606
+> pkg/image/png/wave.blood
+namespace		image	2	namespace image	SIMD 4-row/8-row wavefront PNG unfilter kernels and transpose helpers.	
+fn		image.load_px_word	148	fn load_px_word(raw: [u8], at: u64, bpp: u64) -> u32		pkg/image/png_tests.blood:579
+fn		image.wave_scalar_span	172	fn wave_scalar_span(mut raw: [u8], row_at: u64, prev_at: u64, from: u64, to: u64, bpp: u64, filter: u8)	Scalar range helper used by wavefront prologues/epilogues on one in-place row.	pkg/image/png_tests.blood:585
+fn		image.png_wave4_rgba	289	fn png_wave4_rgba(mut raw: [u8], r0: u64, prev: u64, stride: u64, row_bytes: u64, filter: u8)	4-row diagonal-wavefront in-place Average/Paeth unfilter for `bpp == 4` (RGBA8). The four rows sit at `r0 + k * stride` (`k = 0..4`), `prev` holds the already-reconstructed row above `r0`, and `stride >= row_bytes` keeps every row strictly disjoint. `filter` must be `3` (Average) or `4` (Paeth).	pkg/image/png_tests.blood:587
+fn		image.wave_scalar_span_cold	296	fn wave_scalar_span_cold(mut raw: [u8], row_at: u64, prev_at: u64, from: u64, to: u64, bpp: u64, filter: u8)		pkg/image/png_tests.blood:1335
+fn		image.wave_scalar_up_or_paeth	302	fn wave_scalar_up_or_paeth(mut raw: [u8], row_at: u64, prev_at: u64, from: u64, to: u64, bpp: u64, is_paeth: bool)		pkg/image/png_tests.blood:1337
+fn		image.png_wave8_bpp2_up_paeth	326	fn png_wave8_bpp2_up_paeth(mut raw: [u8], r0: u64, prev: u64, stride: u64, row_bytes: u64, paeth_mask: u8)	8-row diagonal-wavefront in-place unfilter for `bpp == 2` (GrayAlpha8 / Gray16) processing 8×4 `u16` pixel tiles per iteration via `transpose_4x4_px` (`load_pair_u64_u8x16` / `store_pair_u64_u8x16`). Bit `k` of `paeth_mask` selects Paeth (`1`, filter 4) vs Up (`0`, filter 2) for row `k`.	pkg/image/png_tests.blood:1343
+fn		image.pack_pair16	411	fn pack_pair16(lo: simd<u8, 16>, hi: simd<u8, 16>) -> simd<u8, 32>		pkg/image/png_tests.blood:1354
+fn		image.store_pair16	420	fn store_pair16(mut raw: [u8], a: u64, b: u64, v: simd<u8, 32>)		pkg/image/png_tests.blood:1339
+fn		image.store_pair12	431	fn store_pair12(mut raw: [u8], a: u64, b: u64, v: simd<u8, 32>)		pkg/image/png_tests.blood:1341
+fn		image.transpose_4x4_px_x2	449	fn transpose_4x4_px_x2(r0: simd<u8, 32>, r1: simd<u8, 32>, r2: simd<u8, 32>, r3: simd<u8, 32>) -> (simd<u8, 32>, simd<u8, 32>, simd<u8, 32>, simd<u8, 32>)		pkg/image/png_tests.blood:1358
+fn		image.png_wave8_rgba	579	fn png_wave8_rgba(mut raw: [u8], r0: u64, prev: u64, stride: u64, row_bytes: u64, filter: u8)	8-row AVX2 (`u8x32`) diagonal-wavefront in-place Paeth unfilter for `bpp == 4` (RGBA8). `filter` must be `4` (Paeth).	pkg/image/png_tests.blood:1346
+fn		image.png_wave8_rgb	586	fn png_wave8_rgb(mut raw: [u8], r0: u64, prev: u64, stride: u64, row_bytes: u64, filter: u8)	8-row AVX2 (`u8x32`) diagonal-wavefront in-place Paeth unfilter for `bpp == 3` (RGB8). Writes exact 12-byte stores per row so unread bytes ahead on the same row are never overwritten. `filter` must be `4` (Paeth).	pkg/image/png_tests.blood:1349
+fn		image.png_wave4_rgb	593	fn png_wave4_rgb(mut raw: [u8], r0: u64, prev: u64, stride: u64, row_bytes: u64, filter: u8)	4-row diagonal-wavefront in-place Average/Paeth unfilter for `bpp == 3` (RGB8). Writes exact 12-byte stores so unread bytes ahead on the same row are never overwritten. `filter` must be `3` (Average) or `4` (Paeth).	pkg/image/png_tests.blood:591
+fn		image.load_pair_u64_u8x16	634	fn load_pair_u64_u8x16(raw: [u8], a: u64, b: u64) -> simd<u8, 16>		pkg/image/png_tests.blood:581
+fn		image.store_pair_u64_u8x16	644	fn store_pair_u64_u8x16(mut raw: [u8], a: u64, b: u64, v: simd<u8, 16>)		pkg/image/png_tests.blood:583
+fn		image.png_wave8_bpp1	654	fn png_wave8_bpp1(mut raw: [u8], r0: u64, prev: u64, stride: u64, row_bytes: u64, filter: u8)	8-row branchless diagonal-wavefront in-place Average/Paeth unfilter for `bpp == 1` (Gray8 / Palette8). `filter` must be `3` (Average) or `4` (Paeth).	pkg/image/png_tests.blood:594
+> pkg/image/png/zlib/encode.blood
+namespace		image.png	2	namespace image.png	Streaming and fast photo-residual zlib encoder for `zlib.blood`.	
+fn		image.png.photo_residuals	10	fn photo_residuals(raw: [u8]) -> bool	A photo's filtered bytes are small, but long equal strings are rare. Sample three-byte repeats (DEFLATE's minimum match length) before paying for a full sliding-window search. Flat art, text and small images still use the standard compressor.	pkg/image/l1_png_fast_tests.blood:683
+struct		image.png.FastWriter	26	struct FastWriter { pos: u64, acc: u64, used: u64 }		pkg/image/l1_png_fast_tests.blood:914
+fn		image.png.fast_align	60	fn fast_align(mut w: FastWriter, mut out: [u8])	Flush the at-most-seven pending bits with zero padding so a stored block or the final stream ends on a byte boundary.	pkg/image/l1_png_fast_tests.blood:918
+fn		image.png.adler32_update	72	fn adler32_update(a0: u32, b0: u32, bytes: [u8]) -> (u32, u32)	Incremental RFC 1950 Adler-32; delegates to `std.compress.deflate.adler32_from`.	pkg/image/l1_png_fast_tests.blood:368
+struct		image.png.HuffScratch	79	struct HuffScratch { .. }	Reusable scratch state for per-block 10-bit canonical Huffman construction, avoiding per-block heap allocation and stack `memset` calls.	pkg/image/l1_png_fast_tests.blood:913
+fn		image.png.HuffScratch.new	92	fn HuffScratch.new() -> HuffScratch		pkg/image/l1_png_fast_tests.blood:913
+fn		image.png.build_literal_table_fast	258	fn build_literal_table_fast(block: [u8], mut s: HuffScratch) -> (u64, u8)		pkg/image/png_tests.blood:1432
+fn		image.png.emit_photo_block	542	fn emit_photo_block(block: [u8], last: bool, mut s: HuffScratch, mut w: FastWriter, mut out: [u8])	Emit one <= 65535-byte block (stored or literal-only dynamic) directly into `out` while `block` is hot in cache. Caller must keep at least `block.len() + 14` bytes available past `w.pos`.	pkg/image/l1_png_fast_tests.blood:917
+struct		image.png.ResidualSampler	607	struct ResidualSampler { .. }	Incremental 3-byte repeat detector for sampling filtered rows without materializing the full raw filtered raster.	pkg/image/l1_png_fast_tests.blood:677
+fn		image.png.ResidualSampler.new	613	fn ResidualSampler.new() -> ResidualSampler		pkg/image/l1_png_fast_tests.blood:677
+fn		image.png.ResidualSampler.feed	618	fn ResidualSampler.feed(mut r: ResidualSampler, data: [u8], max_samples: u64)		
+fn		image.png.ResidualSampler.is_photo	633	fn ResidualSampler.is_photo(r: ResidualSampler) -> bool		
+fn		image.png.is_all_byte	639	fn is_all_byte(raw: [u8], target: u8) -> bool	Return true when every byte of `raw` equals `target`.	pkg/image/png_tests.blood:1450
+fn		image.png.short_period_dominant	665	fn short_period_dominant(raw: [u8]) -> bool	Sample up to 2048 positions for short-period repeats (periods 1, 2, 3, 4, 6, 8 bytes) that dominate flat UI, gradient, striped, and checkerboard PNG scanlines. `std.compress.deflate` level 6's backward-DP `plan_cover` can latch onto far row-stride matches (e.g.	pkg/image/png_tests.blood:1467
+fn		image.png.compress_rows	696	fn compress_rows(move raw: Vec<u8>) -> Vec<u8>		pkg/image/l1_png_fast_tests.blood:250
+> pkg/image/png/zlib/inflate/soa12.blood
+namespace		image.png	2	namespace image.png	Shared SoA match helpers and 12-bit triple-fused SoA zlib inflate kernels.	
+fn		image.png.decode_gen_soa_match_fast	8	fn decode_gen_soa_match_fast(e: u32, lengths: [u8; 320], hlit: u64, hdist: u64, mut dist_ready: bool, mut dist: [u32], window: u64, expected: u64, mut word_io: u64, mut cnow_io: u64, mut pos_io: u64, mut out: [u8]) -> bool	Finish a single match decoded from an event entry `e` (kind = match) using lazily built distance table `dist`. Returns `true` on success.	pkg/image/png_tests.blood:1030
+fn		image.png.decode_gen_soa_match_tail	73	fn decode_gen_soa_match_tail(body: [u8], e: u32, lengths: [u8; 320], hlit: u64, hdist: u64, mut dist_ready: bool, mut dist: [u32], window: u64, expected: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> bool	Finish a single match in the tail decoder with lazy `build_gen_dist`.	pkg/image/png_tests.blood:1032
+fn		image.png.decode_gen_soa12_event	140	fn decode_gen_soa12_event(body: [u8], bits_tbl: [u8], vals_tbl: [u32], sub_tbl: [u32], lengths: [u8; 320], hlit: u64, hdist: u64, mut dist_ready: bool, mut dist: [u32], window: u64, expected: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> u8	Outlined slow handler for a non-literal (subtable, EOB, match, or bad) hit during `decode_gen_soa12`. Keeps slow-path state out of the 4-lookup fast loop. Returns `0` = continue, `1` = EOB, `2` = malformed, `3` = finish in tail.	pkg/image/png_tests.blood:1022
+fn		image.png.decode_gen_soa12_run	235	fn decode_gen_soa12_run(body: [u8], bits_tbl: [u8], vals_tbl: [u32], in_safe: u64, out_safe: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> bool	4-lookup pipelined 12-bit SoA literal-run inner loop. Returns `true` when stopped on a non-literal/subtable/EOB/malformed entry, `false` at `in_safe`/`out_safe`.	pkg/image/png_tests.blood:1002
+fn		image.png.decode_gen_soa12	311	fn decode_gen_soa12(body: [u8], bits_tbl: [u8], vals_tbl: [u32], sub_tbl: [u32], lengths: [u8; 320], hlit: u64, hdist: u64, mut dist_ready: bool, mut dist: [u32], window: u64, expected: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> u8	12-bit SoA general DEFLATE block driver. Returns `0` = tail, `1` = EOB, `2` = malformed.	pkg/image/png_tests.blood:1024
+fn		image.png.decode_gen_soa12_tail	344	fn decode_gen_soa12_tail(body: [u8], bits_tbl: [u8], vals_tbl: [u32], sub_tbl: [u32], lengths: [u8; 320], hlit: u64, hdist: u64, mut dist_ready: bool, mut dist: [u32], window: u64, expected: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> bool	Tail decoder for 12-bit SoA tables. Emits only the first symbol of each multi-symbol literal entry using `lengths[sym0]` for its exact bit width.	pkg/image/png_tests.blood:1026
+> pkg/image/png/zlib/inflate/soa13.blood
+namespace		image.png	2	namespace image.png	13-bit pair-fused SoA zlib inflate, literal-run, and tail kernels.	
+fn		image.png.decode_gen_soa13_event	8	fn decode_gen_soa13_event(body: [u8], bits_tbl: [u8], vals_tbl: [u16], sub_tbl: [u32], ev_tbl: [u32], lengths: [u8; 320], hlit: u64, hdist: u64, mut dist_ready: bool, mut dist: [u32], window: u64, expected: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> u8	Outlined slow handler for a non-literal/subtable/EOB hit during `decode_gen_soa13`. Returns `0` = continue, `1` = EOB, `2` = malformed, `3` = finish in tail.	pkg/image/png_tests.blood:1023
+fn		image.png.decode_gen_soa13_run	109	fn decode_gen_soa13_run(body: [u8], bits_tbl: [u8], vals_tbl: [u16], in_safe: u64, out_safe: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> bool	4-lookup branch-free-refill 13-bit SoA pair-fused literal-run inner loop. `shrx` ignores bit 6 (`0x40` = 2-symbol pair flag), while checking `((w0 | w1 | w2 | w3) & 0xb0) != 0 || ((w0 + w1 + w2 + w3) & 63) - 1 > 51` guarantees `1 <= wsum <= 52 <= 56 <= cnow` even for arbitrary direct calls.	pkg/image/png_tests.blood:1003
+fn		image.png.decode_gen_soa13_lit_run	172	fn decode_gen_soa13_lit_run(body: [u8], bits_tbl: [u8], vals_tbl: [u16], in_safe: u64, out_safe: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> bool	Single-symbol 13-bit SoA literal-run loop for high-entropy blocks with `fuse_pairs == false`, where no pair fits in 13 bits (`7 + 7 > 13`).	pkg/image/png_tests.blood:1555
+fn		image.png.decode_gen_soa13_lit	241	fn decode_gen_soa13_lit(body: [u8], bits_tbl: [u8], vals_tbl: [u16], sub_tbl: [u32], ev_tbl: [u32], lengths: [u8; 320], hlit: u64, hdist: u64, mut dist_ready: bool, mut dist: [u32], window: u64, expected: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> u8	13-bit SoA single-symbol general DEFLATE block driver (`fuse_pairs == false`). Returns `0` = tail, `1` = EOB, `2` = malformed.	pkg/image/png_tests.blood:1562
+fn		image.png.decode_gen_soa13	273	fn decode_gen_soa13(body: [u8], bits_tbl: [u8], vals_tbl: [u16], sub_tbl: [u32], ev_tbl: [u32], lengths: [u8; 320], hlit: u64, hdist: u64, mut dist_ready: bool, mut dist: [u32], window: u64, expected: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> u8	13-bit SoA pair-fused general DEFLATE block driver. Returns `0` = tail, `1` = EOB, `2` = malformed.	pkg/image/png_tests.blood:1025
+fn		image.png.decode_gen_soa13_tail	307	fn decode_gen_soa13_tail(body: [u8], bits_tbl: [u8], vals_tbl: [u16], sub_tbl: [u32], ev_tbl: [u32], lengths: [u8; 320], hlit: u64, hdist: u64, mut dist_ready: bool, mut dist: [u32], window: u64, expected: u64, mut b: FastBits, mut pos_io: u64, mut out: [u8]) -> bool	Tail decoder for 13-bit SoA pair tables. Emits only the first symbol of each entry using `lengths[sym0]` for its exact bit width.	pkg/image/png_tests.blood:1027
+> pkg/image/png/zlib/inflate.blood
+namespace		image.png	2	namespace image.png	General multi-symbol DEFLATE inflate loops and `inflate_rows` for `zlib.blood`.	
+fn		image.png.read_dyn_lengths	56	fn read_dyn_lengths(body: [u8], mut b: FastBits, mut lengths: [u8; 320]) -> Option<(u64, u64, u32)>	Parse a dynamic DEFLATE block header (HLIT/HDIST/HCLEN and code lengths) into `lengths[0..hlit + hdist]`. Returns `(hlit, hdist, lit_mass)` where `lit_mass` is the Kraft probability mass of literal symbols `0..256` out of `32768`, or `.None` on malformed/truncated input.	pkg/image/png_tests.blood:992
+fn		image.png.try_soa_zlib_inflate_cap	274	fn try_soa_zlib_inflate_cap(z: [u8], expected: u64, max_blocks: u64, min_cap: u64) -> Option<Vec<u8>>		pkg/image/png_tests.blood:849
+fn		image.png.inflate_rows	319	fn inflate_rows(z: [u8], expected: u64, chunks: u64) -> Vec<u8> fails { image.Error }	Decode one zlib stream of exactly `expected` row bytes. PNG 3 §11.2.3 allows unused IDAT bytes after the stream's Adler-32 checksum.	pkg/image/l1_png_fast_tests.blood:252
+fn		image.png.inflate_rows_with_cap	328	fn inflate_rows_with_cap(z: [u8], expected: u64, min_cap: u64, chunks: u64) -> Vec<u8> fails { image.Error }	Like `inflate_rows`, honoring `min_cap` as a pre-sizing hint so 8-bit RGB decode can expand RGB to RGBA8 in place without a second full-frame allocation or page-fault sweep.	pkg/image/l1_png_fast_tests.blood:1048
+fn		image.png.inflate_rows_into	344	fn inflate_rows_into(z: [u8], expected: u64, min_cap: u64, chunks: u64, mut out: Vec<u8>) fails { image.Error }	Like `inflate_rows_with_cap`, appending `expected` bytes onto `out` (reusing its capacity when available) and restoring `out.len()` on failure.	pkg/image/png_zlib_tests.blood:137
+> pkg/image/png/zlib/tables.blood
+namespace		image.png	2	namespace image.png	General multi-symbol DEFLATE Huffman table builders for `zlib.blood`.	
+fn		image.png.validate_dist_lengths	239	fn validate_dist_lengths(lengths: [u8], offset: u64, hdist: u64) -> bool	Validate an RFC 1951 distance code-length table without populating a 1024-entry lookup table (used for literal-only blocks where no match symbol can be emitted).	pkg/image/png_tests.blood:887
+fn		image.png.pack_gen_nonlit	258	fn pack_gen_nonlit(s: u64, w: u32) -> u32		pkg/image/png_tests.blood:904
+fn		image.png.double_soa_u32	277	fn double_soa_u32(mut bits_tbl: [u8], mut vals_tbl: [u32], size: u64)	Double the first `size` entries of a `(bits: [u8], vals: [u32])` SoA table into `size..2*size` using contiguous AVX2 (`u8x32` + `u32x8`) copies. `size` must be a power of 2 in `1..=2048`.	pkg/image/png_tests.blood:916
+fn		image.png.double_soa_u16	319	fn double_soa_u16(mut bits_tbl: [u8], mut vals_tbl: [u16], size: u64)	Double the first `size` entries of a `(bits: [u8], vals: [u16])` SoA table into `size..2*size` using contiguous AVX2 (`u8x32` + `u16x16`) copies. `size` must be a power of 2 in `1..=4096`.	pkg/image/png_tests.blood:919
+fn		image.png.build_gen_soa12	354	fn build_gen_soa12(lengths: [u8], hlit: u64, mut bits_tbl: [u8], mut vals_tbl: [u32], mut sub_tbl: [u32]) -> u8	Build 12-bit SoA multi-symbol literal/length tables (up to 3 literals packed per entry) via bottom-up AVX2 doubling plus an 8-entry-per-prefix subtable for 13..=15-bit codes (`SOA_LIT_SIZE = 4096`, `SOA_SUB_CAP = 2048`).	pkg/image/png_tests.blood:948
+fn		image.png.build_gen_soa13_mode	501	fn build_gen_soa13_mode(lengths: [u8], hlit: u64, fuse_pairs: bool, mut bits_tbl: [u8], mut vals_tbl: [u16], mut sub_tbl: [u32], mut ev_tbl: [u32]) -> u8	Build 13-bit SoA pair-fused literal/length tables (`bits_tbl: [u8; 8192]`, `vals_tbl: [u16; 8192]`, 24 KiB total) for canonical codes with `min_len >= 5` (at most 2 literals can fit in 13 bits since `5 * 3 = 15 > 13`).	pkg/image/png_tests.blood:955
+> pkg/image/png/zlib.blood
+namespace		image.png	1	namespace image.png		
+fn		image.png.crc32_from	44	fn crc32_from(seed: u32, bytes: [u8]) -> u32	IEEE 802.3 CRC-32; delegates to `std.hash.crc32_from` (carry-less folding on native targets).	pkg/image/l1_png_fast_tests.blood:361
+struct		image.png.FastBits	47	struct FastBits { at: u64, buf: u64, cnt: u64 }		pkg/image/png_tests.blood:662
+fn		image.png.build_fast_tables_soa	90	fn build_fast_tables_soa(mut base: [u16], mut bits_tbl: [u8], mut vals_tbl: [u32], lengths: [u8; 257]) -> bool	Build a 10-bit canonical base table and 12-bit SoA multi-symbol tables for our literal-only blocks. Splitting bit widths (`bits_tbl`, 4 KiB) from packed output bytes (`vals_tbl`, 16 KiB) keeps the critical-path `buf -> bits -> shrx` load chain inside a tiny L1d footprint.	pkg/image/png_tests.blood:653
+fn		image.png.lengths_eq257	264	fn lengths_eq257(a: [u8; 257], b: [u8; 257]) -> bool		pkg/image/png_tests.blood:659
+fn		image.png.decode_lit_block_soa	282	fn decode_lit_block_soa(body: [u8], base: [u16], bits_tbl: [u8], vals_tbl: [u32], mut out: [u8], mut b: FastBits, mut pos_io: u64, block_end: u64) -> bool	Non-wrapping 4-lookup 12-bit SoA literal-only DEFLATE block decoder. Software-pipelines `i0`/`w0` across the refill when `cnt >= 12` so the 64-bit input load+shift overlaps with the first `bits_tbl` lookup.	pkg/image/png_tests.blood:664
+> pkg/image/png.blood
+namespace		image	1	namespace image		
+enum		image.PngConversion	6	enum PngConversion { Libpng, Pillow }	`Libpng` matches png_set_strip_16 + png_set_tRNS_to_alpha. `Pillow` matches Pillow 13's Image.convert("RGBA") for the same samples.	
+variant		image.PngConversion.Libpng	6	PngConversion.Libpng	One of the 2 values that `PngConversion` can be.	
+variant		image.PngConversion.Pillow	6	PngConversion.Pillow	One of the 2 values that `PngConversion` can be.	
+const		image.ADAM7	41	const ADAM7: [PngPass; 7]		
+fn		image.png_expand_rgb_to_rgba_inplace	439	fn png_expand_rgb_to_rgba_inplace(mut b: [u8], npix: u64)	Expand `npix` tightly packed RGB8 pixels in `b[0..npix*3]` to RGBA8 in `b[0..npix*4]` from right to left (2x-unrolled 8-pixel SIMD loop). Each 4-pixel store writes `[4q, 4q+16)` and the following 4-pixel load reads `[3q-12, 3q+4)`, which is strictly disjoint for all `q >= 4`.	pkg/image/l1_png_fast_tests.blood:461
+fn		image.png_decode	595	fn png_decode(data: [u8], caps: Caps, conversion: PngConversion) -> Image fails { Error }	Select how PNG source samples become RGBA8. `decode` uses `.Libpng`.	pkg/image/l1_png_fast_tests.blood:994
+> pkg/image/ppm.blood
+namespace		image	1	namespace image		
+struct		image.PpmCursor	4	struct PpmCursor { at: u64, comments: u64 }		pkg/image/probe.blood:73
+fn		image.ppm_encode	139	fn ppm_encode(source: view Image) -> Vec<u8> fails { Error }	Binary Netpbm P6, 8 bits per sample. PPM has no alpha channel; like JPEG this preserves the straight RGB values. Flatten first for a matte.	pkg/image/fuzz_tests.blood:144
+> pkg/image/probe.blood
+namespace		image	1	namespace image		
+fn		image.new_header	28	fn new_header(format: Format, w: u32, h: u32, channels: u8, has_alpha: bool, caps: Caps) -> Header fails { Error }		pkg/image/jpeg/parse.blood:284
+fn		image.probe	46	fn probe(bytes: [u8], caps: Caps) -> Option<Header>		pkg/image/probe_tests.blood:217
+struct		image.WebpFrame	53	struct WebpFrame { .. }	Keep the offsets learned while validating a container. Decode and normalize consume the same descriptor that inspect projects to Header.	pkg/image/vp8_tests.blood:192
+enum		image.Raster	65	enum Raster { Png(PngFrame), Jpeg(jpeg.Frame), Bmp, Qoi, Gif, Vp8(WebpFrame), Vp8L(WebpFrame), Ppm { maxval: u32, cursor: PpmCursor } }		pkg/image/decode.blood:30
+variant		image.Raster.Png	66	Raster.Png(PngFrame)	One of the 8 values that `Raster` can be.	pkg/image/decode.blood:99
+variant		image.Raster.Jpeg	67	Raster.Jpeg(jpeg.Frame)	One of the 8 values that `Raster` can be.	pkg/image/decode.blood:105
+variant		image.Raster.Bmp	68	Raster.Bmp	One of the 8 values that `Raster` can be.	pkg/image/decode.blood:109
+variant		image.Raster.Qoi	69	Raster.Qoi	One of the 8 values that `Raster` can be.	pkg/image/decode.blood:113
+variant		image.Raster.Gif	70	Raster.Gif	One of the 8 values that `Raster` can be.	pkg/image/decode.blood:130
+variant		image.Raster.Vp8	71	Raster.Vp8(WebpFrame)	One of the 8 values that `Raster` can be.	pkg/image/decode.blood:137
+variant		image.Raster.Vp8L	72	Raster.Vp8L(WebpFrame)	One of the 8 values that `Raster` can be.	pkg/image/decode.blood:144
+variant		image.Raster.Ppm	73	Raster.Ppm { maxval: u32, cursor: PpmCursor }	One of the 8 values that `Raster` can be.	pkg/image/decode.blood:126
+struct		image.Source	76	struct Source { .. }		pkg/image/decode.blood:84
+fn		image.inspect	91	fn inspect(bytes: [u8], caps: Caps) -> Header fails { Error }		pkg/image/bmp_tests.blood:285
+fn		image.image_source	97	fn image_source(bytes: [u8], caps: Caps) -> Source fails { Error }	Checks `bytes` and returns a `Source` for `decode_source`, which needs the same `bytes`.	pkg/image/bmp_tests.blood:344
+struct		image.PngChunk	125	struct PngChunk { .. }	The probe validates the pre-IDAT chunks. Keep their byte ranges rather than copying a palette or asking decode to rediscover it.	pkg/image/png_palette_tests.blood:199
+struct		image.PngFrame	128	struct PngFrame { .. }		pkg/image/png_palette_tests.blood:219
+fn		image.png_chunk	143	fn png_chunk(data: [u8], at: u64) -> PngChunk fails { Error }		pkg/image/png_palette_tests.blood:215
+fn		image.PngChunk.check_crc	152	fn PngChunk.check_crc(chunk: PngChunk, data: [u8]) fails { Error }		
+> pkg/image/qoi/decode.blood
+namespace		image	2	namespace image	Mode sampling and specialized SIMD/scalar QOI block decoding kernels.	
+fn		image.qoi_sample_mode	5	fn qoi_sample_mode(data: [u8], p_in: u64, chunks_end: u64, eager_only: bool, force_alpha: u32) -> u32	Peeks up to 64 upcoming opcodes (no pixel decoding) to pick the best block kernel.	pkg/image/l6_qoi_fast_tests.blood:338
+> pkg/image/qoi/encode.blood
+namespace		image	2	namespace image	Buffered SIMD and scalar QOI encoding helpers and `qoi_encode`.	
+fn		image.qoi_encode	251	fn qoi_encode(source: view Image) -> Vec<u8> fails { Error }	Encodes any RGBA image losslessly as four-channel QOI in sRGB. A run, index, diff or luma chunk is preferred exactly as the reference encoder chooses them; RGB values hidden behind zero alpha survive because the alpha channel is always written.	pkg/image/fuzz_tests.blood:143
+> pkg/image/qoi.blood
+namespace		image	1	namespace image		
+const		image.QOI_MODE_DELTA	19	const QOI_MODE_DELTA: u32 = 0		pkg/image/l6_qoi_fast_tests.blood:502
+const		image.QOI_MODE_MIXED	20	const QOI_MODE_MIXED: u32 = 1		pkg/image/l6_qoi_fast_tests.blood:501
+const		image.QOI_MODE_LUMA_SPEC	21	const QOI_MODE_LUMA_SPEC: u32 = 2		pkg/image/l6_qoi_fast_tests.blood:398
+const		image.QOI_MODE_RGB_SPEC	22	const QOI_MODE_RGB_SPEC: u32 = 3		pkg/image/l6_qoi_fast_tests.blood:499
+const		image.QOI_MODE_RGB_PURE	23	const QOI_MODE_RGB_PURE: u32 = 4		pkg/image/l6_qoi_fast_tests.blood:338
+const		image.QOI_MODE_RGBA_PURE	24	const QOI_MODE_RGBA_PURE: u32 = 5		pkg/image/l6_qoi_fast_tests.blood:498
+fn		image.qoi_header	45	fn qoi_header(data: [u8], caps: Caps) -> Header fails { Error }	Reads the fixed header and requires the complete file shape: magic, 3 or 4 channels, both colorspaces, a bounded pixel count, and the end marker at the very end of `data`.	pkg/image/qoi_tests.blood:32
+> pkg/image/resample/h8.blood
+namespace		image	2	namespace image	8-row paired horizontal resampling pass (kept in its own file so `horiz_row_fast` codegen is unchanged).	
+fn		image.horiz_8rows_pairs	6	fn horiz_8rows_pairs(src: [u8], s0_off: u64, src_stride: u64, row_bytes: u64, windows: [Window], weights: [i32], pw: [i32], po: [u32], mut dst: [u8], d_offs: [u64; 8])	Fast 8-row paired horizontal pass sharing weight loads, window lookups, and loop control across 8 consecutive source rows (8 `i32x8` accumulators, pre-sliced 2x-unrolled loop over zero-padded pairs).	pkg/image/l5_resample_fast_tests.blood:756
+> pkg/image/resample/horizontal.blood
+namespace		image	2	namespace image	Horizontal resampling kernels (fast exact-ratio and general) for `resample.blood`.	
+fn		image.horiz_2x_sym4_q14	84	fn horiz_2x_sym4_q14(s_all: [u8], ws: [u8], groups: u64, mut dst: [u8], d_off: u64) -> bool		pkg/image/l4_resize_fast_tests.blood:363
+fn		image.horiz_2x_sym8_q14	130	fn horiz_2x_sym8_q14(s_all: [u8], ws: [u8], groups: u64, mut dst: [u8], d_off: u64) -> bool		pkg/image/l4_resize_fast_tests.blood:364
+fn		image.horiz_2x_sym10_q14	183	fn horiz_2x_sym10_q14(s_all: [u8], ws: [u8], groups: u64, mut dst: [u8], d_off: u64) -> bool		pkg/image/l4_resize_fast_tests.blood:365
+fn		image.horiz_4rows_pairs	647	fn horiz_4rows_pairs(r0: [u8], r1: [u8], r2: [u8], r3: [u8], windows: [Window], weights: [i32], pw: [i32], po: [u32], mut dst: [u8], o0: u64, o1: u64, o2: u64, o3: u64)	Fast 4-row paired horizontal pass (no `has_pairs` branch; pre-sliced 2x-unrolled loop over zero-padded odd tap pairs; eliminates odd-tap branch and inner bounds checks for interior pixels).	pkg/image/l4_resize_fast_tests.blood:387
+> pkg/image/resample/plan.blood
+namespace		image	2	namespace image	Filter-kernel weights, plan types, and axis planning for `resample.blood`.	
+> pkg/image/resample/simd.blood
+namespace		image	2	namespace image	SIMD lane helpers, Q22 packing, and alpha premultiplication for `resample.blood`.	
+fn		image.opaque_fast	302	fn opaque_fast(pixels: [u8]) -> bool	True iff every fourth byte (alpha) in the 4-byte pixels of `pixels` equals `255`. Uses 4 independent `u8x32` AND-accumulators (128 B/iter) with one `vpmovmskb` per 4 KiB chunk so opaque scans run at full L1/L2 bandwidth while still exiting early on translucency.	pkg/image/l4_resize_fast_tests.blood:349
+> pkg/image/resample/vertical.blood
+namespace		image	2	namespace image	Vertical resampling kernels and ring-buffer helpers for `resample.blood`.	
+fn		image.vert_gen_acc6	128	fn vert_gen_acc6(r0: [u8], r1: [u8], r2: [u8], r3: [u8], r4: [u8], r5: [u8], w0: i32, w1: i32, w2: i32, w3: i32, w4: i32, w5: i32, ng: u64, first: bool, mut acc: [i32])	Accumulate 6 general rows into `acc` (16 bytes/iter, 0 inner bounds checks via explicit `acc.len() < n`).	pkg/image/l5_resample_fast_tests.blood:807
+fn		image.vert_gen_acc4	162	fn vert_gen_acc4(r0: [u8], r1: [u8], r2: [u8], r3: [u8], w0: i32, w1: i32, w2: i32, w3: i32, ng: u64, first: bool, mut acc: [i32])	Accumulate 4 general rows into `acc` (16 bytes/iter, 0 inner bounds checks via explicit `acc.len() < n`).	pkg/image/l5_resample_fast_tests.blood:810
+fn		image.vert_gen_acc2	191	fn vert_gen_acc2(r0: [u8], r1: [u8], w0: i32, w1: i32, ng: u64, first: bool, mut acc: [i32])	Single-accumulator strip helpers for `vert_sym_pairs_vec` and `vert_general_vec` (0 inner bounds checks).	pkg/image/l4_resize_fast_tests.blood:366
+fn		image.vert_sym_acc4	217	fn vert_sym_acc4(a0: [u8], b0: [u8], a1: [u8], b1: [u8], w0: i32, w1: i32, ng: u64, first: bool, mut acc: [i32])		pkg/image/l4_resize_fast_tests.blood:367
+fn		image.vert_strip_emit_q22	245	fn vert_strip_emit_q22(acc: [i32], ng: u64, mut dst: [u8], d_off: u64)		pkg/image/l4_resize_fast_tests.blood:368
+> pkg/image/resample.blood
+namespace		image	1	namespace image		
+enum		image.Filter	6	enum Filter { Nearest, Box, Bilinear, Hamming, Bicubic, Lanczos, Mks2013, Mks2021 }	Pillow-compatible RGBA8 resampling. Unlike resize's high-precision Lanczos3, non-nearest filters round to premultiplied bytes between passes.	pkg/image/l4_resize_fast_tests.blood:548
+variant		image.Filter.Nearest	6	Filter.Nearest	One of the 8 values that `Filter` can be.	
+variant		image.Filter.Box	6	Filter.Box	One of the 8 values that `Filter` can be.	
+variant		image.Filter.Bilinear	6	Filter.Bilinear	One of the 8 values that `Filter` can be.	pkg/image/resample_tests.blood:205
+variant		image.Filter.Hamming	6	Filter.Hamming	One of the 8 values that `Filter` can be.	
+variant		image.Filter.Bicubic	6	Filter.Bicubic	One of the 8 values that `Filter` can be.	pkg/image/resample_tests.blood:205
+variant		image.Filter.Lanczos	6	Filter.Lanczos	One of the 8 values that `Filter` can be.	pkg/image/resample_tests.blood:205
+variant		image.Filter.Mks2013	6	Filter.Mks2013	One of the 8 values that `Filter` can be.	
+variant		image.Filter.Mks2021	6	Filter.Mks2021	One of the 8 values that `Filter` can be.	
+fn		image.resample	406	fn resample(source: view Image, w: u32, h: u32, filter: Filter) -> Image fails { Error }	Resample straight RGBA8 with Pillow's pixel centers and byte rounding. Identity and nearest-neighbor sampling preserve RGB even at zero alpha.	pkg/image/l4_resize_fast_tests.blood:561
+> pkg/image/resize/down2.blood
+namespace		image	2	namespace image	Exact-2x vertical kernels, edge-pair scheduling, and resize drivers for `resize.blood`.	
+fn		image.vertical_6pair_alpha_fill_planar	113	fn vertical_6pair_alpha_fill_planar(s0: [u8], s1: [u8], s2: [u8], s3: [u8], s4: [u8], s5: [u8], ws: [u8], blk: u64, mut pr: [i32], mut pg: [i32], mut pb: [i32], mut pa: [i32])	Pure-vector interior 6-pair (12-tap) vertical pass for exact-2x translucent downscale. Each pair-row stores `[lo (32B), hi (32B)]` per 2 output pixels (64B/cache line).	pkg/image/l4_resize_fast_tests.blood:1806
+> pkg/image/resize/pairs2x.blood
+namespace		image	2	namespace image	Exact-2x constants, packed weights, pair-row staging, and horizontal convolution for `resize.blood`.	
+> pkg/image/resize/simd.blood
+namespace		image	2	namespace image	SIMD lane helpers, Q24 reciprocal alpha table, and premul/unpremul packing for `resize.blood`.	
+fn		image.vi16_mul16	91	fn vi16_mul16(a: simd<i16, 16>, b: simd<i16, 16>) -> simd<i16, 16>		pkg/image/l4_resize_fast_tests.blood:852
+fn		image.i16x16_to_u8x32	263	fn i16x16_to_u8x32(v: simd<i16, 16>) -> simd<u8, 32>	Zero-cost bitcast of `i16x16` to `u8x32` (total; LLVM SROA removes the staging array).	pkg/image/l4_resize_fast_tests.blood:855
+fn		image.premul4_i16	273	fn premul4_i16(raw: simd<u8, 16>) -> simd<i16, 16>	Premultiply 4 RGBA8 pixels into linear centered `i16x16` (`[r*a - 32768, g*a - 32768, b*a - 32768, a]`): lowers to 5 AVX2 instructions (`vpmovzxbw`, `vpshufb`, `vpor`, `vpmullw`, `vpxor`; total).	pkg/image/l4_resize_fast_tests.blood:863
+fn		image.unpremul_lanes8	333	fn unpremul_lanes8(v: simd<i32, 8>, inv: simd<f32, 8>, ac: simd<i32, 8>) -> simd<i32, 8>	Branchless exact 2-pixel unpremultiplication via `f32x8` FMA and `1.5 * 2^23` bias.	pkg/image/l4_resize_fast_tests.blood:478
+fn		image.u8x32_to_i16x16	395	fn u8x32_to_i16x16(v: simd<u8, 32>) -> simd<i16, 16>	Zero-cost bitcast of 32 bytes (`u8x32`) to `i16x16` (LLVM SROA removes the staging array).	pkg/image/l4_resize_fast_tests.blood:522
+fn		image.pair_u8x16	403	fn pair_u8x16(a: simd<u8, 16>, b: simd<u8, 16>) -> simd<u8, 32>	Concatenate two 16-byte vectors into one `u8x32` (`vinserti128`; total, LLVM SROA eliminates `buf`).	pkg/image/l4_resize_fast_tests.blood:870
+fn		image.dup_i16x8	412	fn dup_i16x8(v: simd<i16, 8>) -> simd<i16, 16>	Duplicate a 16-byte `i16x8` into both 128-bit lanes of `i16x16` (`vbroadcasti128`; total).	pkg/image/l4_resize_fast_tests.blood:873
+fn		image.pack_u8lanes16	422	fn pack_u8lanes16(a: simd<i32, 8>, b: simd<i32, 8>) -> simd<u8, 16>	Pack two `i32x8` vectors already in `0..=255` into 16 contiguous bytes (total).	pkg/image/l4_resize_fast_tests.blood:877
+fn		image.emit_unpremul_i32_strip	435	fn emit_unpremul_i32_strip(src: [i32], ng8: u64, mut dst: [u8])	Unpremultiply `ng8` groups of 8 linear RGBA `i32` pixels (`32` `i32`s each) into `dst`, gathering alphas in 256-bit in-lane order `[a0, a2, a4, a6 | a1, a3, a5, a7]` so each reciprocal broadcasts with one `vpshufd` (zero `vpermps` / mask loads) and one 32-byte store.	pkg/image/l4_resize_fast_tests.blood:435
+fn		image.emit_unpremul_planar_row	490	fn emit_unpremul_planar_row(cr: [i32], cg: [i32], cb: [i32], ca: [i32], ng8: u64, mut dst: [u8])	Unpremultiply `ng8` groups of 8 planar `i32` RGBA pixels into packed RGBA8 `dst` (1 `vdivps`/8 px).	pkg/image/l4_resize_fast_tests.blood:1791
+> pkg/image/resize/split16/horiz.blood
+namespace		image	2	namespace image	Horizontal 1/4/8-row SIMD split-16 resampling passes (opaque and premultiplied alpha).	
+fn		image.horiz_8rows_split16_opaque	4	fn horiz_8rows_split16_opaque(src: [u8], a0: u64, src_stride: u64, span_b: u64, span_lo: u32, windows: [Window], weights: [i16], q_weights: [i16], q_offset: [u32], bw: u32, mut cache: [u8], c_offs: [u64; 8])		pkg/image/l4_resize_fast_tests.blood:1099
+fn		image.horiz_8rows_split16_alpha	135	fn horiz_8rows_split16_alpha(pm_buf: [u8], pm_stride: u64, pm_row_need: u64, span_lo: u32, windows: [Window], q_weights: [i16], q_offset: [u32], bw: u32, mut cache: [u8], c_offs: [u64; 8])	8-row alpha horizontal pass reading padded linear centered-`i16` rows from `pm_buf`. Keeps 8 `i32x8` accumulators plus 1 weight vector and 1 shuffle mask live (no YMM spills).	pkg/image/l4_resize_fast_tests.blood:1104
+fn		image.horiz_4rows_split16_opaque	252	fn horiz_4rows_split16_opaque(r0: [u8], r1: [u8], r2: [u8], r3: [u8], span_lo: u32, windows: [Window], weights: [i16], q_weights: [i16], q_offset: [u32], bw: u32, mut cache: [u8], c0: u64, c1: u64, c2: u64, c3: u64)	Unstaged 4-row opaque horizontal pass with inlined quad loop and 4-pixel coalesced cache-line stores. Alpha verification runs afterward on warm L2 source rows via `opaque_fast` instead of per-quad `vpand`.	pkg/image/l4_resize_fast_tests.blood:417
+fn		image.horiz_4rows_split16_alpha	364	fn horiz_4rows_split16_alpha(pm0: [u8], pm1: [u8], pm2: [u8], pm3: [u8], span_lo: u32, windows: [Window], q_weights: [i16], q_offset: [u32], bw: u32, mut cache: [u8], c0: u64, c1: u64, c2: u64, c3: u64)	4-row alpha horizontal pass reading single-pass padded linear centered-`i16` buffers (inlined loop).	pkg/image/l4_resize_fast_tests.blood:419
+fn		image.horiz_1row_split16_opaque	424	fn horiz_1row_split16_opaque(r0: [u8], span_lo: u32, windows: [Window], weights: [i16], q_weights: [i16], q_offset: [u32], has_quads: bool, bw: u32, mut cache: [u8], c0: u64)	Single-row opaque horizontal pass (tail rows or `!has_quads` fallback).	pkg/image/l4_resize_fast_tests.blood:429
+fn		image.horiz_1row_split16_alpha	467	fn horiz_1row_split16_alpha(src_row: [u8], pm0: [u8], span_lo: u32, windows: [Window], weights: [i16], q_weights: [i16], q_offset: [u32], has_quads: bool, bw: u32, mut cache: [u8], c0: u64)	Single-row alpha horizontal pass (tail rows or `!has_quads` fallback).	pkg/image/l4_resize_fast_tests.blood:430
+> pkg/image/resize/split16/vert.blood
+namespace		image	2	namespace image	Vertical split-16 accumulation, strip emission, planar flush, and scalar tail kernels.	
+fn		image.vert_split16_acc6_il	56	fn vert_split16_acc6_il(c: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, ng: u64, first: bool, mut acc_lo: [i32], mut acc_hi: [i32])	Accumulate 6 interleaved split-16 rows into `acc_lo`/`acc_hi` in `zip16_lo`/`zip16_hi` lane order.	pkg/image/l4_resize_fast_tests.blood:444
+fn		image.vert_split16_acc4_il	65	fn vert_split16_acc4_il(c: [u8], o0: u64, o1: u64, o2: u64, o3: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, ng: u64, first: bool, mut acc_lo: [i32], mut acc_hi: [i32])	Accumulate 4 interleaved split-16 rows into `acc_lo`/`acc_hi` in `zip16_lo`/`zip16_hi` lane order.	pkg/image/l4_resize_fast_tests.blood:1122
+fn		image.vert_split16_acc2_il	74	fn vert_split16_acc2_il(c: [u8], o0: u64, o1: u64, w0: i16, w1: i16, ng: u64, first: bool, mut acc_lo: [i32], mut acc_hi: [i32])	Accumulate 2 interleaved split-16 rows into `acc_lo`/`acc_hi` in `zip16_lo`/`zip16_hi` lane order.	pkg/image/l4_resize_fast_tests.blood:446
+fn		image.vert_split16_emit_strip	83	fn vert_split16_emit_strip(acc_lo: [i32], acc_hi: [i32], ng: u64, opaque: bool, mut out_sub: [u8])	Emit `ng` 4-pixel groups from `zip16`-ordered `acc_lo`/`acc_hi` into `out_sub` (opaque or alpha). Opaque packing is inlined directly to avoid cross-shard calls and caller-saved YMM spills.	pkg/image/l4_resize_fast_tests.blood:448
+fn		image.vert_split16_6_row_opaque	146	fn vert_split16_6_row_opaque(c: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, ng: u64, mut out_row: [u8])	Dedicated 6-tap single-pass opaque vertical emit on interleaved cache (6 row pointers). Non-wrapping loop index plus explicit `out_row.len() < ng * 16` eliminates inner bounds checks.	pkg/image/l4_resize_fast_tests.blood:450
+fn		image.vert_split16_6_fill_planar	189	fn vert_split16_6_fill_planar(c: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, blk: u64, mut pr: [i32], mut pg: [i32], mut pb: [i32], mut pa: [i32])	Fill planar RGBA `i32` strip (`blk * 4` pixels) for one 6-tap alpha vertical row (no calls inside).	pkg/image/l4_resize_fast_tests.blood:1803
+fn		image.flush_planar_alpha_blk	230	fn flush_planar_alpha_blk(pr: [i32], pg: [i32], pb: [i32], pa: [i32], blk: u64, mut out_row: [u8], out_at: u64)		pkg/image/l4_resize_fast_tests.blood:1793
+fn		image.vert_split16_6_row_alpha	249	fn vert_split16_6_row_alpha(c: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, ng: u64, mut out_row: [u8])	Dedicated 6-tap single-pass alpha vertical emit on interleaved cache using L1-resident planar 128-px strips for 8-pixel `vdivps` unpremultiplication (zero inner-loop calls or alpha gathers).	pkg/image/l4_resize_fast_tests.blood:452
+fn		image.vert_split16_scalar_tail_il	271	fn vert_split16_scalar_tail_il(c: [u8], t_at: [u64], w_taps: [i16], taps: u64, vec_px: u32, bw: u32, opaque: bool, mut out_row: [u8])		pkg/image/l4_resize_fast_tests.blood:462
+> pkg/image/resize/split16.blood
+namespace		image	5	namespace image	General-ratio exact split-16 `i16x16.madd` horizontal and vertical resize path for `resize.blood`.	
+fn		image.store_split16_pair	66	fn store_split16_pair(h01: simd<i32, 8>, mut cache: [u8], at0: u64, at1: u64)		pkg/image/l4_resize_fast_tests.blood:526
+fn		image.store_split16_one	76	fn store_split16_one(h4: simd<i32, 4>, mut cache: [u8], at: u64)		pkg/image/l4_resize_fast_tests.blood:527
+fn		image.split16_px_off	94	fn split16_px_off(x: u64) -> u64		pkg/image/l4_resize_fast_tests.blood:519
+fn		image.split16_slot	99	fn split16_slot(sy: u32, slots: u64, mask: u64) -> u64		pkg/image/l4_resize_fast_tests.blood:373
+fn		image.stage_row_alpha_lin	104	fn stage_row_alpha_lin(src: [u8], count: u64, mut pm_lin: [u8])	Premultiply `count` RGBA8 pixels into linear centered `i16` (`pm_lin`, 8B/px) plus 32 zero pad bytes.	pkg/image/l4_resize_fast_tests.blood:371
+fn		image.load_alpha_pairs16	133	fn load_alpha_pairs16(pm: [u8], off: u64) -> simd<i16, 16>		pkg/image/l4_resize_fast_tests.blood:372
+fn		image.store_split16_pair_fast	146	fn store_split16_pair_fast(s01: simd<i32, 8>, mut cache: [u8], at0: u64, at1: u64)	Store a pair of row accumulators `[row_a (4 ch), row_b (4 ch)]` as split-16 `[lo, hi]` 64-bit words. Caller ensures `cache` has room at `at0..at0+40` and `at1..at1+40`; guarded redundantly for direct callers.	pkg/image/l4_resize_fast_tests.blood:1079
+fn		image.store_split16_8	156	fn store_split16_8(s01: simd<i32, 8>, s23: simd<i32, 8>, s45: simd<i32, 8>, s67: simd<i32, 8>, mut cache: [u8], c0: u64, c1: u64, c2: u64, c3: u64, c4: u64, c5: u64, c6: u64, c7: u64, at: u64)	Unstaged 8-row opaque horizontal pass packing 2 rows per `u8x32` lane pair and using in-lane `vpshufb` with zero-fill bytes (`128`) so each quad needs no `fold_pair8` and only 4 accumulators.	pkg/image/l4_resize_fast_tests.blood:1809
+enum		image.SplitAlpha	182	enum SplitAlpha { Alpha, Opaque, SpeculativeOpaque }		pkg/image/resize/vfirst.blood:214
+variant		image.SplitAlpha.Alpha	182	SplitAlpha.Alpha	One of the 3 values that `SplitAlpha` can be.	
+variant		image.SplitAlpha.Opaque	182	SplitAlpha.Opaque	One of the 3 values that `SplitAlpha` can be.	
+variant		image.SplitAlpha.SpeculativeOpaque	182	SplitAlpha.SpeculativeOpaque	One of the 3 values that `SplitAlpha` can be.	
+fn		image.try_resize_split16_narrow	188	fn try_resize_split16_narrow(source: view Image, out_w: u32, out_h: u32, out_bytes: u64, mode: SplitAlpha, horizontal: view Kernel, vertical: view Kernel) -> Option<Image> fails { Error }	Compact scalar fallback when `vertical.max_count` exceeds `WORK_BUDGET / 64` (262,144 rows), packing `cache_lo` and `cache_hi` tightly at 16 bytes per pixel so cache stays within `WORK_BUDGET`.	pkg/image/l4_resize_fast_tests.blood:834
+fn		image.try_resize_split16	348	fn try_resize_split16(source: view Image, out_w: u32, out_h: u32, out_bytes: u64, mode: SplitAlpha, horizontal: view Kernel, vertical: view Kernel) -> Option<Image> fails { Error }		pkg/image/l4_resize_fast_tests.blood:500
+> pkg/image/resize/vfirst/vert.blood
+namespace		image	2	namespace image	Vertical-first SIMD `u8` and `i16` split-16 accumulation and store passes.	
+fn		image.vert_u8_sym_acc4	6	fn vert_u8_sym_acc4(src: [u8], a0: u64, b0: u64, a1: u64, b1: u64, a2: u64, b2: u64, a3: u64, b3: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, ng: u64, first: bool, mut acc: [i32])	Accumulate 6 contiguous `u8` RGBA source rows (4 px = 16 B/iter) into `acc` (`zip16_lo`/`zip16_hi` order). Accumulate 4 symmetric `u8` row pairs (8 rows total, 4 px/iter) into `acc`.	pkg/image/l4_resize_fast_tests.blood:1754
+fn		image.vert_u8_sym_acc2_c_store	42	fn vert_u8_sym_acc2_c_store(src: [u8], a0: u64, b0: u64, a1: u64, b1: u64, c0: u64, w01: simd<i16, 16>, wcz: simd<i16, 16>, ng: u64, first: bool, acc: [i32], mut dst_lo: [u8], mut dst_hi: [u8])	Fused terminal 2 symmetric `u8` row pairs + center row directly to pair-interleaved `dst_lo`/`dst_hi`. Takes `wcz = pair16(wc, 0)` as a parameter so LLVM preserves `vpmaddwd` instead of widening to `vpmulld`.	pkg/image/l4_resize_fast_tests.blood:1755
+fn		image.vert_u8_acc8	172	fn vert_u8_acc8(src: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, o6: u64, o7: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, w67: simd<i16, 16>, ng: u64, first: bool, mut acc: [i32])	Accumulate 8 contiguous `u8` RGBA source rows (4 px/iter) into `acc`.	pkg/image/l4_resize_fast_tests.blood:1756
+fn		image.vert_u8_acc8_store	181	fn vert_u8_acc8_store(src: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, o6: u64, o7: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, w67: simd<i16, 16>, ng: u64, first: bool, acc: [i32], mut dst_lo: [u8], mut dst_hi: [u8])	Fused terminal 8-tap `u8` vertical accumulate (or 7 with `w7 = 0`) + pair-interleaved split-16 store.	pkg/image/l4_resize_fast_tests.blood:1757
+fn		image.vert_i16_acc8	190	fn vert_i16_acc8(pm: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, o6: u64, o7: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, w67: simd<i16, 16>, ng: u64, first: bool, mut acc: [i32])	Accumulate 8 contiguous premul `i16` rows (4 px/iter) into `acc`.	pkg/image/l4_resize_fast_tests.blood:1776
+fn		image.vert_i16_acc8_store	199	fn vert_i16_acc8_store(pm: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, o6: u64, o7: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, w67: simd<i16, 16>, ng: u64, first: bool, acc: [i32], mut dst_lo: [u8], mut dst_hi: [u8])	Fused terminal 8-tap premul `i16` vertical accumulate (or 7 with `w7 = 0`) + pair-interleaved split-16 store.	pkg/image/l4_resize_fast_tests.blood:1777
+fn		image.vert_u8_acc6	207	fn vert_u8_acc6(src: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, ng: u64, first: bool, mut acc: [i32])		pkg/image/l4_resize_fast_tests.blood:908
+fn		image.vert_u8_acc6_store	216	fn vert_u8_acc6_store(src: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, ng: u64, first: bool, acc: [i32], mut dst_lo: [u8], mut dst_hi: [u8])	Fused terminal 6-tap `u8` vertical accumulate + split-16 store (avoids reloading `acc`).	pkg/image/l4_resize_fast_tests.blood:912
+fn		image.vert_u8_acc4_store	225	fn vert_u8_acc4_store(src: [u8], o0: u64, o1: u64, o2: u64, o3: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, ng: u64, first: bool, acc: [i32], mut dst_lo: [u8], mut dst_hi: [u8])	Fused terminal 4-tap `u8` vertical accumulate + split-16 store (pass `w3 = 0` for 3 taps).	pkg/image/l4_resize_fast_tests.blood:913
+fn		image.vert_u8_acc2_store	234	fn vert_u8_acc2_store(src: [u8], o0: u64, o1: u64, w01: simd<i16, 16>, ng: u64, first: bool, acc: [i32], mut dst_lo: [u8], mut dst_hi: [u8])	Fused terminal 2-tap `u8` vertical accumulate + split-16 store (pass `w1 = 0` for 1 tap).	pkg/image/l4_resize_fast_tests.blood:917
+fn		image.vert_u8_acc2	243	fn vert_u8_acc2(src: [u8], o0: u64, o1: u64, w01: simd<i16, 16>, ng: u64, first: bool, mut acc: [i32])	Accumulate 2 contiguous `u8` RGBA source rows (4 px = 16 B/iter) into `acc`.	pkg/image/l4_resize_fast_tests.blood:911
+fn		image.vert_i16_acc6	251	fn vert_i16_acc6(pm: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, ng: u64, first: bool, mut acc: [i32])	Accumulate 6 contiguous centered premul `i16` rows (4 px = 32 B/iter) into `acc`.	pkg/image/l4_resize_fast_tests.blood:945
+fn		image.vert_i16_acc6_store	260	fn vert_i16_acc6_store(pm: [u8], o0: u64, o1: u64, o2: u64, o3: u64, o4: u64, o5: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, w45: simd<i16, 16>, ng: u64, first: bool, acc: [i32], mut dst_lo: [u8], mut dst_hi: [u8])	Fused terminal 6-tap centered premul `i16` vertical accumulate + split-16 store.	pkg/image/l4_resize_fast_tests.blood:947
+fn		image.vert_i16_acc4_store	269	fn vert_i16_acc4_store(pm: [u8], o0: u64, o1: u64, o2: u64, o3: u64, w01: simd<i16, 16>, w23: simd<i16, 16>, ng: u64, first: bool, acc: [i32], mut dst_lo: [u8], mut dst_hi: [u8])	Fused terminal 4-tap centered premul `i16` vertical accumulate + split-16 store (pass `w3 = 0` for 3 taps).	pkg/image/l4_resize_fast_tests.blood:948
+fn		image.vert_i16_acc2_store	278	fn vert_i16_acc2_store(pm: [u8], o0: u64, o1: u64, w01: simd<i16, 16>, ng: u64, first: bool, acc: [i32], mut dst_lo: [u8], mut dst_hi: [u8])	Fused terminal 2-tap centered premul `i16` vertical accumulate + split-16 store (pass `w1 = 0` for 1 tap).	pkg/image/l4_resize_fast_tests.blood:952
+fn		image.vert_i16_acc2	287	fn vert_i16_acc2(pm: [u8], o0: u64, o1: u64, w01: simd<i16, 16>, ng: u64, first: bool, mut acc: [i32])	Accumulate 2 contiguous centered premul `i16` rows (4 px = 32 B/iter) into `acc`.	pkg/image/l4_resize_fast_tests.blood:946
+> pkg/image/resize/vfirst.blood
+namespace		image	5	namespace image	Vertical-first exact split-16 `i16x16.madd` resize path for downscales (`out_h < source.h`).	
+fn		image.store_vfirst_group	11	fn store_vfirst_group(va: simd<i32, 8>, vb: simd<i32, 8>, mut dst_lo: [u8], mut dst_hi: [u8], bx: u64)	Split one `zip16_lo`/`zip16_hi`-ordered 4-pixel accumulator pair into pair-interleaved `dst_lo`/`dst_hi` (32 B). Packs into two 32-byte stores (`vmovdqu %ymm`) via a staging array eliminated by LLVM SROA.	pkg/image/l4_resize_fast_tests.blood:888
+fn		image.horiz_4rows_vfirst_opaque	30	fn horiz_4rows_vfirst_opaque(tmp_lo: [u8], tmp_hi: [u8], row_stride: u64, row_need: u64, windows: [Window], q_weights: [i16], q_offset: [u32], out_w: u32, mut out: [u8], out_stride: u64)	Horizontal 4-row opaque pass from vertical-first linear split-16 buffers directly to RGBA8 `out`. Uses 8 `i32x8` accumulators (`l0..l3`, `h0..h3`), 1 weight vector, and 1 shuffle mask (0 spills), initializing accumulators directly from quad 0 to skip 8 `vpxor` + 8 `vpaddd` per pixel.	pkg/image/l4_resize_fast_tests.blood:977
+fn		image.horiz_4rows_vfirst_alpha	119	fn horiz_4rows_vfirst_alpha(tmp_lo: [u8], tmp_hi: [u8], row_stride: u64, row_need: u64, windows: [Window], q_weights: [i16], q_offset: [u32], out_w: u32, mut dst_i32: [i32], row_i32_stride: u64)	Horizontal 4-row alpha pass writing premultiplied rounded `i32` rows (stride `row_i32_stride`) so callers finish each row with 8-pixel AVX2 `emit_unpremul_i32_strip`.	pkg/image/l4_resize_fast_tests.blood:980
+fn		image.horiz_1row_vfirst	212	fn horiz_1row_vfirst(lo_row: [u8], hi_row: [u8], windows: [Window], q_weights: [i16], q_offset: [u32], out_w: u32, mode: SplitAlpha, mut out_row: [u8], mut dst_i32: [i32])	Emit one single horizontal row from linear split-16 buffers (`out_row` RGBA8 for opaque, or `dst_i32` premultiplied `i32` for alpha).	pkg/image/l4_resize_fast_tests.blood:982
+fn		image.vadd4_w	268	fn vadd4_w(a: simd<i32, 4>, b: simd<i32, 4>) -> simd<i32, 4>		pkg/image/l4_resize_fast_tests.blood:1719
+fn		image.vsar4_w	269	fn vsar4_w(a: simd<i32, 4>, k: simd<i32, 4>) -> simd<i32, 4>		pkg/image/l4_resize_fast_tests.blood:1723
+fn		image.emit_alpha_i32_row	272	fn emit_alpha_i32_row(src_i32: [i32], out_w: u64, mut out_row: [u8])	Unpremultiply `out_w` premultiplied `i32` RGBA pixels into `out_row` (8-px AVX2 + scalar tail).	pkg/image/l4_resize_fast_tests.blood:1004
+fn		image.vert_vfirst_scalar_tail	295	fn vert_vfirst_scalar_tail(src: [u8], nz_at: [u64], nz_w: [i16], nz: u64, vec_sw: u64, sw: u64, opaque: bool, mut dst_lo: [u8], mut dst_hi: [u8])	Scalar vertical tail (`vec_sw..sw`) for `try_resize_split16_vfirst` with wrapping arithmetic so direct calls carrying a forged `vertical.max_norm` cannot trap on overflow.	pkg/image/l4_resize_fast_tests.blood:1472
+fn		image.try_resize_split16_vfirst	354	fn try_resize_split16_vfirst(source: view Image, out_w: u32, out_h: u32, out_bytes: u64, mode: SplitAlpha, horizontal: view Kernel, vertical: view Kernel) -> Option<Image>	Exact vertical-first split-16 resize for vertical downscales. Returns `.None` when inputs exceed the 16 MiB `WORK_BUDGET`, lack packed horizontal quads, fail norm bounds, or hit non-opaque alpha under `SpeculativeOpaque`.	pkg/image/l4_resize_fast_tests.blood:1015
+> pkg/image/resize.blood
+namespace		image	1	namespace image		
+struct		image.Kernel	12	struct Kernel { windows: Vec<Window>, weights: Vec<f64>, weights_i16: Vec<i16>, quad_weights: Vec<i16>, quad_offset: Vec<u32>, max_count: u32, max_norm: u64, i16_ok: bool, has_quads: bool }	Q14 Lanczos keeps premultiplied channels in full precision through both passes.	pkg/image/l4_resize_fast_tests.blood:495
+fn		image.push_quad16	25	fn push_quad16(mut dst: Vec<i16>, w0: i16, w1: i16, w2: i16, w3: i16)		pkg/image/l4_resize_fast_tests.blood:1528
+enum		image.KernelPack	45	enum KernelPack { None, Quads16 }		
+variant		image.KernelPack.None	45	KernelPack.None	One of the 2 values that `KernelPack` can be.	
+variant		image.KernelPack.Quads16	45	KernelPack.Quads16	One of the 2 values that `KernelPack` can be.	
+fn		image.kernel	51	fn kernel(src: u32, dst: u32, w: u32, h: u32, pack: KernelPack) -> Kernel fails { Error }	An axis plan is bounded independently of the raster: a very long one-pixel strip can otherwise allocate more for weights than for pixels. Account for `weights` (8B), `weights_i16` (2B), and `windows` (12B) up front.	pkg/image/l4_resize_fast_tests.blood:1013
+fn		image.resize	389	fn resize(source: view Image, out_w: u32, out_h: u32) -> Image fails { Error }		pkg/image/l4_resize_fast_tests.blood:34
+fn		image.resize_with_cap	393	fn resize_with_cap(source: view Image, out_w: u32, out_h: u32, max_pixels: u64) -> Image fails { Error }		pkg/image/resize_internal_tests.blood:38
+fn		image.resize_test_i64	449	fn resize_test_i64(source: view Image, w: u32, h: u32) -> Image fails { Error }	Deliberately scalar 2-D oracle: no row cache, SIMD or separable passes.	pkg/image/l4_resize_fast_tests.blood:35
+> pkg/image/types.blood
+namespace		image	1	namespace image		
+const		image.DEFAULT_MAX_PIXELS	3	const DEFAULT_MAX_PIXELS: u64 = 32_000_000		pkg/image/resize_internal_tests.blood:38
+const		image.MAX_RASTER_PIXELS	5	const MAX_RASTER_PIXELS: u64 = 268_435_456 / 4	Hard ceiling for a single RGBA8 buffer, even with a caller-supplied cap.	pkg/image/png_tests.blood:1165
+const		image.DEFAULT_MAX_CHUNKS	6	const DEFAULT_MAX_CHUNKS: u64 = 4096		pkg/ui/terminal/kitty_media.blood:2108
+const		image.ABI_HEADER_BYTES	7	const ABI_HEADER_BYTES: u64 = 16		pkg/image/abi.blood:38
+enum		image.Format	10	enum Format { Png, Jpeg, Gif, Webp, Bmp, Qoi, Ppm }		pkg/image/abi.blood:17
+variant		image.Format.Png	10	Format.Png	One of the 7 values that `Format` can be.	
+variant		image.Format.Jpeg	10	Format.Jpeg	One of the 7 values that `Format` can be.	
+variant		image.Format.Gif	10	Format.Gif	One of the 7 values that `Format` can be.	
+variant		image.Format.Webp	10	Format.Webp	One of the 7 values that `Format` can be.	
+variant		image.Format.Bmp	10	Format.Bmp	One of the 7 values that `Format` can be.	
+variant		image.Format.Qoi	10	Format.Qoi	One of the 7 values that `Format` can be.	
+variant		image.Format.Ppm	10	Format.Ppm	One of the 7 values that `Format` can be.	
+fn		image.Format.mime	12	fn Format.mime(f: Format) -> str		
+struct		image.Header	27	struct Header { format: Format, w: u32, h: u32, channels: u8, has_alpha: bool }	Dimensions and the source sample layout. Indexed PNG and GIF have one channel; transparency is reported separately. EXIF orientation is deliberately not applied.	pkg/image/bmp_tests.blood:286
+struct		image.Caps	36	struct Caps { max_pixels: u64 = DEFAULT_MAX_PIXELS, max_chunks: u64 = DEFAULT_MAX_CHUNKS }		pkg/image/bmp_tests.blood:44
+fn		image.Caps.default	41	fn Caps.default() -> Caps		pkg/image/bmp_tests.blood:44
+enum		image.Error	44	enum Error { Malformed, Unsupported, PixelLimit { w: u32, h: u32 } }		pkg/image/bmp_tests.blood:43
+variant		image.Error.Malformed	45	Error.Malformed	One of the 3 values that `Error` can be.	pkg/image/jpeg_internal_tests.blood:122
+variant		image.Error.Unsupported	46	Error.Unsupported	One of the 3 values that `Error` can be.	pkg/image/jpeg_internal_tests.blood:260
+variant		image.Error.PixelLimit	47	Error.PixelLimit { w: u32, h: u32 }	One of the 3 values that `Error` can be.	pkg/image/jpeg_tests.blood:265
+struct		image.Limits	51	struct Limits { max_width: u32 = 2000, max_height: u32 = 2000, max_base64_bytes: u64 = 5_242_880, auto_resize: bool = true, background: u32 = 0x00ff_ffff, max_pixels: u64 = DEFAULT_MAX_PIXELS, max_chunks: u64 = DEFAULT_MAX_CHUNKS }		pkg/image/probe_tests.blood:306
+fn		image.Limits.default	61	fn Limits.default() -> Limits		pkg/image/probe_tests.blood:306
+struct		image.Image	63	struct Image { w: u32, h: u32, pixels: Vec<u8> }		pkg/image/bmp_tests.blood:43
+enum		image.NormalizeResult	69	enum NormalizeResult { Unchanged, Content { bytes: Vec<u8>, mime: str }, SizeError { w: u32, h: u32, input_base64_bytes: u64 }, DecodeError, Unsupported }		pkg/image/abi_tests.blood:8
+variant		image.NormalizeResult.Unchanged	70	NormalizeResult.Unchanged	One of the 5 values that `NormalizeResult` can be.	
+variant		image.NormalizeResult.Content	71	NormalizeResult.Content { bytes: Vec<u8>, mime: str }	One of the 5 values that `NormalizeResult` can be.	pkg/image/abi_tests.blood:8
+variant		image.NormalizeResult.SizeError	72	NormalizeResult.SizeError { w: u32, h: u32, input_base64_bytes: u64 }	One of the 5 values that `NormalizeResult` can be.	pkg/image/normalize.blood:14
+variant		image.NormalizeResult.DecodeError	73	NormalizeResult.DecodeError	One of the 5 values that `NormalizeResult` can be.	
+variant		image.NormalizeResult.Unsupported	74	NormalizeResult.Unsupported	One of the 5 values that `NormalizeResult` can be.	
+> pkg/image/vp8/decode.blood
+namespace		image	1	namespace image		
+> pkg/image/vp8/filter.blood
+namespace		image	1	namespace image		
+> pkg/image/vp8/partition.blood
+namespace		image	1	namespace image		
+> pkg/image/vp8/predict.blood
+namespace		image	1	namespace image		
+> pkg/image/vp8/tables.blood
+namespace		image	1	namespace image		
+> pkg/image/vp8/types.blood
+namespace		image	1	namespace image		
+> pkg/image/vp8/yuv.blood
+namespace		image	1	namespace image		
+enum		image.Vp8Rendering	647	enum Vp8Rendering { Fancy, Point, ImageRs }		pkg/image/decode.blood:30
+variant		image.Vp8Rendering.Fancy	647	Vp8Rendering.Fancy	One of the 3 values that `Vp8Rendering` can be.	
+variant		image.Vp8Rendering.Point	647	Vp8Rendering.Point	One of the 3 values that `Vp8Rendering` can be.	
+variant		image.Vp8Rendering.ImageRs	647	Vp8Rendering.ImageRs	One of the 3 values that `Vp8Rendering` can be.	
+fn		image.vp8_decode_container_image_rs	741	fn vp8_decode_container_image_rs(data: [u8], header: Header, caps: Caps) -> Image fails { Error }	Normalization's point-sampled color policy.	pkg/image/resize_tests.blood:284
+fn		image.vp8_decode_container_yuv	746	fn vp8_decode_container_yuv(data: [u8], header: Header, caps: Caps) -> Image fails { Error }	Test-only padded YUV export for differential decoder checks.	pkg/image/webp_tests.blood:243
+fn		image.vp8_decode_container_point	756	fn vp8_decode_container_point(data: [u8], header: Header, caps: Caps) -> Image fails { Error }	Test-only point-upsampling export for differential decoder checks.	pkg/image/webp_tests.blood:236
+> pkg/image/webp/encode.blood
+namespace		image	1	namespace image		
+const		image.WEBP_MAX_DIMENSION	3	const WEBP_MAX_DIMENSION: u32 = 16_384		
+fn		image.webp_encode	1008	fn webp_encode(source: view Image) -> Vec<u8> fails { Error }	Lossless VP8L, including exact RGB beneath zero alpha.	pkg/image/fuzz_tests.blood:141
+> pkg/image/webp/huffman.blood
+namespace		image	1	namespace image		
+> pkg/image/webp/lossless/decode.blood
+namespace		image	2	namespace image	Match copying (`webp_copy_match`) and general VP8L image data decoding (`webp_decode_data`).	
+> pkg/image/webp/lossless/fast.blood
+namespace		image	2	namespace image	`WebpAlphaState` and specialized alpha, single-channel, and direct RGB(A) decode loops.	
+> pkg/image/webp/lossless.blood
+namespace		image	1	namespace image		
+> pkg/image/webp/transform/predict.blood
+namespace		image	2	namespace image	Row- and segment-level VP8L predictor, color-transform, and subtract-green kernels.	
+> pkg/image/webp/transform.blood
+namespace		image	1	namespace image		

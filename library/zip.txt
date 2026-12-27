@@ -1,0 +1,56 @@
+> pkg/zip/zip/directory.blood
+namespace		zip	2	namespace zip	CRC32 copy, flags, EOCD/ZIP64 central-directory scanning, and overlap validation.	
+> pkg/zip/zip/index.blood
+namespace		zip	2	namespace zip	SWAR byte helpers, entry-name hashing, and open-addressed `NameIndex`.	
+> pkg/zip/zip.blood
+namespace		zip	10	namespace zip	Pure-Blood bounded ZIP reader and deterministic writer (`caps: []`).	
+enum		zip.Method	36	enum Method { Stored, Deflated }	Compression method for one entry.	pkg/zip/zip_tests.blood:44
+variant		zip.Method.Stored	37	Method.Stored	One of the 2 values that `Method` can be.	pkg/zip/zip_tests.blood:2394
+variant		zip.Method.Deflated	38	Method.Deflated	One of the 2 values that `Method` can be.	pkg/zip/zip_tests.blood:2394
+enum		zip.Feature	43	enum Feature { Encrypted, EnhancedDeflate, PatchedData, UnsupportedFlags { bits: u16 }, SplitArchive, CompressionMethod { method: u16 } }	An unsupported ZIP feature named by `Error.Unsupported`.	
+variant		zip.Feature.Encrypted	44	Feature.Encrypted	One of the 6 values that `Feature` can be.	
+variant		zip.Feature.EnhancedDeflate	45	Feature.EnhancedDeflate	One of the 6 values that `Feature` can be.	
+variant		zip.Feature.PatchedData	46	Feature.PatchedData	One of the 6 values that `Feature` can be.	
+variant		zip.Feature.UnsupportedFlags	47	Feature.UnsupportedFlags { bits: u16 }	One of the 6 values that `Feature` can be.	
+variant		zip.Feature.SplitArchive	48	Feature.SplitArchive	One of the 6 values that `Feature` can be.	
+variant		zip.Feature.CompressionMethod	49	Feature.CompressionMethod { method: u16 }	One of the 6 values that `Feature` can be.	
+enum		zip.Error	54	enum Error { Truncated, Malformed, InvalidName { len: u64 }, DuplicateEntry, Overlap, Unsupported { feature: Feature }, TooManyEntries { count: u64, limit: u64 }, ArchiveTooLarge { size: u64, limit: u64 }, EntryTooLarge { size: u64, limit: u64 }, SizeMismatch, CrcMismatch, .. }	Why an archive, entry or operation was refused.	pkg/zip/zip_tests.blood:80
+variant		zip.Error.Truncated	55	Error.Truncated	One of the 14 values that `Error` can be.	pkg/zip/zip/directory.blood:698
+variant		zip.Error.Malformed	56	Error.Malformed	One of the 14 values that `Error` can be.	pkg/zip/zip/directory.blood:419
+variant		zip.Error.InvalidName	57	Error.InvalidName { len: u64 }	One of the 14 values that `Error` can be.	
+variant		zip.Error.DuplicateEntry	58	Error.DuplicateEntry	One of the 14 values that `Error` can be.	
+variant		zip.Error.Overlap	59	Error.Overlap	One of the 14 values that `Error` can be.	pkg/zip/zip/directory.blood:633
+variant		zip.Error.Unsupported	60	Error.Unsupported { feature: Feature }	One of the 14 values that `Error` can be.	pkg/zip/zip/directory.blood:74
+variant		zip.Error.TooManyEntries	61	Error.TooManyEntries { count: u64, limit: u64 }	One of the 14 values that `Error` can be.	pkg/zip/zip/directory.blood:549
+variant		zip.Error.ArchiveTooLarge	62	Error.ArchiveTooLarge { size: u64, limit: u64 }	One of the 14 values that `Error` can be.	
+variant		zip.Error.EntryTooLarge	63	Error.EntryTooLarge { size: u64, limit: u64 }	One of the 14 values that `Error` can be.	pkg/zip/zip/directory.blood:581
+variant		zip.Error.AggregateTooLarge	64	Error.AggregateTooLarge { used: u64, size: u64, limit: u64 }	One of the 14 values that `Error` can be.	pkg/zip/zip/directory.blood:585
+variant		zip.Error.InflatedTooLarge	65	Error.InflatedTooLarge { limit: u64 }	One of the 14 values that `Error` can be.	pkg/zip/zip/directory.blood:699
+variant		zip.Error.SizeMismatch	66	Error.SizeMismatch	One of the 14 values that `Error` can be.	pkg/zip/zip/directory.blood:698
+variant		zip.Error.CrcMismatch	67	Error.CrcMismatch	One of the 14 values that `Error` can be.	pkg/zip/zip/directory.blood:698
+variant		zip.Error.Missing	68	Error.Missing	One of the 14 values that `Error` can be.	
+const		zip.DEFAULT_MAX_ENTRIES	72	const DEFAULT_MAX_ENTRIES: u64 = 16_384	Default ceiling on central-directory entries.	
+const		zip.DEFAULT_MAX_ARCHIVE_BYTES	74	const DEFAULT_MAX_ARCHIVE_BYTES: u64 = 268_435_456	Default ceiling on the input archive byte length.	
+const		zip.DEFAULT_MAX_ENTRY_BYTES	76	const DEFAULT_MAX_ENTRY_BYTES: u64 = 67_108_864	Default ceiling on one entry's declared uncompressed size.	
+const		zip.DEFAULT_MAX_INFLATED_BYTES	78	const DEFAULT_MAX_INFLATED_BYTES: u64 = 134_217_728	Default ceiling on the sum of declared uncompressed sizes across all entries.	
+const		zip.DEFAULT_MAX_INFLATE_BYTES	80	const DEFAULT_MAX_INFLATE_BYTES: u64 = 67_108_864	Default cap on the actual output bytes of one entry decode.	
+struct		zip.Options	86	struct Options { max_entries: u64 = DEFAULT_MAX_ENTRIES, max_archive_bytes: u64 = DEFAULT_MAX_ARCHIVE_BYTES, max_entry_bytes: u64 = DEFAULT_MAX_ENTRY_BYTES, max_inflated_bytes: u64 = DEFAULT_MAX_INFLATED_BYTES, max_inflate_bytes: u64 = DEFAULT_MAX_INFLATE_BYTES }	Per-call reader policy. `max_entries` and `max_archive_bytes` bound the directory walk; `max_entry_bytes` bounds one declared entry; `max_inflated_bytes` bounds the declared aggregate across the archive; `max_inflate_bytes` bounds the actual output of one decode.	pkg/zip/zip_tests.blood:101
+fn		zip.Options.default	94	fn Options.default() -> Options		pkg/zip/zip_tests.blood:230
+struct		zip.Entry	99	struct Entry { path: str, method: Method, crc32: u32, uncompressed_size: u64, raw_compressed: Vec<u8>, version_made_by: u16 = 0, external_attrs: u32 = 0 }	One central-directory entry, including its exact compressed payload and creator/attribute fields for lossless rewriting. Leaving `version_made_by` at `0` tells `Archive.to_bytes` to emit the entry's version-needed (`20`, or `45` when ZIP64 is used).	pkg/zip/zip_tests.blood:173
+struct		zip.DecodeScratch	120	struct DecodeScratch { .. }	Reusable decode tables for `Archive.bytes_into` and `Archive.bytes_at_into`. Allocates lazily on the first inflated entry and keeps its backing storage across calls.	pkg/zip/zip_tests.blood:189
+fn		zip.DecodeScratch.new	125	fn DecodeScratch.new() -> DecodeScratch	Create an empty reusable decode scratch workspace.	pkg/zip/zip_tests.blood:2112
+struct		zip.Archive	130	struct Archive { .. }	A parsed or constructed ZIP archive in central-directory order.	pkg/zip/zip_tests.blood:47
+fn		zip.Archive.new	138	fn Archive.new() -> Archive	An empty archive with no entries.	pkg/zip/zip_tests.blood:507
+fn		zip.Archive.entries	148	fn Archive.entries(archive: Archive) -> [Entry]	Entry metadata and raw compressed bytes in central-directory order.	
+fn		zip.Archive.into_entries	154	fn Archive.into_entries(move archive: Archive) -> Vec<Entry>	Consume the archive and move its entries out in central-directory order without cloning names or compressed payloads. The lookup index is dropped.	
+fn		zip.Archive.find	162	fn Archive.find(archive: Archive, path: str) -> Option<u64>	The entry index with this exact name, or `.None`. Name normalization (case folding and separator rewriting) belongs to callers such as OPC.	pkg/zip/zip_tests.blood:239
+fn		zip.Archive.from_bytes	171	fn Archive.from_bytes(data: [u8]) -> Archive fails { Error }	Parse one complete ZIP archive with the default `Options`.	pkg/zip/zip_tests.blood:175
+fn		zip.Archive.from_bytes_with	180	fn Archive.from_bytes_with(data: [u8], opts: Options) -> Archive fails { Error }	Parse one complete single-disk ZIP archive.	pkg/zip/zip_tests.blood:177
+fn		zip.Archive.bytes_at	363	fn Archive.bytes_at(archive: Archive, index: u64, opts: Options) -> Vec<u8> fails { Error }	Decode entry `index` into its verified uncompressed bytes.	pkg/zip/zip_tests.blood:181
+fn		zip.Archive.bytes	369	fn Archive.bytes(archive: Archive, path: str, opts: Options) -> Vec<u8> fails { Error }	Decode the exact-name entry `path` into its verified uncompressed bytes.	pkg/zip/zip_tests.blood:179
+fn		zip.Archive.bytes_at_into	376	fn Archive.bytes_at_into(archive: Archive, index: u64, options: Options, mut scratch: DecodeScratch, mut out: Vec<u8>) -> u64 fails { Error }	Decode entry `index` onto the end of `out`, reusing `scratch` and `out`'s allocation, and return the bytes appended. On failure `out` is truncated back to its prior length.	pkg/zip/zip_tests.blood:196
+fn		zip.Archive.bytes_into	383	fn Archive.bytes_into(archive: Archive, path: str, options: Options, mut scratch: DecodeScratch, mut out: Vec<u8>) -> u64 fails { Error }	Decode the exact-name entry `path` onto the end of `out`, reusing `scratch` and `out`'s allocation, and return the bytes appended. On failure `out` is truncated back to its prior length.	pkg/zip/zip_tests.blood:189
+fn		zip.Archive.put_entry	425	fn Archive.put_entry(mut archive: Archive, move entry: Entry) -> () fails { Error }	Add or replace an entry from caller-supplied precompressed bytes. `entry.path` selects the exact name: a replacement keeps its central-directory position and untouched entries keep their raw payloads, while a new name appends.	
+fn		zip.Archive.put	432	fn Archive.put(mut archive: Archive, path: str, plain: [u8], method: Method) -> () fails { Error }	Add or replace `path` from plain bytes. Existing unrelated entries keep their exact compressed payloads; replacing or adding an entry uses `method` deterministically.	
+fn		zip.Archive.remove	460	fn Archive.remove(mut archive: Archive, path: str) -> bool	Remove the exact-name entry `path`, keeping remaining entries in order.	
+fn		zip.Archive.to_bytes	590	fn Archive.to_bytes(archive: Archive) -> Vec<u8>	Serialize the archive deterministically: fixed UTF-8 flag, fixed DOS timestamp, central- directory order, preserved `version_made_by` (`0` emits version-needed) and `external_attrs`, and exact stored raw compressed payloads.	pkg/zip/zip_tests.blood:509

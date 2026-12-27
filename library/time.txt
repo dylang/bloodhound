@@ -1,0 +1,47 @@
+> pkg/time/load.blood
+namespace		time	2	namespace time	Bounded, traversal-checked filesystem loader for compiled TZif zoneinfo files.	
+const		time.DEFAULT_ZONEINFO_DIR	5	const DEFAULT_ZONEINFO_DIR: str = "/usr/share/zoneinfo"	Default system zoneinfo directory on POSIX hosts.	pkg/time/load_tests.blood:191
+fn		time.is_valid_zone_name	69	fn is_valid_zone_name(name: str) -> bool	Returns `true` when `name` is a safe relative zone name: non-empty, at most 255 bytes, printable ASCII without `\` or `:`, no leading/trailing `/`, no empty segment, and no `.` or `..` segment.	pkg/time/load_tests.blood:36
+fn		time.load_from_dir	208	fn load_from_dir(dir: str, name: str) -> TimeZone needs { std.sys.Fs } fails { TzError, std.sys.IoError }	Loads and parses `<dir>/<name>` using `std.sys.Fs.read_regular_bounded_nofollow`, capped at `MAX_TZIF_BYTES`.	pkg/time/load_tests.blood:10
+fn		time.load_system	237	fn load_system(name: str) -> TimeZone needs { std.sys.Fs } fails { TzError, std.sys.IoError }	Loads and parses a named time zone from `DEFAULT_ZONEINFO_DIR` (`"/usr/share/zoneinfo"`), capped at `MAX_TZIF_BYTES`.	pkg/time/load_tests.blood:124
+> pkg/time/posix_tz.blood
+namespace		time	2	namespace time	POSIX TZ string footer parser and evaluator (RFC 8536 §3.3.1 / IEEE Std 1003.1).	
+> pkg/time/tzif.blood
+namespace		time	6	namespace time	RFC 8536 / RFC 9636 TZif (v1–v4) binary reader and time-zone queries.	
+const		time.MAX_TZIF_BYTES	9	const MAX_TZIF_BYTES: u64 = 1_048_576	Maximum TZif byte payload accepted by `TimeZone.parse` and `load_from_dir` (1 MiB).	pkg/time/load_tests.blood:112
+enum		time.TzErrorKind	20	enum TzErrorKind { TooLarge, Truncated, BadMagic, UnsupportedVersion, InvalidHeader, UnsupportedLeapSeconds, UnsortedTransitions, InvalidTypeIndex, InvalidOffset, InvalidIsDst, InvalidDesigIndex, UnterminatedAbbrev, InvalidAbbrev, InvalidIndicator, TrailingData, InvalidFooter, .. }	Why a TZif buffer, POSIX TZ footer, or zone name was rejected.	pkg/time/load_tests.blood:18
+variant		time.TzErrorKind.TooLarge	22	TzErrorKind.TooLarge	Input exceeds `MAX_TZIF_BYTES`. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.Truncated	24	TzErrorKind.Truncated	Input ended before the header, body, or second TZif block completed. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.BadMagic	26	TzErrorKind.BadMagic	Missing `"TZif"` magic header. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.UnsupportedVersion	28	TzErrorKind.UnsupportedVersion	Version byte is not NUL (v1), `'2'`, `'3'`, `'4'`, or the v2+ header mismatched v1. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.InvalidHeader	30	TzErrorKind.InvalidHeader	Header counts violate RFC 8536 (`typecnt == 0`, `typecnt > 256`, `charcnt == 0`, or indicator count mismatch). One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.UnsupportedLeapSeconds	33	TzErrorKind.UnsupportedLeapSeconds	The parsed TZif data block contains leap-second records (`leapcnt != 0`, e.g. `right/*`), whose transitions are stored in UNIX leap time rather than POSIX Unix seconds. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.UnsortedTransitions	35	TzErrorKind.UnsortedTransitions	Transition times are not strictly increasing. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.InvalidTypeIndex	37	TzErrorKind.InvalidTypeIndex	A transition's local-time type index is `>= typecnt`. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.InvalidOffset	39	TzErrorKind.InvalidOffset	A local-time type record carries `utoff == i32.MIN` (forbidden by RFC 8536). One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.InvalidIsDst	41	TzErrorKind.InvalidIsDst	A local-time type record carries an `isdst` byte other than `0` or `1`. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.InvalidDesigIndex	43	TzErrorKind.InvalidDesigIndex	A local-time type record's `desigidx` is `>= charcnt`. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.UnterminatedAbbrev	45	TzErrorKind.UnterminatedAbbrev	A designation string is not NUL-terminated within `charcnt`. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.InvalidAbbrev	47	TzErrorKind.InvalidAbbrev	A designation string is not valid UTF-8. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.InvalidIndicator	49	TzErrorKind.InvalidIndicator	A `std`/`wall` or `UT`/`local` indicator byte is neither `0` nor `1`. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.TrailingData	51	TzErrorKind.TrailingData	Unexpected trailing bytes after a v1 TZif data block. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.InvalidFooter	53	TzErrorKind.InvalidFooter	Missing newline wrapper, embedded NUL/newline, or malformed POSIX TZ footer. One of the 17 values that `TzErrorKind` can be.	
+variant		time.TzErrorKind.InvalidZoneName	55	TzErrorKind.InvalidZoneName	Zone name failed path-traversal or ASCII validation. One of the 17 values that `TzErrorKind` can be.	
+struct		time.TzError	60	struct TzError { kind: TzErrorKind, offset: u64 }	A typed failure returned by `TimeZone.parse`, `load_from_dir`, or `load_system`.	pkg/time/load_tests.blood:8
+struct		time.ZoneInfo	69	struct ZoneInfo { offset_secs: i32, is_dst: bool, abbrev: str }	The active UTC offset, DST flag, and designation at a single instant.	pkg/time/tzif_tests.blood:148
+enum		time.LocalResolve	80	enum LocalResolve { Unique(ZoneInfo), Ambiguous { earlier: ZoneInfo later: ZoneInfo }, Gap { before: ZoneInfo after: ZoneInfo gap_secs: i64 } }	Result of resolving a local wall-clock time in a `TimeZone`.	
+variant		time.LocalResolve.Unique	82	LocalResolve.Unique(ZoneInfo)	Exactly one UTC instant maps to this local time. One of the 3 values that `LocalResolve` can be.	
+variant		time.LocalResolve.Ambiguous	84	LocalResolve.Ambiguous { earlier: ZoneInfo later: ZoneInfo }	Fall-back fold: two (or more) UTC instants map to this local time (`earlier` before `later`). One of the 3 values that `LocalResolve` can be.	
+variant		time.LocalResolve.Gap	92	LocalResolve.Gap { before: ZoneInfo after: ZoneInfo gap_secs: i64 }	Spring-forward gap: no UTC instant maps to this local time. One of the 3 values that `LocalResolve` can be.	
+struct		time.TimeZone	108	struct TimeZone { .. }	A parsed or fixed-offset time zone.	pkg/time/tzif_tests.blood:125
+fn		time.TimeZone.utc	141	fn TimeZone.utc() -> TimeZone	Returns the fixed UTC time zone (`+00:00`, `"UTC"`).	pkg/time/tzif_tests.blood:138
+fn		time.TimeZone.fixed	146	fn TimeZone.fixed(offset_secs: i32, abbrev: str) -> TimeZone	Returns a fixed-offset time zone with no transitions and `is_dst = false`.	pkg/time/tzif_tests.blood:147
+fn		time.TimeZone.version	164	fn TimeZone.version(tz: TimeZone) -> Option<u8>	Returns the TZif format version (`1`–`4`) for parsed zones, or `.None` for `TimeZone.utc` and `TimeZone.fixed`.	
+fn		time.TimeZone.transition_count	169	fn TimeZone.transition_count(tz: TimeZone) -> u64	Returns the number of explicit transition instants stored in `tz`.	
+fn		time.TimeZone.footer	174	fn TimeZone.footer(tz: TimeZone) -> Option<str>	Returns the non-empty trailing POSIX TZ footer string, if one was present.	
+fn		time.TimeZone.parse	189	fn TimeZone.parse(bytes: [u8]) -> TimeZone fails { TzError }	Parses an RFC 8536 / RFC 9636 TZif (v1–v4) byte slice.	pkg/time/tzif_tests.blood:125
+fn		time.TimeZone.offset_at	236	fn TimeZone.offset_at(tz: TimeZone, unix_secs: i64) -> ZoneInfo	Returns the active `ZoneInfo` at `unix_secs` (seconds since `1970-01-01T00:00:00Z`).	
+fn		time.TimeZone.offset_at_timestamp	247	fn TimeZone.offset_at_timestamp(tz: TimeZone, t: std.time.Timestamp) -> ZoneInfo	Returns the active `ZoneInfo` at `t`.	
+fn		time.TimeZone.date_time_at	252	fn TimeZone.date_time_at(tz: TimeZone, t: std.time.Timestamp) -> std.time.DateTime	Converts `t` into a local `std.time.DateTime` using `tz`'s offset at `t`.	
+fn		time.TimeZone.resolve_local	266	fn TimeZone.resolve_local(tz: TimeZone, local_unix_secs: i64) -> LocalResolve	Resolves a local wall-clock timestamp (expressed as seconds since `1970-01-01T00:00:00` local time) to a `LocalResolve`.	
+fn		time.TimeZone.resolve_civil	389	fn TimeZone.resolve_civil(tz: TimeZone, dt: std.time.DateTime) -> LocalResolve	Resolves a local civil `std.time.DateTime` (ignoring sub-second nanoseconds) in `tz`.	

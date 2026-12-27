@@ -1,0 +1,83 @@
+> pkg/semver/error.blood
+namespace		semver	2	namespace semver	Structured parse errors for `pkg/semver`.	
+enum		semver.Position	6	enum Position { Major, Minor, Patch, Pre, Build, Op, Req }	Position within a version or requirement string where parsing failed.	pkg/semver/ident.blood:62
+variant		semver.Position.Major	7	Position.Major	One of the 7 values that `Position` can be.	
+variant		semver.Position.Minor	8	Position.Minor	One of the 7 values that `Position` can be.	
+variant		semver.Position.Patch	9	Position.Patch	One of the 7 values that `Position` can be.	
+variant		semver.Position.Pre	10	Position.Pre	One of the 7 values that `Position` can be.	
+variant		semver.Position.Build	11	Position.Build	One of the 7 values that `Position` can be.	
+variant		semver.Position.Op	12	Position.Op	One of the 7 values that `Position` can be.	
+variant		semver.Position.Req	13	Position.Req	One of the 7 values that `Position` can be.	
+enum		semver.ErrorKind	18	enum ErrorKind { Empty, UnexpectedEnd, UnexpectedChar, LeadingZero, Overflow, EmptySegment, IllegalCharacter, ExpectedComma, WildcardNotAlone, UnexpectedAfterWildcard, ExcessiveComparators }	Classification of a SemVer 2.0.0 or Cargo-dialect requirement parse error.	
+variant		semver.ErrorKind.Empty	19	ErrorKind.Empty	One of the 11 values that `ErrorKind` can be.	
+variant		semver.ErrorKind.UnexpectedEnd	20	ErrorKind.UnexpectedEnd	One of the 11 values that `ErrorKind` can be.	
+variant		semver.ErrorKind.UnexpectedChar	21	ErrorKind.UnexpectedChar	One of the 11 values that `ErrorKind` can be.	
+variant		semver.ErrorKind.LeadingZero	22	ErrorKind.LeadingZero	One of the 11 values that `ErrorKind` can be.	
+variant		semver.ErrorKind.Overflow	23	ErrorKind.Overflow	One of the 11 values that `ErrorKind` can be.	
+variant		semver.ErrorKind.EmptySegment	24	ErrorKind.EmptySegment	One of the 11 values that `ErrorKind` can be.	
+variant		semver.ErrorKind.IllegalCharacter	25	ErrorKind.IllegalCharacter	One of the 11 values that `ErrorKind` can be.	
+variant		semver.ErrorKind.ExpectedComma	26	ErrorKind.ExpectedComma	One of the 11 values that `ErrorKind` can be.	
+variant		semver.ErrorKind.WildcardNotAlone	27	ErrorKind.WildcardNotAlone	One of the 11 values that `ErrorKind` can be.	
+variant		semver.ErrorKind.UnexpectedAfterWildcard	28	ErrorKind.UnexpectedAfterWildcard	One of the 11 values that `ErrorKind` can be.	
+variant		semver.ErrorKind.ExcessiveComparators	29	ErrorKind.ExcessiveComparators	One of the 11 values that `ErrorKind` can be.	
+struct		semver.Error	35	struct Error { kind: ErrorKind, position: Position, at: u64 }	Error returned when parsing a `Version`, `Prerelease`, `BuildMetadata`, `Comparator`, or `VersionReq` fails. `at` is the 0-based byte offset in the input where failure occurred.	pkg/semver/semver_tests.blood:47
+> pkg/semver/ident.blood
+namespace		semver	3	namespace semver	Validated SemVer 2.0.0 pre-release and build metadata identifiers (`Prerelease`, `BuildMetadata`) plus shared single-pass ASCII byte scanners and segment comparators.	
+struct		semver.Prerelease	36	struct Prerelease { .. }	Validated SemVer 2.0.0 pre-release tag (the part after `-`, without the leading `-`).	pkg/semver/diff_tests.blood:341
+const		semver.Prerelease.EMPTY	41	const Prerelease.EMPTY: Prerelease = Prerelease { raw: .None }	The empty pre-release tag representing a normal (non-prerelease) version.	pkg/semver/semver_tests.blood:196
+struct		semver.BuildMetadata	50	struct BuildMetadata { .. }	Validated SemVer 2.0.0 build metadata tag (the part after `+`, without the leading `+`).	pkg/semver/semver_tests.blood:197
+const		semver.BuildMetadata.EMPTY	55	const BuildMetadata.EMPTY: BuildMetadata = BuildMetadata { raw: .None }	The empty build metadata tag.	pkg/semver/semver_tests.blood:197
+fn		semver.Prerelease.parse	103	fn Prerelease.parse(input: str) -> Prerelease fails { Error }	Parses a `Prerelease` from `input`. An empty string returns `Prerelease.EMPTY`.	pkg/semver/diff_tests.blood:341
+fn		semver.Prerelease.parse_bytes	114	fn Prerelease.parse_bytes(bytes: [u8]) -> Prerelease fails { Error }	Parses a `Prerelease` from raw ASCII bytes. An empty slice returns `Prerelease.EMPTY`.	
+fn		semver.BuildMetadata.parse	127	fn BuildMetadata.parse(input: str) -> BuildMetadata fails { Error }	Parses a `BuildMetadata` from `input`. An empty string returns `BuildMetadata.EMPTY`.	pkg/semver/semver_tests.blood:197
+fn		semver.BuildMetadata.parse_bytes	138	fn BuildMetadata.parse_bytes(bytes: [u8]) -> BuildMetadata fails { Error }	Parses a `BuildMetadata` from raw ASCII bytes. An empty slice returns `BuildMetadata.EMPTY`.	
+fn		semver.Prerelease.as_str	152	fn Prerelease.as_str(p: Prerelease) -> view str	Returns the validated pre-release text without any leading `-` (`""` when empty).	
+fn		semver.Prerelease.is_empty	161	fn Prerelease.is_empty(p: Prerelease) -> bool	Whether this pre-release tag is empty (normal release).	
+fn		semver.Prerelease.len	165	fn Prerelease.len(p: Prerelease) -> u64	Byte length of the pre-release tag (0 when empty).	
+fn		semver.BuildMetadata.as_str	174	fn BuildMetadata.as_str(b: BuildMetadata) -> view str	Returns the validated build metadata text without any leading `+` (`""` when empty).	
+fn		semver.BuildMetadata.is_empty	183	fn BuildMetadata.is_empty(b: BuildMetadata) -> bool	Whether this build metadata tag is empty.	
+fn		semver.BuildMetadata.len	187	fn BuildMetadata.len(b: BuildMetadata) -> u64	Byte length of the build metadata tag (0 when empty).	
+> pkg/semver/req.blood
+namespace		semver	13	namespace semver	Cargo-dialect SemVer version requirements (`Op`, `Comparator`, `VersionReq`).	
+const		semver.MAX_COMPARATORS	16	const MAX_COMPARATORS: u64 = 32u64	Maximum number of comma-separated comparators accepted by `VersionReq.parse`.	
+enum		semver.Op	24	enum Op { Exact, Greater, GreaterEq, Less, LessEq, Tilde, Caret, Wildcard }	Version requirement comparison operator.	pkg/semver/semver_tests.blood:478
+variant		semver.Op.Exact	25	Op.Exact	One of the 8 values that `Op` can be.	
+variant		semver.Op.Greater	26	Op.Greater	One of the 8 values that `Op` can be.	
+variant		semver.Op.GreaterEq	27	Op.GreaterEq	One of the 8 values that `Op` can be.	
+variant		semver.Op.Less	28	Op.Less	One of the 8 values that `Op` can be.	
+variant		semver.Op.LessEq	29	Op.LessEq	One of the 8 values that `Op` can be.	
+variant		semver.Op.Tilde	30	Op.Tilde	One of the 8 values that `Op` can be.	
+variant		semver.Op.Caret	31	Op.Caret	One of the 8 values that `Op` can be.	
+variant		semver.Op.Wildcard	32	Op.Wildcard	One of the 8 values that `Op` can be.	
+struct		semver.Comparator	36	struct Comparator { op: Op = .Caret, major: u64, minor: Option<u64> = .None, patch: Option<u64> = .None, pre: Prerelease = Prerelease.EMPTY }	One comparator inside a `VersionReq`, such as `>=1.2.3`, `^1.2`, `~0.4.0`, or `1.2.*`.	pkg/semver/diff_tests.blood:142
+struct		semver.VersionReq	64	struct VersionReq { .. }	A parsed SemVer version requirement (logical AND of 0..=32 comparators).	pkg/semver/diff_tests.blood:19
+const		semver.VersionReq.STAR	70	const VersionReq.STAR: VersionReq = VersionReq { storage: .Any, has_pre: false }	The wildcard requirement `*` matching any non-prerelease version.	pkg/semver/diff_tests.blood:164
+fn		semver.Comparator.parse	251	fn Comparator.parse(input: str) -> Comparator fails { Error }	Parses a single `Comparator` from `input`.	pkg/semver/diff_tests.blood:142
+fn		semver.Comparator.parse_bytes	262	fn Comparator.parse_bytes(bytes: [u8]) -> Comparator fails { Error }	Parses a single `Comparator` from raw ASCII bytes.	
+fn		semver.VersionReq.parse	359	fn VersionReq.parse(input: str) -> VersionReq fails { Error }	Parses a Cargo-dialect `VersionReq` from `input`.	pkg/semver/diff_tests.blood:19
+fn		semver.VersionReq.parse_bytes	365	fn VersionReq.parse_bytes(bytes: [u8]) -> VersionReq fails { Error }	Parses a Cargo-dialect `VersionReq` from raw ASCII bytes.	pkg/semver/diff_tests.blood:68
+fn		semver.VersionReq.from_comparators	370	fn VersionReq.from_comparators(move comparators: Vec<Comparator>) -> VersionReq	Builds a `VersionReq` from a list of comparators (empty list produces `VersionReq.STAR`).	pkg/semver/diff_tests.blood:153
+fn		semver.VersionReq.is_any	400	fn VersionReq.is_any(req: VersionReq) -> bool	Whether `req` is the empty/wildcard requirement `*`.	
+fn		semver.VersionReq.len	406	fn VersionReq.len(req: VersionReq) -> u64	Number of comparators in `req` (`0` for `*`).	
+fn		semver.VersionReq.comparator_cloned	416	fn VersionReq.comparator_cloned(req: VersionReq, index: u64) -> Option<Comparator>	Returns a clone of the `index`-th comparator, or `.None` if out of bounds.	
+fn		semver.VersionReq.comparators	430	fn VersionReq.comparators(req: VersionReq) -> Vec<Comparator>	Returns all comparators as an owned `Vec<Comparator>`.	
+fn		semver.Comparator.matches	551	fn Comparator.matches(cmp: Comparator, ver: Version) -> bool	Evaluates whether `ver` satisfies this single `Comparator`, enforcing the Cargo pre-release opt-in rule with zero clones and zero heap allocations.	
+fn		semver.VersionReq.matches	561	fn VersionReq.matches(req: VersionReq, ver: Version) -> bool	Evaluates whether `ver` satisfies `req` under Cargo-dialect SemVer semantics.	
+fn		semver.Comparator.push_to	622	fn Comparator.push_to(cmp: Comparator, mut s: str)	Appends the canonical textual form of `cmp` onto `s`.	
+fn		semver.Comparator.to_str	627	fn Comparator.to_str(cmp: Comparator) -> str	Formats `cmp` into an owned `str`.	
+fn		semver.VersionReq.push_to	634	fn VersionReq.push_to(req: VersionReq, mut s: str)	Appends the canonical textual form of `req` onto `s` (`"*"` when empty).	
+fn		semver.VersionReq.to_str	653	fn VersionReq.to_str(req: VersionReq) -> str	Formats `req` into an owned `str`.	
+> pkg/semver/version.blood
+namespace		semver	2	namespace semver	Strict SemVer 2.0.0 version type (`Version`), parsing, ordering, and formatting.	
+struct		semver.Version	13	struct Version { major: u64, minor: u64, patch: u64, pre: Prerelease = Prerelease.EMPTY, build: BuildMetadata = BuildMetadata.EMPTY }	A strict Semantic Versioning 2.0.0 version (`major.minor.patch[-pre][+build]`).	pkg/semver/diff_tests.blood:6
+fn		semver.Version.new	23	fn Version.new(major: u64, minor: u64, patch: u64) -> Version	Creates a normal release version `major.minor.patch` with empty pre-release and build metadata.	
+fn		semver.Version.parse	198	fn Version.parse(input: str) -> Version fails { Error }	Parses a strict SemVer 2.0.0 version from `input`.	pkg/semver/diff_tests.blood:6
+fn		semver.Version.parse_bytes	205	fn Version.parse_bytes(bytes: [u8]) -> Version fails { Error }	Parses a strict SemVer 2.0.0 version from raw ASCII bytes.	pkg/semver/diff_tests.blood:315
+fn		semver.Version.is_prerelease	211	fn Version.is_prerelease(v: Version) -> bool	Whether `v` carries a non-empty pre-release tag.	
+fn		semver.Version.has_build	215	fn Version.has_build(v: Version) -> bool	Whether `v` carries non-empty build metadata.	
+fn		semver.Version.cmp_precedence	219	fn Version.cmp_precedence(a: Version, b: Version) -> Ordering	Compares `a` and `b` according to SemVer 2.0.0 §11 precedence, ignoring `build` metadata.	
+fn		semver.Version.eq_precedence	240	fn Version.eq_precedence(a: Version, b: Version) -> bool	Whether `a` and `b` have identical SemVer 2.0.0 §11 precedence (ignoring `build` metadata).	
+fn		semver.Version.formatted_len	247	fn Version.formatted_len(v: Version) -> u64	Exact formatted byte length of `v` in canonical `major.minor.patch[-pre][+build]` form.	
+fn		semver.Version.format_into	264	fn Version.format_into(v: Version, mut buf: [u8]) -> u64 fails { std.Overflow }	Formats `v` into `buf` with zero heap allocations, returning the number of bytes written. Fails with `std.Overflow` if `buf.len() < v.formatted_len()`.	
+fn		semver.Version.push_to	293	fn Version.push_to(v: Version, mut s: str)	Appends the canonical SemVer 2.0.0 string representation of `v` onto `s`.	
+fn		semver.Version.to_str	314	fn Version.to_str(v: Version) -> str	Formats `v` into an owned `str` (inline SSO with zero heap allocations when `<= 23` bytes).	

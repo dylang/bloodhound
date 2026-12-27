@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="260">
+  <filter id="wet" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".011 .013" numOctaves="2" seed="8"/>
+    <feGaussianBlur stdDeviation="3.5" result="pool"/>
+    <feDiffuseLighting in="pool" surfaceScale="42" diffuseConstant="1.12" lighting-color="#cf1734"><feDistantLight azimuth="250" elevation="60"/></feDiffuseLighting>
+    <feGaussianBlur stdDeviation="2.5" result="body"/>
+    <feSpecularLighting in="pool" surfaceScale="46" specularConstant="1.25" specularExponent="70" lighting-color="#ffc9c4"><feDistantLight azimuth="250" elevation="38"/></feSpecularLighting>
+    <feGaussianBlur stdDeviation="1.8" result="shine"/>
+    <feComposite in="shine" in2="body" operator="arithmetic" k2="1" k3="1"/>
+  </filter>
+  <rect width="100%" height="100%" filter="url(#wet)"/>
+</svg>

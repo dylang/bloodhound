@@ -1,0 +1,396 @@
+> pkg/proto/gen/api.blood
+namespace		proto.gen	2	namespace proto.gen	Public pipeline entry points for the pure schema front end.	
+fn		proto.gen.build_schema	28	fn build_schema(move sources: Vec<SourceFile>) -> SchemaResult	Parses and resolves a sorted set of proto-root-relative source files for plain bindings. Returns no schema when any syntax or validation diagnostic was produced.	pkg/proto/gen/descriptor_tests.blood:401
+fn		proto.gen.build_schema_grpc	33	fn build_schema_grpc(move sources: Vec<SourceFile>) -> SchemaResult	Parses and resolves sources including names emitted only by --grpc sidecars.	pkg/proto/gen/diag_tests.blood:287
+fn		proto.gen.build_one	38	fn build_one(path: str, source: str) -> SchemaResult	Convenience wrapper for a single source file (plain bindings).	pkg/proto/gen/descriptor_tests.blood:345
+fn		proto.gen.build_one_grpc	45	fn build_one_grpc(path: str, source: str) -> SchemaResult	Convenience wrapper for a single source file including --grpc-only helper names.	pkg/proto/gen/generate_grpc_tests.blood:16
+> pkg/proto/gen/breaking.blood
+namespace		proto.gen	17	namespace proto.gen	Layered Protobuf breaking-change checker over two `ProtoLock` snapshots (`WIRE`, `WIRE_JSON`, `PACKAGE`, `FILE`).	
+enum		proto.gen.RuleSet	20	enum RuleSet { Wire, WireJson, Package, File }		apps/bproto/main.blood:17
+variant		proto.gen.RuleSet.Wire	21	RuleSet.Wire	One of the 4 values that `RuleSet` can be.	
+variant		proto.gen.RuleSet.WireJson	22	RuleSet.WireJson	One of the 4 values that `RuleSet` can be.	
+variant		proto.gen.RuleSet.Package	23	RuleSet.Package	One of the 4 values that `RuleSet` can be.	
+variant		proto.gen.RuleSet.File	24	RuleSet.File	One of the 4 values that `RuleSet` can be.	
+fn		proto.gen.RuleSet.parse	27	fn RuleSet.parse(name: str) -> Option<RuleSet>		apps/bproto/main.blood:153
+fn		proto.gen.RuleSet.name	37	fn RuleSet.name(r: RuleSet) -> str		
+enum		proto.gen.BreakingCode	60	enum BreakingCode { FieldRemovedWithoutReserve, FieldTypeIncompatible, FieldCardinalityChanged, FieldPresenceChanged, FieldOneofChanged, FieldPackedChanged, ReservedNumberReused, ReservedRangeRemoved, EnumValueRemovedWithoutReserve, EnumZeroValueChanged, MethodSignatureChanged, .. }		pkg/proto/gen/lock_tests.blood:11
+variant		proto.gen.BreakingCode.FieldRemovedWithoutReserve	61	BreakingCode.FieldRemovedWithoutReserve	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FieldTypeIncompatible	62	BreakingCode.FieldTypeIncompatible	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FieldCardinalityChanged	63	BreakingCode.FieldCardinalityChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FieldPresenceChanged	64	BreakingCode.FieldPresenceChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FieldOneofChanged	65	BreakingCode.FieldOneofChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FieldPackedChanged	66	BreakingCode.FieldPackedChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.ReservedNumberReused	67	BreakingCode.ReservedNumberReused	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.ReservedRangeRemoved	68	BreakingCode.ReservedRangeRemoved	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.EnumValueRemovedWithoutReserve	69	BreakingCode.EnumValueRemovedWithoutReserve	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.EnumZeroValueChanged	70	BreakingCode.EnumZeroValueChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.MethodSignatureChanged	71	BreakingCode.MethodSignatureChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.MethodStreamingChanged	72	BreakingCode.MethodStreamingChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FieldRemovedWithoutNameReserve	73	BreakingCode.FieldRemovedWithoutNameReserve	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.EnumValueRemovedWithoutNameReserve	74	BreakingCode.EnumValueRemovedWithoutNameReserve	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FieldJsonNameChanged	75	BreakingCode.FieldJsonNameChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.EnumValueNameChanged	76	BreakingCode.EnumValueNameChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.ReservedNameReused	77	BreakingCode.ReservedNameReused	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.MessageDeleted	78	BreakingCode.MessageDeleted	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.EnumDeleted	79	BreakingCode.EnumDeleted	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.ServiceDeleted	80	BreakingCode.ServiceDeleted	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.MethodDeleted	81	BreakingCode.MethodDeleted	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FieldDeleted	82	BreakingCode.FieldDeleted	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.EnumValueDeleted	83	BreakingCode.EnumValueDeleted	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.ReservedNameRemoved	84	BreakingCode.ReservedNameRemoved	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FieldNameChanged	85	BreakingCode.FieldNameChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FileDeleted	86	BreakingCode.FileDeleted	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FilePackageChanged	87	BreakingCode.FilePackageChanged	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FileMovedType	88	BreakingCode.FileMovedType	One of the 29 values that `BreakingCode` can be.	
+variant		proto.gen.BreakingCode.FileMovedService	89	BreakingCode.FileMovedService	One of the 29 values that `BreakingCode` can be.	
+fn		proto.gen.BreakingCode.rule	92	fn BreakingCode.rule(c: BreakingCode) -> str		
+struct		proto.gen.BreakingChange	128	struct BreakingChange { code: BreakingCode, rule: str, location: str, message: str, help: str }	One detected breaking change with an actionable repair hint.	pkg/proto/gen/lock_tests.blood:11
+fn		proto.gen.check_breaking	1015	fn check_breaking(baseline: ProtoLock, current: ProtoLock, rules: RuleSet) -> Vec<BreakingChange>	Compares `current` against `baseline` under `rules` and returns all breaking changes in deterministic order.	pkg/proto/gen/lock_tests.blood:53
+fn		proto.gen.render_breaking	1127	fn render_breaking(changes: Vec<BreakingChange>) -> str	Formats breaking changes as stable diagnostic lines with indented `help:` hints.	pkg/proto/gen/lock_tests.blood:102
+> pkg/proto/gen/descriptor.blood
+namespace		proto.gen	4	namespace proto.gen	Decoder for google.protobuf.FileDescriptorSet wire bytes. It converts the descriptor model into the same RawFile AST the native .proto parser produces, so validation and generation are shared byte-for-byte between native source and descriptor-set workflows.	
+fn		proto.gen.build_schema_from_descriptor	783	fn build_schema_from_descriptor(bytes: [u8]) -> SchemaResult		pkg/proto/gen/descriptor_tests.blood:349
+fn		proto.gen.build_schema_from_descriptor_grpc	787	fn build_schema_from_descriptor_grpc(bytes: [u8]) -> SchemaResult		apps/bproto/manifest.blood:625
+> pkg/proto/gen/descriptor_write.blood
+namespace		proto.gen	8	namespace proto.gen	Deterministic `google.protobuf.FileDescriptorProto` and `FileDescriptorSet` writer (including `SourceCodeInfo` leading comments) built directly over `proto.Writer`.	
+fn		proto.gen.encode_descriptor_set	50	fn encode_descriptor_set(schema: Schema, options: EmitProtoOptions) -> Vec<u8>	Encodes `schema` as a deterministic binary `google.protobuf.FileDescriptorSet` with files sorted by source `path`.	pkg/proto/gen/diag_tests.blood:685
+> pkg/proto/gen/emit_proto.blood
+namespace		proto.gen	6	namespace proto.gen	Canonical, byte-stable `.proto` text emitter from `proto.gen`'s resolved `FileModel` / `Schema`.	
+enum		proto.gen.ProtoSyntax	13	enum ProtoSyntax { Proto3, Edition2024 }	Target syntax emitted by `emit_proto_with` and `encode_file_descriptor`.	pkg/proto/gen/lock.blood:252
+variant		proto.gen.ProtoSyntax.Proto3	14	ProtoSyntax.Proto3	One of the 2 values that `ProtoSyntax` can be.	
+variant		proto.gen.ProtoSyntax.Edition2024	15	ProtoSyntax.Edition2024	One of the 2 values that `ProtoSyntax` can be.	
+struct		proto.gen.EmitProtoOptions	20	struct EmitProtoOptions { syntax: ProtoSyntax = .Proto3 }	Output options shared by the canonical `.proto` emitter and descriptor writer.	pkg/proto/gen/diag_tests.blood:682
+fn		proto.gen.emit_proto_with	30	fn emit_proto_with(file: FileModel, options: EmitProtoOptions) -> str	Emits canonical, byte-stable `.proto` text for `file` using `opts`.	pkg/proto/gen/emit_proto_tests.blood:198
+fn		proto.gen.emit_proto_all	92	fn emit_proto_all(schema: Schema, options: EmitProtoOptions) -> Vec<GeneratedFile>	Emits canonical `.proto` outputs for every file in `schema`, sorted by source `path`.	pkg/proto/gen/diag_tests.blood:682
+> pkg/proto/gen/generate/codec.blood
+namespace		proto.gen	2	namespace proto.gen	Generated Blood message and oneof codecs: write, encode, decode and merge_reader.	
+> pkg/proto/gen/generate/generate.blood
+namespace		proto.gen	6	namespace proto.gen	Deterministic Blood binding generation from the resolved schema model, targeting the verified pkg/proto codec API: open enums, message structs with write/encode/decode/merge_reader, synthetic map-entry structs with sorted-key writes and last-wins duplicate-key value replacement (merging only…	
+const		proto.gen.MANIFEST_FILE	8	const MANIFEST_FILE: str = "bproto.manifest"		apps/bproto/main.blood:599
+const		proto.gen.DESCRIPTOR_MANIFEST_HEADER	9	const DESCRIPTOR_MANIFEST_HEADER: str = "# @generated by blood-proto v1 descriptor manifest; DO NOT EDIT"		apps/bproto/main.blood:693
+const		proto.gen.MANIFEST_HEADER	10	const MANIFEST_HEADER: str = "# @generated by blood-proto v1 manifest; DO NOT EDIT"		apps/bproto/main.blood:694
+fn		proto.gen.blood_output_path	26	fn blood_output_path(source_path: str) -> str		pkg/proto/gen/generate_grpc_tests.blood:473
+fn		proto.gen.generate_content	101	fn generate_content(schema: Schema, file: FileModel) -> str		pkg/proto/gen/proto_gen_tests.blood:785
+fn		proto.gen.generate_file	127	fn generate_file(schema: Schema, source_path: str) -> Option<GeneratedFile>		pkg/proto/gen/descriptor_tests.blood:358
+fn		proto.gen.generate_all	137	fn generate_all(schema: Schema) -> Vec<GeneratedFile>		pkg/proto/gen/diag_tests.blood:676
+struct		proto.gen.MissingSchema	148	struct MissingSchema { path: str }		pkg/proto/gen/generate_grpc_tests.blood:171
+fn		proto.gen.generate_selected	152	fn generate_selected(schema: Schema, paths: Vec<str>) -> Vec<GeneratedFile> fails { MissingSchema }		pkg/proto/gen/proto_gen_tests.blood:801
+fn		proto.gen.render_manifest	169	fn render_manifest(generated: Vec<GeneratedFile>) -> str		pkg/proto/gen/generate_grpc_tests.blood:127
+fn		proto.gen.render_descriptor_manifest	175	fn render_descriptor_manifest(generated: Vec<GeneratedFile>) -> str	The next descriptor set may omit the old schemas entirely. Record the exact output bytes' digest so prune can verify a file without the old descriptor.	apps/bproto/manifest.blood:699
+> pkg/proto/gen/generate/grpc.blood
+namespace		proto.gen	4	namespace proto.gen	Deterministic typed gRPC service sidecar generation. The message file keeps its existing dependency-free output; `--grpc` emits a sibling `.grpc.blood` with a client, stream/call handles, a server trait and a `grpc.ServerHandler` dispatcher over the reusable typed helpers.	
+fn		proto.gen.blood_grpc_output_path	6	fn blood_grpc_output_path(source_path: str) -> str		pkg/proto/gen/generate_grpc_tests.blood:474
+fn		proto.gen.generate_grpc_content	829	fn generate_grpc_content(schema: Schema, file: FileModel) -> str		pkg/proto/gen/generate_grpc_tests.blood:591
+fn		proto.gen.generate_grpc_file	834	fn generate_grpc_file(schema: Schema, source_path: str) -> Option<GeneratedFile>		pkg/proto/gen/generate_grpc_tests.blood:22
+fn		proto.gen.generate_all_grpc	846	fn generate_all_grpc(schema: Schema) -> Vec<GeneratedFile>		pkg/proto/gen/generate_grpc_tests.blood:125
+fn		proto.gen.generate_selected_grpc	861	fn generate_selected_grpc(schema: Schema, paths: Vec<str>) -> Vec<GeneratedFile> fails { MissingSchema }		pkg/proto/gen/generate_grpc_tests.blood:169
+> pkg/proto/gen/generate/types.blood
+namespace		proto.gen	3	namespace proto.gen	Generated Blood type declarations and schema-graph analysis (boxing, derives, enums, message structs, oneof enums, and map-entry synthesis).	
+> pkg/proto/gen/lexer.blood
+namespace		proto.gen	3	namespace proto.gen	Deterministic proto3 lexer: tokens, string/integer escapes, and source locations. Shared by the recursive-descent reader in `parse.blood`.	
+> pkg/proto/gen/lock.blood
+namespace		proto.gen	7	namespace proto.gen	Canonical `proto.lock` snapshot model, SHA-256 integrity digest, and JSON codec.	
+const		proto.gen.LOCK_FILE	10	const LOCK_FILE: str = "proto.lock"		apps/bproto/main.blood:14
+struct		proto.gen.LockError	14	struct LockError { message: str }	Error returned by `parse_lock` when a lock file is malformed, unsupported, or tampered.	pkg/proto/gen/lock_tests.blood:35
+struct		proto.gen.LockRange	20	struct LockRange { start: i64, end: i64 }	Inclusive reserved tag range (`end` clamped to the protobuf domain max).	pkg/proto/gen/lock_tests.blood:31
+struct		proto.gen.LockField	27	struct LockField { name: str, number: u32, type_name: str, label: str, .Json(omit_empty: true) pub map_key: str = "", .Json(omit_empty: true) pub map_value: str = "", json_name: str, .Json(omit_empty: true) pub oneof: str = "", deprecated: bool = false, .. }	Locked wire and JSON identity of one message field.	pkg/proto/gen/lock_tests.blood:367
+struct		proto.gen.LockMessage	43	struct LockMessage { full_name: str, name: str, fields: Vec<LockField>, reserved_ranges: Vec<LockRange>, reserved_names: Vec<str>, deprecated: bool = false }	Locked identity of one message (identified across revisions by `full_name`).	pkg/proto/gen/lock_tests.blood:457
+struct		proto.gen.LockEnumValue	54	struct LockEnumValue { name: str, number: i32, deprecated: bool = false }	Locked identity of one enum value.	pkg/proto/gen/lock_tests.blood:462
+struct		proto.gen.LockEnum	62	struct LockEnum { full_name: str, name: str, allow_alias: bool, values: Vec<LockEnumValue>, reserved_ranges: Vec<LockRange>, reserved_names: Vec<str>, deprecated: bool = false }	Locked identity of one enum (identified across revisions by `full_name`).	pkg/proto/gen/lock_tests.blood:468
+struct		proto.gen.LockMethod	74	struct LockMethod { name: str, input: str, output: str, client_streaming: bool, server_streaming: bool, deprecated: bool = false }	Locked identity of one RPC method.	pkg/proto/gen/lock_tests.blood:520
+struct		proto.gen.LockService	85	struct LockService { full_name: str, name: str, methods: Vec<LockMethod>, deprecated: bool = false }	Locked identity of one RPC service (identified across revisions by `full_name`).	pkg/proto/gen/lock_tests.blood:528
+struct		proto.gen.LockFile	94	struct LockFile { path: str, package: str, syntax: str, imports: Vec<str>, public_imports: Vec<str>, enums: Vec<LockEnum>, messages: Vec<LockMessage>, services: Vec<LockService>, .Json(omit_empty: true) pub deprecated: Option<bool> = .None }	Locked identity of one `.proto` file.	pkg/proto/gen/lock_tests.blood:454
+struct		proto.gen.ProtoLock	124	struct ProtoLock { .. }	Signed, deterministic `proto.lock` document. Fields are private and JSON decoding stays behind `parse_lock` so external callers cannot construct or mutate an unverified snapshot.	pkg/proto/gen/lock_tests.blood:4
+fn		proto.gen.build_lock	260	fn build_lock(schema: Schema, options: EmitProtoOptions) -> ProtoLock	Builds a deterministic, SHA-256-sealed `ProtoLock` from `schema`.	pkg/proto/gen/lock_tests.blood:8
+fn		proto.gen.render_lock	305	fn render_lock(lock: ProtoLock) -> str	Renders `lock` as canonical, diff-friendly pretty JSON ending with a single newline.	pkg/proto/gen/lock_tests.blood:26
+fn		proto.gen.parse_lock	318	fn parse_lock(text: str) -> ProtoLock fails { LockError }	Parses and verifies a `proto.lock` file, failing closed on invalid JSON, unsupported schema version, or a mismatched SHA-256 `digest`.	pkg/proto/gen/lock_tests.blood:28
+> pkg/proto/gen/model.blood
+namespace		proto.gen	4	namespace proto.gen	The schema model shared by the native `.proto` reader and the descriptor-set decoder. Raw nodes keep source text and spans; resolved nodes carry fully qualified proto names, verified field types, and the information needed to emit deterministic Blood bindings.	
+const		proto.gen.MAX_NESTING_DEPTH	7	const MAX_NESTING_DEPTH: u64 = 100	Maximum nested message depth accepted by both the native reader and descriptor decoder.	pkg/proto/gen/descriptor_tests.blood:515
+const		proto.gen.MAX_SCHEMA_FILES	11	const MAX_SCHEMA_FILES: u64 = 8_192	Maximum number of files in one schema, for both `.proto` sources and descriptor sets. Import visibility is a dense `n * n` bitset pair, so this also bounds it at 16 MiB.	pkg/proto/gen/descriptor_tests.blood:984
+enum		proto.gen.Code	15	enum Code { Syntax, InvalidFieldNumber, InvalidEnum, InvalidImport, BloodNameCollision, IllegalTypeOrLabel, InvalidDescriptor }	A checkable schema diagnostic category. The printed code is `proto[E00]` .. `proto[E06]`.	pkg/proto/gen/descriptor_tests.blood:420
+variant		proto.gen.Code.Syntax	16	Code.Syntax	One of the 7 values that `Code` can be.	pkg/proto/gen/diag_tests.blood:20
+variant		proto.gen.Code.InvalidFieldNumber	17	Code.InvalidFieldNumber	One of the 7 values that `Code` can be.	pkg/proto/gen/diag_tests.blood:28
+variant		proto.gen.Code.InvalidEnum	18	Code.InvalidEnum	One of the 7 values that `Code` can be.	pkg/proto/gen/diag_tests.blood:59
+variant		proto.gen.Code.InvalidImport	19	Code.InvalidImport	One of the 7 values that `Code` can be.	pkg/proto/gen/diag_tests.blood:87
+variant		proto.gen.Code.BloodNameCollision	20	Code.BloodNameCollision	One of the 7 values that `Code` can be.	pkg/proto/gen/diag_tests.blood:152
+variant		proto.gen.Code.IllegalTypeOrLabel	21	Code.IllegalTypeOrLabel	One of the 7 values that `Code` can be.	pkg/proto/gen/descriptor_tests.blood:932
+variant		proto.gen.Code.InvalidDescriptor	22	Code.InvalidDescriptor	One of the 7 values that `Code` can be.	pkg/proto/gen/descriptor_tests.blood:420
+fn		proto.gen.Code.code	25	fn Code.code(c: Code) -> str		
+fn		proto.gen.Code.slug	37	fn Code.slug(c: Code) -> str		
+struct		proto.gen.Span	51	struct Span { line: u64 = 1, col: u64 = 1, offset: u64 = 0 }	A one-based line and column with a zero-based byte offset in the source file.	pkg/proto/gen/emit_proto_tests.blood:162
+struct		proto.gen.Related	58	struct Related { file: str, span: Span, message: str }	A secondary source location cited by a name collision or import rule.	pkg/proto/gen/resolve.blood:122
+struct		proto.gen.Diagnostic	65	struct Diagnostic { code: Code, file: str, span: Span, message: str, related: Option<Related> = .None }	One schema error at a source location.	pkg/proto/gen/diag_tests.blood:7
+fn		proto.gen.Diagnostic.render	73	fn Diagnostic.render(d: Diagnostic) -> str		
+fn		proto.gen.render_diagnostics	81	fn render_diagnostics(ds: Vec<Diagnostic>) -> str		pkg/proto/gen/generate_grpc_tests.blood:181
+struct		proto.gen.SourceFile	92	struct SourceFile { path: str, source: str }	A named source input for the pure builder. `path` is proto-root relative, e.g. `buildlog/v1/buildlog.proto`.	pkg/proto/gen/descriptor_tests.blood:398
+struct		proto.gen.SchemaResult	97	struct SchemaResult { schema: Option<Schema>, diagnostics: Vec<Diagnostic> }		pkg/proto/gen/descriptor_tests.blood:345
+enum		proto.gen.RawLabel	107	enum RawLabel { Singular, Optional, Repeated, Required }		pkg/proto/gen/descriptor_tests.blood:595
+variant		proto.gen.RawLabel.Singular	108	RawLabel.Singular	One of the 4 values that `RawLabel` can be.	pkg/proto/gen/descriptor_tests.blood:595
+variant		proto.gen.RawLabel.Optional	109	RawLabel.Optional	One of the 4 values that `RawLabel` can be.	pkg/proto/gen/descriptor_tests.blood:896
+variant		proto.gen.RawLabel.Repeated	110	RawLabel.Repeated	One of the 4 values that `RawLabel` can be.	pkg/proto/gen/descriptor_tests.blood:595
+variant		proto.gen.RawLabel.Required	111	RawLabel.Required	One of the 4 values that `RawLabel` can be.	
+struct		proto.gen.RawField	114	struct RawField { name: str, number: i64, label: RawLabel, type_name: str, is_map: bool, map_key: str, map_value: str, packed: Option<bool>, json_name: Option<str> = .None, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:462
+struct		proto.gen.RawOneof	128	struct RawOneof { name: str, fields: Vec<RawField>, span: Span }		pkg/proto/gen/descriptor.blood:570
+enum		proto.gen.RawMember	134	enum RawMember { Field { field: RawField }, Oneof { oneof: RawOneof } }		pkg/proto/gen/descriptor_tests.blood:592
+variant		proto.gen.RawMember.Field	135	RawMember.Field { field: RawField }	One of the 2 values that `RawMember` can be.	pkg/proto/gen/descriptor.blood:577
+variant		proto.gen.RawMember.Oneof	136	RawMember.Oneof { oneof: RawOneof }	One of the 2 values that `RawMember` can be.	pkg/proto/gen/descriptor.blood:570
+struct		proto.gen.RawEnumValue	139	struct RawEnumValue { name: str, number: i64, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:210
+struct		proto.gen.ReservedRange	147	struct ReservedRange { start: i64, end: i64, span: Span }		pkg/proto/gen/emit_proto_tests.blood:166
+struct		proto.gen.ReservedName	153	struct ReservedName { name: str, span: Span }		pkg/proto/gen/emit_proto_tests.blood:167
+struct		proto.gen.RawEnum	158	struct RawEnum { name: str, values: Vec<RawEnumValue>, allow_alias: bool, reserved_ranges: Vec<ReservedRange>, reserved_names: Vec<ReservedName>, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor_tests.blood:541
+struct		proto.gen.RawMessage	168	struct RawMessage { name: str, members: Vec<RawMember>, nested_enums: Vec<RawEnum>, nested_messages: Vec<RawMessage>, reserved_ranges: Vec<ReservedRange>, reserved_names: Vec<ReservedName>, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:514
+struct		proto.gen.RawMethod	179	struct RawMethod { name: str, input: str, output: str, client_streaming: bool, server_streaming: bool, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:300
+struct		proto.gen.RawService	189	struct RawService { name: str, methods: Vec<RawMethod>, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:322
+struct		proto.gen.RawImport	196	struct RawImport { path: str, public: bool, span: Span }		pkg/proto/gen/descriptor.blood:608
+struct		proto.gen.RawFile	202	struct RawFile { path: str, syntax: str, has_syntax: bool, package: str, imports: Vec<RawImport>, enums: Vec<RawEnum>, messages: Vec<RawMessage>, services: Vec<RawService>, deprecated: bool = false, span: Span, source_sha256: str = "", from_descriptor: bool = false }		pkg/proto/gen/api.blood:13
+enum		proto.gen.Scalar	222	enum Scalar { Double, Float, Int32, Int64, Uint32, Uint64, Sint32, Sint64, Fixed32, Fixed64, Sfixed32, Sfixed64, Bool, String, Bytes }		pkg/proto/gen/descriptor_tests.blood:39
+variant		proto.gen.Scalar.Double	223	Scalar.Double	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Float	224	Scalar.Float	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Int32	225	Scalar.Int32	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Int64	226	Scalar.Int64	One of the 15 values that `Scalar` can be.	pkg/proto/gen/proto_gen_tests.blood:683
+variant		proto.gen.Scalar.Uint32	227	Scalar.Uint32	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Uint64	228	Scalar.Uint64	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Sint32	229	Scalar.Sint32	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Sint64	230	Scalar.Sint64	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Fixed32	231	Scalar.Fixed32	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Fixed64	232	Scalar.Fixed64	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Sfixed32	233	Scalar.Sfixed32	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Sfixed64	234	Scalar.Sfixed64	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Bool	235	Scalar.Bool	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.String	236	Scalar.String	One of the 15 values that `Scalar` can be.	pkg/proto/gen/generate/codec.blood:313
+variant		proto.gen.Scalar.Bytes	237	Scalar.Bytes	One of the 15 values that `Scalar` can be.	pkg/proto/gen/generate/codec.blood:315
+fn		proto.gen.scalar_from_name	240	fn scalar_from_name(name: str) -> Option<Scalar>		pkg/proto/gen/emit_proto.blood:397
+fn		proto.gen.Scalar.proto_name	261	fn Scalar.proto_name(s: Scalar) -> str		
+fn		proto.gen.Scalar.blood_type	282	fn Scalar.blood_type(s: Scalar) -> str	Blood's spelling for a scalar field type.	
+fn		proto.gen.Scalar.default_literal	302	fn Scalar.default_literal(s: Scalar) -> str		
+fn		proto.gen.Scalar.is_packable	314	fn Scalar.is_packable(s: Scalar) -> bool	Whether a scalar may use the packed repeated representation.	
+enum		proto.gen.MapKey	319	enum MapKey { Int32, Int64, Uint32, Uint64, Sint32, Sint64, Fixed32, Fixed64, Sfixed32, Sfixed64, Bool, String }		pkg/proto/gen/descriptor_tests.blood:59
+variant		proto.gen.MapKey.Int32	320	MapKey.Int32	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Int64	321	MapKey.Int64	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Uint32	322	MapKey.Uint32	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Uint64	323	MapKey.Uint64	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Sint32	324	MapKey.Sint32	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Sint64	325	MapKey.Sint64	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Fixed32	326	MapKey.Fixed32	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Fixed64	327	MapKey.Fixed64	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Sfixed32	328	MapKey.Sfixed32	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Sfixed64	329	MapKey.Sfixed64	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Bool	330	MapKey.Bool	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.String	331	MapKey.String	One of the 12 values that `MapKey` can be.	
+fn		proto.gen.map_key_from_name	334	fn map_key_from_name(name: str) -> Option<MapKey>		pkg/proto/gen/validate.blood:371
+fn		proto.gen.MapKey.proto_name	352	fn MapKey.proto_name(k: MapKey) -> str		
+fn		proto.gen.MapKey.blood_type	369	fn MapKey.blood_type(k: MapKey) -> str		
+enum		proto.gen.Label	381	enum Label { Singular, Optional, Repeated }		pkg/proto/gen/descriptor_tests.blood:164
+variant		proto.gen.Label.Singular	382	Label.Singular	One of the 3 values that `Label` can be.	
+variant		proto.gen.Label.Optional	383	Label.Optional	One of the 3 values that `Label` can be.	pkg/proto/gen/descriptor_tests.blood:164
+variant		proto.gen.Label.Repeated	384	Label.Repeated	One of the 3 values that `Label` can be.	pkg/proto/gen/descriptor_tests.blood:756
+enum		proto.gen.TypeRef	387	enum TypeRef { Scalar { scalar: Scalar }, Message { name: str }, Enum { name: str } }		pkg/proto/gen/descriptor_tests.blood:76
+variant		proto.gen.TypeRef.Scalar	388	TypeRef.Scalar { scalar: Scalar }	One of the 3 values that `TypeRef` can be.	pkg/proto/gen/descriptor_tests.blood:641
+variant		proto.gen.TypeRef.Message	389	TypeRef.Message { name: str }	One of the 3 values that `TypeRef` can be.	pkg/proto/gen/proto_gen_tests.blood:672
+variant		proto.gen.TypeRef.Enum	390	TypeRef.Enum { name: str }	One of the 3 values that `TypeRef` can be.	pkg/proto/gen/proto_gen_tests.blood:675
+enum		proto.gen.FieldType	393	enum FieldType { Plain { typ: TypeRef }, Map { key: MapKey, value: TypeRef } }		pkg/proto/gen/descriptor_tests.blood:752
+variant		proto.gen.FieldType.Plain	394	FieldType.Plain { typ: TypeRef }	One of the 2 values that `FieldType` can be.	pkg/proto/gen/generate/types.blood:399
+variant		proto.gen.FieldType.Map	395	FieldType.Map { key: MapKey, value: TypeRef }	One of the 2 values that `FieldType` can be.	pkg/proto/gen/descriptor_tests.blood:752
+struct		proto.gen.Field	398	struct Field { name: str, number: u32, label: Label, typ: FieldType, packed: Option<bool>, span: Span, json_name: Option<str> = .None, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:195
+struct		proto.gen.Oneof	410	struct Oneof { name: str, fields: Vec<Field>, span: Span, doc: str = "" }		pkg/proto/gen/generate/codec.blood:80
+enum		proto.gen.Member	417	enum Member { Field { field: Field }, Oneof { oneof: Oneof } }		pkg/proto/gen/emit_proto.blood:196
+variant		proto.gen.Member.Field	418	Member.Field { field: Field }	One of the 2 values that `Member` can be.	pkg/proto/gen/generate/codec.blood:444
+variant		proto.gen.Member.Oneof	419	Member.Oneof { oneof: Oneof }	One of the 2 values that `Member` can be.	pkg/proto/gen/generate/codec.blood:454
+struct		proto.gen.EnumValue	422	struct EnumValue { name: str, blood_name: str, number: i32, span: Span, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/emit_proto_tests.blood:162
+struct		proto.gen.Enum	431	struct Enum { name: str, blood_name: str, full_name: str, allow_alias: bool, values: Vec<EnumValue>, span: Span, reserved_ranges: Vec<ReservedRange> = [], reserved_names: Vec<ReservedName> = [], deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:139
+struct		proto.gen.Message	444	struct Message { name: str, blood_name: str, full_name: str, members: Vec<Member>, span: Span, reserved_ranges: Vec<ReservedRange> = [], reserved_names: Vec<ReservedName> = [], deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:157
+struct		proto.gen.Method	456	struct Method { name: str, input: str, output: str, client_streaming: bool, server_streaming: bool, span: Span, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:231
+struct		proto.gen.Service	467	struct Service { name: str, full_name: str, methods: Vec<Method>, span: Span, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:227
+struct		proto.gen.Import	476	struct Import { path: str, public: bool, span: Span }		pkg/proto/gen/emit_proto.blood:126
+struct		proto.gen.FileModel	482	struct FileModel { path: str, package: str, imports: Vec<Import>, enums: Vec<Enum>, messages: Vec<Message>, services: Vec<Service>, deprecated: bool = false, source_sha256: str, from_descriptor: bool, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:157
+struct		proto.gen.Schema	495	struct Schema { files: Vec<FileModel> }		pkg/proto/gen/descriptor_tests.blood:157
+struct		proto.gen.GeneratedFile	500	struct GeneratedFile { source_path: str, output_path: str, content: str, source_sha256: str }	One generated output path and its deterministic file bytes.	pkg/proto/gen/descriptor_tests.blood:358
+fn		proto.gen.Schema.file	507	fn Schema.file(schema: Schema, path: str) -> Option<FileModel>		
+> pkg/proto/gen/naming.blood
+namespace		proto.gen	2	namespace proto.gen	Blood identifier escaping and proto-to-Blood name derivation shared by every emitter.	
+> pkg/proto/gen/parse.blood
+namespace		proto.gen	2	namespace proto.gen	Deterministic recursive-descent proto3 reader: source text to the raw AST in `model.blood`.	
+struct		proto.gen.RawParse	4	struct RawParse { raw: Option<RawFile>, diagnostics: Vec<Diagnostic> }		pkg/proto/gen/diag_tests.blood:494
+fn		proto.gen.parse_proto	666	fn parse_proto(path: str, source: str) -> RawParse	Parses one `.proto` source file. Lexical or grammar errors return a diagnostic at the token.	pkg/proto/gen/diag_tests.blood:494
+> pkg/proto/gen/resolve.blood
+namespace		proto.gen	3	namespace proto.gen	Shared schema resolution state: symbols, import graph and visibility, Blood name collision table, and scoped proto type-name resolution.	
+> pkg/proto/gen/validate.blood
+namespace		proto.gen	4	namespace proto.gen	Validation and resolved-model construction over the raw proto3 AST. Enforces the proto3 wire rules (E01/E02), imports and public visibility (E03), Blood namespace collisions (E04), and type/label restrictions (E05).	
+> pkg/proto/reader/packed_fixed.blood
+namespace		proto	2	namespace proto	Bulk packed fixed32/64 and float/double decoders and matching `Reader.read_repeated_*` methods.	
+fn		proto.Reader.read_repeated_fixed32	141	fn Reader.read_repeated_fixed32(r: Reader, data: [u8], f: Field, mut out: Vec<u32>) fails { Error }		
+fn		proto.Reader.read_repeated_sfixed32	144	fn Reader.read_repeated_sfixed32(r: Reader, data: [u8], f: Field, mut out: Vec<i32>) fails { Error }		
+fn		proto.Reader.read_repeated_float	147	fn Reader.read_repeated_float(r: Reader, data: [u8], f: Field, mut out: Vec<f32>) fails { Error }		
+fn		proto.Reader.read_repeated_fixed64	150	fn Reader.read_repeated_fixed64(r: Reader, data: [u8], f: Field, mut out: Vec<u64>) fails { Error }		
+fn		proto.Reader.read_repeated_sfixed64	153	fn Reader.read_repeated_sfixed64(r: Reader, data: [u8], f: Field, mut out: Vec<i64>) fails { Error }		
+fn		proto.Reader.read_repeated_double	188	fn Reader.read_repeated_double(r: Reader, data: [u8], f: Field, mut out: Vec<f64>) fails { Error }		
+> pkg/proto/reader/packed_varint.blood
+namespace		proto	6	namespace proto	SIMD packed varint and bool decoders, Masked-VByte lookup tables, and `Reader.read_repeated_*` varint and enum methods.	
+fn		proto.Reader.read_repeated_uint64	549	fn Reader.read_repeated_uint64(r: Reader, data: [u8], f: Field, mut out: Vec<u64>) fails { Error }		
+fn		proto.Reader.read_repeated_uint32	554	fn Reader.read_repeated_uint32(r: Reader, data: [u8], f: Field, mut out: Vec<u32>) fails { Error }		
+fn		proto.Reader.read_repeated_int64	559	fn Reader.read_repeated_int64(r: Reader, data: [u8], f: Field, mut out: Vec<i64>) fails { Error }		
+fn		proto.Reader.read_repeated_int32	564	fn Reader.read_repeated_int32(r: Reader, data: [u8], f: Field, mut out: Vec<i32>) fails { Error }		
+fn		proto.Reader.read_repeated_sint32	569	fn Reader.read_repeated_sint32(r: Reader, data: [u8], f: Field, mut out: Vec<i32>) fails { Error }		
+fn		proto.Reader.read_repeated_sint64	574	fn Reader.read_repeated_sint64(r: Reader, data: [u8], f: Field, mut out: Vec<i64>) fails { Error }		
+fn		proto.Reader.read_repeated_bool	579	fn Reader.read_repeated_bool(r: Reader, data: [u8], f: Field, mut out: Vec<bool>) fails { Error }		
+fn		proto.Reader.read_repeated_enum_i32	585	fn Reader.read_repeated_enum_i32(r: Reader, data: [u8], f: Field, mut out: Vec<i32>) fails { Error }		
+> pkg/proto/reader.blood
+namespace		proto	3	namespace proto	Bounded Protobuf wire reader: forward field iteration, typed value access, nested readers, packed/unpacked repeated values, groups and unknown-field preservation.	
+struct		proto.Field	8	struct Field { .. }	One parsed field. Its offsets and decoded varint/length are absolute in the message slice `Reader.next` iterated; fields are private so every instance came from a checked reader.	pkg/proto/limits_tests.blood:4
+fn		proto.Field.number	25	fn Field.number(f: Field) -> u32	The validated field number (`1..=536_870_911`).	pkg/log/otlp/otlp_tests.blood:11
+fn		proto.Field.wire	29	fn Field.wire(f: Field) -> WireType	The field's wire type.	
+fn		proto.Field.start	33	fn Field.start(f: Field) -> u64	Absolute offset of the field's key byte in the message slice.	
+fn		proto.Field.end	37	fn Field.end(f: Field) -> u64	Absolute offset just past the field (for a group, past its end tag).	
+fn		proto.Field.raw	41	fn Field.raw(f: Field, data: [u8]) -> [u8]	The complete encoded field bytes, including key, length prefix and group end tag.	
+fn		proto.Field.payload	48	fn Field.payload(f: Field, data: [u8]) -> [u8]	Raw value bytes: the encoded varint/fixed bytes, the length-delimited payload, or a group's content without its end tag.	pkg/log/otlp/otlp_tests.blood:279
+struct		proto.Reader	59	struct Reader { .. }	Forward, bounded field iterator over one message slice. A reader is Copy so child readers can return by value; pass the same message slice to every method, including on child readers.	pkg/proto/codec_tests.blood:57
+fn		proto.Reader.new	144	fn Reader.new(data: [u8], opts: Options) -> Reader fails { Error }	A top-level reader over `data`, positioned at byte 0. Fails `MessageTooLarge` when the input exceeds `opts.max_message_bytes`.	pkg/proto/codec_tests.blood:71
+fn		proto.Reader.options	153	fn Reader.options(r: Reader) -> Options		
+fn		proto.Reader.depth	155	fn Reader.depth(r: Reader) -> u64		
+fn		proto.Reader.at	157	fn Reader.at(r: Reader) -> u64		
+fn		proto.Reader.remaining	159	fn Reader.remaining(r: Reader) -> u64		
+fn		proto.Reader.is_empty	163	fn Reader.is_empty(r: Reader) -> bool		
+fn		proto.Reader.next	580	fn Reader.next(mut r: Reader, data: [u8]) -> Option<Field> fails { Error }	Parses the next field, returning `.None` exactly at the end of this reader's slice. A group field is skipped as one field (with bounded iterative nested parsing) and returned with its raw span and content span; an unmatched top-level end tag fails `UnexpectedEndGroup`.	
+fn		proto.Reader.expect_wire	618	fn Reader.expect_wire(r: Reader, f: Field, want: WireType) fails { Error }	Fails with `UnexpectedWire` unless `f` has wire type `want`.	
+fn		proto.Reader.unexpected_wire	626	fn Reader.unexpected_wire(r: Reader, f: Field, want: WireType) fails { Error }	Fails with `UnexpectedWire` naming `want`; a readable alias for generated `else` arms.	
+fn		proto.Reader.uint64	631	fn Reader.uint64(r: Reader, _data: [u8], f: Field) -> u64 fails { Error }		
+fn		proto.Reader.uint32	637	fn Reader.uint32(r: Reader, _data: [u8], f: Field) -> u32 fails { Error }		
+fn		proto.Reader.int64	643	fn Reader.int64(r: Reader, _data: [u8], f: Field) -> i64 fails { Error }		
+fn		proto.Reader.int32	649	fn Reader.int32(r: Reader, _data: [u8], f: Field) -> i32 fails { Error }		
+fn		proto.Reader.sint32	655	fn Reader.sint32(r: Reader, _data: [u8], f: Field) -> i32 fails { Error }		
+fn		proto.Reader.sint64	661	fn Reader.sint64(r: Reader, _data: [u8], f: Field) -> i64 fails { Error }		
+fn		proto.Reader.bool	667	fn Reader.bool(r: Reader, _data: [u8], f: Field) -> bool fails { Error }		
+fn		proto.Reader.enum_i32	673	fn Reader.enum_i32(r: Reader, _data: [u8], f: Field) -> i32 fails { Error }		
+fn		proto.Reader.fixed32	694	fn Reader.fixed32(r: Reader, data: [u8], f: Field) -> u32 fails { Error }		
+fn		proto.Reader.sfixed32	701	fn Reader.sfixed32(r: Reader, data: [u8], f: Field) -> i32 fails { Error }		
+fn		proto.Reader.float	708	fn Reader.float(r: Reader, data: [u8], f: Field) -> f32 fails { Error }		
+fn		proto.Reader.fixed64	715	fn Reader.fixed64(r: Reader, data: [u8], f: Field) -> u64 fails { Error }		
+fn		proto.Reader.sfixed64	722	fn Reader.sfixed64(r: Reader, data: [u8], f: Field) -> i64 fails { Error }		
+fn		proto.Reader.double	729	fn Reader.double(r: Reader, data: [u8], f: Field) -> f64 fails { Error }		
+fn		proto.Reader.bytes_view	737	fn Reader.bytes_view(r: Reader, data: [u8], f: Field) -> [u8] fails { Error }	The raw length-delimited payload without copying or UTF-8 validation.	
+fn		proto.Reader.bytes	744	fn Reader.bytes(r: Reader, data: [u8], f: Field) -> Vec<u8> fails { Error }	A copied length-delimited payload.	
+fn		proto.Reader.string	754	fn Reader.string(r: Reader, data: [u8], f: Field) -> str fails { Error }	A length-delimited UTF-8 string, validated and copied into an owned `str`. Invalid UTF-8 fails `Fault.InvalidUtf8` with the absolute offset of the offending byte.	
+fn		proto.Reader.child	767	fn Reader.child(r: Reader, _data: [u8], f: Field) -> Reader fails { Error }	Child reader over a length-delimited submessage or map-entry payload, at `depth + 1`. Depth limit is checked before returning; field limits restart per message.	
+fn		proto.Reader.group	778	fn Reader.group(r: Reader, _data: [u8], f: Field) -> Reader fails { Error }	Child reader over a group's content (wire `StartGroup`), at `depth + 1`. Its slice excludes the end tag; the outer `next` already validated and consumed the matching end tag.	
+fn		proto.Reader.keep_unknown	790	fn Reader.keep_unknown(r: Reader, data: [u8], f: Field, mut out: UnknownFields) fails { Error }	Preserves `f`'s complete encoded bytes (including a group's end tag) in `out` unless `opts.discard_unknown` is set, failing `UnknownLimit` when the retained total would exceed `opts.max_unknown_bytes`.	
+> pkg/proto/types.blood
+namespace		proto	2	namespace proto	Shared Protobuf wire types, limits, errors and unknown-field storage.	
+const		proto.MAX_FIELD_NUMBER	6	const MAX_FIELD_NUMBER: u32 = 536_870_911	Largest valid Protobuf field number (`2^29 - 1`). Schema-level rules such as the reserved `19000..19999` range belong to the schema generator, not the wire codec.	pkg/proto/unknown_tests.blood:61
+type		proto.FieldNumber	10	type FieldNumber = u32 where self >= 1 && self <= 536_870_911	A wire-valid field number: `1..=MAX_FIELD_NUMBER`. Passing a literal out of range to a refined parameter is a check error; the schema generator still validates its own schema.	pkg/proto/message_tests.blood:109
+enum		proto.WireType	14	enum WireType { Varint, Fixed64, LengthDelimited, StartGroup, EndGroup, Fixed32 }	The six Protobuf wire types (3-bit tag code).	pkg/proto/codec_tests.blood:416
+variant		proto.WireType.Varint	15	WireType.Varint	One of the 6 values that `WireType` can be.	pkg/proto/codec_tests.blood:416
+variant		proto.WireType.Fixed64	16	WireType.Fixed64	One of the 6 values that `WireType` can be.	pkg/proto/wire_tests.blood:396
+variant		proto.WireType.LengthDelimited	17	WireType.LengthDelimited	One of the 6 values that `WireType` can be.	pkg/proto/codec_tests.blood:416
+variant		proto.WireType.StartGroup	18	WireType.StartGroup	One of the 6 values that `WireType` can be.	
+variant		proto.WireType.EndGroup	19	WireType.EndGroup	One of the 6 values that `WireType` can be.	
+variant		proto.WireType.Fixed32	20	WireType.Fixed32	One of the 6 values that `WireType` can be.	pkg/proto/limits_tests.blood:386
+fn		proto.WireType.code	25	fn WireType.code(w: WireType) -> u32	Wire code `0..=5` for `w`.	
+fn		proto.WireType.from_code	38	fn WireType.from_code(code: u32) -> Option<WireType>	Parse a 3-bit wire code; codes 6 and 7 are invalid and return `.None`.	pkg/proto/wire_tests.blood:678
+struct		proto.Options	53	struct Options { max_message_bytes: u64 = 4_194_304, max_depth: u64 = 100, max_fields: u64 = 1_048_576, max_unknown_bytes: u64 = 4_194_304, discard_unknown: bool = false }	Decode policy shared by a reader and its nested child readers. A reader belongs to one message slice; child readers inherit these limits and count depth from the top-level message.	pkg/proto/codec_tests.blood:69
+fn		proto.Options.standard	68	fn Options.standard() -> Options	Standard limits: 4 MiB messages/unknown bytes, depth 100, 1,048,576 fields, keep unknowns.	pkg/proto/codec_tests.blood:237
+enum		proto.Fault	73	enum Fault { InvalidKey { value: u64 }, InvalidFieldNumber { number: u64 }, InvalidWireType { wire: u32 }, TruncatedVarint, VarintOverflow, TruncatedFixed { needed: u64, remaining: u64 }, LengthOutOfBounds { length: u64, remaining: u64 }, InvalidUtf8, DepthLimit { max: u64 }, .. }	A closed wire-decoder or wire-helper failure kind. `Error.at` carries the absolute byte offset of the key, length prefix, payload start, offending UTF-8 byte or end tag.	pkg/proto/codec_tests.blood:381
+variant		proto.Fault.InvalidKey	74	Fault.InvalidKey { value: u64 }	One of the 17 values that `Fault` can be.	pkg/proto/limits_tests.blood:7
+variant		proto.Fault.InvalidFieldNumber	75	Fault.InvalidFieldNumber { number: u64 }	One of the 17 values that `Fault` can be.	pkg/proto/message_tests.blood:148
+variant		proto.Fault.InvalidWireType	76	Fault.InvalidWireType { wire: u32 }	One of the 17 values that `Fault` can be.	pkg/proto/wire_tests.blood:144
+variant		proto.Fault.TruncatedVarint	77	Fault.TruncatedVarint	One of the 17 values that `Fault` can be.	pkg/proto/limits_tests.blood:225
+variant		proto.Fault.VarintOverflow	78	Fault.VarintOverflow	One of the 17 values that `Fault` can be.	pkg/proto/packed_tests.blood:261
+variant		proto.Fault.TruncatedFixed	79	Fault.TruncatedFixed { needed: u64, remaining: u64 }	One of the 17 values that `Fault` can be.	pkg/proto/limits_tests.blood:498
+variant		proto.Fault.LengthOutOfBounds	80	Fault.LengthOutOfBounds { length: u64, remaining: u64 }	One of the 17 values that `Fault` can be.	pkg/proto/limits_tests.blood:497
+variant		proto.Fault.InvalidUtf8	81	Fault.InvalidUtf8	One of the 17 values that `Fault` can be.	pkg/proto/codec_tests.blood:406
+variant		proto.Fault.UnexpectedEndGroup	82	Fault.UnexpectedEndGroup { field: u32 }	One of the 17 values that `Fault` can be.	pkg/proto/limits_tests.blood:500
+variant		proto.Fault.MismatchedEndGroup	83	Fault.MismatchedEndGroup { expected: u32, found: u32 }	One of the 17 values that `Fault` can be.	pkg/proto/limits_tests.blood:132
+variant		proto.Fault.UnterminatedGroup	84	Fault.UnterminatedGroup { field: u32 }	One of the 17 values that `Fault` can be.	pkg/proto/limits_tests.blood:129
+variant		proto.Fault.DepthLimit	85	Fault.DepthLimit { max: u64 }	One of the 17 values that `Fault` can be.	pkg/proto/codec_tests.blood:381
+variant		proto.Fault.FieldLimit	86	Fault.FieldLimit { max: u64 }	One of the 17 values that `Fault` can be.	pkg/proto/limits_tests.blood:141
+variant		proto.Fault.MessageTooLarge	87	Fault.MessageTooLarge { size: u64, max: u64 }	One of the 17 values that `Fault` can be.	pkg/proto/limits_tests.blood:202
+variant		proto.Fault.UnknownLimit	88	Fault.UnknownLimit { max: u64 }	One of the 17 values that `Fault` can be.	pkg/proto/limits_tests.blood:192
+variant		proto.Fault.UnexpectedWire	89	Fault.UnexpectedWire { number: u32, want: WireType, got: WireType }	One of the 17 values that `Fault` can be.	pkg/proto/codec_tests.blood:416
+variant		proto.Fault.BadPackedLength	90	Fault.BadPackedLength { length: u64, unit: u64 }	One of the 17 values that `Fault` can be.	pkg/proto/packed_tests.blood:255
+struct		proto.Error	95	struct Error { at: u64, fault: Fault }	A decoder or helper error with the absolute byte offset in the message slice.	pkg/proto/codec_tests.blood:57
+fn		proto.field_key	108	fn field_key(number: u32, wire: WireType) -> u64 fails { Error }	Checked dynamic field-key encoder. Generated code uses the refined `FieldNumber` overloads on `Writer`; this helper serves descriptors and reflective callers.	pkg/proto/wire_tests.blood:155
+struct		proto.UnknownFields	118	struct UnknownFields { .. }	Raw encoded bytes of fields a message did not recognize, kept in wire order and re-emitted verbatim (including group end tags) so additive schema changes round-trip losslessly.	pkg/proto/codec_tests.blood:42
+fn		proto.UnknownFields.empty	124	fn UnknownFields.empty() -> UnknownFields	An empty unknown-field set.	pkg/proto/codec_tests.blood:42
+fn		proto.UnknownFields.len	136	fn UnknownFields.len(u: UnknownFields) -> u64	Number of raw encoded bytes retained.	pkg/proto/limits_tests.blood:169
+fn		proto.UnknownFields.is_empty	142	fn UnknownFields.is_empty(u: UnknownFields) -> bool	Whether no unknown field is retained.	pkg/proto/limits_tests.blood:188
+fn		proto.UnknownFields.view_of	148	fn UnknownFields.view_of(u: UnknownFields) -> [u8]	The raw encoded fields, borrowed for writing or inspection.	pkg/proto/codec_tests.blood:299
+fn		proto.UnknownFields.clear	154	fn UnknownFields.clear(mut u: UnknownFields)	Drops every retained field, keeping the buffer allocation.	pkg/proto/scalar_tests.blood:169
+fn		proto.UnknownFields.push_raw	161	fn UnknownFields.push_raw(mut u: UnknownFields, raw: [u8])	Appends already-encoded field bytes without validating them. `Reader.keep_unknown` is the checked decode-side path; this exists for callers merging trusted raw field spans.	pkg/proto/scalar_tests.blood:167
+fn		proto.UnknownFields.merge	167	fn UnknownFields.merge(mut u: UnknownFields, other: UnknownFields)	Appends every field retained in `other` to `u`, preserving wire order.	
+fn		proto.UnknownFields.iter	192	fn UnknownFields.iter(u: UnknownFields) -> Reader fails { Error }	Returns a `Reader` positioned at the start of `u.view_of()` so callers can inspect each retained field (and its raw/payload slices against `u.view_of()`) in wire order.	
+fn		proto.UnknownFields.get	200	fn UnknownFields.get(u: UnknownFields, field: u32) -> Vec<Field> fails { Error }	Returns metadata (`Field`, `Copy`) for every occurrence of wire field `field` in `u`, in wire order, without copying field payloads. Slice `u.view_of()` with `f.raw` or `f.payload`. Returns an empty `Vec` when absent (including out-of-range numbers).	
+fn		proto.UnknownFields.remove	219	fn UnknownFields.remove(mut u: UnknownFields, field: u32) -> u64 fails { Error }	Removes every occurrence of wire field `field` from `u` in place, preserving the wire order of all remaining fields (including nested groups and their end tags), and returns the number of occurrences removed.	
+> pkg/proto/writer/packed.blood
+namespace		proto	5	namespace proto	Packed varint body encoders, SIMD extra-byte counters, and `sum_varint_len_*` helpers.	
+> pkg/proto/writer.blood
+namespace		proto	2	namespace proto	Protobuf wire writer and typed field emitters for generated message codecs.	
+struct		proto.Writer	5	struct Writer { .. }	Owning encoder buffer. Field writers are infallible; `FieldNumber` keeps field tags valid.	pkg/proto/codec_tests.blood:45
+fn		proto.Writer.new	11	fn Writer.new() -> Writer	A fresh empty writer.	pkg/proto/codec_tests.blood:52
+fn		proto.Writer.with_capacity	17	fn Writer.with_capacity(cap: u64) -> Writer	A fresh writer with room for at least `cap` bytes.	pkg/proto/packed_tests.blood:718
+fn		proto.Writer.len	23	fn Writer.len(w: Writer) -> u64	Number of encoded bytes written so far.	
+fn		proto.Writer.view_of	29	fn Writer.view_of(w: Writer) -> [u8]	The encoded bytes written so far, borrowed.	pkg/proto/scalar_tests.blood:161
+fn		proto.Writer.clear	35	fn Writer.clear(mut w: Writer)	Empties the writer, keeping its allocation.	
+fn		proto.Writer.finish	41	fn Writer.finish(move w: Writer) -> Vec<u8>	Consumes the writer and returns the encoded bytes as an owned byte vector.	
+fn		proto.Writer.finish_bytes	49	fn Writer.finish_bytes(move w: Writer) -> std.bytes.Bytes	Consumes the writer and returns the encoded bytes as a `std.bytes.Bytes`.	pkg/proto/message_tests.blood:97
+fn		proto.Writer.from_bytes	57	fn Writer.from_bytes(move out: std.bytes.Bytes) -> Writer	Builds a writer over existing encoded bytes, appending after them.	pkg/proto/message_tests.blood:91
+fn		proto.Writer.raw	63	fn Writer.raw(mut w: Writer, bytes: [u8])	Appends already-encoded bytes verbatim.	
+fn		proto.Writer.unknown_fields	76	fn Writer.unknown_fields(mut w: Writer, u: UnknownFields)	Appends preserved unknown fields verbatim.	
+fn		proto.Writer.raw_varint	202	fn Writer.raw_varint(mut w: Writer, value: u64)	Appends a bare base-128 varint (the canonical minimal encoding).	
+fn		proto.Writer.uint64	350	fn Writer.uint64(mut w: Writer, field: FieldNumber, value: u64)	Varint field; omitted at default `0`.	
+fn		proto.Writer.present_uint64	357	fn Writer.present_uint64(mut w: Writer, field: FieldNumber, value: u64)	Varint field; always emits the tag, even for `0`.	
+fn		proto.Writer.uint32	363	fn Writer.uint32(mut w: Writer, field: FieldNumber, value: u32)	Varint field keeping the low 32 bits; omitted at default `0`.	
+fn		proto.Writer.present_uint32	369	fn Writer.present_uint32(mut w: Writer, field: FieldNumber, value: u32)		
+fn		proto.Writer.int64	375	fn Writer.int64(mut w: Writer, field: FieldNumber, value: i64)	Two's-complement varint field; negative values write the 10-byte sign-extended form.	
+fn		proto.Writer.present_int64	381	fn Writer.present_int64(mut w: Writer, field: FieldNumber, value: i64)		
+fn		proto.Writer.int32	387	fn Writer.int32(mut w: Writer, field: FieldNumber, value: i32)	Two's-complement varint field; negative values write the 10-byte sign-extended form.	
+fn		proto.Writer.present_int32	393	fn Writer.present_int32(mut w: Writer, field: FieldNumber, value: i32)		
+fn		proto.Writer.sint32	399	fn Writer.sint32(mut w: Writer, field: FieldNumber, value: i32)	Zigzag varint field; omitted at default `0`.	
+fn		proto.Writer.present_sint32	405	fn Writer.present_sint32(mut w: Writer, field: FieldNumber, value: i32)		
+fn		proto.Writer.sint64	411	fn Writer.sint64(mut w: Writer, field: FieldNumber, value: i64)	Zigzag varint field; omitted at default `0`.	
+fn		proto.Writer.present_sint64	417	fn Writer.present_sint64(mut w: Writer, field: FieldNumber, value: i64)		
+fn		proto.Writer.bool	423	fn Writer.bool(mut w: Writer, field: FieldNumber, value: bool)	Boolean varint field (`0`/`1`); omitted at default `false`.	
+fn		proto.Writer.present_bool	429	fn Writer.present_bool(mut w: Writer, field: FieldNumber, value: bool)		
+fn		proto.Writer.enum_i32	435	fn Writer.enum_i32(mut w: Writer, field: FieldNumber, value: i32)	Open enum value encoded as an `int32` varint; omitted at default `0`.	
+fn		proto.Writer.present_enum_i32	441	fn Writer.present_enum_i32(mut w: Writer, field: FieldNumber, value: i32)		
+fn		proto.Writer.fixed32	447	fn Writer.fixed32(mut w: Writer, field: FieldNumber, value: u32)	Little-endian fixed32; omitted at default `0`.	
+fn		proto.Writer.present_fixed32	453	fn Writer.present_fixed32(mut w: Writer, field: FieldNumber, value: u32)		
+fn		proto.Writer.sfixed32	459	fn Writer.sfixed32(mut w: Writer, field: FieldNumber, value: i32)	Little-endian signed fixed32; omitted at default `0`.	
+fn		proto.Writer.present_sfixed32	465	fn Writer.present_sfixed32(mut w: Writer, field: FieldNumber, value: i32)		
+fn		proto.Writer.float	472	fn Writer.float(mut w: Writer, field: FieldNumber, value: f32)	Little-endian IEEE-754 float; omitted only when its raw bits are `+0.0`, so `-0.0` and NaN are preserved on the wire.	
+fn		proto.Writer.present_float	479	fn Writer.present_float(mut w: Writer, field: FieldNumber, value: f32)		
+fn		proto.Writer.fixed64	485	fn Writer.fixed64(mut w: Writer, field: FieldNumber, value: u64)	Little-endian fixed64; omitted at default `0`.	
+fn		proto.Writer.present_fixed64	491	fn Writer.present_fixed64(mut w: Writer, field: FieldNumber, value: u64)		
+fn		proto.Writer.sfixed64	497	fn Writer.sfixed64(mut w: Writer, field: FieldNumber, value: i64)	Little-endian signed fixed64; omitted at default `0`.	
+fn		proto.Writer.present_sfixed64	503	fn Writer.present_sfixed64(mut w: Writer, field: FieldNumber, value: i64)		
+fn		proto.Writer.double	509	fn Writer.double(mut w: Writer, field: FieldNumber, value: f64)	Little-endian IEEE-754 double; omitted only when its raw bits are `+0.0`.	
+fn		proto.Writer.present_double	516	fn Writer.present_double(mut w: Writer, field: FieldNumber, value: f64)		
+fn		proto.Writer.string	601	fn Writer.string(mut w: Writer, field: FieldNumber, value: str)	UTF-8 string field; omitted at default `""`.	
+fn		proto.Writer.present_string	612	fn Writer.present_string(mut w: Writer, field: FieldNumber, value: str)	UTF-8 string field; always emits the tag, even for `""`.	
+fn		proto.Writer.bytes	623	fn Writer.bytes(mut w: Writer, field: FieldNumber, value: [u8])	Raw bytes field; omitted at default empty bytes.	
+fn		proto.Writer.present_bytes	633	fn Writer.present_bytes(mut w: Writer, field: FieldNumber, value: [u8])	Raw bytes field; always emits the tag, even for an empty payload.	
+fn		proto.Writer.reserve	652	fn Writer.reserve(mut w: Writer, extra: u64)	Ensures room for at least `extra` additional bytes without reallocating.	
+fn		proto.Writer.write_message_header	659	fn Writer.write_message_header(mut w: Writer, field: FieldNumber, len: u64)	Writes the tag and precomputed byte length of a length-delimited submessage field, avoiding placeholder backpatching and payload shifting on messages >= 128 bytes.	
+fn		proto.size_varint	664	fn size_varint(value: u64) -> u64		pkg/proto/packed_tests.blood:697
+fn		proto.size_i32	667	fn size_i32(value: i32) -> u64		pkg/proto/packed_tests.blood:707
+fn		proto.size_sint32	672	fn size_sint32(value: i32) -> u64		pkg/proto/wire_tests.blood:591
+fn		proto.size_sint64	675	fn size_sint64(value: i64) -> u64		pkg/proto/wire_tests.blood:593
+fn		proto.size_tag	678	fn size_tag(field: u32) -> u64		pkg/proto/wire_tests.blood:772
+fn		proto.size_ld	681	fn size_ld(field: u32, len: u64) -> u64		pkg/proto/wire_tests.blood:787
+fn		proto.Writer.begin_message	686	fn Writer.begin_message(mut w: Writer, field: FieldNumber) -> u64	Starts a length-delimited submessage field: writes its key plus one placeholder length byte and returns the placeholder's absolute index for `Writer.end_message`.	
+fn		proto.Writer.end_message	719	fn Writer.end_message(mut w: Writer, field: u32, len_pos: u64)	Closes the submessage opened by `Writer.begin_message`, patching its length in place for payloads under 128 bytes and shifting the payload once for wider varints.	
+fn		proto.Writer.message	732	fn Writer.message(mut w: Writer, field: FieldNumber, payload: [u8])	Length-delimited submessage field; always emits the tag, even for an empty submessage, because message presence is distinct from the zero-length payload.	
+fn		proto.Writer.group	738	fn Writer.group(mut w: Writer, field: FieldNumber, payload: [u8])	Group field (wire compatibility): start tag, raw content bytes, matching end tag.	
+fn		proto.Writer.packed_uint64	757	fn Writer.packed_uint64(mut w: Writer, field: FieldNumber, values: [u64])	Packed `uint64` repeated field; emits nothing when `values` is empty.	
+fn		proto.Writer.packed_uint32	765	fn Writer.packed_uint32(mut w: Writer, field: FieldNumber, values: [u32])		
+fn		proto.Writer.packed_int64	773	fn Writer.packed_int64(mut w: Writer, field: FieldNumber, values: [i64])		
+fn		proto.Writer.packed_int32	820	fn Writer.packed_int32(mut w: Writer, field: FieldNumber, values: [i32])		
+fn		proto.Writer.packed_sint32	847	fn Writer.packed_sint32(mut w: Writer, field: FieldNumber, values: [i32])		
+fn		proto.Writer.packed_sint64	855	fn Writer.packed_sint64(mut w: Writer, field: FieldNumber, values: [i64])		
+fn		proto.Writer.packed_bool	864	fn Writer.packed_bool(mut w: Writer, field: FieldNumber, values: [bool])		
+fn		proto.Writer.packed_enum_i32	874	fn Writer.packed_enum_i32(mut w: Writer, field: FieldNumber, values: [i32])		
+fn		proto.Writer.packed_fixed32	925	fn Writer.packed_fixed32(mut w: Writer, field: FieldNumber, values: [u32])		
+fn		proto.Writer.packed_sfixed32	933	fn Writer.packed_sfixed32(mut w: Writer, field: FieldNumber, values: [i32])		
+fn		proto.Writer.packed_float	941	fn Writer.packed_float(mut w: Writer, field: FieldNumber, values: [f32])		
+fn		proto.Writer.packed_fixed64	949	fn Writer.packed_fixed64(mut w: Writer, field: FieldNumber, values: [u64])		
+fn		proto.Writer.packed_sfixed64	957	fn Writer.packed_sfixed64(mut w: Writer, field: FieldNumber, values: [i64])		
+fn		proto.Writer.packed_double	966	fn Writer.packed_double(mut w: Writer, field: FieldNumber, values: [f64])		

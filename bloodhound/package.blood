@@ -1,0 +1,9 @@
+/// Finds Blood code on repository web sites and says how to color it.
+/// Builds to WebAssembly for the browser extension.
+Package {
+    name: "bloodhound"
+    version: "0.7.0"
+    caps: []
+    deps: [Dep { name: "syntax", source: .Blood, caps: [] }]
+    ffi: Ffi { symbols: ["is_blood_file", "selector", "domain", "is_built_in", "paint", "outline", "uses", "tip_about", "tip_link", "pour", "margin", "fall", "drain_ms", "shine", "focus", "halo", "splash", "reach", "afterglow"] }
+}

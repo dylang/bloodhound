@@ -1,0 +1,199 @@
+> pkg/metrics/counter.blood
+namespace		metrics	2	namespace metrics	Monotonic integer (`Counter`) and floating-point (`FloatCounter`) counters.	
+struct		metrics.Counter	23	struct Counter { .. }	Thread-safe, lock-free monotonic `u64` counter.	pkg/metrics/metrics_tests.blood:23
+fn		metrics.Counter.new	131	fn Counter.new() -> Counter	Creates a new `Counter` initialized to `0`.	pkg/metrics/metrics_tests.blood:156
+fn		metrics.Counter.share	137	fn Counter.share(c: Counter) -> Counter	Returns another handle sharing the same underlying counter state.	
+fn		metrics.Counter.close	143	fn Counter.close(move c: Counter)	Releases this handle to the counter.	
+fn		metrics.Counter.inc	150	fn Counter.inc(c: Counter)	Increments the counter by `1`.	
+fn		metrics.Counter.add	159	fn Counter.add(c: Counter, delta: u64)	Adds `delta` to the counter.	
+fn		metrics.Counter.get	171	fn Counter.get(c: Counter) -> u64	Returns the current total value of the counter.	
+struct		metrics.FloatCounter	187	struct FloatCounter { .. }	Thread-safe, lock-free monotonic `f64` counter.	pkg/metrics/metrics_tests.blood:44
+fn		metrics.FloatCounter.new	232	fn FloatCounter.new() -> FloatCounter	Creates a new `FloatCounter` initialized to `0.0`.	pkg/metrics/metrics_tests.blood:169
+fn		metrics.FloatCounter.share	238	fn FloatCounter.share(c: FloatCounter) -> FloatCounter	Returns another handle sharing the same underlying float counter state.	
+fn		metrics.FloatCounter.close	244	fn FloatCounter.close(move c: FloatCounter)	Releases this handle to the float counter.	
+fn		metrics.FloatCounter.inc	259	fn FloatCounter.inc(c: FloatCounter)	Increments the counter by `1.0`.	
+fn		metrics.FloatCounter.add	267	fn FloatCounter.add(c: FloatCounter, delta: f64) fails { Error }	Adds non-negative `delta` to the counter.	
+fn		metrics.FloatCounter.get	282	fn FloatCounter.get(c: FloatCounter) -> f64	Returns the current total value of the float counter.	
+> pkg/metrics/gauge.blood
+namespace		metrics	2	namespace metrics	Linearizable integer (`Gauge`) and floating-point (`FloatGauge`) gauges.	
+struct		metrics.Gauge	10	struct Gauge { .. }	Thread-safe, lock-free signed `i64` gauge supporting arbitrary `set`, `inc`, `dec`, `add`, and `sub` operations with linearizable visibility (16-byte heap box).	pkg/metrics/metrics_tests.blood:51
+fn		metrics.Gauge.new	39	fn Gauge.new() -> Gauge	Creates a new `Gauge` initialized to `0`.	pkg/metrics/metrics_tests.blood:186
+fn		metrics.Gauge.share	45	fn Gauge.share(g: Gauge) -> Gauge	Returns another handle sharing the same underlying gauge state.	
+fn		metrics.Gauge.close	51	fn Gauge.close(move g: Gauge)	Releases this handle to the gauge.	
+fn		metrics.Gauge.set	58	fn Gauge.set(g: Gauge, value: i64)	Sets the gauge to `value`.	
+fn		metrics.Gauge.inc	64	fn Gauge.inc(g: Gauge)	Increments the gauge by `1`.	
+fn		metrics.Gauge.dec	70	fn Gauge.dec(g: Gauge)	Decrements the gauge by `1`.	
+fn		metrics.Gauge.add	76	fn Gauge.add(g: Gauge, delta: i64)	Adds `delta` (positive or negative) to the gauge.	
+fn		metrics.Gauge.sub	82	fn Gauge.sub(g: Gauge, delta: i64)	Subtracts `delta` from the gauge.	
+fn		metrics.Gauge.get	88	fn Gauge.get(g: Gauge) -> i64	Returns the current value of the gauge.	
+struct		metrics.FloatGauge	102	struct FloatGauge { .. }	Thread-safe, lock-free `f64` gauge supporting `set`, `inc`, `dec`, `add`, `sub`, negative values, `-0.0`, `±Inf`, and `NaN` (16-byte heap box).	pkg/metrics/metrics_tests.blood:73
+fn		metrics.FloatGauge.new	131	fn FloatGauge.new() -> FloatGauge	Creates a new `FloatGauge` initialized to `0.0`.	pkg/metrics/metrics_tests.blood:197
+fn		metrics.FloatGauge.share	137	fn FloatGauge.share(g: FloatGauge) -> FloatGauge	Returns another handle sharing the same underlying float gauge state.	
+fn		metrics.FloatGauge.close	143	fn FloatGauge.close(move g: FloatGauge)	Releases this handle to the float gauge.	
+fn		metrics.FloatGauge.set	150	fn FloatGauge.set(g: FloatGauge, value: f64)	Sets the float gauge to `value`.	
+fn		metrics.FloatGauge.inc	156	fn FloatGauge.inc(g: FloatGauge)	Increments the float gauge by `1.0`.	
+fn		metrics.FloatGauge.dec	162	fn FloatGauge.dec(g: FloatGauge)	Decrements the float gauge by `1.0`.	
+fn		metrics.FloatGauge.add	168	fn FloatGauge.add(g: FloatGauge, delta: f64)	Adds `delta` to the float gauge.	
+fn		metrics.FloatGauge.sub	174	fn FloatGauge.sub(g: FloatGauge, delta: f64)	Subtracts `delta` from the float gauge.	
+fn		metrics.FloatGauge.get	180	fn FloatGauge.get(g: FloatGauge) -> f64	Returns the current value of the float gauge.	
+> pkg/metrics/histogram.blood
+namespace		metrics	3	namespace metrics	Lock-free Prometheus histogram with cumulative bucket snapshots and shared pre-formatted `le` labels.	
+struct		metrics.Histogram	51	struct Histogram { .. }	Thread-safe, lock-free Prometheus histogram.	pkg/metrics/metrics_tests.blood:16
+fn		metrics.Histogram.new	78	fn Histogram.new(buckets: [f64]) -> Histogram fails { Error }	Creates a new `Histogram` with the given finite, strictly increasing upper bounds. An implicit `+Inf` bucket is always included. An empty slice is valid (only `+Inf`).	pkg/metrics/metrics_tests.blood:220
+fn		metrics.Histogram.with_default_buckets	86	fn Histogram.with_default_buckets() -> Histogram	Creates a new `Histogram` with Prometheus's default latency buckets (seconds).	pkg/metrics/vec.blood:154
+fn		metrics.Histogram.share	105	fn Histogram.share(h: Histogram) -> Histogram	Returns another handle sharing the same underlying histogram state.	
+fn		metrics.Histogram.close	111	fn Histogram.close(move h: Histogram)	Releases this handle to the histogram.	
+fn		metrics.Histogram.observe	189	fn Histogram.observe(h: Histogram, value: f64)	Records one observation `value` in the histogram.	
+fn		metrics.Histogram.count	194	fn Histogram.count(h: Histogram) -> u64	Returns the total observation count across all buckets.	
+fn		metrics.Histogram.sum	212	fn Histogram.sum(h: Histogram) -> f64	Returns the sum of all observed values.	
+fn		metrics.Histogram.bounds	236	fn Histogram.bounds(h: Histogram) -> Vec<f64>	Returns a copy of the histogram's finite upper bounds.	
+fn		metrics.Histogram.snapshot	281	fn Histogram.snapshot(h: Histogram) -> HistogramSnapshot	Captures a consistent cumulative snapshot of `h`.	
+> pkg/metrics/registry.blood
+namespace		metrics	3	namespace metrics	Thread-safe Prometheus metric registry, structured `gather`, and direct Prometheus text exposition (`0.0.4`) encoder.	
+struct		metrics.Registry	97	struct Registry { .. }	Thread-safe metric registry supporting optional metric-name prefix, constant labels, strict Prometheus name/suffix collision checks, structured `Registry.gather`, and fast direct Prometheus text exposition (`0.0.4`).	pkg/metrics/metrics_tests.blood:80
+fn		metrics.Registry.new	102	fn Registry.new() -> Registry	Creates a new empty `Registry`.	pkg/metrics/metrics_tests.blood:479
+fn		metrics.Registry.with_prefix	114	fn Registry.with_prefix(prefix: str) -> Registry fails { Error }	Creates a new `Registry` that prepends `<prefix>_` to every registered metric name.	pkg/metrics/metrics_tests.blood:558
+fn		metrics.Registry.with_const_labels	127	fn Registry.with_const_labels(const_labels: [Label]) -> Registry fails { Error }	Creates a new `Registry` that attaches `const_labels` to every registered metric.	pkg/metrics/metrics_tests.blood:572
+fn		metrics.Registry.with_config	141	fn Registry.with_config(prefix: str, const_labels: [Label]) -> Registry fails { Error }	Creates a new `Registry` with both an optional `prefix` (empty string means no prefix) and `const_labels`.	pkg/metrics/metrics_tests.blood:387
+fn		metrics.Registry.share	158	fn Registry.share(r: Registry) -> Registry	Returns another handle sharing the same underlying registry.	
+fn		metrics.Registry.close	164	fn Registry.close(move r: Registry)	Releases this handle to the registry, closing all registered metric handles on the last reference.	
+fn		metrics.Registry.len	175	fn Registry.len(r: Registry) -> u64	Returns the number of registered metric families.	
+fn		metrics.Registry.contains	183	fn Registry.contains(r: Registry, name: str) -> bool	Returns `true` iff a metric family with full name `name` (after applying registry prefix) is registered.	
+fn		metrics.Registry.unregister	197	fn Registry.unregister(r: Registry, name: str) -> bool	Unregisters the metric family with `name` (after applying registry prefix), returning `true` if it was present. Frees its reserved name(s) so the name may be re-registered.	
+fn		metrics.Registry.register_counter	441	fn Registry.register_counter(r: Registry, name: str, help: str, c: Counter) fails { Error }	Registers an existing `Counter` handle under `name` and `help`.	
+fn		metrics.Registry.register_counter_with_labels	448	fn Registry.register_counter_with_labels(r: Registry, name: str, help: str, const_labels: [Label], c: Counter) fails { Error }	Registers an existing `Counter` handle with per-metric constant labels.	
+fn		metrics.Registry.register_float_counter	460	fn Registry.register_float_counter(r: Registry, name: str, help: str, c: FloatCounter) fails { Error }	Registers an existing `FloatCounter` handle under `name` and `help`.	
+fn		metrics.Registry.register_float_counter_with_labels	467	fn Registry.register_float_counter_with_labels(r: Registry, name: str, help: str, const_labels: [Label], c: FloatCounter) fails { Error }	Registers an existing `FloatCounter` handle with per-metric constant labels.	
+fn		metrics.Registry.register_gauge	479	fn Registry.register_gauge(r: Registry, name: str, help: str, g: Gauge) fails { Error }	Registers an existing `Gauge` handle under `name` and `help`.	
+fn		metrics.Registry.register_gauge_with_labels	486	fn Registry.register_gauge_with_labels(r: Registry, name: str, help: str, const_labels: [Label], g: Gauge) fails { Error }	Registers an existing `Gauge` handle with per-metric constant labels.	
+fn		metrics.Registry.register_float_gauge	498	fn Registry.register_float_gauge(r: Registry, name: str, help: str, g: FloatGauge) fails { Error }	Registers an existing `FloatGauge` handle under `name` and `help`.	
+fn		metrics.Registry.register_float_gauge_with_labels	505	fn Registry.register_float_gauge_with_labels(r: Registry, name: str, help: str, const_labels: [Label], g: FloatGauge) fails { Error }	Registers an existing `FloatGauge` handle with per-metric constant labels.	
+fn		metrics.Registry.register_histogram	517	fn Registry.register_histogram(r: Registry, name: str, help: str, h: Histogram) fails { Error }	Registers an existing `Histogram` handle under `name` and `help`.	
+fn		metrics.Registry.register_histogram_with_labels	524	fn Registry.register_histogram_with_labels(r: Registry, name: str, help: str, const_labels: [Label], h: Histogram) fails { Error }	Registers an existing `Histogram` handle with per-metric constant labels.	
+fn		metrics.Registry.register_counter_vec	536	fn Registry.register_counter_vec(r: Registry, name: str, help: str, v: CounterVec) fails { Error }	Registers an existing `CounterVec` handle under `name` and `help`.	
+fn		metrics.Registry.register_counter_vec_with_labels	543	fn Registry.register_counter_vec_with_labels(r: Registry, name: str, help: str, const_labels: [Label], v: CounterVec) fails { Error }	Registers an existing `CounterVec` handle with per-metric constant labels.	
+fn		metrics.Registry.register_float_counter_vec	555	fn Registry.register_float_counter_vec(r: Registry, name: str, help: str, v: FloatCounterVec) fails { Error }	Registers an existing `FloatCounterVec` handle under `name` and `help`.	
+fn		metrics.Registry.register_float_counter_vec_with_labels	562	fn Registry.register_float_counter_vec_with_labels(r: Registry, name: str, help: str, const_labels: [Label], v: FloatCounterVec) fails { Error }	Registers an existing `FloatCounterVec` handle with per-metric constant labels.	
+fn		metrics.Registry.register_gauge_vec	574	fn Registry.register_gauge_vec(r: Registry, name: str, help: str, v: GaugeVec) fails { Error }	Registers an existing `GaugeVec` handle under `name` and `help`.	
+fn		metrics.Registry.register_gauge_vec_with_labels	581	fn Registry.register_gauge_vec_with_labels(r: Registry, name: str, help: str, const_labels: [Label], v: GaugeVec) fails { Error }	Registers an existing `GaugeVec` handle with per-metric constant labels.	
+fn		metrics.Registry.register_float_gauge_vec	593	fn Registry.register_float_gauge_vec(r: Registry, name: str, help: str, v: FloatGaugeVec) fails { Error }	Registers an existing `FloatGaugeVec` handle under `name` and `help`.	
+fn		metrics.Registry.register_float_gauge_vec_with_labels	600	fn Registry.register_float_gauge_vec_with_labels(r: Registry, name: str, help: str, const_labels: [Label], v: FloatGaugeVec) fails { Error }	Registers an existing `FloatGaugeVec` handle with per-metric constant labels.	
+fn		metrics.Registry.register_histogram_vec	612	fn Registry.register_histogram_vec(r: Registry, name: str, help: str, v: HistogramVec) fails { Error }	Registers an existing `HistogramVec` handle under `name` and `help`.	
+fn		metrics.Registry.register_histogram_vec_with_labels	619	fn Registry.register_histogram_vec_with_labels(r: Registry, name: str, help: str, const_labels: [Label], v: HistogramVec) fails { Error }	Registers an existing `HistogramVec` handle with per-metric constant labels.	
+fn		metrics.Registry.counter	635	fn Registry.counter(r: Registry, name: str, help: str) -> Counter fails { Error }	Creates, registers, and returns a new `Counter`.	
+fn		metrics.Registry.float_counter	643	fn Registry.float_counter(r: Registry, name: str, help: str) -> FloatCounter fails { Error }	Creates, registers, and returns a new `FloatCounter`.	
+fn		metrics.Registry.gauge	651	fn Registry.gauge(r: Registry, name: str, help: str) -> Gauge fails { Error }	Creates, registers, and returns a new `Gauge`.	
+fn		metrics.Registry.float_gauge	659	fn Registry.float_gauge(r: Registry, name: str, help: str) -> FloatGauge fails { Error }	Creates, registers, and returns a new `FloatGauge`.	
+fn		metrics.Registry.histogram	667	fn Registry.histogram(r: Registry, name: str, help: str, buckets: [f64]) -> Histogram fails { Error }	Creates, registers, and returns a new `Histogram`.	
+fn		metrics.Registry.counter_vec	675	fn Registry.counter_vec(r: Registry, name: str, help: str, label_names: [str]) -> CounterVec fails { Error }	Creates, registers, and returns a new `CounterVec`.	
+fn		metrics.Registry.float_counter_vec	683	fn Registry.float_counter_vec(r: Registry, name: str, help: str, label_names: [str]) -> FloatCounterVec fails { Error }	Creates, registers, and returns a new `FloatCounterVec`.	
+fn		metrics.Registry.gauge_vec	691	fn Registry.gauge_vec(r: Registry, name: str, help: str, label_names: [str]) -> GaugeVec fails { Error }	Creates, registers, and returns a new `GaugeVec`.	
+fn		metrics.Registry.float_gauge_vec	699	fn Registry.float_gauge_vec(r: Registry, name: str, help: str, label_names: [str]) -> FloatGaugeVec fails { Error }	Creates, registers, and returns a new `FloatGaugeVec`.	
+fn		metrics.Registry.histogram_vec	707	fn Registry.histogram_vec(r: Registry, name: str, help: str, label_names: [str], buckets: [f64]) -> HistogramVec fails { Error }	Creates, registers, and returns a new `HistogramVec`.	
+fn		metrics.Registry.export_prometheus_into	940	fn Registry.export_prometheus_into(r: Registry, mut out: std.text.Builder)	Appends Prometheus text exposition format `0.0.4` for all registered metrics directly into `out` without allocating an intermediate `MetricFamily` tree.	
+fn		metrics.Registry.export_prometheus	955	fn Registry.export_prometheus(r: Registry) -> str	Renders all registered metrics in Prometheus text exposition format `0.0.4`.	
+fn		metrics.Registry.export_openmetrics_into	974	fn Registry.export_openmetrics_into(r: Registry, mut out: std.text.Builder)	Appends OpenMetrics `1.0.0` text exposition for all registered metrics directly into `out`, normalizing counter family/sample `_total` suffixes, escaping `"` in `# HELP`, and emitting the required `# EOF\n` terminator.	
+fn		metrics.Registry.export_openmetrics	994	fn Registry.export_openmetrics(r: Registry) -> str	Renders all registered metrics in OpenMetrics `1.0.0` text exposition format.	
+fn		metrics.Registry.gather	1154	fn Registry.gather(r: Registry) -> Vec<MetricFamily>	Captures a deterministic, sorted snapshot of all non-empty registered metric families.	
+> pkg/metrics/types.blood
+namespace		metrics	3	namespace metrics	Shared types, validation, bucket generators, atomic float helpers, and Prometheus text formatting primitives for `pkg/metrics`.	
+const		metrics.CONTENT_TYPE_PROMETHEUS	6	const CONTENT_TYPE_PROMETHEUS: str = "text/plain; version=0.0.4; charset=utf-8"	Official Prometheus text exposition format 0.0.4 content type header value.	
+const		metrics.CONTENT_TYPE_OPENMETRICS	9	const CONTENT_TYPE_OPENMETRICS: str = "application/openmetrics-text; version=1.0.0; charset=utf-8"	Official OpenMetrics text exposition format 1.0.0 content type header value.	pkg/metrics/metrics_tests.blood:963
+enum		metrics.Error	32	enum Error { InvalidMetricName, InvalidLabelName, ReservedLabelName, DuplicateLabelName, LabelCountMismatch, DuplicateMetric, MetricNotFound, InvalidBuckets, NegativeCounterDelta, InvalidCounterDelta }	Errors returned by metric construction, validation, registration, and updates.	pkg/metrics/bucket_tests.blood:7
+variant		metrics.Error.InvalidMetricName	34	Error.InvalidMetricName	Metric name is empty or does not match `[a-zA-Z_:][a-zA-Z0-9_:]*`. One of the 10 values that `Error` can be.	pkg/metrics/metrics_tests.blood:101
+variant		metrics.Error.InvalidLabelName	36	Error.InvalidLabelName	Label name is empty or does not match `[a-zA-Z_][a-zA-Z0-9_]*`. One of the 10 values that `Error` can be.	pkg/metrics/metrics_tests.blood:102
+variant		metrics.Error.ReservedLabelName	38	Error.ReservedLabelName	Label name uses a Prometheus-reserved name (`__*` or `le` on histograms). One of the 10 values that `Error` can be.	pkg/metrics/metrics_tests.blood:103
+variant		metrics.Error.DuplicateLabelName	40	Error.DuplicateLabelName	Same label name appears more than once on a metric or collides with constant labels. One of the 10 values that `Error` can be.	pkg/metrics/metrics_tests.blood:105
+variant		metrics.Error.LabelCountMismatch	42	Error.LabelCountMismatch	Provided label value count does not match the metric family's declared label names. One of the 10 values that `Error` can be.	pkg/metrics/metrics_tests.blood:297
+variant		metrics.Error.DuplicateMetric	44	Error.DuplicateMetric	Metric name (or reserved histogram suffix `_bucket`/`_sum`/`_count`, or counter OpenMetrics `_total` counterpart) is already registered. One of the 10 values that `Error` can be.	pkg/metrics/metrics_tests.blood:399
+variant		metrics.Error.MetricNotFound	46	Error.MetricNotFound	No metric with the requested name is registered. One of the 10 values that `Error` can be.	
+variant		metrics.Error.InvalidBuckets	48	Error.InvalidBuckets	Histogram bucket bounds are non-finite, non-increasing, or generator arguments are invalid. One of the 10 values that `Error` can be.	pkg/metrics/bucket_tests.blood:7
+variant		metrics.Error.NegativeCounterDelta	50	Error.NegativeCounterDelta	Negative delta passed to a monotonic `FloatCounter`. One of the 10 values that `Error` can be.	pkg/metrics/metrics_tests.blood:177
+variant		metrics.Error.InvalidCounterDelta	52	Error.InvalidCounterDelta	NaN delta passed to a monotonic `FloatCounter`. One of the 10 values that `Error` can be.	pkg/metrics/metrics_tests.blood:178
+enum		metrics.MetricKind	74	enum MetricKind { Counter, Gauge, Histogram }	Prometheus metric family type.	pkg/metrics/metrics_tests.blood:441
+variant		metrics.MetricKind.Counter	75	MetricKind.Counter	One of the 3 values that `MetricKind` can be.	pkg/metrics/metrics_tests.blood:441
+variant		metrics.MetricKind.Gauge	76	MetricKind.Gauge	One of the 3 values that `MetricKind` can be.	pkg/metrics/metrics_tests.blood:548
+variant		metrics.MetricKind.Histogram	77	MetricKind.Histogram	One of the 3 values that `MetricKind` can be.	pkg/metrics/registry.blood:43
+struct		metrics.Label	92	struct Label { name: str, value: str }	A name/value label pair attached to a metric series or registry.	pkg/metrics/metrics_tests.blood:388
+struct		metrics.HistogramSnapshot	102	struct HistogramSnapshot { bounds: Vec<f64>, cumulative_counts: Vec<u64>, count: u64, sum: f64 }	Point-in-time snapshot of a `Histogram`'s cumulative buckets, observation count, and sum.	pkg/metrics/metrics_tests.blood:236
+struct		metrics.Sample	111	struct Sample { labels: Vec<Label>, value: f64 }	A single counter or gauge sample produced by `Registry.gather`.	pkg/metrics/registry.blood:1033
+struct		metrics.HistogramSample	118	struct HistogramSample { labels: Vec<Label>, snapshot: HistogramSnapshot }	A single histogram series sample produced by `Registry.gather`.	pkg/metrics/registry.blood:1034
+struct		metrics.MetricFamily	125	struct MetricFamily { name: str, help: str, kind: MetricKind, samples: Vec<Sample>, histograms: Vec<HistogramSample> }	Structured snapshot of a metric family produced by `Registry.gather`.	pkg/metrics/metrics_tests.blood:435
+fn		metrics.is_valid_metric_name	158	fn is_valid_metric_name(name: str) -> bool	Returns `true` iff `name` is a valid Prometheus metric name (`[a-zA-Z_:][a-zA-Z0-9_:]*`).	pkg/metrics/metrics_tests.blood:82
+fn		metrics.is_valid_label_name	176	fn is_valid_label_name(name: str) -> bool	Returns `true` iff `name` is a valid non-reserved Prometheus label name (`[a-zA-Z_][a-zA-Z0-9_]*` and not starting with `"__"`).	pkg/metrics/metrics_tests.blood:91
+fn		metrics.validate_metric_name	196	fn validate_metric_name(name: str) fails { Error }	Validates a Prometheus metric name (`[a-zA-Z_:][a-zA-Z0-9_:]*`).	pkg/metrics/metrics_tests.blood:101
+fn		metrics.validate_label_name	203	fn validate_label_name(name: str) fails { Error }	Validates a Prometheus label name, rejecting syntax errors and the reserved `__` prefix.	pkg/metrics/metrics_tests.blood:102
+fn		metrics.validate_label_names	220	fn validate_label_names(names: [str], allow_le: bool) fails { Error }	Validates a list of dynamic label names, rejecting invalid names, `__*` reserved names, duplicates, and `"le"` when `allow_le` is `false` (histograms).	pkg/metrics/metrics_tests.blood:105
+fn		metrics.default_buckets	257	fn default_buckets() -> Vec<f64>	Default Prometheus histogram bucket boundaries (seconds): `[0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0]`.	pkg/metrics/metrics_tests.blood:111
+fn		metrics.linear_buckets	292	fn linear_buckets(start: f64, width: f64, count: u64) -> Vec<f64> fails { Error }	Creates `count` linearly spaced bucket bounds starting at `start` with step `width`. Rejects `count == 0`, `count > 65_536`, non-finite inputs, non-positive `width`, and overflowing or non-strictly-increasing steps with `Error.InvalidBuckets` without allocating.	pkg/metrics/bucket_tests.blood:7
+fn		metrics.exponential_buckets	321	fn exponential_buckets(start: f64, factor: f64, count: u64) -> Vec<f64> fails { Error }	Creates `count` exponentially spaced bucket bounds starting at `start` (`> 0`) multiplied by `factor` (`> 1`) at each step.	pkg/metrics/bucket_tests.blood:8
+fn		metrics.exponential_buckets_range	354	fn exponential_buckets_range(min: f64, max: f64, count: u64) -> Vec<f64> fails { Error }	Creates `count` exponentially spaced bucket bounds spanning `[min, max]` (`min > 0`). When `count == 1`, returns `[min]` (requiring `max >= min`); when `count > 1`, requires `max > min` and ensures `out[0] == min` and `out[count - 1] == max`.	pkg/metrics/bucket_tests.blood:9
+> pkg/metrics/vec.blood
+namespace		metrics	13	namespace metrics	Thread-safe labeled metric families (`CounterVec`, `FloatCounterVec`, `GaugeVec`, `FloatGaugeVec`, `HistogramVec`).	
+struct		metrics.CounterVec	1003	struct CounterVec { .. }	Thread-safe labeled family of monotonic `u64` `Counter` metrics.	pkg/metrics/metrics_tests.blood:30
+fn		metrics.CounterVec.new	1008	fn CounterVec.new(label_names: [str]) -> CounterVec fails { Error }	Creates a new `CounterVec` with the declared `label_names`.	pkg/metrics/metrics_tests.blood:294
+fn		metrics.CounterVec.share	1016	fn CounterVec.share(v: CounterVec) -> CounterVec	Returns another handle sharing the same underlying `CounterVec`.	
+fn		metrics.CounterVec.close	1021	fn CounterVec.close(move v: CounterVec)	Releases this handle to the `CounterVec`.	
+fn		metrics.CounterVec.label_names	1027	fn CounterVec.label_names(v: CounterVec) -> Vec<str>	Returns a copy of the declared label names.	
+fn		metrics.CounterVec.len	1032	fn CounterVec.len(v: CounterVec) -> u64	Returns the number of active label series in `v`.	
+fn		metrics.CounterVec.get_or_create	1038	fn CounterVec.get_or_create(v: CounterVec, label_values: [str]) -> Counter fails { Error }	Returns a `Counter` handle for `label_values`, creating the series if absent. Pre-resolving a handle avoids map lookups on hot update loops.	
+fn		metrics.CounterVec.inc	1051	fn CounterVec.inc(v: CounterVec, label_values: [str]) fails { Error }	Increments the counter series for `label_values` by `1`.	
+fn		metrics.CounterVec.add	1056	fn CounterVec.add(v: CounterVec, label_values: [str], delta: u64) fails { Error }	Adds `delta` to the counter series for `label_values`.	
+fn		metrics.CounterVec.get	1061	fn CounterVec.get(v: CounterVec, label_values: [str]) -> Option<u64> fails { Error }	Returns the current value for `label_values`, or `.None` if that series does not exist.	
+fn		metrics.CounterVec.remove	1081	fn CounterVec.remove(v: CounterVec, label_values: [str]) -> bool fails { Error }	Removes the series for `label_values`, returning `true` if it existed.	
+fn		metrics.CounterVec.clear	1086	fn CounterVec.clear(v: CounterVec)	Removes all series from `v`.	
+struct		metrics.FloatCounterVec	1095	struct FloatCounterVec { .. }	Thread-safe labeled family of monotonic `f64` `FloatCounter` metrics.	pkg/metrics/metrics_tests.blood:58
+fn		metrics.FloatCounterVec.new	1100	fn FloatCounterVec.new(label_names: [str]) -> FloatCounterVec fails { Error }	Creates a new `FloatCounterVec` with the declared `label_names`.	pkg/metrics/metrics_tests.blood:337
+fn		metrics.FloatCounterVec.share	1108	fn FloatCounterVec.share(v: FloatCounterVec) -> FloatCounterVec	Returns another handle sharing the same underlying `FloatCounterVec`.	
+fn		metrics.FloatCounterVec.close	1113	fn FloatCounterVec.close(move v: FloatCounterVec)	Releases this handle to the `FloatCounterVec`.	
+fn		metrics.FloatCounterVec.label_names	1119	fn FloatCounterVec.label_names(v: FloatCounterVec) -> Vec<str>	Returns a copy of the declared label names.	
+fn		metrics.FloatCounterVec.len	1124	fn FloatCounterVec.len(v: FloatCounterVec) -> u64	Returns the number of active label series in `v`.	
+fn		metrics.FloatCounterVec.get_or_create	1129	fn FloatCounterVec.get_or_create(v: FloatCounterVec, label_values: [str]) -> FloatCounter fails { Error }	Returns a `FloatCounter` handle for `label_values`, creating the series if absent.	
+fn		metrics.FloatCounterVec.inc	1142	fn FloatCounterVec.inc(v: FloatCounterVec, label_values: [str]) fails { Error }	Increments the float counter series for `label_values` by `1.0`.	
+fn		metrics.FloatCounterVec.add	1148	fn FloatCounterVec.add(v: FloatCounterVec, label_values: [str], delta: f64) fails { Error }	Adds non-negative `delta` to the float counter series for `label_values`. Validates `delta` before creating a new series so invalid deltas never pollute cardinality.	
+fn		metrics.FloatCounterVec.get	1159	fn FloatCounterVec.get(v: FloatCounterVec, label_values: [str]) -> Option<f64> fails { Error }	Returns the current value for `label_values`, or `.None` if absent.	
+fn		metrics.FloatCounterVec.remove	1179	fn FloatCounterVec.remove(v: FloatCounterVec, label_values: [str]) -> bool fails { Error }	Removes the series for `label_values`, returning `true` if it existed.	
+fn		metrics.FloatCounterVec.clear	1184	fn FloatCounterVec.clear(v: FloatCounterVec)	Removes all series from `v`.	
+struct		metrics.GaugeVec	1193	struct GaugeVec { .. }	Thread-safe labeled family of `i64` `Gauge` metrics.	pkg/metrics/metrics_tests.blood:77
+fn		metrics.GaugeVec.new	1198	fn GaugeVec.new(label_names: [str]) -> GaugeVec fails { Error }	Creates a new `GaugeVec` with the declared `label_names`.	pkg/metrics/metrics_tests.blood:347
+fn		metrics.GaugeVec.share	1206	fn GaugeVec.share(v: GaugeVec) -> GaugeVec	Returns another handle sharing the same underlying `GaugeVec`.	
+fn		metrics.GaugeVec.close	1211	fn GaugeVec.close(move v: GaugeVec)	Releases this handle to the `GaugeVec`.	
+fn		metrics.GaugeVec.label_names	1217	fn GaugeVec.label_names(v: GaugeVec) -> Vec<str>	Returns a copy of the declared label names.	
+fn		metrics.GaugeVec.len	1222	fn GaugeVec.len(v: GaugeVec) -> u64	Returns the number of active label series in `v`.	
+fn		metrics.GaugeVec.get_or_create	1227	fn GaugeVec.get_or_create(v: GaugeVec, label_values: [str]) -> Gauge fails { Error }	Returns a `Gauge` handle for `label_values`, creating the series if absent.	
+fn		metrics.GaugeVec.set	1239	fn GaugeVec.set(v: GaugeVec, label_values: [str], value: i64) fails { Error }	Sets the gauge series for `label_values` to `value`.	
+fn		metrics.GaugeVec.inc	1244	fn GaugeVec.inc(v: GaugeVec, label_values: [str]) fails { Error }	Increments the gauge series for `label_values` by `1`.	
+fn		metrics.GaugeVec.dec	1249	fn GaugeVec.dec(v: GaugeVec, label_values: [str]) fails { Error }	Decrements the gauge series for `label_values` by `1`.	
+fn		metrics.GaugeVec.add	1254	fn GaugeVec.add(v: GaugeVec, label_values: [str], delta: i64) fails { Error }	Adds `delta` to the gauge series for `label_values`.	
+fn		metrics.GaugeVec.sub	1259	fn GaugeVec.sub(v: GaugeVec, label_values: [str], delta: i64) fails { Error }	Subtracts `delta` from the gauge series for `label_values`.	
+fn		metrics.GaugeVec.get	1264	fn GaugeVec.get(v: GaugeVec, label_values: [str]) -> Option<i64> fails { Error }	Returns the current value for `label_values`, or `.None` if absent.	
+fn		metrics.GaugeVec.remove	1279	fn GaugeVec.remove(v: GaugeVec, label_values: [str]) -> bool fails { Error }	Removes the series for `label_values`, returning `true` if it existed.	
+fn		metrics.GaugeVec.clear	1284	fn GaugeVec.clear(v: GaugeVec)	Removes all series from `v`.	
+struct		metrics.FloatGaugeVec	1293	struct FloatGaugeVec { .. }	Thread-safe labeled family of `f64` `FloatGauge` metrics.	pkg/metrics/metrics_tests.blood:78
+fn		metrics.FloatGaugeVec.new	1298	fn FloatGaugeVec.new(label_names: [str]) -> FloatGaugeVec fails { Error }	Creates a new `FloatGaugeVec` with the declared `label_names`.	pkg/metrics/metrics_tests.blood:354
+fn		metrics.FloatGaugeVec.share	1306	fn FloatGaugeVec.share(v: FloatGaugeVec) -> FloatGaugeVec	Returns another handle sharing the same underlying `FloatGaugeVec`.	
+fn		metrics.FloatGaugeVec.close	1311	fn FloatGaugeVec.close(move v: FloatGaugeVec)	Releases this handle to the `FloatGaugeVec`.	
+fn		metrics.FloatGaugeVec.label_names	1317	fn FloatGaugeVec.label_names(v: FloatGaugeVec) -> Vec<str>	Returns a copy of the declared label names.	
+fn		metrics.FloatGaugeVec.len	1322	fn FloatGaugeVec.len(v: FloatGaugeVec) -> u64	Returns the number of active label series in `v`.	
+fn		metrics.FloatGaugeVec.get_or_create	1327	fn FloatGaugeVec.get_or_create(v: FloatGaugeVec, label_values: [str]) -> FloatGauge fails { Error }	Returns a `FloatGauge` handle for `label_values`, creating the series if absent.	
+fn		metrics.FloatGaugeVec.set	1339	fn FloatGaugeVec.set(v: FloatGaugeVec, label_values: [str], value: f64) fails { Error }	Sets the float gauge series for `label_values` to `value`.	
+fn		metrics.FloatGaugeVec.inc	1344	fn FloatGaugeVec.inc(v: FloatGaugeVec, label_values: [str]) fails { Error }	Increments the float gauge series for `label_values` by `1.0`.	
+fn		metrics.FloatGaugeVec.dec	1349	fn FloatGaugeVec.dec(v: FloatGaugeVec, label_values: [str]) fails { Error }	Decrements the float gauge series for `label_values` by `1.0`.	
+fn		metrics.FloatGaugeVec.add	1354	fn FloatGaugeVec.add(v: FloatGaugeVec, label_values: [str], delta: f64) fails { Error }	Adds `delta` to the float gauge series for `label_values`.	
+fn		metrics.FloatGaugeVec.sub	1359	fn FloatGaugeVec.sub(v: FloatGaugeVec, label_values: [str], delta: f64) fails { Error }	Subtracts `delta` from the float gauge series for `label_values`.	
+fn		metrics.FloatGaugeVec.get	1364	fn FloatGaugeVec.get(v: FloatGaugeVec, label_values: [str]) -> Option<f64> fails { Error }	Returns the current value for `label_values`, or `.None` if absent.	
+fn		metrics.FloatGaugeVec.remove	1379	fn FloatGaugeVec.remove(v: FloatGaugeVec, label_values: [str]) -> bool fails { Error }	Removes the series for `label_values`, returning `true` if it existed.	
+fn		metrics.FloatGaugeVec.clear	1384	fn FloatGaugeVec.clear(v: FloatGaugeVec)	Removes all series from `v`.	
+struct		metrics.HistogramVec	1393	struct HistogramVec { .. }	Thread-safe labeled family of `Histogram` metrics sharing validated upper bounds.	pkg/metrics/metrics_tests.blood:37
+fn		metrics.HistogramVec.new	1400	fn HistogramVec.new(label_names: [str], buckets: [f64]) -> HistogramVec fails { Error }	Creates a new `HistogramVec` with `label_names` (rejecting `"le"`) and finite strictly increasing `buckets`.	pkg/metrics/metrics_tests.blood:363
+fn		metrics.HistogramVec.with_default_buckets	1417	fn HistogramVec.with_default_buckets(label_names: [str]) -> HistogramVec fails { Error }	Creates a new `HistogramVec` with Prometheus's default latency buckets.	pkg/metrics/metrics_tests.blood:361
+fn		metrics.HistogramVec.share	1424	fn HistogramVec.share(v: HistogramVec) -> HistogramVec	Returns another handle sharing the same underlying `HistogramVec`.	
+fn		metrics.HistogramVec.close	1432	fn HistogramVec.close(move v: HistogramVec)	Releases this handle to the `HistogramVec`.	
+fn		metrics.HistogramVec.label_names	1439	fn HistogramVec.label_names(v: HistogramVec) -> Vec<str>	Returns a copy of the declared label names.	
+fn		metrics.HistogramVec.bounds	1444	fn HistogramVec.bounds(v: HistogramVec) -> Vec<f64>	Returns a copy of the configured finite upper bounds.	
+fn		metrics.HistogramVec.len	1449	fn HistogramVec.len(v: HistogramVec) -> u64	Returns the number of active label series in `v`.	
+fn		metrics.HistogramVec.get_or_create	1454	fn HistogramVec.get_or_create(v: HistogramVec, label_values: [str]) -> Histogram fails { Error }	Returns a `Histogram` handle for `label_values`, creating the series if absent.	
+fn		metrics.HistogramVec.observe	1466	fn HistogramVec.observe(v: HistogramVec, label_values: [str], value: f64) fails { Error }	Records one observation `value` in the histogram series for `label_values`.	
+fn		metrics.HistogramVec.snapshot	1471	fn HistogramVec.snapshot(v: HistogramVec, label_values: [str]) -> Option<HistogramSnapshot> fails { Error }	Returns a cumulative snapshot for `label_values`, or `.None` if absent.	
+fn		metrics.HistogramVec.remove	1487	fn HistogramVec.remove(v: HistogramVec, label_values: [str]) -> bool fails { Error }	Removes the series for `label_values`, returning `true` if it existed.	
+fn		metrics.HistogramVec.clear	1492	fn HistogramVec.clear(v: HistogramVec)	Removes all series from `v`.	

@@ -1,0 +1,157 @@
+> pkg/sketch/bloom.blood
+namespace		sketch	13	namespace sketch	Cache-line 512-bit (`8 × u64`) blocked Bloom filter.	
+struct		sketch.Bloom	42	struct Bloom { .. }	512-bit cache-line blocked Bloom filter.	pkg/sketch/bloom_tests.blood:8
+fn		sketch.Bloom.with_fpr	141	fn Bloom.with_fpr(expected_items: u64, target_fpr: f64, seed: u64) -> Bloom fails { Error }	Creates a blocked Bloom filter sized for `expected_items` at false-positive rate `target_fpr` (`0.0 < target_fpr < 1.0`) using deterministic hash `seed`.	pkg/sketch/bloom_tests.blood:8
+fn		sketch.Bloom.with_blocks	209	fn Bloom.with_blocks(num_blocks: u64, num_hashes: u32, seed: u64) -> Bloom fails { Error }	Creates a blocked Bloom filter with an explicit count of 512-bit blocks (`>= 1`) and `num_hashes` in `1..=24`.	pkg/sketch/sketch_tests.blood:96
+fn		sketch.Bloom.block_count	220	fn Bloom.block_count(b: Bloom) -> u64	Number of 512-bit cache-line blocks.	
+fn		sketch.Bloom.bit_count	224	fn Bloom.bit_count(b: Bloom) -> u64	Total bit capacity (`block_count * 512`).	
+fn		sketch.Bloom.num_hashes	228	fn Bloom.num_hashes(b: Bloom) -> u32	Number of bit probes per element.	
+fn		sketch.Bloom.seed	232	fn Bloom.seed(b: Bloom) -> u64	Hash seed.	
+fn		sketch.Bloom.memory_bytes	236	fn Bloom.memory_bytes(b: Bloom) -> u64	Heap memory occupied by the filter bit array in bytes (`block_count * 64`).	
+fn		sketch.Bloom.popcount	239	fn Bloom.popcount(b: Bloom) -> u64	Total number of set bits across the filter.	
+fn		sketch.Bloom.is_empty	249	fn Bloom.is_empty(b: Bloom) -> bool	Returns `true` when no bits are set.	
+fn		sketch.Bloom.clear	258	fn Bloom.clear(mut b: Bloom)	Resets all bits to zero without reallocating.	
+fn		sketch.Bloom.estimate_count	267	fn Bloom.estimate_count(b: Bloom) -> f64	Estimates the number of distinct elements inserted from the filter's fill ratio (`-(m / k) * ln(1 - X / m)`).	
+fn		sketch.Bloom.insert_hash	356	fn Bloom.insert_hash(mut b: Bloom, h: u64)	Inserts a precomputed 64-bit hash `h` into the filter.	
+fn		sketch.Bloom.contains_hash	369	fn Bloom.contains_hash(b: Bloom, h: u64) -> bool	Tests whether a precomputed 64-bit hash `h` may be in the filter.	
+fn		sketch.Bloom.insert_u64	381	fn Bloom.insert_u64(mut b: Bloom, key: u64)	Inserts a `u64` key into the filter.	
+fn		sketch.Bloom.contains_u64	387	fn Bloom.contains_u64(b: Bloom, key: u64) -> bool	Tests whether a `u64` key may be in the filter.	
+fn		sketch.Bloom.insert_bytes	393	fn Bloom.insert_bytes(mut b: Bloom, data: [u8])	Inserts a byte slice into the filter.	
+fn		sketch.Bloom.contains_bytes	399	fn Bloom.contains_bytes(b: Bloom, data: [u8]) -> bool	Tests whether a byte slice may be in the filter.	
+fn		sketch.Bloom.merge	404	fn Bloom.merge(mut b: Bloom, other: Bloom) fails { Error }	In-place set union (`b |= other`). Both filters must share `block_count`, `num_hashes`, and `seed`.	
+fn		sketch.Bloom.intersect	417	fn Bloom.intersect(mut b: Bloom, other: Bloom) fails { Error }	In-place set intersection (`b &= other`). Both filters must share `block_count`, `num_hashes`, and `seed`.	
+fn		sketch.Bloom.to_bytes	430	fn Bloom.to_bytes(b: Bloom) -> Vec<u8>	Serializes the Bloom filter into its canonical little-endian binary format.	
+fn		sketch.Bloom.from_bytes	450	fn Bloom.from_bytes(bytes: [u8]) -> Bloom fails { Error }	Deserializes a Bloom filter from bytes produced by `Bloom.to_bytes`.	pkg/sketch/bloom_tests.blood:104
+> pkg/sketch/count_min.blood
+namespace		sketch	13	namespace sketch	Count-Min Sketch for streaming frequency estimation.	
+struct		sketch.CountMin	24	struct CountMin { .. }	Count-Min Sketch with `depth × width` saturating `u64` counters.	pkg/sketch/count_min_tests.blood:6
+fn		sketch.CountMin.with_dimensions	40	fn CountMin.with_dimensions(width: u64, depth: u64, seed: u64) -> CountMin fails { Error }	Creates a Count-Min Sketch with explicit `width` (buckets per row) and `depth` (rows).	pkg/sketch/count_min_tests.blood:60
+fn		sketch.CountMin.with_error	54	fn CountMin.with_error(eps: f64, delta: f64, seed: u64) -> CountMin fails { Error }	Creates a Count-Min Sketch sized for additive error bound `eps * N` with failure probability at most `delta` (`width = ceil(e / eps)`, `depth = ceil(ln(1 / delta))`).	pkg/sketch/count_min_tests.blood:6
+fn		sketch.CountMin.width	70	fn CountMin.width(cm: CountMin) -> u64		
+fn		sketch.CountMin.depth	73	fn CountMin.depth(cm: CountMin) -> u64		
+fn		sketch.CountMin.total_count	76	fn CountMin.total_count(cm: CountMin) -> u64		
+fn		sketch.CountMin.seed	79	fn CountMin.seed(cm: CountMin) -> u64		
+fn		sketch.CountMin.is_empty	82	fn CountMin.is_empty(cm: CountMin) -> bool		
+fn		sketch.CountMin.memory_bytes	86	fn CountMin.memory_bytes(cm: CountMin) -> u64	Heap memory occupied by the counter table in bytes (`width * depth * 8`).	
+fn		sketch.CountMin.relative_error	90	fn CountMin.relative_error(cm: CountMin) -> f64	Relative additive error parameter `e / width`.	
+fn		sketch.CountMin.clear	93	fn CountMin.clear(mut cm: CountMin)	Resets all counters and total count to zero without reallocating.	
+fn		sketch.CountMin.add_hash	172	fn CountMin.add_hash(mut cm: CountMin, h1: u64, h2: u64, count: u64)	Standard linear Count-Min increment using a precomputed 128-bit hash `(h1, h2)`.	
+fn		sketch.CountMin.add_conservative_hash	182	fn CountMin.add_conservative_hash(mut cm: CountMin, h1: u64, h2: u64, count: u64)	Conservative update (Estan & Varghese) using a precomputed 128-bit hash `(h1, h2)`.	
+fn		sketch.CountMin.estimate_hash	189	fn CountMin.estimate_hash(cm: CountMin, h1: u64, h2: u64) -> u64	Point-frequency estimate using a precomputed 128-bit hash `(h1, h2)`.	
+fn		sketch.CountMin.add_u64	194	fn CountMin.add_u64(mut cm: CountMin, key: u64, count: u64)		
+fn		sketch.CountMin.add_conservative_u64	200	fn CountMin.add_conservative_u64(mut cm: CountMin, key: u64, count: u64)		
+fn		sketch.CountMin.estimate_u64	206	fn CountMin.estimate_u64(cm: CountMin, key: u64) -> u64		
+fn		sketch.CountMin.add_bytes	212	fn CountMin.add_bytes(mut cm: CountMin, data: [u8], count: u64)		
+fn		sketch.CountMin.add_conservative_bytes	218	fn CountMin.add_conservative_bytes(mut cm: CountMin, data: [u8], count: u64)		
+fn		sketch.CountMin.estimate_bytes	224	fn CountMin.estimate_bytes(cm: CountMin, data: [u8]) -> u64		
+fn		sketch.CountMin.merge	230	fn CountMin.merge(mut cm: CountMin, other: CountMin) fails { Error }	Element-wise saturating sum `cm += other`. Both sketches must share `width`, `depth`, and `seed`.	
+fn		sketch.CountMin.inner_product	243	fn CountMin.inner_product(cm: CountMin, other: CountMin) -> u64 fails { Error }	Estimates the inner product `sum_x f_A(x) * f_B(x)` of two compatible Count-Min Sketches (`min_r sum_c A[r, c] * B[r, c]`, saturating on overflow).	
+fn		sketch.CountMin.to_bytes	264	fn CountMin.to_bytes(cm: CountMin) -> Vec<u8>	Serializes the Count-Min Sketch into its canonical little-endian binary format.	
+fn		sketch.CountMin.from_bytes	286	fn CountMin.from_bytes(bytes: [u8]) -> CountMin fails { Error }	Deserializes a Count-Min Sketch from bytes produced by `CountMin.to_bytes`.	pkg/sketch/count_min_tests.blood:90
+> pkg/sketch/cuckoo.blood
+namespace		sketch	14	namespace sketch	SWAR-accelerated Cuckoo filter supporting dynamic insertion, membership queries, and deletion.	
+enum		sketch.FingerprintBits	29	enum FingerprintBits { Bits8, Bits12, Bits16 }	Fingerprint bit width per slot (4 slots per bucket).	pkg/sketch/cuckoo_tests.blood:35
+variant		sketch.FingerprintBits.Bits8	31	FingerprintBits.Bits8	8-bit fingerprints (~3.0% FPR at 95% load, 4 bytes/bucket). One of the 3 values that `FingerprintBits` can be.	pkg/sketch/cuckoo_tests.blood:217
+variant		sketch.FingerprintBits.Bits12	33	FingerprintBits.Bits12	12-bit fingerprints (~0.20% FPR at 95% load, 6 bytes/bucket). One of the 3 values that `FingerprintBits` can be.	pkg/sketch/cuckoo_tests.blood:219
+variant		sketch.FingerprintBits.Bits16	35	FingerprintBits.Bits16	16-bit fingerprints (~0.012% FPR at 95% load, 8 bytes/bucket). One of the 3 values that `FingerprintBits` can be.	pkg/sketch/cuckoo_tests.blood:35
+struct		sketch.Cuckoo	39	struct Cuckoo { .. }	SWAR-accelerated Cuckoo filter with deletion and transactional rollback on overflow.	pkg/sketch/cuckoo_tests.blood:10
+fn		sketch.Cuckoo.with_fingerprint	93	fn Cuckoo.with_fingerprint(capacity: u64, fp_bits: FingerprintBits, seed: u64) -> Cuckoo fails { Error }	Creates a Cuckoo filter sized to hold at least `capacity` items with explicit fingerprint width and deterministic `seed`.	pkg/sketch/cuckoo_tests.blood:10
+fn		sketch.Cuckoo.with_fpr	154	fn Cuckoo.with_fpr(capacity: u64, target_fpr: f64, seed: u64) -> Cuckoo fails { Error }	Creates a Cuckoo filter selecting the narrowest `FingerprintBits` (`Bits8`, `Bits12`, or `Bits16`) whose theoretical upper-bound FPR (`8 / 2^f`) is at or below `target_fpr`.	pkg/sketch/cuckoo_tests.blood:34
+fn		sketch.Cuckoo.len	171	fn Cuckoo.len(c: Cuckoo) -> u64		
+fn		sketch.Cuckoo.is_empty	174	fn Cuckoo.is_empty(c: Cuckoo) -> bool		
+fn		sketch.Cuckoo.bucket_count	177	fn Cuckoo.bucket_count(c: Cuckoo) -> u64		
+fn		sketch.Cuckoo.capacity	181	fn Cuckoo.capacity(c: Cuckoo) -> u64	Total slot capacity (`bucket_count * 4`).	
+fn		sketch.Cuckoo.fingerprint_bits	184	fn Cuckoo.fingerprint_bits(c: Cuckoo) -> FingerprintBits		
+fn		sketch.Cuckoo.seed	187	fn Cuckoo.seed(c: Cuckoo) -> u64		
+fn		sketch.Cuckoo.load_factor	191	fn Cuckoo.load_factor(c: Cuckoo) -> f64	Current occupancy ratio (`len / capacity`).	
+fn		sketch.Cuckoo.memory_bytes	197	fn Cuckoo.memory_bytes(c: Cuckoo) -> u64	Exact table memory in bytes (excluding any guard tail).	
+fn		sketch.Cuckoo.clear	202	fn Cuckoo.clear(mut c: Cuckoo)	Removes all fingerprints and resets the deterministic eviction state.	
+fn		sketch.Cuckoo.insert_hash	472	fn Cuckoo.insert_hash(mut c: Cuckoo, h: u64) fails { Error }	Inserts a precomputed 64-bit hash `h` into the Cuckoo filter.	
+fn		sketch.Cuckoo.contains_hash	492	fn Cuckoo.contains_hash(c: Cuckoo, h: u64) -> bool	Tests whether a precomputed 64-bit hash `h` may be in the Cuckoo filter.	
+fn		sketch.Cuckoo.remove_hash	557	fn Cuckoo.remove_hash(mut c: Cuckoo, h: u64) -> bool	Removes one occurrence of a precomputed 64-bit hash `h`, returning `true` if a matching fingerprint was removed.	
+fn		sketch.Cuckoo.insert_u64	572	fn Cuckoo.insert_u64(mut c: Cuckoo, key: u64) fails { Error }		
+fn		sketch.Cuckoo.contains_u64	577	fn Cuckoo.contains_u64(c: Cuckoo, key: u64) -> bool		
+fn		sketch.Cuckoo.remove_u64	582	fn Cuckoo.remove_u64(mut c: Cuckoo, key: u64) -> bool		
+fn		sketch.Cuckoo.insert_bytes	587	fn Cuckoo.insert_bytes(mut c: Cuckoo, data: [u8]) fails { Error }		
+fn		sketch.Cuckoo.contains_bytes	592	fn Cuckoo.contains_bytes(c: Cuckoo, data: [u8]) -> bool		
+fn		sketch.Cuckoo.remove_bytes	597	fn Cuckoo.remove_bytes(mut c: Cuckoo, data: [u8]) -> bool		
+fn		sketch.Cuckoo.to_bytes	602	fn Cuckoo.to_bytes(c: Cuckoo) -> Vec<u8>	Serializes the Cuckoo filter into its canonical little-endian binary format.	
+fn		sketch.Cuckoo.from_bytes	638	fn Cuckoo.from_bytes(bytes: [u8]) -> Cuckoo fails { Error }	Deserializes a Cuckoo filter from bytes produced by `Cuckoo.to_bytes`.	pkg/sketch/cuckoo_tests.blood:123
+> pkg/sketch/hll.blood
+namespace		sketch	13	namespace sketch	HyperLogLog cardinality estimator with O(1) HIP estimation, Ertl's unbiased tau/sigma estimator for merged sketches, and SIMD `u8x16` merge.	
+const		sketch.HLL_MIN_PRECISION	22	const HLL_MIN_PRECISION: u8 = 4u8		
+const		sketch.HLL_MAX_PRECISION	23	const HLL_MAX_PRECISION: u8 = 18u8		
+struct		sketch.HyperLogLog	34	struct HyperLogLog { .. }	HyperLogLog distinct-count sketch (`1 byte` per register).	pkg/sketch/hll_tests.blood:6
+fn		sketch.HyperLogLog.new	45	fn HyperLogLog.new(precision: u8, seed: u64) -> HyperLogLog fails { Error }	Creates a HyperLogLog sketch with `2^precision` registers (`precision in 4..=18`).	pkg/sketch/hll_tests.blood:6
+fn		sketch.HyperLogLog.with_error	64	fn HyperLogLog.with_error(rel_error: f64, seed: u64) -> HyperLogLog fails { Error }	Creates a HyperLogLog sketch choosing the smallest precision `p in 4..=18` whose merged relative standard error (`1.04 / sqrt(2^p)`) is at or below `rel_error`.	pkg/sketch/hll_tests.blood:86
+fn		sketch.HyperLogLog.precision	82	fn HyperLogLog.precision(h: HyperLogLog) -> u8		
+fn		sketch.HyperLogLog.register_count	85	fn HyperLogLog.register_count(h: HyperLogLog) -> u64		
+fn		sketch.HyperLogLog.seed	88	fn HyperLogLog.seed(h: HyperLogLog) -> u64		
+fn		sketch.HyperLogLog.memory_bytes	91	fn HyperLogLog.memory_bytes(h: HyperLogLog) -> u64		
+fn		sketch.HyperLogLog.is_hip_active	95	fn HyperLogLog.is_hip_active(h: HyperLogLog) -> bool	Returns `true` when the O(1) HIP estimator is active (unmerged sketch).	
+fn		sketch.HyperLogLog.relative_error	99	fn HyperLogLog.relative_error(h: HyperLogLog) -> f64	Theoretical relative standard error (`0.836 / sqrt(m)` when unmerged HIP, `1.039 / sqrt(m)` after merge).	
+fn		sketch.HyperLogLog.is_empty	105	fn HyperLogLog.is_empty(h: HyperLogLog) -> bool	Returns `true` if no elements have been added.	
+fn		sketch.HyperLogLog.clear	117	fn HyperLogLog.clear(mut h: HyperLogLog)	Resets all registers and HIP accumulators to empty without reallocating.	
+fn		sketch.HyperLogLog.add_hash	153	fn HyperLogLog.add_hash(mut h: HyperLogLog, hash: u64)	Adds a precomputed 64-bit hash `hash` to the sketch.	
+fn		sketch.HyperLogLog.add_u64	173	fn HyperLogLog.add_u64(mut h: HyperLogLog, key: u64)	Adds a `u64` key to the sketch.	
+fn		sketch.HyperLogLog.add_bytes	179	fn HyperLogLog.add_bytes(mut h: HyperLogLog, data: [u8])	Adds a byte slice to the sketch.	
+fn		sketch.HyperLogLog.estimate_ertl	217	fn HyperLogLog.estimate_ertl(h: HyperLogLog) -> f64	Order-independent register-only cardinality estimate using Ertl's improved tau/sigma estimator (arXiv:1702.01284, Algorithm 4).	
+fn		sketch.HyperLogLog.estimate	250	fn HyperLogLog.estimate(h: HyperLogLog) -> f64	Estimated distinct cardinality: O(1) HIP estimate on unmerged sketches (~`0.836/sqrt(m)` RSE), or Ertl's unbiased tau/sigma estimate after merging (~`1.039/sqrt(m)` RSE).	
+fn		sketch.HyperLogLog.merge	263	fn HyperLogLog.merge(mut h: HyperLogLog, other: HyperLogLog) fails { Error }	Merges `other` into `h` in place via 16-way SIMD byte-wise `max`.	
+fn		sketch.HyperLogLog.to_bytes	304	fn HyperLogLog.to_bytes(h: HyperLogLog) -> Vec<u8>	Serializes the HyperLogLog sketch into its canonical compact lossless binary format.	
+fn		sketch.HyperLogLog.from_bytes	398	fn HyperLogLog.from_bytes(bytes: [u8]) -> HyperLogLog fails { Error }	Deserializes a HyperLogLog sketch from bytes produced by `HyperLogLog.to_bytes`.	pkg/sketch/hll_tests.blood:92
+> pkg/sketch/kll.blood
+namespace		sketch	11	namespace sketch	KLL quantile sketch (Karnin, Lang, Liberty 2016) for streaming rank and quantile estimation.	
+const		sketch.KLL_MIN_K	20	const KLL_MIN_K: u16 = 8u16		
+const		sketch.KLL_DEFAULT_K	21	const KLL_DEFAULT_K: u16 = 200u16		
+enum		sketch.RankKind	64	enum RankKind { Inclusive, Exclusive }	Rank comparison convention for `Kll.rank`, `Kll.cdf`, and `KllView`.	
+variant		sketch.RankKind.Inclusive	66	RankKind.Inclusive	Fraction of items `<= value` (matches Apache DataSketches `INCLUSIVE`). One of the 2 values that `RankKind` can be.	
+variant		sketch.RankKind.Exclusive	68	RankKind.Exclusive	Fraction of items `< value` (matches Apache DataSketches `EXCLUSIVE`). One of the 2 values that `RankKind` can be.	
+struct		sketch.Kll	72	struct Kll { .. }	KLL streaming quantile sketch over `f64` values (NaNs are ignored on `add`).	pkg/sketch/kll_tests.blood:7
+struct		sketch.KllView	88	struct KllView { .. }	Precomputed sorted weighted view of a `Kll` sketch for fast repeated quantile/rank queries.	pkg/sketch/kll_tests.blood:54
+fn		sketch.Kll.new	147	fn Kll.new(k: u16, seed: u64) -> Kll fails { Error }	Creates an empty KLL sketch with accuracy parameter `k` (`k >= 8`; default `200`) and deterministic compaction `seed`.	pkg/sketch/kll_tests.blood:7
+fn		sketch.Kll.with_error	179	fn Kll.with_error(rank_error: f64, seed: u64) -> Kll fails { Error }	Creates a KLL sketch sized for normalized rank error `<= rank_error` (99% confidence, `k = ceil(1.65 / rank_error)`, clamped below to `KLL_MIN_K` (`8`)).	pkg/sketch/kll_tests.blood:562
+fn		sketch.Kll.k	192	fn Kll.k(s: Kll) -> u16		
+fn		sketch.Kll.count	195	fn Kll.count(s: Kll) -> u64		
+fn		sketch.Kll.is_empty	198	fn Kll.is_empty(s: Kll) -> bool		
+fn		sketch.Kll.num_levels	201	fn Kll.num_levels(s: Kll) -> u32		
+fn		sketch.Kll.seed	204	fn Kll.seed(s: Kll) -> u64		
+fn		sketch.Kll.retained_count	208	fn Kll.retained_count(s: Kll) -> u64	Number of sample items currently retained across all levels.	
+fn		sketch.Kll.memory_bytes	214	fn Kll.memory_bytes(s: Kll) -> u64	Approximate heap memory used by the sketch buffers in bytes.	
+fn		sketch.Kll.normalized_rank_error	219	fn Kll.normalized_rank_error(s: Kll) -> f64	Approximate 99%-confidence normalized rank error (`1.65 / k`, or `0.0` while exact).	
+fn		sketch.Kll.min	224	fn Kll.min(s: Kll) -> f64 fails { Error }	Exact minimum observed value, failing `Error.EmptySketch` if empty.	
+fn		sketch.Kll.max	230	fn Kll.max(s: Kll) -> f64 fails { Error }	Exact maximum observed value, failing `Error.EmptySketch` if empty.	
+fn		sketch.Kll.clear	236	fn Kll.clear(mut s: Kll)	Resets the sketch to empty while keeping its `k` and `seed`.	
+fn		sketch.Kll.add	543	fn Kll.add(mut s: Kll, value: f64) fails { Error }	Inserts a single `f64` observation into the sketch. NaN values are ignored, including when `s.count() == u64.MAX`. Fails `Error.CountOverflow` without modifying the sketch when a non-NaN observation would push the count past `u64.MAX`.	
+fn		sketch.Kll.add_slice	562	fn Kll.add_slice(mut s: Kll, values: [f64]) fails { Error }	Inserts every non-NaN observation in `values` into the sketch.	
+fn		sketch.Kll.merge	582	fn Kll.merge(mut s: Kll, other: Kll) fails { Error }	Merges `other` into `s` in place, preserving the KLL rank error guarantee.	
+fn		sketch.Kll.sorted_view	730	fn Kll.sorted_view(s: Kll) -> KllView	Builds a reusable sorted weighted view of all retained items across all levels using only two buffers (`values` + `cum_weights`, zero temporary allocations) via in-place backward merges of the already-sorted levels `1..num_levels`.	
+fn		sketch.KllView.is_empty	829	fn KllView.is_empty(v: KllView) -> bool		
+fn		sketch.KllView.count	832	fn KllView.count(v: KllView) -> u64		
+fn		sketch.KllView.retained_count	835	fn KllView.retained_count(v: KllView) -> u64		
+fn		sketch.KllView.quantile	841	fn KllView.quantile(v: KllView, q: f64) -> f64 fails { Error }	Returns the approximate quantile at normalized rank `q` (`0.0 <= q <= 1.0`).	
+fn		sketch.KllView.rank	856	fn KllView.rank(v: KllView, value: f64, kind: RankKind) -> f64 fails { Error }	Returns the approximate normalized rank in `[0.0, 1.0]` of `value` under `kind`.	
+fn		sketch.KllView.cdf	871	fn KllView.cdf(v: KllView, split_points: [f64], kind: RankKind) -> Vec<f64> fails { Error }	Computes the cumulative distribution function at strictly increasing `split_points`, returning `split_points.len + 1` values (ending with `1.0`).	
+fn		sketch.KllView.pmf	890	fn KllView.pmf(v: KllView, split_points: [f64], kind: RankKind) -> Vec<f64> fails { Error }	Computes the probability mass function across the `split_points.len + 1` bins defined by strictly increasing `split_points` (entries sum to `1.0`).	
+fn		sketch.Kll.quantile	905	fn Kll.quantile(s: Kll, q: f64) -> f64 fails { Error }	Convenience single-quantile query (builds a `KllView` once). Use `Kll.sorted_view` or `Kll.quantiles` for multiple queries.	
+fn		sketch.Kll.quantiles	915	fn Kll.quantiles(s: Kll, qs: [f64]) -> Vec<f64> fails { Error }	Batch quantile query building one `KllView` for all requested ranks `qs`.	
+fn		sketch.Kll.rank	929	fn Kll.rank(s: Kll, value: f64, kind: RankKind) -> f64 fails { Error }	Zero-allocation normalized rank query directly across KLL levels.	
+fn		sketch.Kll.cdf	972	fn Kll.cdf(s: Kll, split_points: [f64], kind: RankKind) -> Vec<f64> fails { Error }	Cumulative distribution function at strictly increasing `split_points`.	
+fn		sketch.Kll.pmf	994	fn Kll.pmf(s: Kll, split_points: [f64], kind: RankKind) -> Vec<f64> fails { Error }	Probability mass function across bins defined by strictly increasing `split_points`.	
+fn		sketch.Kll.to_bytes	1019	fn Kll.to_bytes(s: Kll) -> Vec<u8>	Serializes the KLL sketch into its compact canonical little-endian binary format: - Empty sketch (`n == 0`): 24 bytes (`magic`, `version`, `flags`, `k`, `seed`, `rng_state`).	
+fn		sketch.Kll.from_bytes	1076	fn Kll.from_bytes(bytes: [u8]) -> Kll fails { Error }	Deserializes a KLL sketch from bytes produced by `Kll.to_bytes`.	pkg/sketch/kll_tests.blood:124
+> pkg/sketch/sketch.blood
+namespace		sketch	9	namespace sketch	`sketch`: probabilistic data structures and streaming sketches in pure Blood.	
+enum		sketch.Error	13	enum Error { InvalidParameter, IncompatibleSketch, FilterFull, EmptySketch, InvalidQuantile, InvalidSplitPoints, MalformedEncoding { at: u64 }, CountOverflow }	Typed failure modes shared across all `sketch` data structures and wire codecs.	pkg/sketch/bloom_tests.blood:99
+variant		sketch.Error.InvalidParameter	15	Error.InvalidParameter	Parameter value is outside its valid domain (e.g. `fpr <= 0.0 || fpr >= 1.0`, `k < 8`, `precision < 4 || precision > 18`). One of the 8 values that `Error` can be.	pkg/sketch/bloom_tests.blood:112
+variant		sketch.Error.IncompatibleSketch	17	Error.IncompatibleSketch	Two sketches cannot be combined because their dimensions, seeds, or parameters differ. One of the 8 values that `Error` can be.	pkg/sketch/bloom_tests.blood:100
+variant		sketch.Error.FilterFull	19	Error.FilterFull	Cuckoo filter could not relocate fingerprints within the kick limit; state is unchanged. One of the 8 values that `Error` can be.	pkg/sketch/cuckoo_tests.blood:86
+variant		sketch.Error.EmptySketch	21	Error.EmptySketch	Query requires at least one inserted item (e.g. `Kll.quantile` on an empty sketch). One of the 8 values that `Error` can be.	pkg/sketch/kll_tests.blood:10
+variant		sketch.Error.InvalidQuantile	23	Error.InvalidQuantile	Quantile rank is outside `[0.0, 1.0]` or is NaN. One of the 8 values that `Error` can be.	pkg/sketch/kll_tests.blood:35
+variant		sketch.Error.InvalidSplitPoints	25	Error.InvalidSplitPoints	Split points passed to `cdf` / `pmf` are non-monotonic or contain NaN. One of the 8 values that `Error` can be.	pkg/sketch/kll_tests.blood:131
+variant		sketch.Error.MalformedEncoding	27	Error.MalformedEncoding { at: u64 }	Serialized byte buffer has an invalid magic/version, truncated payload, trailing bytes, or corrupted header. One of the 8 values that `Error` can be.	pkg/sketch/count_min_tests.blood:125
+variant		sketch.Error.CountOverflow	29	Error.CountOverflow	Operation would overflow the sketch's 64-bit observation counter (`u64.MAX`); state is unchanged. One of the 8 values that `Error` can be.	pkg/sketch/kll_tests.blood:396
+fn		sketch.hash64_u64	52	fn hash64_u64(key: u64, seed: u64) -> u64	Fast, deterministic 64-bit hash of a `u64` key under `seed` with full avalanche.	pkg/sketch/cuckoo_tests.blood:276
+fn		sketch.hash128_u64	60	fn hash128_u64(key: u64, seed: u64) -> (u64, u64)	Fast, deterministic 128-bit hash `(h1, h2)` of a `u64` key under `seed`.	pkg/sketch/count_min_tests.blood:148
+fn		sketch.hash64_bytes	118	fn hash64_bytes(data: [u8], seed: u64) -> u64	Fast, deterministic 64-bit hash of a byte slice under `seed`.	pkg/sketch/sketch_tests.blood:22
+fn		sketch.hash128_bytes	127	fn hash128_bytes(data: [u8], seed: u64) -> (u64, u64)	Fast, deterministic 128-bit hash `(h1, h2)` of a byte slice under `seed`.	pkg/sketch/count_min_tests.blood:166

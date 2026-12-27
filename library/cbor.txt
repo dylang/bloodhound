@@ -1,0 +1,269 @@
+> pkg/cbor/decoder.blood
+namespace		cbor	3	namespace cbor	Zero-copy, allocation-free RFC 8949 pull decoder (`Decoder`) and single-pass validator (`validate`). Uses a two-tier iterative skipper with an inline frame stack and in-place handoff.	
+struct		cbor.Decoder	189	struct Decoder { .. }	Forward, zero-copy pull decoder over one CBOR byte slice.	pkg/cbor/cbor_tests.blood:55
+fn		cbor.Decoder.new	198	fn Decoder.new(data: [u8], options: Options) -> Decoder fails { Error }	Creates a decoder over `data` with `options`, rejecting inputs larger than `options.max_bytes`.	pkg/cbor/cbor_tests.blood:453
+fn		cbor.Decoder.standard	206	fn Decoder.standard(data: [u8]) -> Decoder fails { Error }	Creates a decoder over `data` with `Options.standard`.	pkg/cbor/cbor_tests.blood:55
+fn		cbor.Decoder.at	212	fn Decoder.at(d: Decoder) -> u64	Current byte offset in the input slice.	
+fn		cbor.Decoder.remaining	216	fn Decoder.remaining(d: Decoder) -> u64	Unread bytes remaining in the input slice.	
+fn		cbor.Decoder.is_empty	220	fn Decoder.is_empty(d: Decoder) -> bool	True when the cursor has reached the end of the slice.	
+fn		cbor.Decoder.items_read	224	fn Decoder.items_read(d: Decoder) -> u64	Number of CBOR items read so far.	
+fn		cbor.Decoder.options	228	fn Decoder.options(d: Decoder) -> Options	The decode policy configured on `d`.	
+fn		cbor.Decoder.expect_end	232	fn Decoder.expect_end(d: Decoder) fails { Error }	Fails `TrailingBytes` if unread bytes remain (unless `options.allow_trailing` is true).	
+fn		cbor.Decoder.peek_kind	260	fn Decoder.peek_kind(d: Decoder, data: [u8]) -> Kind fails { Error }	Inspects the `Kind` of the next item without advancing the cursor.	
+fn		cbor.Decoder.next	292	fn Decoder.next(mut d: Decoder, data: [u8]) -> Event fails { Error }	Decodes and returns the next low-level CBOR `Event`, advancing the cursor.	
+fn		cbor.Decoder.for_each	392	fn Decoder.for_each(mut d: Decoder, data: [u8], on_event: Event -> () from { on_event }) fails { Error }	Streams every remaining CBOR `Event` in `data` to `on_event` in a block-expanded loop with zero heap allocations, enforcing the same per-event rules as `Decoder.next` (`max_items`, `max_string_bytes`, `allow_indefinite`, `require_canonical`, and RFC 3629 UTF-8).	
+fn		cbor.Decoder.u64	512	fn Decoder.u64(mut d: Decoder, data: [u8]) -> u64 fails { Error }	Reads an unsigned 64-bit integer (major type 0).	
+fn		cbor.Decoder.neg	521	fn Decoder.neg(mut d: Decoder, data: [u8]) -> u64 fails { Error }	Reads a negative integer argument `n` representing `-1 - n` (major type 1).	
+fn		cbor.Decoder.i64	529	fn Decoder.i64(mut d: Decoder, data: [u8]) -> i64 fails { Error }	Reads a signed 64-bit integer from major 0 (`0..=i64.MAX`) or major 1 (`i64.MIN..=-1`).	
+fn		cbor.Decoder.bool	547	fn Decoder.bool(mut d: Decoder, data: [u8]) -> bool fails { Error }	Reads a boolean (`false` or `true`).	
+fn		cbor.Decoder.null	556	fn Decoder.null(mut d: Decoder, data: [u8]) fails { Error }	Consumes a `null` item (`0xf6`).	
+fn		cbor.Decoder.f64	565	fn Decoder.f64(mut d: Decoder, data: [u8]) -> f64 fails { Error }	Reads an IEEE 754 float of any width (f16, f32, or f64) widened losslessly to `f64`.	
+fn		cbor.Decoder.bytes_slice	645	fn Decoder.bytes_slice(mut d: Decoder, data: [u8]) -> [u8] from { data } fails { Error }	Reads a definite-length byte string as a zero-copy borrowed slice into `data`. Fails `IndefiniteNotAllowed` if the item is an indefinite-length byte string.	
+fn		cbor.Decoder.bytes	650	fn Decoder.bytes(mut d: Decoder, data: [u8]) -> Vec<u8> fails { Error }	Reads a definite- or indefinite-length byte string into an owned `Vec<u8>`.	
+fn		cbor.Decoder.str_slice	678	fn Decoder.str_slice(mut d: Decoder, data: [u8]) -> [u8] from { data } fails { Error }	Reads a definite-length UTF-8 text string as a zero-copy validated `[u8]` slice into `data`. Fails `IndefiniteNotAllowed` if the item is an indefinite-length text string.	
+fn		cbor.Decoder.text	683	fn Decoder.text(mut d: Decoder, data: [u8]) -> str fails { Error }	Reads a definite- or indefinite-length UTF-8 text string into an owned `str`.	
+fn		cbor.Decoder.array	720	fn Decoder.array(mut d: Decoder, data: [u8]) -> Option<u64> fails { Error }	Reads an array header, returning `.Some(len)` for definite arrays or `.None` for indefinite.	
+fn		cbor.Decoder.map	729	fn Decoder.map(mut d: Decoder, data: [u8]) -> Option<u64> fails { Error }	Reads a map header, returning `.Some(pairs)` for definite maps or `.None` for indefinite.	
+fn		cbor.Decoder.tag	738	fn Decoder.tag(mut d: Decoder, data: [u8]) -> u64 fails { Error }	Reads a semantic tag header (major type 6), returning its tag number.	
+fn		cbor.Decoder.break_code	747	fn Decoder.break_code(mut d: Decoder, data: [u8]) fails { Error }	Consumes a break stop code (`0xff`).	
+fn		cbor.Decoder.skip	1156	fn Decoder.skip(mut d: Decoder, data: [u8]) fails { Error }	Skips and fully validates one complete CBOR data item at the current offset, enforcing the configured `options` (RFC 8949 well-formedness, UTF-8, depth, item count, string size, canonical forms, and sorted/unique map keys).	
+fn		cbor.validate	1167	fn validate(data: [u8], options: Options) fails { Error }	Validates one complete CBOR data item without allocating a DOM; when `options.allow_trailing` is true, bytes after that first item are left unvalidated (though `data.len()` is still checked against `options.max_bytes`).	pkg/cbor/cbor_tests.blood:116
+> pkg/cbor/doc.blood
+namespace		cbor	9	namespace cbor	Flat-arena 16-byte tape DOM (`Doc`) for high-throughput, low-allocation RFC 8949 CBOR parsing, inspection, and standard or deterministic re-encoding.	
+struct		cbor.NodeId	13	struct NodeId { .. }	Dense 32-bit index identifying one node inside a `Doc`.	pkg/cbor/cbor_tests.blood:248
+fn		cbor.NodeId.index	19	fn NodeId.index(id: NodeId) -> u64	Returns the zero-based tape index of `id`.	
+fn		cbor.NodeId.root	23	fn NodeId.root() -> NodeId	The root node identifier (`0`).	
+struct		cbor.Doc	151	struct Doc { .. }	Parsed flat-arena CBOR document. Reuse one `Doc` across parses via `Doc.parse_into` to amortize buffer allocations across calls.	pkg/cbor/cbor_tests.blood:117
+fn		cbor.Doc.new	213	fn Doc.new() -> Doc	An empty `Doc` ready for `Doc.parse_into`.	pkg/cbor/cbor_tests.blood:237
+fn		cbor.Doc.parse	219	fn Doc.parse(data: [u8]) -> Doc fails { Error }	Parses one complete CBOR item from `data` under `Options.standard`.	pkg/cbor/cbor_tests.blood:117
+fn		cbor.Doc.parse_deterministic	225	fn Doc.parse_deterministic(data: [u8]) -> Doc fails { Error }	Parses one complete deterministic CBOR item from `data` under `Options.deterministic`.	pkg/cbor/cbor_tests.blood:364
+fn		cbor.Doc.parse_with	230	fn Doc.parse_with(data: [u8], options: Options) -> Doc fails { Error }	Parses one complete CBOR item from `data` under `options`.	pkg/cbor/cbor_tests.blood:153
+fn		cbor.Doc.parse_into	252	fn Doc.parse_into(mut doc: Doc, data: [u8], options: Options) fails { Error }	Parses `data` into `doc`, clearing previous contents while reusing its backing capacity.	
+fn		cbor.Doc.consumed_bytes	1128	fn Doc.consumed_bytes(doc: Doc) -> u64	Bytes consumed by the current parsed document (`0` when empty or after a failed `Doc.parse_into`).	
+fn		cbor.Doc.node_count	1132	fn Doc.node_count(doc: Doc) -> u64	Number of tape nodes stored in `doc`.	
+fn		cbor.Doc.is_empty	1136	fn Doc.is_empty(doc: Doc) -> bool	True when `doc` has no parsed root node.	
+fn		cbor.Doc.root	1140	fn Doc.root(doc: Doc) -> NodeId	Root node id (index 0).	
+fn		cbor.Doc.kind	1144	fn Doc.kind(doc: Doc, id: NodeId) -> Kind	Returns the `Kind` of node `id`, or `.Null` if out of range.	
+fn		cbor.Doc.subtree_end	1150	fn Doc.subtree_end(doc: Doc, id: NodeId) -> u64	Returns the tape index immediately past the subtree rooted at `id` in `O(1)`.	
+fn		cbor.Doc.next_sibling	1157	fn Doc.next_sibling(doc: Doc, id: NodeId) -> NodeId	Returns the next sibling `NodeId` after `id` in `O(1)`.	
+fn		cbor.Doc.len	1163	fn Doc.len(doc: Doc, id: NodeId) -> u64	Element count for arrays, pair count for maps, byte length for byte/text strings, else 0.	
+fn		cbor.Doc.as_u64	1170	fn Doc.as_u64(doc: Doc, id: NodeId) -> Option<u64>	Unsigned 64-bit integer value if `id` is major type 0.	
+fn		cbor.Doc.as_neg	1174	fn Doc.as_neg(doc: Doc, id: NodeId) -> Option<u64>	Negative integer argument `n` (value `-1 - n`) if `id` is major type 1.	
+fn		cbor.Doc.as_i64	1178	fn Doc.as_i64(doc: Doc, id: NodeId) -> Option<i64>	Signed 64-bit integer if `id` is major type 0 or 1 and fits in `i64`.	
+fn		cbor.Doc.as_bool	1190	fn Doc.as_bool(doc: Doc, id: NodeId) -> Option<bool>	Boolean value if `id` is `false` or `true`.	
+fn		cbor.Doc.is_null	1201	fn Doc.is_null(doc: Doc, id: NodeId) -> bool	True iff `id` is CBOR `null`.	
+fn		cbor.Doc.is_undefined	1205	fn Doc.is_undefined(doc: Doc, id: NodeId) -> bool	True iff `id` is CBOR `undefined`.	
+fn		cbor.Doc.as_simple	1211	fn Doc.as_simple(doc: Doc, id: NodeId) -> Option<u8>	Simple value byte if `id` is an unassigned simple value.	
+fn		cbor.Doc.as_f16_bits	1217	fn Doc.as_f16_bits(doc: Doc, id: NodeId) -> Option<u16>	Raw binary16 bits if `id` is a 16-bit float.	
+fn		cbor.Doc.as_f32	1223	fn Doc.as_f32(doc: Doc, id: NodeId) -> Option<f32>	`f32` value if `id` is a 16-bit or 32-bit float.	
+fn		cbor.Doc.as_f64	1234	fn Doc.as_f64(doc: Doc, id: NodeId) -> Option<f64>	`f64` value if `id` is any IEEE 754 float (f16, f32, or f64).	
+fn		cbor.Doc.as_bytes	1247	fn Doc.as_bytes(doc: Doc, id: NodeId, data: [u8]) -> Option<[u8]> from { doc, data }	Zero-copy borrowed byte slice for a byte-string node (into `data` for definite strings or `doc`'s internal scratch buffer for assembled indefinite strings).	
+fn		cbor.Doc.as_str_bytes	1253	fn Doc.as_str_bytes(doc: Doc, id: NodeId, data: [u8]) -> Option<[u8]> from { doc, data }	Zero-copy borrowed validated UTF-8 slice for a text-string node.	
+fn		cbor.Doc.as_str	1259	fn Doc.as_str(doc: Doc, id: NodeId, data: [u8]) -> Option<str>	Copies a text-string node into an owned `str`.	
+fn		cbor.Doc.tag_number	1266	fn Doc.tag_number(doc: Doc, id: NodeId) -> Option<u64>	Tag number if `id` is a semantic tag (major type 6).	
+fn		cbor.Doc.tag_child	1270	fn Doc.tag_child(doc: Doc, id: NodeId) -> Option<NodeId>	The child node wrapped by semantic tag `id`.	
+struct		cbor.ArrayIter	1278	struct ArrayIter { .. }	Forward iterator over the direct elements of an array node.	pkg/cbor/value.blood:160
+fn		cbor.Doc.array_iter	1285	fn Doc.array_iter(doc: Doc, id: NodeId) -> ArrayIter	Starts an iterator over the elements of array node `id` (empty iterator if not an array).	
+fn		cbor.ArrayIter.next	1292	fn ArrayIter.next(mut it: ArrayIter, doc: Doc) -> Option<NodeId>	Advances `it`, returning the next element's `NodeId`.	
+struct		cbor.MapIter	1303	struct MapIter { .. }	Forward iterator over the `(key, value)` pairs of a map node.	pkg/cbor/cbor_tests.blood:369
+fn		cbor.Doc.map_iter	1310	fn Doc.map_iter(doc: Doc, id: NodeId) -> MapIter	Starts an iterator over the `(key, value)` pairs of map node `id` (empty if not a map).	
+fn		cbor.MapIter.next	1317	fn MapIter.next(mut it: MapIter, doc: Doc) -> Option<(NodeId, NodeId)>	Advances `it`, returning the next `(key_id, value_id)` pair.	
+fn		cbor.Doc.get_text	1343	fn Doc.get_text(doc: Doc, id: NodeId, data: [u8], key: str) -> Option<NodeId>	Looks up the first entry in map `id` whose text key equals `key`.	
+fn		cbor.Doc.get_u64	1373	fn Doc.get_u64(doc: Doc, id: NodeId, key: u64) -> Option<NodeId>	Looks up the first entry in map `id` whose unsigned integer key equals `key`.	
+fn		cbor.Doc.encode_node_into	1474	fn Doc.encode_node_into(doc: Doc, id: NodeId, data: [u8], mut enc: Encoder)	Encodes `doc` (starting at `id`) into `enc` using minimal integers, definite containers, and original float widths (preserving wire float widths from `doc`).	
+fn		cbor.Doc.encode	1484	fn Doc.encode(doc: Doc, data: [u8]) -> Vec<u8>	Encodes the entire `doc` into a fresh `Vec<u8>`.	
+fn		cbor.Doc.encode_deterministic_node_into	1811	fn Doc.encode_deterministic_node_into(doc: Doc, id: NodeId, data: [u8], mut enc: Encoder) fails { Error }	Encodes subtree `id` of `doc` in RFC 8949 Section 4.2.1 Core Deterministic Encoding form (definite containers, shortest integers/lengths/tags/floats, map keys sorted bytewise lexicographically, rejecting duplicate map keys), plus the Section 4.2.2 single-NaN policy (`0xf9 0x7e 0x00`).	
+fn		cbor.Doc.encode_deterministic	1820	fn Doc.encode_deterministic(doc: Doc, data: [u8]) -> Vec<u8> fails { Error }	Encodes the entire `doc` in RFC 8949 Section 4.2.1 Core Deterministic Encoding form with the Section 4.2.2 single-NaN policy (`0xf9 0x7e 0x00`).	
+> pkg/cbor/encoder.blood
+namespace		cbor	3	namespace cbor	Fast RFC 8949 CBOR encoder supporting definite, indefinite, preferred-float, and deterministic (RFC 8949 Section 4.2) encoding.	
+struct		cbor.Encoder	6	struct Encoder { .. }	Owning CBOR byte encoder backed by a contiguous `std.bytes.Bytes` buffer.	pkg/cbor/cbor_tests.blood:38
+fn		cbor.Encoder.new	12	fn Encoder.new() -> Encoder	A fresh empty encoder.	pkg/cbor/cbor_tests.blood:38
+fn		cbor.Encoder.with_capacity	18	fn Encoder.with_capacity(cap: u64) -> Encoder	A fresh encoder with room for at least `cap` bytes.	pkg/cbor/cbor_tests.blood:774
+fn		cbor.Encoder.from_bytes	24	fn Encoder.from_bytes(move out: std.bytes.Bytes) -> Encoder	Builds an encoder appending to existing bytes.	
+fn		cbor.Encoder.len	30	fn Encoder.len(e: Encoder) -> u64	Number of encoded bytes written so far.	
+fn		cbor.Encoder.is_empty	34	fn Encoder.is_empty(e: Encoder) -> bool	True when no bytes have been written.	
+fn		cbor.Encoder.view_of	38	fn Encoder.view_of(e: Encoder) -> [u8]	The encoded bytes written so far, borrowed.	
+fn		cbor.Encoder.clear	42	fn Encoder.clear(mut e: Encoder)	Clears written bytes while retaining buffer capacity.	
+fn		cbor.Encoder.reserve	46	fn Encoder.reserve(mut e: Encoder, spare: u64)	Ensures room for at least `spare` additional bytes.	
+fn		cbor.Encoder.finish	50	fn Encoder.finish(move e: Encoder) -> Vec<u8>	Consumes the encoder and returns the encoded bytes as `Vec<u8>`.	
+fn		cbor.Encoder.finish_bytes	57	fn Encoder.finish_bytes(move e: Encoder) -> std.bytes.Bytes	Consumes the encoder and returns the encoded bytes as `std.bytes.Bytes`.	
+fn		cbor.Encoder.raw	82	fn Encoder.raw(mut e: Encoder, bytes: [u8])	Appends raw pre-encoded CBOR bytes verbatim without validation.	
+fn		cbor.Encoder.u64	88	fn Encoder.u64(mut e: Encoder, v: u64)	Encodes an unsigned integer (major type 0) in minimal RFC 8949 form.	
+fn		cbor.Encoder.neg	94	fn Encoder.neg(mut e: Encoder, n: u64)	Encodes a negative integer `-1 - n` (major type 1) in minimal RFC 8949 form.	
+fn		cbor.Encoder.i64	100	fn Encoder.i64(mut e: Encoder, v: i64)	Encodes a signed 64-bit integer using major type 0 for `v >= 0` and major type 1 for `v < 0`.	
+fn		cbor.Encoder.bytes	116	fn Encoder.bytes(mut e: Encoder, data: [u8])	Encodes a definite-length byte string (major type 2).	
+fn		cbor.Encoder.text	122	fn Encoder.text(mut e: Encoder, s: str)	Encodes a definite-length UTF-8 text string (major type 3).	
+fn		cbor.Encoder.text_bytes	130	fn Encoder.text_bytes(mut e: Encoder, utf8: [u8]) fails { Error }	Validates `utf8` as RFC 3629 UTF-8 and encodes it as a definite-length text string (major type 3).	
+fn		cbor.Encoder.array	141	fn Encoder.array(mut e: Encoder, len: u64)	Encodes a definite-length array header (major type 4) for `len` following items.	
+fn		cbor.Encoder.map	147	fn Encoder.map(mut e: Encoder, len: u64)	Encodes a definite-length map header (major type 5) for `len` following key-value pairs.	
+fn		cbor.Encoder.tag	153	fn Encoder.tag(mut e: Encoder, tag: u64)	Encodes a semantic tag header (major type 6) preceding one tagged item.	
+fn		cbor.Encoder.bool	159	fn Encoder.bool(mut e: Encoder, v: bool)	Encodes a boolean (`0xf4` for `false`, `0xf5` for `true`).	
+fn		cbor.Encoder.null	165	fn Encoder.null(mut e: Encoder)	Encodes `null` (`0xf6`).	
+fn		cbor.Encoder.undefined	171	fn Encoder.undefined(mut e: Encoder)	Encodes `undefined` (`0xf7`).	
+fn		cbor.Encoder.simple	178	fn Encoder.simple(mut e: Encoder, v: u8) fails { Error }	Encodes a simple value (major type 7). Rejects reserved range `24..=31` per RFC 8949 Section 3.3.	
+fn		cbor.Encoder.f16_bits	190	fn Encoder.f16_bits(mut e: Encoder, bits: u16)	Encodes an IEEE 754 binary16 float from its raw 16-bit representation (`0xf9` + 2 BE bytes).	
+fn		cbor.Encoder.f32	196	fn Encoder.f32(mut e: Encoder, v: f32)	Encodes an IEEE 754 binary32 float unconditionally (`0xfa` + 4 BE bytes).	
+fn		cbor.Encoder.f64	203	fn Encoder.f64(mut e: Encoder, v: f64)	Encodes an IEEE 754 binary64 float unconditionally (`0xfb` + 8 BE bytes).	
+fn		cbor.Encoder.float_preferred	212	fn Encoder.float_preferred(mut e: Encoder, v: f64)	Encodes `v` in the shortest IEEE 754 representation (binary16, binary32, or binary64) that preserves its exact value (RFC 8949 Section 4.2.1), mapping any NaN to `0xf9 0x7e 0x00` per the Section 4.2.2 single-NaN policy.	
+fn		cbor.Encoder.begin_bytes	227	fn Encoder.begin_bytes(mut e: Encoder)	Begins an indefinite-length byte string (`0x5f`); follow with definite `bytes` chunks and `end_indef`.	
+fn		cbor.Encoder.begin_text	232	fn Encoder.begin_text(mut e: Encoder)	Begins an indefinite-length text string (`0x7f`); follow with definite `text` chunks and `end_indef`.	
+fn		cbor.Encoder.begin_array	236	fn Encoder.begin_array(mut e: Encoder)	Begins an indefinite-length array (`0x9f`); terminate with `end_indef`.	
+fn		cbor.Encoder.begin_map	240	fn Encoder.begin_map(mut e: Encoder)	Begins an indefinite-length map (`0xbf`); terminate with `end_indef`.	
+fn		cbor.Encoder.end_indef	244	fn Encoder.end_indef(mut e: Encoder)	Writes the CBOR indefinite-length break stop code (`0xff`).	
+> pkg/cbor/float16.blood
+namespace		cbor	3	namespace cbor	Exact IEEE 754 binary16 (half-precision) conversions and RFC 8949 preferred-float checks. Pure integer bit manipulation with zero heap allocation.	
+const		cbor.CANONICAL_NAN_F16	6	const CANONICAL_NAN_F16: u16 = 0x7e00u16	Canonical quiet NaN in IEEE 754 binary16 per RFC 8949 Section 4.2.2 (`0xf9 0x7e 0x00`).	pkg/cbor/cbor_tests.blood:20
+fn		cbor.f16_to_f64	12	fn f16_to_f64(bits: u16) -> f64	Converts an IEEE 754 binary16 bit pattern to `f64` losslessly (preserving sign of `-0.0`, subnormals, infinities, and NaN payloads).	pkg/cbor/cbor_tests.blood:14
+fn		cbor.f16_to_f32	39	fn f16_to_f32(bits: u16) -> f32	Converts an IEEE 754 binary16 bit pattern to `f32` losslessly.	pkg/cbor/cbor_tests.blood:15
+fn		cbor.f64_to_f16_exact	68	fn f64_to_f16_exact(v: f64) -> Option<u16>	Returns `.Some(bits)` if `v` can be encoded as an IEEE 754 binary16 without loss of value (preserving `-0.0` and infinities, and mapping any NaN to `CANONICAL_NAN_F16` `0x7e00` per RFC 8949 Section 4.2.2), or `.None` if `v` requires wider precision.	pkg/cbor/cbor_tests.blood:20
+fn		cbor.f64_to_f32_exact	107	fn f64_to_f32_exact(v: f64) -> Option<f32>	Returns `.Some(f)` if `v` is representable as `f32` with identical bit value on round-trip back to `f64` (returns `.None` for NaN, which prefers binary16 `0x7e00`).	pkg/cbor/cbor_tests.blood:33
+fn		cbor.f32_fits_f16	123	fn f32_fits_f16(f: f32) -> bool	Returns true iff `f` can be represented in IEEE 754 binary16 without loss of value (including any NaN, which canonically encodes as `0xf9 0x7e 0x00`).	pkg/cbor/cbor_tests.blood:21
+> pkg/cbor/stream.blood
+namespace		cbor	8	namespace cbor	Incremental, chunked RFC 8949 CBOR stream decoder (`StreamDecoder`).	
+struct		cbor.StreamDecoder	37	struct StreamDecoder { .. }	Stateful incremental CBOR decoder supporting arbitrary chunk boundaries (including 1 byte at a time), full container/tag/indefinite-chunk framing validation, and configurable limits.	pkg/cbor/cbor_tests.blood:155
+fn		cbor.StreamDecoder.new	61	fn StreamDecoder.new() -> StreamDecoder	Creates a `StreamDecoder` with `Options.standard`.	pkg/cbor/cbor_tests.blood:527
+fn		cbor.StreamDecoder.with_options	68	fn StreamDecoder.with_options(options: Options) -> StreamDecoder	Creates a `StreamDecoder` with `options` (and `max_buffer_bytes = options.max_bytes` for `try_push`).	pkg/cbor/cbor_tests.blood:155
+fn		cbor.StreamDecoder.with_buffer_limit	75	fn StreamDecoder.with_buffer_limit(options: Options, max_buffer_bytes: u64) -> StreamDecoder	Creates a `StreamDecoder` with `options` and an explicit unread-buffer limit for `try_push`. `options.max_bytes` still bounds total cumulative bytes decoded across the stream, while `max_buffer_bytes` bounds only currently unread buffered bytes.	pkg/cbor/cbor_tests.blood:262
+fn		cbor.StreamDecoder.offset	101	fn StreamDecoder.offset(s: StreamDecoder) -> u64	Absolute byte offset of the next unread byte in the stream.	
+fn		cbor.StreamDecoder.buffered_bytes	105	fn StreamDecoder.buffered_bytes(s: StreamDecoder) -> u64	Number of unread bytes currently buffered.	
+fn		cbor.StreamDecoder.buffer	113	fn StreamDecoder.buffer(s: StreamDecoder) -> [u8]	Borrowed backing buffer slice indexed by `Event.Bytes` and `Event.Text` spans returned from `StreamDecoder.next`. Valid until the next `push` or `try_push`.	
+fn		cbor.StreamDecoder.is_finished	117	fn StreamDecoder.is_finished(s: StreamDecoder) -> bool	True after `StreamDecoder.finish` has been called.	
+fn		cbor.StreamDecoder.depth	121	fn StreamDecoder.depth(s: StreamDecoder) -> u64	Current container/tag nesting depth.	
+fn		cbor.StreamDecoder.push	130	fn StreamDecoder.push(mut s: StreamDecoder, chunk: [u8]) fails { Error }	Appends `chunk` to the stream buffer (compacting consumed bytes first).	
+fn		cbor.StreamDecoder.try_push	137	fn StreamDecoder.try_push(mut s: StreamDecoder, chunk: [u8]) fails { Error }	Appends `chunk` if unread bytes plus `chunk.len()` stays within `max_buffer_bytes`; otherwise fails `BufferTooLarge` without mutating or poisoning the decoder.	
+fn		cbor.StreamDecoder.finish	150	fn StreamDecoder.finish(mut s: StreamDecoder)	Marks physical end of input. Subsequent `next()` calls drain remaining events and either return `Step.Eof` or fail `UnexpectedEof` if a token or container is incomplete.	
+fn		cbor.StreamDecoder.next	158	fn StreamDecoder.next(mut s: StreamDecoder) -> Step fails { Error }	Pulls the next `Step` from the incremental stream.	
+fn		cbor.StreamDecoder.drain	353	fn StreamDecoder.drain(mut s: StreamDecoder, on_event: (Event, [u8]) -> () from { on_event }) -> Step fails { Error }	Drains every complete `Event` currently buffered in `s` to `on_event(event, buffer)` in a register-hoisted, block-expanded loop, returning `.NeedMore` or `.Eof` when the buffer is exhausted. Enforces the exact same RFC 8949 framing, UTF-8, bounds, and deterministic rules as `next`.	
+> pkg/cbor/types.blood
+namespace		cbor	2	namespace cbor	Shared RFC 8949 CBOR types, semantic tag constants, decode limits, errors, and pull events.	
+const		cbor.DEFAULT_MAX_BYTES	5	const DEFAULT_MAX_BYTES: u64 = 16_777_216	Default maximum input byte length accepted by decoders (16 MiB).	pkg/cbor/cbor_tests.blood:1421
+const		cbor.DEFAULT_MAX_DEPTH	7	const DEFAULT_MAX_DEPTH: u64 = 64	Default maximum container/tag nesting depth (arrays, maps, tags, indefinite strings).	pkg/cbor/cbor_tests.blood:1422
+const		cbor.DEFAULT_MAX_ITEMS	9	const DEFAULT_MAX_ITEMS: u64 = 1_048_576	Default maximum total CBOR data items decoded or skipped in one pass.	pkg/cbor/cbor_tests.blood:1423
+const		cbor.DEFAULT_MAX_STRING_BYTES	11	const DEFAULT_MAX_STRING_BYTES: u64 = 16_777_216	Default maximum byte length of a single byte or text string (including assembled indefinite strings).	pkg/cbor/cbor_tests.blood:1424
+const		cbor.TAG_DATE_TIME_STR	15	const TAG_DATE_TIME_STR: u64 = 0	RFC 8949 Section 3.4 standard semantic tag numbers. Tag 0: standard date/time string (RFC 3339 text string).	pkg/cbor/rfc_vectors_tests.blood:198
+const		cbor.TAG_EPOCH_TIME	17	const TAG_EPOCH_TIME: u64 = 1	Tag 1: epoch-based date/time (integer or floating-point seconds since 1970-01-01T00:00Z).	pkg/cbor/rfc_vectors_tests.blood:202
+const		cbor.TAG_UNSIGNED_BIGNUM	19	const TAG_UNSIGNED_BIGNUM: u64 = 2	Tag 2: unsigned bignum (byte string in network byte order).	pkg/cbor/rfc_vectors_tests.blood:120
+const		cbor.TAG_NEGATIVE_BIGNUM	21	const TAG_NEGATIVE_BIGNUM: u64 = 3	Tag 3: negative bignum (byte string `n` representing `-1 - n`).	pkg/cbor/rfc_vectors_tests.blood:124
+const		cbor.TAG_DECIMAL_FRACTION	23	const TAG_DECIMAL_FRACTION: u64 = 4	Tag 4: decimal fraction `[exponent, mantissa]`.	
+const		cbor.TAG_BIGFLOAT	25	const TAG_BIGFLOAT: u64 = 5	Tag 5: bigfloat `[exponent, mantissa]` (base 2).	
+const		cbor.TAG_EXPECTED_BASE64URL	27	const TAG_EXPECTED_BASE64URL: u64 = 21	Tag 21: expected later encoding as base64url (no padding).	
+const		cbor.TAG_EXPECTED_BASE64	29	const TAG_EXPECTED_BASE64: u64 = 22	Tag 22: expected later encoding as base64.	
+const		cbor.TAG_EXPECTED_BASE16	31	const TAG_EXPECTED_BASE16: u64 = 23	Tag 23: expected later encoding as base16 (hex).	pkg/cbor/rfc_vectors_tests.blood:210
+const		cbor.TAG_ENCODED_CBOR	33	const TAG_ENCODED_CBOR: u64 = 24	Tag 24: encoded CBOR data item embedded inside a byte string.	pkg/cbor/rfc_vectors_tests.blood:214
+const		cbor.TAG_URI	35	const TAG_URI: u64 = 32	Tag 32: URI (RFC 3986 text string).	pkg/cbor/rfc_vectors_tests.blood:218
+const		cbor.TAG_BASE64URL	37	const TAG_BASE64URL: u64 = 33	Tag 33: base64url-encoded text string.	
+const		cbor.TAG_BASE64	39	const TAG_BASE64: u64 = 34	Tag 34: base64-encoded text string.	
+const		cbor.TAG_MIME	41	const TAG_MIME: u64 = 36	Tag 36: MIME message (RFC 2045 text string).	
+const		cbor.TAG_SELF_DESCRIBED	43	const TAG_SELF_DESCRIBED: u64 = 55_799	Tag 55799 (`0xd9 0xd9 0xf7`): self-described CBOR magic header.	pkg/cbor/diff_tests.blood:399
+enum		cbor.Major	69	enum Major { Unsigned, Negative, Bytes, Text, Array, Map, Tag, SimpleOrFloat }	The 8 CBOR major types encoded in the high 3 bits of an initial byte.	
+variant		cbor.Major.Unsigned	70	Major.Unsigned	One of the 8 values that `Major` can be.	
+variant		cbor.Major.Negative	71	Major.Negative	One of the 8 values that `Major` can be.	
+variant		cbor.Major.Bytes	72	Major.Bytes	One of the 8 values that `Major` can be.	
+variant		cbor.Major.Text	73	Major.Text	One of the 8 values that `Major` can be.	
+variant		cbor.Major.Array	74	Major.Array	One of the 8 values that `Major` can be.	
+variant		cbor.Major.Map	75	Major.Map	One of the 8 values that `Major` can be.	
+variant		cbor.Major.Tag	76	Major.Tag	One of the 8 values that `Major` can be.	
+variant		cbor.Major.SimpleOrFloat	77	Major.SimpleOrFloat	One of the 8 values that `Major` can be.	
+fn		cbor.Major.from_code	82	fn Major.from_code(code: u8) -> Option<Major>	Converts a 3-bit major code `0..=7` to `Major`.	
+fn		cbor.Major.code	98	fn Major.code(m: Major) -> u8	Returns the 3-bit wire code `0..=7` for `m`.	
+enum		cbor.Kind	113	enum Kind { Unsigned, Negative, Bytes, Text, Array, Map, Tag, Bool, Null, Undefined, Simple, Float16, Float32, Float64, Break }	Logical CBOR item kind surfaced by decoders, `Doc`, and `Value`.	pkg/cbor/decoder.blood:253
+variant		cbor.Kind.Unsigned	114	Kind.Unsigned	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Negative	115	Kind.Negative	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Bytes	116	Kind.Bytes	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Text	117	Kind.Text	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Array	118	Kind.Array	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Map	119	Kind.Map	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Tag	120	Kind.Tag	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Bool	121	Kind.Bool	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Null	122	Kind.Null	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Undefined	123	Kind.Undefined	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Simple	124	Kind.Simple	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Float16	125	Kind.Float16	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Float32	126	Kind.Float32	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Float64	127	Kind.Float64	One of the 15 values that `Kind` can be.	
+variant		cbor.Kind.Break	128	Kind.Break	One of the 15 values that `Kind` can be.	
+enum		cbor.FloatWidth	133	enum FloatWidth { F16, F32, F64 }	Width of an IEEE 754 floating-point value on the wire.	
+variant		cbor.FloatWidth.F16	134	FloatWidth.F16	One of the 3 values that `FloatWidth` can be.	
+variant		cbor.FloatWidth.F32	135	FloatWidth.F32	One of the 3 values that `FloatWidth` can be.	
+variant		cbor.FloatWidth.F64	136	FloatWidth.F64	One of the 3 values that `FloatWidth` can be.	
+struct		cbor.Options	151	struct Options { max_bytes: u64 = DEFAULT_MAX_BYTES, max_depth: u64 = DEFAULT_MAX_DEPTH, max_items: u64 = DEFAULT_MAX_ITEMS, max_string_bytes: u64 = DEFAULT_MAX_STRING_BYTES, allow_indefinite: bool = true, require_canonical: bool = false, require_sorted_keys: bool = false, .. }	Bounded decoding and validation policy shared by `Decoder`, `Doc`, `StreamDecoder`, `validate`, and `decode_with`.	pkg/cbor/cbor_tests.blood:112
+fn		cbor.Options.standard	180	fn Options.standard() -> Options	Standard RFC 8949 limits: 16 MiB input/strings, depth 64, 1,048,576 items, indefinite allowed.	pkg/cbor/cbor_tests.blood:112
+fn		cbor.Options.deterministic	185	fn Options.deterministic() -> Options	Strict RFC 8949 Section 4.2 Core Deterministic Encoding policy: definite-length only, shortest integer/length/tag/float forms, canonical NaN, and strictly sorted unique map keys.	pkg/cbor/cbor_tests.blood:363
+fn		cbor.Options.sequence	196	fn Options.sequence() -> Options	Standard limits permitting trailing bytes for RFC 8742 CBOR sequences.	pkg/cbor/cbor_tests.blood:242
+enum		cbor.Fault	202	enum Fault { UnexpectedEof, ReservedAdditionalInfo { ai: u8 }, InvalidIndefinite { major: u8 }, UnexpectedBreak, InvalidSimpleValue { value: u8 }, InvalidChunk { expected_major: u8, got_major: u8 }, OddMapLength, InvalidUtf8, TrailingBytes, NonCanonicalInteger, WrongState, .. }	Closed failure kind for CBOR decoding, validation, streaming, and deterministic encoding.	pkg/cbor/cbor_tests.blood:1441
+variant		cbor.Fault.UnexpectedEof	203	Fault.UnexpectedEof	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.ReservedAdditionalInfo	204	Fault.ReservedAdditionalInfo { ai: u8 }	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.InvalidIndefinite	205	Fault.InvalidIndefinite { major: u8 }	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.UnexpectedBreak	206	Fault.UnexpectedBreak	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.InvalidSimpleValue	207	Fault.InvalidSimpleValue { value: u8 }	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.InvalidChunk	208	Fault.InvalidChunk { expected_major: u8, got_major: u8 }	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.OddMapLength	209	Fault.OddMapLength	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.InvalidUtf8	210	Fault.InvalidUtf8	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.TrailingBytes	211	Fault.TrailingBytes	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.NonCanonicalInteger	212	Fault.NonCanonicalInteger	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.NonCanonicalFloat	213	Fault.NonCanonicalFloat	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.IndefiniteNotAllowed	214	Fault.IndefiniteNotAllowed	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.UnsortedMapKeys	215	Fault.UnsortedMapKeys	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.DuplicateMapKey	216	Fault.DuplicateMapKey	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.InputTooLarge	217	Fault.InputTooLarge { size: u64, max: u64 }	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.DepthLimit	218	Fault.DepthLimit { max: u64 }	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.ItemLimit	219	Fault.ItemLimit { max: u64 }	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.StringTooLarge	220	Fault.StringTooLarge { size: u64, max: u64 }	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.BufferTooLarge	221	Fault.BufferTooLarge { size: u64, max: u64 }	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.UnexpectedType	222	Fault.UnexpectedType { expected: Kind, got: Kind }	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.IntegerOverflow	223	Fault.IntegerOverflow	One of the 22 values that `Fault` can be.	
+variant		cbor.Fault.WrongState	224	Fault.WrongState	One of the 22 values that `Fault` can be.	
+struct		cbor.Error	229	struct Error { at: u64, fault: Fault }	A CBOR error paired with the absolute byte offset `at` where the fault occurred.	pkg/cbor/cbor_tests.blood:76
+enum		cbor.Event	240	enum Event { Unsigned { value: u64 }, Negative { value: u64 }, Bytes { start: u64, len: u64 }, BytesIndef, Text { start: u64, len: u64 }, TextIndef, Array { len: Option<u64> }, Map { len: Option<u64> }, Tag { tag: u64 }, Bool { value: bool }, Null, Undefined, Break, .. }	One pull event emitted by `Decoder.next` or `StreamDecoder.next`.	pkg/cbor/cbor_tests.blood:1254
+variant		cbor.Event.Unsigned	241	Event.Unsigned { value: u64 }	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Negative	243	Event.Negative { value: u64 }	Negative integer `-1 - value` (full RFC 8949 range `-2^64 ..= -1`). One of the 17 values that `Event` can be.	
+variant		cbor.Event.Bytes	244	Event.Bytes { start: u64, len: u64 }	One of the 17 values that `Event` can be.	
+variant		cbor.Event.BytesIndef	245	Event.BytesIndef	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Text	246	Event.Text { start: u64, len: u64 }	One of the 17 values that `Event` can be.	
+variant		cbor.Event.TextIndef	247	Event.TextIndef	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Array	249	Event.Array { len: Option<u64> }	Array header: `.Some(n)` for definite length, `.None` for indefinite length. One of the 17 values that `Event` can be.	
+variant		cbor.Event.Map	251	Event.Map { len: Option<u64> }	Map header: `.Some(n)` for definite pair count, `.None` for indefinite length. One of the 17 values that `Event` can be.	
+variant		cbor.Event.Tag	252	Event.Tag { tag: u64 }	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Bool	253	Event.Bool { value: bool }	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Null	254	Event.Null	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Undefined	255	Event.Undefined	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Simple	256	Event.Simple { value: u8 }	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Float16	257	Event.Float16 { bits: u16 }	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Float32	258	Event.Float32 { value: f32 }	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Float64	259	Event.Float64 { value: f64 }	One of the 17 values that `Event` can be.	
+variant		cbor.Event.Break	260	Event.Break	One of the 17 values that `Event` can be.	
+enum		cbor.Step	265	enum Step { Event { event: Event }, NeedMore, Eof }	One step from `StreamDecoder.next`.	pkg/cbor/cbor_tests.blood:1254
+variant		cbor.Step.Event	266	Step.Event { event: Event }	One of the 3 values that `Step` can be.	
+variant		cbor.Step.NeedMore	267	Step.NeedMore	One of the 3 values that `Step` can be.	
+variant		cbor.Step.Eof	268	Step.Eof	One of the 3 values that `Step` can be.	
+fn		cbor.Event.kind	273	fn Event.kind(e: Event) -> Kind	Returns the logical `Kind` of an `Event`.	
+> pkg/cbor/value.blood
+namespace		cbor	3	namespace cbor	Ergonomic owned CBOR `Value` tree with top-level `decode*` and `encode*` entry points (including RFC 8949 Section 4.2 Core Deterministic Encoding).	
+struct		cbor.MapEntry	6	struct MapEntry { key: Value, value: Value }	One key-value pair inside `Value.Map`.	pkg/cbor/cbor_tests.blood:355
+enum		cbor.Value	16	enum Value { Unsigned { v: u64 }, Negative { v: u64 }, Bytes { v: Vec<u8> }, Text { v: str }, Array { items: Vec<Value> }, Map { entries: Vec<MapEntry> }, Tag { tag: u64, value: Box<Value> }, Bool { v: bool }, Null, Undefined, Simple { v: u8 }, Float { v: f64 } }	An owned RFC 8949 CBOR data item.	pkg/cbor/cbor_tests.blood:361
+variant		cbor.Value.Unsigned	17	Value.Unsigned { v: u64 }	One of the 12 values that `Value` can be.	
+variant		cbor.Value.Negative	19	Value.Negative { v: u64 }	Represents `-1 - v`. One of the 12 values that `Value` can be.	
+variant		cbor.Value.Bytes	20	Value.Bytes { v: Vec<u8> }	One of the 12 values that `Value` can be.	
+variant		cbor.Value.Text	21	Value.Text { v: str }	One of the 12 values that `Value` can be.	
+variant		cbor.Value.Array	22	Value.Array { items: Vec<Value> }	One of the 12 values that `Value` can be.	
+variant		cbor.Value.Map	23	Value.Map { entries: Vec<MapEntry> }	One of the 12 values that `Value` can be.	
+variant		cbor.Value.Tag	24	Value.Tag { tag: u64, value: Box<Value> }	One of the 12 values that `Value` can be.	
+variant		cbor.Value.Bool	25	Value.Bool { v: bool }	One of the 12 values that `Value` can be.	
+variant		cbor.Value.Null	26	Value.Null	One of the 12 values that `Value` can be.	
+variant		cbor.Value.Undefined	27	Value.Undefined	One of the 12 values that `Value` can be.	
+variant		cbor.Value.Simple	28	Value.Simple { v: u8 }	One of the 12 values that `Value` can be.	
+variant		cbor.Value.Float	29	Value.Float { v: f64 }	One of the 12 values that `Value` can be.	
+fn		cbor.Value.from_i64	73	fn Value.from_i64(n: i64) -> Value	Builds a `Value` from a signed 64-bit integer.	
+fn		cbor.Value.tagged	83	fn Value.tagged(tag: u64, move value: Value) -> Value	Builds a `Value.Tag` wrapping `value`.	pkg/cbor/rfc_vectors_tests.blood:120
+fn		cbor.Value.kind	89	fn Value.kind(v: Value) -> Kind	Logical `Kind` of `v`.	
+fn		cbor.Value.as_i64	109	fn Value.as_i64(v: Value) -> Option<i64>	Signed 64-bit integer value if `v` is an integer fitting in `i64`.	
+fn		cbor.Value.get_text	118	fn Value.get_text(v: Value, key: str) -> Option<Value>	Looks up the first entry in a `Value.Map` with text key `key`.	
+fn		cbor.Value.get_u64	129	fn Value.get_u64(v: Value, key: u64) -> Option<Value>	Looks up the first entry in a `Value.Map` with unsigned integer key `key`.	
+fn		cbor.Doc.to_value	140	fn Doc.to_value(doc: Doc, id: NodeId, data: [u8]) -> Value	Converts node `id` of a parsed `Doc` into an owned `Value`.	
+fn		cbor.decode	197	fn decode(data: [u8]) -> Value fails { Error }	Decodes one complete CBOR item from `data` into an owned `Value` under `Options.standard`.	pkg/cbor/rfc_vectors_tests.blood:65
+fn		cbor.decode_with	202	fn decode_with(data: [u8], options: Options) -> Value fails { Error }	Decodes one complete CBOR item from `data` into an owned `Value` under `options`.	pkg/cbor/diff_tests.blood:182
+fn		cbor.decode_deterministic	208	fn decode_deterministic(data: [u8]) -> Value fails { Error }	Decodes one complete deterministic CBOR item (RFC 8949 Section 4.2) into an owned `Value`.	
+fn		cbor.Encoder.value	214	fn Encoder.value(mut enc: Encoder, v: Value) fails { Error }	Encodes `v` into `enc` using minimal integers, definite containers, and preferred floats (preserving map entry order without sorting).	
+fn		cbor.Encoder.value_deterministic	260	fn Encoder.value_deterministic(mut enc: Encoder, v: Value) fails { Error }	Encodes `v` into `enc` in RFC 8949 Section 4.2 Core Deterministic Encoding form: minimal integers/lengths/tags, preferred shortest floats with canonical NaN `0xf9 0x7e 0x00`, definite containers, and map keys sorted in bytewise lexicographic order (rejecting duplicates).	
+fn		cbor.encode	330	fn encode(v: Value) -> Vec<u8> fails { Error }	Encodes `v` to CBOR bytes (preserving map order).	
+fn		cbor.encode_deterministic	337	fn encode_deterministic(v: Value) -> Vec<u8> fails { Error }	Encodes `v` in RFC 8949 Section 4.2 Core Deterministic Encoding form.	pkg/cbor/cbor_tests.blood:362

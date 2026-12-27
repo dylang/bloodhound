@@ -1,0 +1,8 @@
+namespace site
+
+test "an excerpt has its comments and nothing else" {
+    let source = "// other\nconst A: u64 = 1\n\n// Why\n/// What\nfn b() {\n    1\n}\nfn c() { 2 }\n"
+    assert excerpt(source, "fn b(") == .Some("// Why\n/// What\nfn b() {\n    1\n}")
+    assert excerpt(source, "fn c(") == .Some("fn c() { 2 }")
+    assert excerpt(source, "fn d(") == .None
+}

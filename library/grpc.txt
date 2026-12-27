@@ -1,0 +1,341 @@
+> pkg/grpc/channel.blood
+namespace		grpc	3	namespace grpc	Channel configuration, connection ownership, event routing and error mapping over `http.H2Socket` streaming. Calls and streams live in `client.blood`/`stream.blood`.	
+struct		grpc.ChannelConfig	5	struct ChannelConfig { .. }		pkg/grpc/call_guard_tests.blood:7
+fn		grpc.ChannelConfig.cleartext_url	39	fn ChannelConfig.cleartext_url(move url: http.Url) -> ChannelConfig fails { Status }	Explicit cleartext h2c configuration for an `http://` `url` (no TLS fallback, root target only). Private addresses (including loopback) stay refused until `with_private_ips()`.	pkg/grpc/call_guard_tests.blood:848
+fn		grpc.ChannelConfig.cleartext	64	fn ChannelConfig.cleartext(host: str, port: u16) -> ChannelConfig fails { Status }		pkg/grpc/call_guard_tests.blood:7
+fn		grpc.ChannelConfig.tls_url	77	fn ChannelConfig.tls_url(move url: http.Url, move roots: tls.TrustStore) -> ChannelConfig fails { Status }	Verified TLS configuration for an `https://` `url` (root target only): uses only `roots`, never any system/user store, and verifies `url.host`. H2Socket.connect requires ALPN h2.	pkg/grpc/call_guard_tests.blood:860
+fn		grpc.ChannelConfig.tls	87	fn ChannelConfig.tls(host: str, port: u16, move roots: tls.TrustStore) -> ChannelConfig fails { Status }		pkg/grpc/call_guard_tests.blood:16
+fn		grpc.ChannelConfig.with_private_ips	98	fn ChannelConfig.with_private_ips(move c: ChannelConfig) -> ChannelConfig		
+fn		grpc.ChannelConfig.with_connect_timeout_ms	105	fn ChannelConfig.with_connect_timeout_ms(move c: ChannelConfig, ms: u64) -> ChannelConfig		
+fn		grpc.ChannelConfig.with_default_timeout_ms	111	fn ChannelConfig.with_default_timeout_ms(move c: ChannelConfig, ms: u64) -> ChannelConfig		
+fn		grpc.ChannelConfig.without_default_timeout	117	fn ChannelConfig.without_default_timeout(move c: ChannelConfig) -> ChannelConfig		
+fn		grpc.ChannelConfig.with_envelope_limits	123	fn ChannelConfig.with_envelope_limits(move c: ChannelConfig, limits: EnvelopeLimits) -> ChannelConfig		
+fn		grpc.ChannelConfig.with_queue_limits	129	fn ChannelConfig.with_queue_limits(move c: ChannelConfig, max_messages: u64, max_bytes: u64) -> ChannelConfig		
+struct		grpc.Channel	144	struct Channel { u64> = Map.new(), .. }	A connected reusable gRPC client channel over one HTTP/2 connection. Serves many sequential or multiplexed calls; call state is keyed by stream id.	pkg/grpc/call_guard_tests.blood:4
+fn		grpc.Channel.max_recv_bytes	338	fn Channel.max_recv_bytes(ch: Channel) -> u64	Configured maximum inbound message size in bytes for this channel.	
+fn		grpc.Channel.open	384	fn Channel.open(move config: ChannelConfig) -> Channel needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, http.HostLookup } fails { Status }		pkg/grpc/call_guard_tests.blood:11
+fn		grpc.Channel.close	415	fn Channel.close(move ch: Channel) needs { std.sys.Net, std.sys.Poll, std.sys.Clock }		pkg/grpc/call_guard_tests.blood:214
+fn		grpc.Channel.failure	421	fn Channel.failure(ch: Channel) -> Option<Status>		pkg/grpc/call_guard_tests.blood:1035
+> pkg/grpc/client.blood
+namespace		grpc	3	namespace grpc	Public client call operations on `grpc.Channel`: raw streaming primitives plus the four RPC shapes typed bindings wrap.	
+fn		grpc.Channel.open_call	8	fn Channel.open_call(mut ch: Channel, path: str, move options: CallOptions, request: RequestState) -> (CallSender, CallReceiver) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Open a raw RPC stream without a request message. The returned sender and receiver share one stream id in the channel's call table. Pass `.Open` to send request messages or `.HalfClosed` to emit `END_STREAM` on the initial headers.	pkg/grpc/call_guard_tests.blood:126
+fn		grpc.Channel.send	109	fn Channel.send(mut ch: Channel, sender: CallSender, payload: [u8]) -> () needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Send one framed request message with the request side left open. `ResourceExhausted` from HTTP/2 `EnhanceYourCalm` (outbound send-buffer limit exceeded) leaves the stream open for retry, a smaller payload, or explicit `cancel`/`release`; non-retriable HTTP/2 errors fail and reset the stream.	pkg/grpc/call_guard_tests.blood:22
+fn		grpc.Channel.send_last	118	fn Channel.send_last(mut ch: Channel, sender: CallSender, payload: [u8]) -> () needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Send one framed request message and half-close the request side (DATA END_STREAM). Like `send`, HTTP/2 `EnhanceYourCalm` leaves the stream open and non-retriable HTTP/2 errors fail and reset the stream.	pkg/grpc/call_guard_tests.blood:30
+fn		grpc.Channel.half_close	128	fn Channel.half_close(mut ch: Channel, sender: CallSender) -> () needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Half-close the request side with an empty DATA(END_STREAM). Idempotent after close.	pkg/grpc/call_guard_tests.blood:38
+fn		grpc.Channel.recv	171	fn Channel.recv(mut ch: Channel, receiver: CallReceiver) -> Option<Vec<u8>> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Receive the next response message payload. Returns None only after Ok trailers; a late non-Ok trailer fails after queued messages, with trailers still readable.	pkg/grpc/call_guard_tests.blood:46
+fn		grpc.Channel.cancel	221	fn Channel.cancel(mut ch: Channel, receiver: CallReceiver) needs { std.sys.Net, std.sys.Poll, std.sys.Clock }	Cancel one call with RST_STREAM(CANCEL). Later recv fails Cancelled; the connection and sibling streams stay usable.	pkg/grpc/call_guard_tests.blood:168
+fn		grpc.Channel.release	233	fn Channel.release(mut ch: Channel, receiver: CallReceiver) needs { std.sys.Net, std.sys.Poll, std.sys.Clock }	Drop a completed call's channel state. If it was not finished, cancel its stream first.	pkg/grpc/call_guard_tests.blood:169
+fn		grpc.Channel.headers	252	fn Channel.headers(ch: Channel, receiver: CallReceiver) -> Option<Metadata>		pkg/grpc/call_guard_tests.blood:134
+fn		grpc.Channel.trailers	257	fn Channel.trailers(ch: Channel, receiver: CallReceiver) -> Metadata		pkg/grpc/call_guard_tests.blood:136
+fn		grpc.Channel.unary	263	fn Channel.unary(mut ch: Channel, path: str, request: [u8], move opts: CallOptions) -> UnaryReply needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Unary RPC: one request message, one response message, with initial headers and trailers.	pkg/grpc/call_guard_tests.blood:751
+fn		grpc.Channel.server_stream	292	fn Channel.server_stream(mut ch: Channel, path: str, request: [u8], move opts: CallOptions) -> CallReceiver needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Server-streaming RPC: send one request message and half-close, then recv events until Ok trailers or a status failure.	pkg/grpc/consume.blood:124
+fn		grpc.Channel.client_stream	309	fn Channel.client_stream(mut ch: Channel, path: str, move opts: CallOptions) -> (CallSender, CallReceiver) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Client-streaming RPC: returns the request sender and the eventual single reply receiver.	apps/bproto/generated/buildlog/v1/buildlog.grpc.blood:220
+fn		grpc.Channel.bidi_stream	317	fn Channel.bidi_stream(mut ch: Channel, path: str, move opts: CallOptions) -> (CallSender, CallReceiver) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Bidirectional streaming RPC: independent send/half-close and receive halves.	pkg/grpc/call_guard_tests.blood:139
+> pkg/grpc/compression.blood
+namespace		grpc	2	namespace grpc	gRPC message encodings and `grpc-accept-encoding` / `grpc-encoding` negotiation.	
+enum		grpc.Compression	5	enum Compression { Identity, Gzip }		pkg/grpc/call_guard_tests.blood:894
+variant		grpc.Compression.Identity	6	Compression.Identity	One of the 2 values that `Compression` can be.	pkg/grpc/call_guard_tests.blood:894
+variant		grpc.Compression.Gzip	7	Compression.Gzip	One of the 2 values that `Compression` can be.	pkg/grpc/compression_tests.blood:14
+enum		grpc.AcceptedEncodings	12	enum AcceptedEncodings { IdentityOnly, IdentityOrGzip }	Encodings advertised by a peer in `grpc-accept-encoding` (`identity` is always accepted).	pkg/grpc/reactor_server/handler.blood:320
+variant		grpc.AcceptedEncodings.IdentityOnly	13	AcceptedEncodings.IdentityOnly	One of the 2 values that `AcceptedEncodings` can be.	
+variant		grpc.AcceptedEncodings.IdentityOrGzip	14	AcceptedEncodings.IdentityOrGzip	One of the 2 values that `AcceptedEncodings` can be.	
+fn		grpc.Compression.wire_name	17	fn Compression.wire_name(c: Compression) -> str		
+fn		grpc.Compression.from_wire	24	fn Compression.from_wire(raw: [u8]) -> Option<Compression>		pkg/grpc/compression_tests.blood:15
+fn		grpc.accept_encoding_wire	30	fn accept_encoding_wire() -> str		
+fn		grpc.peer_accepts_gzip	36	fn peer_accepts_gzip(fields: Vec<http.H2Field>) -> bool	Whether any `grpc-accept-encoding` field lists `gzip` as a comma-separated token.	pkg/grpc/compression_tests.blood:30
+fn		grpc.negotiate_accepts	47	fn negotiate_accepts(preferred: Compression, accepted: AcceptedEncodings) -> Compression	Picks `preferred` when the peer's accept-encoding policy allows it; identity remains the passthrough fallback.	pkg/grpc/compression_tests.blood:43
+fn		grpc.negotiate_compression	52	fn negotiate_compression(preferred: Compression, peer_fields: Vec<http.H2Field>) -> Compression	Picks `preferred` when the peer advertises it; identity always remains available.	pkg/grpc/compression_tests.blood:40
+fn		grpc.parse_encoding	60	fn parse_encoding(fields: Vec<http.H2Field>) -> Compression fails { Status }	Reads the single `grpc-encoding` field: absent is identity; unknown or malformed selections fail `Unimplemented` so the caller advertises gzip support, and duplicate selections fail `Internal`.	pkg/grpc/compression_tests.blood:5
+> pkg/grpc/consume.blood
+namespace		grpc	18	namespace grpc	Typed message receivers and stream combinators over a live `grpc.Channel`.	
+trait		grpc.Decoder	23	trait Decoder<T>	Decodes one unframed, decompressed gRPC response payload into an owned value. `data` borrows the payload bytes for the call only; `from {}` promises `T` owns its data. Typed bindings map Protobuf parse failures to `Status.internal` (or another non-Ok Status). A trait: types that have it provide `decode_message`.	pkg/grpc/consume_tests.blood:10
+op		grpc.Decoder.decode_message	24	fn decode_message(d: Self, data: [u8], max_bytes: u64) -> T from {} fails { Status }	Part of the `Decoder` trait.	pkg/grpc/consume_tests.blood:54
+struct		grpc.TakeLimit	31	struct TakeLimit { .. }	Pure remaining-message bound for a typed receiver: `None` is unbounded; `Some(0)` refuses the next pull without touching the channel. `take` narrows to the smaller bound and `consume` subtracts only after one decoded item, never below zero.	pkg/grpc/consume_tests.blood:97
+fn		grpc.TakeLimit.unbounded	35	fn TakeLimit.unbounded() -> TakeLimit		pkg/grpc/consume_tests.blood:97
+fn		grpc.TakeLimit.bounded	39	fn TakeLimit.bounded(n: u64) -> TakeLimit		pkg/grpc/consume_tests.blood:106
+fn		grpc.TakeLimit.take	43	fn TakeLimit.take(l: TakeLimit, n: u64) -> TakeLimit		
+fn		grpc.TakeLimit.allows	54	fn TakeLimit.allows(l: TakeLimit) -> bool		
+fn		grpc.TakeLimit.consume	61	fn TakeLimit.consume(l: TakeLimit) -> TakeLimit		
+fn		grpc.TakeLimit.remaining	69	fn TakeLimit.remaining(l: TakeLimit) -> Option<u64>		
+struct		grpc.Receiver	77	struct Receiver<T, D> { .. }	Typed receiver over one live `CallReceiver`. Holds a decoder marker (no closure), a bound, the sticky terminal failure status, and whether the call was released.	apps/bproto/typed_grpc_tests.blood:748
+struct		grpc.ReceiverMismatch	88	struct ReceiverMismatch { call: CallReceiver, limit: TakeLimit }	A consuming combinator rejected a channel that did not open the receiver's call. Carries the raw call token and remaining take bound; the original channel call is still live and the previous decoder was moved into the failing combinator.	
+fn		grpc.ReceiverMismatch.call	93	fn ReceiverMismatch.call(e: ReceiverMismatch) -> CallReceiver		
+fn		grpc.ReceiverMismatch.limit	97	fn ReceiverMismatch.limit(e: ReceiverMismatch) -> TakeLimit		
+fn		grpc.Receiver.new	102	fn Receiver.new<T, D>(call: CallReceiver, move decoder: D) -> Receiver<T, D>	Wrap an already-open raw call (server-stream, client-stream reply, or bidi receive half).	apps/bproto/generated/buildlog/v1/buildlog.grpc.blood:202
+fn		grpc.Receiver.recover	109	fn Receiver.recover<T, D>(e: ReceiverMismatch, move decoder: D) -> Receiver<T, D>	Rebuild a receiver from a consuming combinator's mismatch token and remaining take bound, using a fresh decoder. The call itself was never touched, so reads resume on its owning channel; the prior decoder is already gone and the sticky failure cache starts empty.	
+fn		grpc.Receiver.server_stream	115	fn Receiver.server_stream<T, D: Decoder<T>>(mut ch: Channel, path: str, request: [u8], move opts: CallOptions, move decoder: D) -> Receiver<T, D> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Open a server-streaming call through `Channel.server_stream` and wrap its receiver. `request` is the already-encoded request message; `opts` follows the channel call rules.	
+fn		grpc.Receiver.close	131	fn Receiver.close<T, D>(mut r: Receiver<T, D>, mut ch: Channel) needs { std.sys.Net, std.sys.Poll, std.sys.Clock }	Non-consuming close. A matching channel releases its call exactly once and marks the receiver closed; a different channel leaves both the receiver and its owning call untouched (use `Receiver.close_checked` for an explicit rejection).	
+fn		grpc.Receiver.close_checked	142	fn Receiver.close_checked<T, D>(mut r: Receiver<T, D>, mut ch: Channel) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Checked non-consuming close: releases a matching channel call once, or fails `FailedPrecondition` without closing the receiver when `ch` did not open its call.	
+fn		grpc.Receiver.stream_id	153	fn Receiver.stream_id<T, D>(r: Receiver<T, D>) -> u32		
+fn		grpc.Receiver.limit	157	fn Receiver.limit<T, D>(r: Receiver<T, D>) -> TakeLimit		
+fn		grpc.Receiver.headers	161	fn Receiver.headers<T, D>(r: Receiver<T, D>, ch: Channel) -> Option<Metadata>		
+fn		grpc.Receiver.trailers	166	fn Receiver.trailers<T, D>(r: Receiver<T, D>, ch: Channel) -> Metadata		
+fn		grpc.Receiver.cancel	173	fn Receiver.cancel<T, D>(mut r: Receiver<T, D>, mut ch: Channel) needs { std.sys.Net, std.sys.Poll, std.sys.Clock }	Cancel the live call with RST_STREAM(CANCEL) while keeping the receiver alive so a later `recv` observes `Status.cancelled`. The connection and sibling calls stay usable.	
+fn		grpc.Receiver.take	182	fn Receiver.take<T, D>(move r: Receiver<T, D>, n: u64) -> Receiver<T, D>	Narrow the receiver's bound to the smaller of its current bound and `n` without touching the channel. At the limit the next pull returns `.None` without another channel receive.	
+fn		grpc.Receiver.recv	193	fn Receiver.recv<T, D: Decoder<T>>(mut r: Receiver<T, D>, mut ch: Channel) -> Option<T> from {} needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Pull the next decoded message. `.None` is clean Ok EOF (or a `take` limit stop, which makes no final-status claim and leaves an active call for cleanup). A different channel fails `FailedPrecondition` before touching the receiver or its sticky status.	
+fn		grpc.Receiver.for_each	243	fn Receiver.for_each<T, D: Decoder<T>>(move r: Receiver<T, D>, mut ch: Channel, f: |T| -> () fails E) -> () needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status, E, ReceiverMismatch }	Visit every decoded message in order, awaiting each callback before the next pull. Cleanup runs on success, callback failure, decode failure and late status failure. A mismatched channel fails `ReceiverMismatch` before any pull or callback, returning the raw call token.	
+fn		grpc.Receiver.for_each_if	266	fn Receiver.for_each_if<T, D: Decoder<T>>(move r: Receiver<T, D>, mut ch: Channel, keep: |T| -> bool fails E, f: |T| -> () fails E) -> () needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status, E, ReceiverMismatch }	`for_each` with a predicate in one pass: only items whose `keep` returns `true` reach `f`. Both closures may fail with the same `E`; their errors propagate unchanged after cleanup.	
+fn		grpc.Receiver.fold	290	fn Receiver.fold<T, D: Decoder<T>, Acc>(move r: Receiver<T, D>, mut ch: Channel, move init: Acc, f: |move Acc, move T| -> Acc fails E) -> Acc needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status, E, ReceiverMismatch }	Fold every decoded message into `init` in pull order. Both accumulator and payload are moved into the callback, so non-Copy accumulators and payloads need no clone.	
+fn		grpc.Receiver.find	316	fn Receiver.find<T, D: Decoder<T>>(move r: Receiver<T, D>, mut ch: Channel, pred: |T| -> bool fails E) -> Option<T> from {} needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status, E, ReceiverMismatch }	Return the first item satisfying `pred`, deliberately cancelling the still-active call on a match (`.Some` makes no final-status claim). `.None` drains an unbounded receiver to Ok EOF; `take(n).find(pred)` can return `.None` at the limit without observing final status.	
+> pkg/grpc/envelope.blood
+namespace		grpc	2	namespace grpc	Bounded gRPC 5-byte message envelope framing and incremental deframing.	
+struct		grpc.EnvelopeLimits	5	struct EnvelopeLimits { max_recv_message_bytes: u64 = 4_194_304, max_send_message_bytes: u64 = 4_194_304 }		pkg/grpc/call_guard_tests.blood:309
+fn		grpc.EnvelopeLimits.default	13	fn EnvelopeLimits.default() -> EnvelopeLimits		pkg/grpc/call_guard_tests.blood:309
+fn		grpc.frame_message	27	fn frame_message(payload: [u8], encoding: Compression, limits: EnvelopeLimits) -> Vec<u8> fails { Status }	Frames one payload into the 5-byte gRPC envelope: flag, big-endian u32 length, bytes. Gzip compresses the payload and sets the compressed flag; identity leaves it raw.	pkg/grpc/call_guard_tests.blood:339
+struct		grpc.Deframer	44	struct Deframer { .. }	Incremental, bounded decoder of concatenated gRPC message envelopes. Uncompressed frames are bounded strictly by `max_recv_message_bytes`.	pkg/grpc/deadline_guard_tests.blood:287
+fn		grpc.Deframer.new	55	fn Deframer.new(encoding: Compression, limits: EnvelopeLimits) -> Deframer		pkg/grpc/deadline_guard_tests.blood:287
+fn		grpc.Deframer.is_pending	84	fn Deframer.is_pending(d: Deframer) -> bool	True when a prefix or body of a message is buffered.	
+fn		grpc.Deframer.finish	89	fn Deframer.finish(d: Deframer) -> () fails { Status }	Fails if a partial envelope remains or the decoder was poisoned.	
+fn		grpc.Deframer.feed	230	fn Deframer.feed(mut d: Deframer, src: [u8], mut out: Vec<Vec<u8>>) fails { Status }	Feeds an arbitrary input fragment, including a partial header/body or many coalesced messages, and appends every complete decoded payload to `out` in order. Any framing, flag, limit or gzip error poisons the decoder and raises `Status`.	
+> pkg/grpc/metadata.blood
+namespace		grpc	2	namespace grpc	Ordered gRPC metadata over `http.H2Field`: repeated text and binary entries.	
+struct		grpc.Metadata	4	struct Metadata { .. }		pkg/grpc/call_guard_tests.blood:80
+fn		grpc.Metadata.new	9	fn Metadata.new() -> Metadata		pkg/grpc/call_guard_tests.blood:80
+fn		grpc.Metadata.len	13	fn Metadata.len(m: Metadata) -> u64		
+fn		grpc.Metadata.is_empty	14	fn Metadata.is_empty(m: Metadata) -> bool		
+fn		grpc.Metadata.append	91	fn Metadata.append(mut m: Metadata, key: str, value: str) fails { Status }	Appends a text metadata value. Keys are lowercase `[0-9a-z_.-]`, never `-bin`, never reserved protocol/connection names; values are printable ASCII without leading or trailing ASCII spaces or tabs (RFC 9113 §8.2.1).	
+fn		grpc.Metadata.append_bytes	109	fn Metadata.append_bytes(mut m: Metadata, key: str, value: [u8]) fails { Status }	Appends raw binary metadata. The key must be valid and end `-bin`.	
+fn		grpc.Metadata.get	117	fn Metadata.get(m: Metadata, key: str) -> Option<str>		
+fn		grpc.Metadata.get_all	128	fn Metadata.get_all(m: Metadata, key: str) -> Vec<str>		
+fn		grpc.Metadata.get_bin	140	fn Metadata.get_bin(m: Metadata, key: str) -> Option<Vec<u8>>		
+fn		grpc.Metadata.get_all_bin	151	fn Metadata.get_all_bin(m: Metadata, key: str) -> Vec<Vec<u8>>		
+fn		grpc.Metadata.push_wire_field	412	fn Metadata.push_wire_field(mut m: Metadata, name: [u8], value: [u8]) fails { Status }	Validates and appends one wire field when it is application metadata: pseudo, `grpc-*` and transport headers are skipped; keys must be lowercase `[0-9a-z_.-]`; `-bin` values split on commas and accept padded/unpadded Base64.	
+fn		grpc.Metadata.from_wire	455	fn Metadata.from_wire(fields: Vec<http.H2Field>) -> Metadata fails { Status }		pkg/grpc/metadata_tests.blood:54
+> pkg/grpc/options.blood
+namespace		grpc	2	namespace grpc	Per-call options and `grpc-timeout` conversion. Pure, no clock service.	
+enum		grpc.Deadline	5	enum Deadline { None, Timeout { ns: u64 }, At { unix_ns: u64 } }		
+variant		grpc.Deadline.None	6	Deadline.None	One of the 3 values that `Deadline` can be.	
+variant		grpc.Deadline.Timeout	7	Deadline.Timeout { ns: u64 }	One of the 3 values that `Deadline` can be.	
+variant		grpc.Deadline.At	8	Deadline.At { unix_ns: u64 }	One of the 3 values that `Deadline` can be.	
+struct		grpc.CallOptions	11	struct CallOptions { deadline: Deadline = .None, compression: Compression = .Identity, metadata: Metadata = Metadata.new() }		pkg/grpc/call_guard_tests.blood:126
+fn		grpc.CallOptions.default	17	fn CallOptions.default() -> CallOptions		pkg/grpc/call_guard_tests.blood:126
+fn		grpc.CallOptions.with_timeout_ms	21	fn CallOptions.with_timeout_ms(move o: CallOptions, ms: u64) -> CallOptions		
+fn		grpc.CallOptions.with_timeout_ns	26	fn CallOptions.with_timeout_ns(move o: CallOptions, ns: u64) -> CallOptions		
+fn		grpc.CallOptions.with_deadline_unix_ms	30	fn CallOptions.with_deadline_unix_ms(move o: CallOptions, ms: u64) -> CallOptions		
+fn		grpc.CallOptions.with_deadline_unix_ns	35	fn CallOptions.with_deadline_unix_ns(move o: CallOptions, ns: u64) -> CallOptions		
+fn		grpc.CallOptions.with_compression	39	fn CallOptions.with_compression(move o: CallOptions, compression: Compression) -> CallOptions		
+fn		grpc.CallOptions.with_metadata	43	fn CallOptions.with_metadata(move o: CallOptions, move metadata: Metadata) -> CallOptions		
+fn		grpc.CallOptions.effective_deadline	48	fn CallOptions.effective_deadline(o: CallOptions, now_unix_ns: u64) -> Option<u64>	Absolute Unix-nanosecond deadline this call must finish by, resolved against `now_unix_ns`.	
+fn		grpc.CallOptions.remaining_ns	57	fn CallOptions.remaining_ns(o: CallOptions, now_unix_ns: u64) -> Option<u64>	Nanoseconds left at `now_unix_ns`; zero once an absolute deadline has passed.	
+fn		grpc.CallOptions.timeout_wire	65	fn CallOptions.timeout_wire(o: CallOptions, now_unix_ns: u64) -> Option<str>		
+fn		grpc.format_timeout_wire	89	fn format_timeout_wire(ns: u64) -> str	Canonical wire timeout: max 8 digits and one unit. Prefers the coarsest exact unit; otherwise the finest unit that fits 8 digits, rounded up so a deadline never shortens.	pkg/grpc/options_tests.blood:26
+fn		grpc.parse_timeout_wire	138	fn parse_timeout_wire(raw: str) -> Option<u64>	Strict `grpc-timeout`: 1..=8 ASCII digits followed by H, M, S, m, u or n. Values larger than a `u64` nanosecond duration saturate to `u64.MAX` so an oversized deadline never wraps short.	pkg/grpc/options_tests.blood:35
+> pkg/grpc/protocol.blood
+namespace		grpc	2	namespace grpc	gRPC over HTTP/2 header, trailer and response protocol over `http.H2Field`.	
+const		grpc.CONTENT_TYPE_GRPC	4	const CONTENT_TYPE_GRPC: str = "application/grpc"		
+const		grpc.CONTENT_TYPE_PROTO	5	const CONTENT_TYPE_PROTO: str = "application/grpc+proto"		
+enum		grpc.ContentType	8	enum ContentType { Grpc, GrpcProto, Unsupported }		pkg/grpc/deadline_cache_tests.blood:263
+variant		grpc.ContentType.Grpc	9	ContentType.Grpc	One of the 3 values that `ContentType` can be.	
+variant		grpc.ContentType.GrpcProto	10	ContentType.GrpcProto	One of the 3 values that `ContentType` can be.	pkg/grpc/deadline_cache_tests.blood:263
+variant		grpc.ContentType.Unsupported	11	ContentType.Unsupported	One of the 3 values that `ContentType` can be.	
+fn		grpc.ContentType.is_grpc	14	fn ContentType.is_grpc(c: ContentType) -> bool		
+fn		grpc.request_headers	106	fn request_headers(method_path: str, scheme: str, authority: str, move options: CallOptions, now_unix_ns: u64) -> Vec<http.H2Field> fails { Status }	Builds a complete HTTP/2 gRPC request header block: pseudo headers first, then `te: trailers`, content type, accept encoding, timeout/encoding and metadata.	pkg/grpc/protocol_tests.blood:73
+fn		grpc.response_headers	140	fn response_headers(encoding: Compression, move metadata: Metadata) -> Vec<http.H2Field>	Builds server initial response headers (not Trailers-Only).	pkg/grpc/envelope_tests.blood:632
+fn		grpc.response_trailers	154	fn response_trailers(status: Status, move metadata: Metadata) -> Vec<http.H2Field>	Builds trailing headers: `grpc-status`, optional percent-encoded `grpc-message`, optional `grpc-status-details-bin`, metadata.	pkg/grpc/protocol_tests.blood:164
+fn		grpc.trailers_only_headers	168	fn trailers_only_headers(status: Status, move metadata: Metadata) -> Vec<http.H2Field>	Builds a single HEADERS(END_STREAM) Trailers-Only block carrying only an immediate status.	pkg/grpc/protocol_tests.blood:191
+struct		grpc.Trailers	182	struct Trailers { status: Option<Status>, metadata: Metadata }	Trailing metadata plus the optional `grpc-status` it declared. A missing status is represented as `.None` until HTTP fallback resolves it, which always yields a failure.	pkg/grpc/protocol_tests.blood:37
+fn		grpc.parse_trailers	305	fn parse_trailers(fields: Vec<http.H2Field>) -> Trailers fails { Status }	Parses trailers (or a Trailers-Only block): strict `grpc-status`, tolerant percent-decoded `grpc-message`, raw `grpc-status-details-bin`, and trailing application metadata. Pseudo headers are refused in ordinary trailers.	pkg/grpc/call_guard_tests.blood:1176
+fn		grpc.Trailers.status_or_fallback	313	fn Trailers.status_or_fallback(t: Trailers, http_status: u16) -> Status	Present status if any; otherwise the gRPC HTTP-to-status fallback table. A missing status never yields `Ok` (HTTP 200 maps to `Unknown`).	
+fn		grpc.Trailers.require_status	322	fn Trailers.require_status(t: Trailers, http_status: u16) -> Status fails { Status }	Resolves the final status and fails for every non-Ok result, including a missing status.	
+struct		grpc.ResponseHead	336	struct ResponseHead { http_status: u16, content_type: ContentType, encoding: Compression, metadata: Metadata }		pkg/grpc/call_guard_tests.blood:428
+fn		grpc.parse_response_headers	346	fn parse_response_headers(fields: Vec<http.H2Field>) -> ResponseHead fails { Status }	Parses non-final response initial HEADERS. `grpc-status`, `grpc-message`, `grpc-status-details-bin` and non-`:status` pseudo headers here are protocol errors; use `parse_trailers_only` when the initial HEADERS also carried END_STREAM.	pkg/grpc/call_guard_tests.blood:311
+fn		grpc.ResponseHead.finish	408	fn ResponseHead.finish(head: ResponseHead, trailers: Trailers) -> Status fails { Status }	Resolves trailers against the response head: requires an Ok status and a supported `application/grpc` / `application/grpc+proto` content type.	
+struct		grpc.TrailersOnly	414	struct TrailersOnly { http_status: u16, content_type: ContentType, trailers: Trailers }		pkg/grpc/protocol_tests.blood:46
+fn		grpc.parse_trailers_only	421	fn parse_trailers_only(fields: Vec<http.H2Field>) -> TrailersOnly fails { Status }	Parses a single HEADERS(END_STREAM) Trailers-Only response (typically an immediate error).	pkg/grpc/client_tests.blood:63
+fn		grpc.TrailersOnly.finish	429	fn TrailersOnly.finish(t: TrailersOnly) -> Status fails { Status }	Resolves a Trailers-Only response; missing status fails via HTTP fallback.	
+struct		grpc.RequestHead	435	struct RequestHead { path: str, content_type: ContentType, encoding: Compression, timeout_ns: Option<u64>, accepts_gzip: bool, metadata: Metadata }		pkg/grpc/reactor_server/handler.blood:299
+fn		grpc.parse_request_headers	447	fn parse_request_headers(fields: Vec<http.H2Field>) -> RequestHead fails { Status }	Parses a gRPC request header block for a server. Method must be exact POST, path a visible `/service/method`, content type gRPC (parameters allowed), only valid request pseudo headers, encoding supported and timeout well formed. One pass over `fields`.	pkg/grpc/protocol_tests.blood:12
+> pkg/grpc/reactor_server/handler.blood
+namespace		grpc	2	namespace grpc	Generic `ServerHandler` connection state and worker loop for `reactor_server.blood`.	
+> pkg/grpc/reactor_server/unary.blood
+namespace		grpc	2	namespace grpc	Fast-unary HTTP/2 connection state and worker loop for `reactor_server.blood`.	
+> pkg/grpc/reactor_server.blood
+namespace		grpc	6	namespace grpc	Shared epoll/kqueue gRPC ReactorServer: one Poller per worker thread multiplexes every connection's read/write readiness, reads and writes in tight non-blocking batches and never allocates a per-connection poller.	
+trait		grpc.FastUnaryHandler	12	trait FastUnaryHandler	Handler hook for a single unary request after full header/frame validation. Implementations must append the encoded response message to `out` and preserve its 5-byte framing prefix (and any earlier bytes reserved by the caller); returns `.None` for OK or a gRPC status. A trait: types that have it provide `handle_unary_into`.	pkg/grpc/deadline_guard_tests.blood:277
+op		grpc.FastUnaryHandler.handle_unary_into	13	fn handle_unary_into(mut h: Self, path: str, payload: [u8], mut out: std.bytes.Bytes) -> Option<Status>	Part of the `FastUnaryHandler` trait.	
+fn		grpc.serve_reactor	1011	fn serve_reactor<H: ServerHandler>(addr: u32, port: u16, workers: u64, make_handler: |u64| -> H from {}) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.tasks.Tasks } fails { std.sys.IoError }	Serves full unary and streaming gRPC calls on `workers` event-loop workers (using `SO_REUSEPORT` shards on Linux and an acceptor + worker pool elsewhere) until a worker fails or the task scope around the server is cancelled.	pkg/grpc/reactor_tests.blood:1595
+fn		grpc.serve_unary_reactor	1057	fn serve_unary_reactor<H: FastUnaryHandler>(addr: u32, port: u16, workers: u64, make_handler: |u64| -> H from {}) needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.tasks.Tasks } fails { std.sys.IoError }	Serves unary gRPC connections over `workers` fast-path workers (`io_uring` when available on Linux, falling back to `std.sys.Poll`), as long as `serve_reactor` does.	pkg/grpc/reactor_tests.blood:1606
+> pkg/grpc/server.blood
+namespace		grpc	7	namespace grpc	Reusable gRPC server runtime over `http.H2Socket` in streaming mode.	
+enum		grpc.ServerAction	21	enum ServerAction { InitialMetadata { metadata: Metadata }, Message { payload: Vec<u8> }, Trailers { status: Status, metadata: Metadata } }	One queued response activity inside a call, applied to the H2Socket in order.	pkg/grpc/server_metadata_tests.blood:62
+variant		grpc.ServerAction.InitialMetadata	22	ServerAction.InitialMetadata { metadata: Metadata }	One of the 3 values that `ServerAction` can be.	
+variant		grpc.ServerAction.Message	23	ServerAction.Message { payload: Vec<u8> }	One of the 3 values that `ServerAction` can be.	
+variant		grpc.ServerAction.Trailers	24	ServerAction.Trailers { status: Status, metadata: Metadata }	One of the 3 values that `ServerAction` can be.	
+enum		grpc.CancelCause	29	enum CancelCause { Reset { code: u32 }, DeadlineExceeded, ConnectionClosed, ProtocolError }	Why a call ended without a server `finish`.	pkg/grpc/call_guard_tests.blood:95
+variant		grpc.CancelCause.Reset	30	CancelCause.Reset { code: u32 }	One of the 4 values that `CancelCause` can be.	apps/bproto/typed_grpc_tests.blood:495
+variant		grpc.CancelCause.DeadlineExceeded	31	CancelCause.DeadlineExceeded	One of the 4 values that `CancelCause` can be.	apps/bproto/typed_grpc_tests.blood:511
+variant		grpc.CancelCause.ConnectionClosed	32	CancelCause.ConnectionClosed	One of the 4 values that `CancelCause` can be.	apps/bproto/dispatcher_guard_tests.blood:230
+variant		grpc.CancelCause.ProtocolError	33	CancelCause.ProtocolError	One of the 4 values that `CancelCause` can be.	pkg/grpc/reactor_server/handler.blood:533
+struct		grpc.ServerCall	38	struct ServerCall { .. }	Per-call handle passed to handler hooks. Handlers queue response metadata/messages/status; the connection driver frames and sends them after the hook returns.	pkg/grpc/call_guard_tests.blood:63
+fn		grpc.ServerCall.new	64	fn ServerCall.new(stream: u32, move path: str, move request_metadata: Metadata, encoding: Compression, deadline: Option<u64>, limits: EnvelopeLimits, request: RequestState) -> ServerCall	Constructs the runtime-owned call state for one accepted request head.	pkg/grpc/cancel_lifecycle_tests.blood:25
+fn		grpc.ServerCall.id	96	fn ServerCall.id(c: ServerCall) -> u32	The stream id of this call (unique on its connection).	
+fn		grpc.ServerCall.path	99	fn ServerCall.path(c: ServerCall) -> str	Exact request `:path` (for example `/buildlog.v1.BuildLog/GetRun`).	
+fn		grpc.ServerCall.path_eq	102	fn ServerCall.path_eq(c: ServerCall, expected: str) -> bool	Compares the request `:path` against `expected` without cloning it.	
+fn		grpc.ServerCall.limits	106	fn ServerCall.limits(c: ServerCall) -> EnvelopeLimits	Envelope limits this call was created with.	
+fn		grpc.ServerCall.is_trailing_metadata_empty	109	fn ServerCall.is_trailing_metadata_empty(c: ServerCall) -> bool	Whether no trailing metadata was attached to this call.	
+fn		grpc.ServerCall.trailing_metadata	112	fn ServerCall.trailing_metadata(c: ServerCall) -> Metadata	A copy of the trailing metadata attached to this call.	
+fn		grpc.ServerCall.metadata	115	fn ServerCall.metadata(c: ServerCall) -> Metadata	Request application metadata (repeated text and decoded `-bin` raw bytes).	
+fn		grpc.ServerCall.encoding	119	fn ServerCall.encoding(c: ServerCall) -> Compression	Negotiated request message encoding.	
+fn		grpc.ServerCall.negotiate_response_encoding	122	fn ServerCall.negotiate_response_encoding(mut c: ServerCall, accepted: AcceptedEncodings)	Negotiates the response message encoding from the peer's `grpc-accept-encoding`.	
+fn		grpc.ServerCall.peer_accepts_gzip	135	fn ServerCall.peer_accepts_gzip(c: ServerCall) -> bool	Whether the peer advertised `gzip` in its request `grpc-accept-encoding` header.	
+fn		grpc.ServerCall.enable_gzip_response	139	fn ServerCall.enable_gzip_response(mut c: ServerCall) -> bool	Opts this call's response stream into `gzip` when initial headers have not yet been sent and the peer advertised `gzip` support. Returns `true` if gzip response encoding is active.	
+fn		grpc.ServerCall.response_encoding	148	fn ServerCall.response_encoding(c: ServerCall) -> Compression	Negotiated response message encoding (identity until the peer allows gzip).	
+fn		grpc.ServerCall.deadline_ns	152	fn ServerCall.deadline_ns(c: ServerCall) -> Option<u64>	Absolute monotonic-nanosecond deadline derived from `grpc-timeout`, when present.	
+fn		grpc.ServerCall.is_closed	156	fn ServerCall.is_closed(c: ServerCall) -> bool	Whether the response side has been finished (or the call was closed).	
+fn		grpc.ServerCall.is_request_open	160	fn ServerCall.is_request_open(c: ServerCall) -> bool	Whether the client request side is still open.	
+fn		grpc.ServerCall.has_sent_headers	164	fn ServerCall.has_sent_headers(c: ServerCall) -> bool	Whether initial response headers were sent.	
+fn		grpc.ServerCall.max_recv_bytes	168	fn ServerCall.max_recv_bytes(c: ServerCall) -> u64	Configured maximum inbound message size in bytes for this call.	
+fn		grpc.ServerCall.send_initial_metadata	172	fn ServerCall.send_initial_metadata(mut c: ServerCall, move metadata: Metadata) fails { Status }	Queues non-final initial response headers ahead of any buffered messages. May be called at most once before initial headers are sent or the call finishes.	
+fn		grpc.ServerCall.send_message	201	fn ServerCall.send_message(mut c: ServerCall, move payload: Vec<u8>) fails { Status }	Queues one response message; the runtime sends initial headers first if needed, frames the payload with the 5-byte gRPC envelope and applies flow control on the H2Socket.	
+fn		grpc.ServerCall.set_trailing_metadata	225	fn ServerCall.set_trailing_metadata(mut c: ServerCall, move metadata: Metadata)	Replaces the trailing metadata sent with the final status. Ignored once the response is closed.	
+fn		grpc.ServerCall.finish	232	fn ServerCall.finish(mut c: ServerCall, status: Status)	Ends the response: Trailers-Only when no headers/bytes were sent, otherwise trailing HEADERS END_STREAM after queued DATA. Calling finish more than once is a no-op.	
+fn		grpc.ServerCall.take_actions	285	fn ServerCall.take_actions(mut c: ServerCall) -> Vec<ServerAction>		
+fn		grpc.ServerCall.has_pending_deframer	339	fn ServerCall.has_pending_deframer(c: ServerCall) -> bool	True when the call's incremental gRPC deframer holds a partial frame prefix or body.	
+fn		grpc.ServerCall.clear_actions	343	fn ServerCall.clear_actions(mut c: ServerCall)		
+fn		grpc.ServerCall.feed_deframer	353	fn ServerCall.feed_deframer(mut c: ServerCall, bytes: [u8], mut out: Vec<Vec<u8>>) fails { Status }	Decodes one request DATA fragment with a 64-message and decoded-byte per-feed queue budget. The byte budget is `max(16 MiB, 4 * max_recv_message_bytes)`.	
+fn		grpc.ServerCall.finish_deframer	363	fn ServerCall.finish_deframer(c: ServerCall) -> () fails { Status }		
+fn		grpc.ServerCall.is_deadline_due	377	fn ServerCall.is_deadline_due(c: ServerCall, now: u64) -> bool		
+trait		grpc.ServerHandler	386	trait ServerHandler	Incremental server handler hooks. Each hook runs on the owning connection's event loop and must not block; failures are finalized by the runtime as `Status`. A trait: types that have it provide `start`, `message`, `half_close` and `cancel`.	pkg/grpc/call_guard_tests.blood:62
+op		grpc.ServerHandler.start	388	fn start(mut h: Self, mut call: ServerCall) fails { Status }	Request headers parsed successfully. Reject unknown methods here. Part of the `ServerHandler` trait.	apps/bproto/dispatcher_guard_tests.blood:159
+op		grpc.ServerHandler.message	390	fn message(mut h: Self, mut call: ServerCall, payload: Vec<u8>) fails { Status }	One complete request message decoded from the request DATA frames. Part of the `ServerHandler` trait.	apps/bproto/dispatcher_guard_tests.blood:160
+op		grpc.ServerHandler.half_close	392	fn half_close(mut h: Self, mut call: ServerCall) fails { Status }	The client half-closed the request side cleanly. Part of the `ServerHandler` trait.	apps/bproto/dispatcher_guard_tests.blood:161
+op		grpc.ServerHandler.cancel	394	fn cancel(mut h: Self, mut call: ServerCall, cause: CancelCause)	The call ended without a server finish (reset, deadline, or connection loss). Part of the `ServerHandler` trait.	apps/bproto/dispatcher_guard_tests.blood:230
+struct		grpc.ServerConnection	397	struct ServerConnection<H: ServerHandler> { u64>, .. }		pkg/grpc/call_guard_tests.blood:110
+fn		grpc.ServerConnection.new	416	fn ServerConnection.new<H: ServerHandler>(move socket: http.H2Socket, move handler: H) -> ServerConnection<H>		pkg/grpc/call_guard_tests.blood:110
+fn		grpc.ServerConnection.new_with_limits	420	fn ServerConnection.new_with_limits<H: ServerHandler>(move socket: http.H2Socket, move handler: H, limits: EnvelopeLimits) -> ServerConnection<H>		
+fn		grpc.ServerConnection.is_closed	441	fn ServerConnection.is_closed<H: ServerHandler>(c: ServerConnection<H>) -> bool		
+fn		grpc.ServerConnection.close	448	fn ServerConnection.close<H: ServerHandler>(move c: ServerConnection<H>) needs { std.sys.Net, std.sys.Poll, std.sys.Clock }	Releases the H2Socket after `is_closed()` is true (or at shutdown). Any live call is cancelled with `CancelCause.ConnectionClosed` first so handler cleanup hooks run exactly once on this explicit close path too.	pkg/grpc/server_tests.blood:1127
+fn		grpc.ServerConnection.apply_call_actions	1044	fn ServerConnection.apply_call_actions<H: ServerHandler>(mut c: ServerConnection<H>, mut call: ServerCall)	Applies queued call actions in order. A stream-local send failure closes only this call; the connection loop keeps serving siblings. A unary identity OK message followed by `Ok` trailers with empty metadata goes straight through the direct response writer.	
+fn		grpc.ServerConnection.poll	1330	fn ServerConnection.poll<H: ServerHandler>(mut c: ServerConnection<H>, wait_until: u64) needs { std.sys.Net, std.sys.Poll, std.sys.Clock }	One connection step: expire due calls, flush/read one H2 event or short timeout, dispatch it, then expire any calls whose deadline passed during the wait. Never throws to the accept loop.	
+> pkg/grpc/status.blood
+namespace		grpc	2	namespace grpc	gRPC status codes, values, HTTP fallback mapping and percent-encoded status messages.	
+enum		grpc.Code	5	enum Code { Ok, Cancelled, Unknown, InvalidArgument, DeadlineExceeded, NotFound, AlreadyExists, PermissionDenied, ResourceExhausted, FailedPrecondition, Aborted, OutOfRange, Unimplemented, Internal, Unavailable, DataLoss, Unauthenticated }		pkg/grpc/compression_tests.blood:3
+variant		grpc.Code.Ok	6	Code.Ok	One of the 17 values that `Code` can be.	
+variant		grpc.Code.Cancelled	7	Code.Cancelled	One of the 17 values that `Code` can be.	
+variant		grpc.Code.Unknown	8	Code.Unknown	One of the 17 values that `Code` can be.	
+variant		grpc.Code.InvalidArgument	9	Code.InvalidArgument	One of the 17 values that `Code` can be.	
+variant		grpc.Code.DeadlineExceeded	10	Code.DeadlineExceeded	One of the 17 values that `Code` can be.	
+variant		grpc.Code.NotFound	11	Code.NotFound	One of the 17 values that `Code` can be.	
+variant		grpc.Code.AlreadyExists	12	Code.AlreadyExists	One of the 17 values that `Code` can be.	
+variant		grpc.Code.PermissionDenied	13	Code.PermissionDenied	One of the 17 values that `Code` can be.	pkg/grpc/consume_tests.blood:79
+variant		grpc.Code.ResourceExhausted	14	Code.ResourceExhausted	One of the 17 values that `Code` can be.	
+variant		grpc.Code.FailedPrecondition	15	Code.FailedPrecondition	One of the 17 values that `Code` can be.	
+variant		grpc.Code.Aborted	16	Code.Aborted	One of the 17 values that `Code` can be.	
+variant		grpc.Code.OutOfRange	17	Code.OutOfRange	One of the 17 values that `Code` can be.	
+variant		grpc.Code.Unimplemented	18	Code.Unimplemented	One of the 17 values that `Code` can be.	
+variant		grpc.Code.Internal	19	Code.Internal	One of the 17 values that `Code` can be.	
+variant		grpc.Code.Unavailable	20	Code.Unavailable	One of the 17 values that `Code` can be.	
+variant		grpc.Code.DataLoss	21	Code.DataLoss	One of the 17 values that `Code` can be.	
+variant		grpc.Code.Unauthenticated	22	Code.Unauthenticated	One of the 17 values that `Code` can be.	
+const		grpc.CODE_COUNT	25	const CODE_COUNT: u64 = 17		pkg/grpc/protocol_tests.blood:509
+fn		grpc.Code.to_u8	27	fn Code.to_u8(code: Code) -> u8		
+fn		grpc.Code.from_u8	37	fn Code.from_u8(n: u8) -> Option<Code>		pkg/grpc/protocol_tests.blood:510
+struct		grpc.Status	53	struct Status { code: Code, message: str, details_bin: Option<Vec<u8>> = .None }	A gRPC status. Success is exactly `Code.Ok`; every non-Ok code is an error value. `details_bin` is the raw `google.rpc.Status` payload carried by `grpc-status-details-bin`, kept verbatim for callers that decode `Any` details.	pkg/grpc/call_guard_tests.blood:6
+fn		grpc.Status.new	59	fn Status.new(code: Code, message: str) -> Status		pkg/grpc/reactor_tests.blood:589
+fn		grpc.Status.from_code	63	fn Status.from_code(code: Code) -> Status		pkg/grpc/protocol_tests.blood:511
+fn		grpc.Status.ok	67	fn Status.ok() -> Status		pkg/grpc/call_guard_tests.blood:89
+fn		grpc.Status.with_details_bin	101	fn Status.with_details_bin(move s: Status, details: [u8]) -> Status fails { Status }	Returns a copy of `s` carrying the raw serialized `google.rpc.Status` wire bytes. When the payload is a wire-valid `google.rpc.Status`, verifies that its field 1 code matches `s.code` (failing `Internal` on mismatch).	
+fn		grpc.Status.details_wire	108	fn Status.details_wire(s: Status) -> Option<Vec<u8>>	A copy of the raw `google.rpc.Status` details bytes when present.	
+fn		grpc.Status.cancelled	111	fn Status.cancelled(message: str) -> Status		pkg/grpc/channel.blood:354
+fn		grpc.Status.unknown	112	fn Status.unknown(message: str) -> Status		
+fn		grpc.Status.invalid_argument	113	fn Status.invalid_argument(message: str) -> Status		apps/bproto/typed_grpc_tests.blood:69
+fn		grpc.Status.deadline_exceeded	114	fn Status.deadline_exceeded(message: str) -> Status		pkg/grpc/status_tests.blood:71
+fn		grpc.Status.not_found	115	fn Status.not_found(message: str) -> Status		pkg/grpc/protocol_tests.blood:170
+fn		grpc.Status.already_exists	116	fn Status.already_exists(message: str) -> Status		
+fn		grpc.Status.permission_denied	117	fn Status.permission_denied(message: str) -> Status		pkg/grpc/consume_tests.blood:26
+fn		grpc.Status.resource_exhausted	118	fn Status.resource_exhausted(message: str) -> Status		pkg/grpc/channel.blood:364
+fn		grpc.Status.failed_precondition	119	fn Status.failed_precondition(message: str) -> Status		pkg/grpc/client.blood:71
+fn		grpc.Status.aborted	120	fn Status.aborted(message: str) -> Status		pkg/grpc/reactor_tests.blood:1691
+fn		grpc.Status.out_of_range	121	fn Status.out_of_range(message: str) -> Status		
+fn		grpc.Status.unimplemented	122	fn Status.unimplemented(message: str) -> Status		pkg/grpc/call_guard_tests.blood:66
+fn		grpc.Status.internal	123	fn Status.internal(message: str) -> Status		pkg/grpc/call_guard_tests.blood:54
+fn		grpc.Status.unavailable	124	fn Status.unavailable(message: str) -> Status		pkg/grpc/channel_deadline_tests.blood:315
+fn		grpc.Status.data_loss	125	fn Status.data_loss(message: str) -> Status		
+fn		grpc.Status.unauthenticated	126	fn Status.unauthenticated(message: str) -> Status		pkg/grpc/typed_tests.blood:34
+fn		grpc.Status.is_ok	128	fn Status.is_ok(s: Status) -> bool		
+fn		grpc.Status.ensure_ok	131	fn Status.ensure_ok(s: Status) -> Status fails { Status }	Returns `s` when it is OK; otherwise raises it unchanged.	
+fn		grpc.Code.from_wire	161	fn Code.from_wire(raw: [u8]) -> Option<Code>	Strict wire code: 0..=16 as ASCII digits without leading zeros or whitespace.	pkg/grpc/status_tests.blood:20
+fn		grpc.Status.wire_code	179	fn Status.wire_code(s: Status) -> str		
+fn		grpc.Code.from_http_status	185	fn Code.from_http_status(http_status: u16) -> Code	gRPC HTTP-to-status fallback when `grpc-status` is absent. Only HTTP 200 maps nowhere special: every value, including 200, maps to a non-Ok failure code.	pkg/grpc/status_tests.blood:48
+fn		grpc.Status.http_fallback	196	fn Status.http_fallback(http_status: u16) -> Status		pkg/grpc/status_tests.blood:59
+fn		grpc.Code.from_h2_reset	204	fn Code.from_h2_reset(reset_code: u32) -> Code	Maps a peer HTTP/2 RST_STREAM or GOAWAY error code when no grpc-status arrived.	pkg/grpc/status_tests.blood:61
+fn		grpc.Status.h2_reset	214	fn Status.h2_reset(reset_code: u32) -> Status		pkg/grpc/status_tests.blood:67
+fn		grpc.encode_status_message	338	fn encode_status_message(message: str) -> str	Percent-encodes a status message for `grpc-message`: bytes 0x20..=0x24 and 0x26..=0x7E pass raw, except leading/trailing spaces (invalid in HTTP/2 field values); `%`, controls, edge spaces and all non-ASCII bytes become uppercase `%XX`.	pkg/grpc/protocol_tests.blood:173
+fn		grpc.decode_status_message	396	fn decode_status_message(raw: [u8]) -> str	Tolerant `grpc-message` decode: valid `%XX` escapes decode, malformed `%` sequences stay literal, and ill-formed UTF-8 becomes U+FFFD. Never fails.	pkg/grpc/status_guard_tests.blood:25
+> pkg/grpc/stream.blood
+namespace		grpc	2	namespace grpc	Per-call handles, bounded response queues and the client response state machine.	
+struct		grpc.CallSender	5	struct CallSender { .. }		pkg/grpc/call_guard_tests.blood:19
+struct		grpc.CallReceiver	8	struct CallReceiver { .. }		pkg/grpc/call_guard_tests.blood:43
+fn		grpc.CallSender.stream_id	10	fn CallSender.stream_id(s: CallSender) -> u32		
+fn		grpc.CallReceiver.stream_id	11	fn CallReceiver.stream_id(r: CallReceiver) -> u32		pkg/grpc/consume.blood:154
+struct		grpc.UnaryReply	14	struct UnaryReply { payload: Vec<u8>, headers: Metadata, trailers: Metadata }	Result of a unary RPC: one decoded envelope payload plus its metadata.	pkg/grpc/client.blood:264
+enum		grpc.CallPhase	21	enum CallPhase { Open, Finished, Cancelled }		
+variant		grpc.CallPhase.Open	22	CallPhase.Open	One of the 3 values that `CallPhase` can be.	
+variant		grpc.CallPhase.Finished	23	CallPhase.Finished	One of the 3 values that `CallPhase` can be.	
+variant		grpc.CallPhase.Cancelled	24	CallPhase.Cancelled	One of the 3 values that `CallPhase` can be.	
+enum		grpc.RequestState	30	enum RequestState { Open, HalfClosed }	Whether the client request side of a stream remains open for more messages or has been ended (`END_STREAM`).	pkg/grpc/cancel_lifecycle_tests.blood:24
+variant		grpc.RequestState.Open	31	RequestState.Open	One of the 2 values that `RequestState` can be.	pkg/grpc/channel_deadline_tests.blood:391
+variant		grpc.RequestState.HalfClosed	32	RequestState.HalfClosed	One of the 2 values that `RequestState` can be.	pkg/grpc/deadline_cache_tests.blood:48
+struct		grpc.CallState	37	struct CallState { id: u32, deadline: u64, send_open: bool, request_end_sent: bool, phase: CallPhase, wire_reset_sent: bool = false, have_headers: bool, http_status: u16, content_type: ContentType = .Unsupported, response_encoding: Compression = .Identity, headers: Metadata, .. }	One active RPC stream. The channel owns these in a table keyed by HTTP/2 stream id; handles are lightweight ids. Queues are bounded in both message count and bytes.	pkg/grpc/call_guard_tests.blood:310
+fn		grpc.CallState.new	61	fn CallState.new(id: u32, deadline: u64, request_encoding: Compression, limits: EnvelopeLimits, max_messages: u64, max_bytes: u64) -> CallState		pkg/grpc/call_guard_tests.blood:310
+fn		grpc.CallState.stream_id	94	fn CallState.stream_id(c: CallState) -> u32		
+fn		grpc.CallState.deadline	95	fn CallState.deadline(c: CallState) -> u64		
+fn		grpc.CallState.request_encoding	96	fn CallState.request_encoding(c: CallState) -> Compression		
+fn		grpc.CallState.limits	97	fn CallState.limits(c: CallState) -> EnvelopeLimits		
+fn		grpc.CallState.send_open	98	fn CallState.send_open(c: CallState) -> bool		
+fn		grpc.CallState.is_finished	99	fn CallState.is_finished(c: CallState) -> bool		
+fn		grpc.CallState.needs_wire_reset	103	fn CallState.needs_wire_reset(c: CallState) -> bool	True when a completed response still needs a local HTTP/2 reset because the request side was never ended on the wire (an early server response).	
+fn		grpc.CallState.mark_wire_reset	107	fn CallState.mark_wire_reset(mut c: CallState)		
+fn		grpc.CallState.mark_half_closed	111	fn CallState.mark_half_closed(mut c: CallState)		
+fn		grpc.CallState.encode_request	116	fn CallState.encode_request(c: CallState, payload: [u8]) -> Vec<u8> fails { Status }		
+fn		grpc.CallState.apply_initial_headers	121	fn CallState.apply_initial_headers(mut c: CallState, move head: ResponseHead) -> () fails { Status }	Store non-trailers-only response headers and configure the response deframer.	
+fn		grpc.CallState.apply_trailers_only	135	fn CallState.apply_trailers_only(mut c: CallState, only: TrailersOnly) -> ()	Apply a single HEADERS(END_STREAM) Trailers-Only response.	
+fn		grpc.CallState.apply_trailers	151	fn CallState.apply_trailers(mut c: CallState, trailers: Trailers) -> ()	Apply final trailing headers after any response DATA: validates deframer termination and resolves grpc-status, HTTP fallback and content type. Existing queued messages stay so late errors reach the caller only after the streamed prefix is consumed.	
+fn		grpc.CallState.apply_end_without_trailers	178	fn CallState.apply_end_without_trailers(mut c: CallState) -> ()	END_STREAM on DATA with no trailing HEADERS block: missing grpc-status is never Ok.	
+fn		grpc.CallState.feed_data	190	fn CallState.feed_data(mut c: CallState, src: [u8]) -> () fails { Status }	Feed response DATA bytes into the deframer and enqueue decoded messages. Crossing a queue bound fails the call immediately with ResourceExhausted and drops the buffered queue.	
+fn		grpc.CallState.fail_stream	220	fn CallState.fail_stream(mut c: CallState, status: Status)	Mark the call failed while keeping already-decoded messages for ordered delivery.	
+fn		grpc.CallState.cancel	228	fn CallState.cancel(mut c: CallState)	Mark a local cancellation; queued messages are dropped and recv fails Cancelled.	
+fn		grpc.CallState.take_message	236	fn CallState.take_message(mut c: CallState) -> Option<Vec<u8>>		
+fn		grpc.CallState.terminal_status	258	fn CallState.terminal_status(c: CallState) -> Option<Status>	Terminal status if the call finished/cancelled. Ok means the stream ended cleanly.	
+fn		grpc.CallState.headers	269	fn CallState.headers(c: CallState) -> Option<Metadata>		
+fn		grpc.CallState.trailers	273	fn CallState.trailers(c: CallState) -> Metadata		
+fn		grpc.UnaryReply.headers_copy	277	fn UnaryReply.headers_copy(reply: UnaryReply) -> Metadata		
+> pkg/grpc/typed.blood
+namespace		grpc	5	namespace grpc	Reusable typed client decode helpers over raw `grpc.Channel` handles. Generated service wrappers call `Channel.*` directly for streaming control/metadata and pass encoded bytes plus a bounded decode closure here so unary cardinality, metadata capture and per-call release live in one place.	
+struct		grpc.TypedUnary	9	struct TypedUnary<T> { value: T, headers: Metadata, trailers: Metadata }	One typed unary reply: decoded value plus initial and trailing metadata. A unary call with zero or more than one response message is rejected `Internal`.	apps/bproto/typed_grpc_tests.blood:732
+fn		grpc.internal.typed_unary	19	fn grpc.internal.typed_unary<Resp>(mut ch: Channel, path: str, payload: [u8], move opts: CallOptions, decode: |[u8], u64| -> Result<Resp, Status> from {}) -> TypedUnary<Resp> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Sends one request payload, waits for exactly one response payload, decodes it under the channel's inbound message limit, and returns it with initial headers and trailers captured before the call releases. Internal codegen helper; not public API.	apps/bproto/generated/buildlog/v1/buildlog.grpc.blood:149
+fn		grpc.internal.typed_recv	46	fn grpc.internal.typed_recv<Resp>(mut ch: Channel, rx: CallReceiver, decode: |[u8], u64| -> Result<Resp, Status> from {}) -> Option<Resp> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Receives the next response payload and decodes it under the channel's inbound message limit; `.None` is a clean final OK status. A decoding failure returns its mapped status; the stream is released by its generated close. Internal codegen helper; not public API.	apps/bproto/generated/buildlog/v1/buildlog.grpc.blood:175
+fn		grpc.internal.typed_recv_one	66	fn grpc.internal.typed_recv_one<Resp>(mut ch: Channel, rx: CallReceiver, decode: |[u8], u64| -> Result<Resp, Status> from {}) -> TypedUnary<Resp> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Status }	Receives the single response message of a unary-returning RPC, rejecting zero or multiple messages `Internal`, and releases the call on every path while preserving metadata. Internal codegen helper; not public API.	apps/bproto/generated/buildlog/v1/buildlog.grpc.blood:239
+> pkg/grpc/typed_server.blood
+namespace		grpc	4	namespace grpc	Reusable typed server helpers: a per-call context, bounded typed response sink, end reason, and the single completion path mapping handler outcomes/metadata/payloads onto the runtime's queue while keeping per-call cleanup in generated dispatchers.	
+const		grpc.SERVER_SINK_DEFAULT_MAX_MESSAGES	7	const SERVER_SINK_DEFAULT_MAX_MESSAGES: u64 = 64	Default maximum number of typed messages a single handler synchronous sink may buffer.	pkg/grpc/typed_tests.blood:76
+struct		grpc.ServerContext	13	struct ServerContext { .. }	Per-call handler context copied from `ServerCall` at hook entry.	pkg/grpc/typed_tests.blood:11
+fn		grpc.internal.server_context_from_call	38	fn grpc.internal.server_context_from_call(c: ServerCall) -> ServerContext	Internal codegen helper; not public API.	pkg/grpc/typed_tests.blood:11
+fn		grpc.ServerContext.id	40	fn ServerContext.id(c: ServerContext) -> u32		
+fn		grpc.ServerContext.path	41	fn ServerContext.path(c: ServerContext) -> str		
+fn		grpc.ServerContext.metadata	42	fn ServerContext.metadata(c: ServerContext) -> Metadata		
+fn		grpc.ServerContext.encoding	43	fn ServerContext.encoding(c: ServerContext) -> Compression		
+fn		grpc.ServerContext.deadline_ns	44	fn ServerContext.deadline_ns(c: ServerContext) -> Option<u64>		
+fn		grpc.ServerContext.has_sent_headers	45	fn ServerContext.has_sent_headers(c: ServerContext) -> bool		
+fn		grpc.ServerContext.is_finished	46	fn ServerContext.is_finished(c: ServerContext) -> bool		
+fn		grpc.ServerContext.send_initial_metadata	50	fn ServerContext.send_initial_metadata(mut c: ServerContext, move metadata: Metadata) fails { Status }	Queues initial response metadata once for this handler invocation. Fails if headers were already sent on an earlier hook or metadata was already queued.	
+fn		grpc.ServerContext.set_trailing_metadata	58	fn ServerContext.set_trailing_metadata(mut c: ServerContext, move metadata: Metadata)	Queues trailing metadata sent with the final status.	
+fn		grpc.ServerContext.finish	64	fn ServerContext.finish(mut c: ServerContext, status: Status)	Requests an early finish status. The first call wins; later calls are ignored so an error status cannot be overwritten by `Ok`.	
+fn		grpc.ServerContext.check_deadline	69	fn ServerContext.check_deadline(c: ServerContext, now_ns: u64) fails { Status }	Fails `DeadlineExceeded` when the request's absolute monotonic deadline has passed.	
+enum		grpc.ServerEnd	80	enum ServerEnd { Finished, Failed, Cancelled { cause: CancelCause } }	Why the typed dispatcher is dropping its per-call state. `Finished` is a server-requested finish, `Failed` is a handler/request-decode/protocol failure, and `Cancelled` carries the runtime reset, deadline or connection loss cause.	apps/bproto/dispatcher_guard_tests.blood:23
+variant		grpc.ServerEnd.Finished	81	ServerEnd.Finished	One of the 3 values that `ServerEnd` can be.	apps/bproto/generated/buildlog/v1/buildlog.grpc.blood:382
+variant		grpc.ServerEnd.Failed	82	ServerEnd.Failed	One of the 3 values that `ServerEnd` can be.	apps/bproto/generated/buildlog/v1/buildlog.grpc.blood:389
+variant		grpc.ServerEnd.Cancelled	83	ServerEnd.Cancelled { cause: CancelCause }	One of the 3 values that `ServerEnd` can be.	apps/bproto/generated/buildlog/v1/buildlog.grpc.blood:823
+struct		grpc.ServerSink	89	struct ServerSink<T> { .. }	Typed response sink collected during one handler invocation. The sender is bounded by `limit` messages; generated dispatchers encode and flush each message in order. Terminal status is requested on `ServerContext.finish` or by failing `grpc.Status`.	pkg/grpc/typed_tests.blood:12
+fn		grpc.ServerSink.new	94	fn ServerSink.new<T>() -> ServerSink<T>		pkg/grpc/typed_tests.blood:12
+fn		grpc.ServerSink.new_bounded	98	fn ServerSink.new_bounded<T>(max_messages: u64) -> ServerSink<T>		pkg/grpc/typed_tests.blood:50
+fn		grpc.ServerSink.send	105	fn ServerSink.send<T>(mut s: ServerSink<T>, ctx: ServerContext, move msg: T) fails { Status }	Buffers one typed message for flushing after the hook returns. Fails `FailedPrecondition` once `ServerContext.finish` has been called on `ctx`, or `ResourceExhausted` when the sink reaches its message limit.	
+fn		grpc.ServerSink.take_messages	115	fn ServerSink.take_messages<T>(move s: ServerSink<T>) -> Vec<T>		pkg/grpc/typed_tests.blood:27
+fn		grpc.internal.typed_server_complete	239	fn grpc.internal.typed_server_complete(mut call: ServerCall, move ctx: ServerContext, move payloads: Vec<Vec<u8>>, move outcome: Result<(), Status>) -> () fails { Status }	Applies context metadata, flushes already queued payloads (even when the handler failed after producing a prefix), propagates handler failures, and finishes with the context-requested status or `Ok`. Internal codegen helper; not public API.	pkg/grpc/typed_tests.blood:140
+fn		grpc.internal.typed_server_step	251	fn grpc.internal.typed_server_step(mut call: ServerCall, move ctx: ServerContext, move payloads: Vec<Vec<u8>>, move outcome: Result<(), Status>) -> bool fails { Status }	One streaming step: commits metadata and flushes payloads; finishes only when the handler requested a finish status on `ctx`. Returns whether the call was finished. Internal codegen helper; not public API.	pkg/grpc/typed_tests.blood:37
+fn		grpc.internal.typed_server_complete_sink	264	fn grpc.internal.typed_server_complete_sink<T>(mut call: ServerCall, move ctx: ServerContext, move sink: ServerSink<T>, encode: |T| -> Vec<u8> from {}, move outcome: Result<(), Status>) -> () fails { Status }	Encodes and flushes typed sink messages incrementally, then finishes with the requested status or `Ok`. Internal codegen helper; not public API.	pkg/grpc/typed_tests.blood:278
+fn		grpc.internal.typed_server_step_sink	277	fn grpc.internal.typed_server_step_sink<T>(mut call: ServerCall, move ctx: ServerContext, move sink: ServerSink<T>, encode: |T| -> Vec<u8> from {}, move outcome: Result<(), Status>) -> bool fails { Status }	Encodes and flushes typed sink messages incrementally for one streaming hook. Finishes only when the handler requested it on `ctx` and returns whether the call closed. Internal codegen helper; not public API.	pkg/grpc/typed_tests.blood:235
+> pkg/grpc/uring_reactor/io.blood
+namespace		grpc	2	namespace grpc	`io_uring` SQ submission, cancellation, backpressure, deadline tracking, and slot buffer swaps.	
+> pkg/grpc/uring_reactor.blood
+namespace		grpc	7	namespace grpc	Linux `io_uring` unary worker reusing `UnarySlot` and the shared `unary_slot_parse` parse/dispatch loop. Entered from `unary_worker_shared` on Linux only when `std.sys.Net.native_fd` returns `Some` and `std.sys.Poll.open` returns a kernel-backed queue (`std.sys.Poller.is_system`).	

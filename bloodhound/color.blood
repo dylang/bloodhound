@@ -1,0 +1,128 @@
+namespace bloodhound
+
+/// What a run of code is, as finely as either theme needs.
+@derive(Eq, Show, Copy)
+pub enum Color {
+    Comment,
+    Constant,
+    Entity,
+    Keyword,
+    Str,
+    Type,
+    Number,
+    Attribute,
+    Property,
+    Operator,
+    Punctuation,
+}
+
+pub const COLORS: [Color; 11] = [
+    .Comment, .Constant, .Entity, .Keyword, .Str, .Type,
+    .Number, .Attribute, .Property, .Operator, .Punctuation,
+]
+
+/// The last part of GitHub's `--color-prettylights-syntax-*` theme variable. `.None` keeps the
+/// page's normal text color, as GitHub does for brackets.
+pub fn Color.variable(color: Color) -> Option<str> {
+    match color {
+        .Comment => .Some("comment"),
+        .Constant | .Number | .Property | .Operator => .Some("constant"),
+        .Entity => .Some("entity"),
+        .Keyword | .Attribute => .Some("keyword"),
+        .Str => .Some("string"),
+        .Type => .Some("variable"),
+        .Punctuation => .None,
+    }
+}
+
+/// Plain code on blood-lang.org, and the page behind it.
+pub const TEXT: str = "#ddd"
+pub const PAPER: str = "#0a0a0a"
+
+/// The color on blood-lang.org.
+pub fn Color.ink(color: Color) -> str {
+    match color {
+        .Keyword => "#dc1f3a",
+        .Entity | .Attribute => "#fff",
+        .Type | .Constant => "#a8a195",
+        .Str | .Number => "#d1bc8c",
+        .Property => TEXT,
+        .Comment | .Operator | .Punctuation => "#686868",
+    }
+}
+
+/// The color's place in `COLORS`, which names its CSS highlight.
+pub fn Color.index(color: Color) -> u32 {
+    match color {
+        .Comment => 0,
+        .Constant => 1,
+        .Entity => 2,
+        .Keyword => 3,
+        .Str => 4,
+        .Type => 5,
+        .Number => 6,
+        .Attribute => 7,
+        .Property => 8,
+        .Operator => 9,
+        .Punctuation => 10,
+    }
+}
+
+/// `.None` for names, which are plain in both themes.
+pub fn color_of(tone: syntax.Tone, word: str) -> Option<Color> {
+    match tone {
+        .Comment => .Some(.Comment),
+        .Number => .Some(.Number),
+        .Constant => .Some(.Constant),
+        .Property => .Some(.Property),
+        .Operator => .Some(.Operator),
+        .Punctuation => .Some(.Punctuation),
+        .Function => .Some(.Entity),
+        .Keyword => .Some(if word.starts_with("@") { .Attribute } else { .Keyword }),
+        .StringLit => .Some(.Str),
+        .Type => .Some(.Type),
+        .Plain | .Space | .Parameter | .Variable | .Addition | .Deletion | .Info => .None,
+    }
+}
+
+/// A colored run of source. Offsets count UTF-16 units, as the DOM does.
+@derive(Eq, Show, Copy)
+pub struct Patch {
+    pub start: u32
+    pub end: u32
+    pub color: Color
+    /// What explains this word, as a place in `TIPS`.
+    pub tip: Option<u32>
+}
+
+/// Color a whole source text. Patches are in order and never overlap.
+pub fn patches(source: str) -> Vec<Patch> {
+    let out: Vec<Patch> = []
+    let spans: Vec<syntax.Span> = []
+    let lexer = syntax.start("blood")
+    let at: u32 = 0
+    for line in source.split("\n") {
+        syntax.lex_line(mut lexer, line, mut spans)
+        for span in spans {
+            let word = line[span.start..span.end]
+            let end = at + utf16_len(word)
+            if color_of(span.tone, word) is .Some(color) {
+                let tip: Option<u32> = if color == .Keyword || color == .Attribute || color == .Type { tip_index(word) } else { .None }
+                out.push(Patch { start: at, end, color, tip })
+            }
+            at = end
+        }
+        at += 1
+    }
+    out
+}
+
+priv fn utf16_len(text: str) -> u32 {
+    let units: u32 = 0
+    let bytes: [u8] = text
+    for byte in bytes {
+        if byte < 128 || byte >= 192 { units += 1 }
+        if byte >= 240 { units += 1 }
+    }
+    units
+}

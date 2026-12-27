@@ -1,0 +1,100 @@
+> pkg/gguf/gguf.blood
+namespace		gguf	12	namespace gguf	Pure-Blood, zero-copy GGUF v2/v3 header, KV metadata, and tensor-table validator (`caps: []`, zero `unsafe`, zero FFI).	
+const		gguf.MAGIC_LE	15	const MAGIC_LE: u32 = 0x4655_4747	Little-endian 4-byte file magic `"GGUF"`.	pkg/gguf/gguf_tests.blood:11
+const		gguf.DEFAULT_ALIGNMENT	17	const DEFAULT_ALIGNMENT: u64 = 32	Default byte alignment for the tensor data section and tensor offsets.	pkg/gguf/gguf_tests.blood:174
+const		gguf.MAX_ALIGNMENT	19	const MAX_ALIGNMENT: u64 = 65_536	Maximum accepted `general.alignment` value (must also be a power of two).	pkg/gguf/gguf_tests.blood:1372
+const		gguf.MAX_TENSORS	21	const MAX_TENSORS: u64 = 262_144	Maximum accepted tensor count in a single GGUF file.	pkg/gguf/gguf_tests.blood:860
+const		gguf.MAX_KV	23	const MAX_KV: u64 = 262_144	Maximum accepted KV metadata entry count in a single GGUF file.	pkg/gguf/gguf_tests.blood:1237
+const		gguf.MAX_ARRAY_DEPTH	25	const MAX_ARRAY_DEPTH: u32 = 4	Maximum accepted array nesting depth when skipping KV values.	
+const		gguf.MAX_ARRAY_LEN	27	const MAX_ARRAY_LEN: u64 = 16_777_216	Maximum accepted element count in a single KV array.	pkg/gguf/gguf_tests.blood:537
+const		gguf.MAX_STR_LEN	29	const MAX_STR_LEN: u64 = 16_777_216	Maximum accepted byte length of a generic KV string value.	pkg/gguf/gguf_kv.blood:282
+const		gguf.MAX_KEY_LEN	31	const MAX_KEY_LEN: u64 = 65_536	Maximum accepted byte length of a KV key string.	pkg/gguf/gguf_tests.blood:1217
+const		gguf.MAX_TENSOR_NAME_LEN	33	const MAX_TENSOR_NAME_LEN: u64 = 512	Maximum accepted byte length of a tensor name in `inspect`.	pkg/gguf/gguf_tests.blood:1340
+const		gguf.STRICT_MAX_TENSOR_NAME_LEN	35	const STRICT_MAX_TENSOR_NAME_LEN: u64 = 63	Maximum accepted byte length of a tensor name in `inspect_strict` (`GGML_MAX_NAME - 1`).	
+const		gguf.MAX_DIMS	37	const MAX_DIMS: u32 = 4	Maximum accepted tensor rank (`n_dimensions`).	pkg/gguf/gguf_tests.blood:256
+const		gguf.MAX_GGML_TYPE	39	const MAX_GGML_TYPE: u32 = 43	Highest supported `ggml_type` numeric tag.	
+enum		gguf.Status	48	enum Status { Ok, BadMagic, BadVersion, LimitExceeded, BadType, BadAlignment, BadTensor, TruncatedFile, NeedMoreBytes }	Outcome of validating a GGUF header and tensor table via `inspect` or `inspect_strict`.	
+variant		gguf.Status.Ok	50	Status.Ok	Header, KV metadata, and tensor table are valid (and fit in `file_size` when non-zero). One of the 9 values that `Status` can be.	
+variant		gguf.Status.BadMagic	52	Status.BadMagic	Input does not begin with `"GGUF"`. One of the 9 values that `Status` can be.	
+variant		gguf.Status.BadVersion	54	Status.BadVersion	Format version is neither 2 nor 3. One of the 9 values that `Status` can be.	
+variant		gguf.Status.LimitExceeded	56	Status.LimitExceeded	A count, string length, array depth, or aligned data offset exceeded safety limits. One of the 9 values that `Status` can be.	
+variant		gguf.Status.BadType	58	Status.BadType	Unknown metadata value type tag, non-boolean (`> 1`) bool byte, duplicate/mistyped reserved `general.*` key, or (in `inspect_strict`) an empty, NUL-containing, or duplicate KV key. One of the 9 values that `Status` can be.	
+variant		gguf.Status.BadAlignment	60	Status.BadAlignment	`general.alignment` is not a power of two or exceeds `MAX_ALIGNMENT`. One of the 9 values that `Status` can be.	
+variant		gguf.Status.BadTensor	62	Status.BadTensor	Invalid tensor descriptor (empty/duplicate name, invalid dims/type, misaligned row or offset, non-contiguous strict offset, or overflow). One of the 9 values that `Status` can be.	
+variant		gguf.Status.TruncatedFile	64	Status.TruncatedFile	Tensor payload or aligned data section extends past `file_size` or overflows `u64`. One of the 9 values that `Status` can be.	
+variant		gguf.Status.NeedMoreBytes	66	Status.NeedMoreBytes	Prefix is valid so far, but the header or tensor table continues past `buf.len()`. One of the 9 values that `Status` can be.	
+enum		gguf.ValueType	71	enum ValueType { Uint8, Int8, Uint16, Int16, Uint32, Int32, Float32, Bool, String, Array, Uint64, Int64, Float64 }	GGUF metadata value type tags (`enum gguf_type`).	pkg/gguf/gguf_tests.blood:17
+variant		gguf.ValueType.Uint8	72	ValueType.Uint8	One of the 13 values that `ValueType` can be.	pkg/gguf/gguf_tests.blood:317
+variant		gguf.ValueType.Int8	73	ValueType.Int8	One of the 13 values that `ValueType` can be.	
+variant		gguf.ValueType.Uint16	74	ValueType.Uint16	One of the 13 values that `ValueType` can be.	
+variant		gguf.ValueType.Int16	75	ValueType.Int16	One of the 13 values that `ValueType` can be.	
+variant		gguf.ValueType.Uint32	76	ValueType.Uint32	One of the 13 values that `ValueType` can be.	pkg/gguf/gguf_tests.blood:539
+variant		gguf.ValueType.Int32	77	ValueType.Int32	One of the 13 values that `ValueType` can be.	
+variant		gguf.ValueType.Float32	78	ValueType.Float32	One of the 13 values that `ValueType` can be.	pkg/gguf/gguf_tests.blood:39
+variant		gguf.ValueType.Bool	79	ValueType.Bool	One of the 13 values that `ValueType` can be.	pkg/gguf/gguf_tests.blood:341
+variant		gguf.ValueType.String	80	ValueType.String	One of the 13 values that `ValueType` can be.	pkg/gguf/gguf_tests.blood:87
+variant		gguf.ValueType.Array	81	ValueType.Array	One of the 13 values that `ValueType` can be.	pkg/gguf/gguf_tests.blood:314
+variant		gguf.ValueType.Uint64	82	ValueType.Uint64	One of the 13 values that `ValueType` can be.	
+variant		gguf.ValueType.Int64	83	ValueType.Int64	One of the 13 values that `ValueType` can be.	
+variant		gguf.ValueType.Float64	84	ValueType.Float64	One of the 13 values that `ValueType` can be.	
+fn		gguf.ValueType.from_u32	88	fn ValueType.from_u32(tag: u32) -> Option<ValueType>	Decodes a raw little-endian `gguf_type` wire tag, or `None` for unknown tags.	pkg/gguf/gguf_tests.blood:401
+fn		gguf.ValueType.to_u32	108	fn ValueType.to_u32(ty: ValueType) -> u32	Encodes `ty` back to its `gguf_type` wire tag (`0..=12`).	
+fn		gguf.ValueType.scalar_size	127	fn ValueType.scalar_size(ty: ValueType) -> u64	Fixed wire width in bytes for scalar value types, or `0` for `String` and `Array`.	
+struct		gguf.Span	139	struct Span { offset: u64, len: u64 }	Half-open byte span `[offset, offset + len)` indexing into a caller-supplied GGUF buffer.	pkg/gguf/gguf_tests.blood:576
+fn		gguf.Span.slice	145	fn Span.slice(sp: Span, buf: [u8]) -> Option<[u8]>	Borrows `buf[sp.offset .. sp.offset + sp.len]`, or returns `None` if out of bounds.	
+fn		gguf.Span.to_str	153	fn Span.to_str(sp: Span, buf: [u8]) -> Option<str>	Decodes `sp` inside `buf` as an owned UTF-8 `str`, or returns `None` if out of bounds or invalid UTF-8.	
+struct		gguf.BlockLayout	163	struct BlockLayout { elements: u64, bytes: u64 }	Quantization or element block geometry `(elements, bytes)` for a `ggml_type`.	pkg/gguf/gguf_tests.blood:406
+struct		gguf.Info	170	struct Info { status: Status, version: u32, file_type: Option<u32>, tensors_checked: u32, tensor_count: u64, kv_count: u64, kv_parsed: u64, alignment: u64, tensor_table_offset: u64, header_end: u64, data_offset: u64, arch: Option<Span>, name: Option<Span> }	Zero-copy summary of an inspected GGUF header (`arch` and `name` index directly into `buf`).	pkg/gguf/gguf_tests.blood:880
+fn		gguf.Info.is_ok	187	fn Info.is_ok(info: Info) -> bool	True iff `info.status` is `Status.Ok`.	
+struct		gguf.TensorInfo	198	struct TensorInfo { name: Span, n_dims: u32, elem_type: u32, dims: [u64; 4], offset: u64, byte_len: u64 }	Decoded descriptor for a single GGUF tensor (`name` indexes directly into the source buffer).	pkg/gguf/gguf_tests.blood:1387
+struct		gguf.TensorIter	213	struct TensorIter { .. }	Zero-allocation forward cursor over a GGUF file's tensor descriptors.	pkg/gguf/gguf_tests.blood:485
+fn		gguf.block_layout	463	fn block_layout(ggml_type: u32) -> Option<BlockLayout>	Returns the on-disk block geometry for `ggml_type` from `ggml.h` / `ggml-common.h`, or `None` for retired and unknown types. Every returned layout has `elements >= 1` and `bytes >= 1`.	pkg/gguf/gguf_tests.blood:116
+fn		gguf.inspect	765	fn inspect(buf: [u8], file_size: u64) -> Info	Validates a GGUF v2/v3 buffer (full file or leading header prefix) with zero heap allocations.	pkg/gguf/gguf_tests.blood:96
+fn		gguf.inspect_strict	805	fn inspect_strict(buf: [u8], file_size: u64) -> Info	Stricter variant of `inspect` matching `ggml`'s `gguf.cpp` header and layout rules.	pkg/gguf/gguf_tests.blood:469
+fn		gguf.TensorIter.new	861	fn TensorIter.new(info: Info) -> TensorIter	Creates a `TensorIter` positioned at `info.tensor_table_offset`.	pkg/gguf/gguf_tests.blood:485
+fn		gguf.TensorIter.remaining	875	fn TensorIter.remaining(it: TensorIter) -> u64	Returns how many tensor descriptors remain unread (drops to `0` on exhaustion or error).	
+fn		gguf.TensorIter.next	883	fn TensorIter.next(mut it: TensorIter, buf: [u8]) -> Option<TensorInfo>	Decodes and returns the next tensor descriptor from `buf`, advancing `it`.	
+fn		gguf.find_tensor_bytes	908	fn find_tensor_bytes(buf: [u8], info: Info, name: [u8]) -> Option<TensorInfo>	Locates the first tensor descriptor whose exact name bytes equal `name` without allocating.	pkg/gguf/gguf_tests.blood:904
+fn		gguf.find_tensor	922	fn find_tensor(buf: [u8], info: Info, name: str) -> Option<TensorInfo>	Locates the first tensor descriptor whose exact UTF-8 name equals `name` without allocating.	pkg/gguf/gguf_tests.blood:489
+fn		gguf.tensor_data_span	931	fn tensor_data_span(info: Info, t: TensorInfo) -> Option<Span>	Returns the absolute byte `Span` of tensor `t`'s raw payload inside the GGUF file buffer, or `None` if `info.status != Status.Ok` or `info.data_offset + t.offset + t.byte_len` overflows `u64`.	pkg/gguf/gguf_tests.blood:487
+> pkg/gguf/gguf_kv.blood
+namespace		gguf	5	namespace gguf	Zero-copy GGUF v2/v3 typed KV metadata reader (`caps: []`, zero `unsafe`, zero FFI).	
+struct		gguf.KvEntry	10	struct KvEntry { key: Span, value_type: ValueType, value_offset: u64 }	Located GGUF KV metadata entry: its key byte span, decoded wire type, and starting byte offset of the value payload in `buf`.	pkg/gguf/gguf.blood:237
+struct		gguf.ArrayInfo	19	struct ArrayInfo { elem_type: ValueType, count: u64, data_offset: u64 }	Header of a GGUF `Array` KV entry. `data_offset` points to the first element in `buf`; `data_offset <= buf.len()`, and element payloads are not eagerly scanned.	
+struct		gguf.StrRead	27	struct StrRead { span: Span, next: u64 }	Result of reading a length-prefixed GGUF string at a byte offset.	
+struct		gguf.KvIter	39	struct KvIter { .. }	Zero-allocation forward cursor over a GGUF file's KV metadata entries.	pkg/gguf/gguf_tests.blood:480
+fn		gguf.KvIter.new	52	fn KvIter.new(info: Info) -> KvIter	Creates a `KvIter` positioned at the first KV entry (byte offset 24).	pkg/gguf/gguf_tests.blood:480
+fn		gguf.KvIter.remaining	60	fn KvIter.remaining(it: KvIter) -> u64	Returns how many KV entries remain unread (drops to `0` on exhaustion or error).	
+fn		gguf.KvIter.next	69	fn KvIter.next(mut it: KvIter, buf: [u8]) -> Option<KvEntry>	Advances to and returns the next KV entry header from `buf`.	
+fn		gguf.read_str_span	103	fn read_str_span(buf: [u8], pos: u64, max_len: u64) -> Option<StrRead>	Reads a GGUF `u64`-length-prefixed string starting at `pos` in `buf`, enforcing `max_len`. Returns `None` if `pos` is out of bounds, the prefix is truncated, or `len > max_len`.	pkg/gguf/gguf_tests.blood:112
+fn		gguf.skip_value	113	fn skip_value(buf: [u8], pos: u64, ty: ValueType) -> Option<u64>	Validates and skips one GGUF KV value of type `ty` starting at `pos` in `buf` without allocating. Returns the byte offset immediately after the value, or `None` on malformed/truncated input.	pkg/gguf/gguf_tests.blood:115
+fn		gguf.find_kv_bytes	123	fn find_kv_bytes(buf: [u8], key: [u8]) -> Option<KvEntry>	Locates a GGUF KV entry by exact key bytes without allocating, stopping as soon as the key matches (without scanning a large matched array payload).	pkg/gguf/gguf_tests.blood:114
+fn		gguf.find_kv	138	fn find_kv(buf: [u8], key: str) -> Option<KvEntry>	Locates a GGUF KV entry by exact UTF-8 key name without allocating.	pkg/gguf/gguf_tests.blood:490
+fn		gguf.KvEntry.as_u8	143	fn KvEntry.as_u8(entry: KvEntry, buf: [u8]) -> Option<u8>	Decodes a `u8` value from `entry` (accepting `Uint8`, or `Int8` when non-negative).	
+fn		gguf.KvEntry.as_i8	155	fn KvEntry.as_i8(entry: KvEntry, buf: [u8]) -> Option<i8>	Decodes an `i8` value from `entry` (accepting `Int8`, or `Uint8` when `<= 0x7F`).	
+fn		gguf.KvEntry.as_u16	170	fn KvEntry.as_u16(entry: KvEntry, buf: [u8]) -> Option<u16>	Decodes a `u16` value from `entry` (accepting `Uint16`, or `Int16` when non-negative).	
+fn		gguf.KvEntry.as_i16	182	fn KvEntry.as_i16(entry: KvEntry, buf: [u8]) -> Option<i16>	Decodes an `i16` value from `entry` (accepting `Int16`, or `Uint16` when `<= 0x7FFF`).	
+fn		gguf.KvEntry.as_u32	197	fn KvEntry.as_u32(entry: KvEntry, buf: [u8]) -> Option<u32>	Decodes a `u32` value from `entry` (accepting `Uint32`, or `Int32` when non-negative).	
+fn		gguf.KvEntry.as_i32	209	fn KvEntry.as_i32(entry: KvEntry, buf: [u8]) -> Option<i32>	Decodes an `i32` value from `entry` (accepting `Int32`, or `Uint32` when `<= 0x7FFF_FFFF`).	
+fn		gguf.KvEntry.as_u64	224	fn KvEntry.as_u64(entry: KvEntry, buf: [u8]) -> Option<u64>	Decodes a `u64` value from `entry` (accepting `Uint64`, or `Int64` when non-negative).	
+fn		gguf.KvEntry.as_i64	236	fn KvEntry.as_i64(entry: KvEntry, buf: [u8]) -> Option<i64>	Decodes an `i64` value from `entry` (accepting `Int64`, or `Uint64` when `<= 0x7FFF_FFFF_FFFF_FFFF`).	
+fn		gguf.KvEntry.as_f32	251	fn KvEntry.as_f32(entry: KvEntry, buf: [u8]) -> Option<f32>	Decodes a `Float32` value from `entry` as an IEEE-754 `f32` (preserving bit patterns).	
+fn		gguf.KvEntry.as_f64	260	fn KvEntry.as_f64(entry: KvEntry, buf: [u8]) -> Option<f64>	Decodes a `Float64` value from `entry` as an IEEE-754 `f64` (preserving bit patterns).	
+fn		gguf.KvEntry.as_bool	269	fn KvEntry.as_bool(entry: KvEntry, buf: [u8]) -> Option<bool>	Decodes a `Bool` value from `entry` (`0` = `false`, `1` = `true`; any other byte returns `None`).	
+fn		gguf.KvEntry.as_str_span	278	fn KvEntry.as_str_span(entry: KvEntry, buf: [u8]) -> Option<Span>	Returns the byte `Span` of a `String` entry without allocating or validating UTF-8.	
+fn		gguf.KvEntry.to_str	287	fn KvEntry.to_str(entry: KvEntry, buf: [u8]) -> Option<str>	Reads and UTF-8-validates a `String` entry into an owned `str`.	
+fn		gguf.KvEntry.as_array_info	294	fn KvEntry.as_array_info(entry: KvEntry, buf: [u8]) -> Option<ArrayInfo>	Reads the header of an `Array` entry in O(1), returning `None` if wrong type, truncated, unknown element type, or `count > MAX_ARRAY_LEN`.	
+fn		gguf.get_u8	311	fn get_u8(buf: [u8], key: str) -> Option<u8>	Reads a `u8` KV entry (accepting `Uint8`, or `Int8` when non-negative).	pkg/gguf/gguf_tests.blood:100
+fn		gguf.get_i8	317	fn get_i8(buf: [u8], key: str) -> Option<i8>	Reads an `i8` KV entry (accepting `Int8`, or `Uint8` when `<= 0x7F`).	pkg/gguf/gguf_tests.blood:101
+fn		gguf.get_u16	323	fn get_u16(buf: [u8], key: str) -> Option<u16>	Reads a `u16` KV entry (accepting `Uint16`, or `Int16` when non-negative).	pkg/gguf/gguf_tests.blood:102
+fn		gguf.get_i16	329	fn get_i16(buf: [u8], key: str) -> Option<i16>	Reads an `i16` KV entry (accepting `Int16`, or `Uint16` when `<= 0x7FFF`).	pkg/gguf/gguf_tests.blood:103
+fn		gguf.get_u32	335	fn get_u32(buf: [u8], key: str) -> Option<u32>	Reads a `u32` KV entry (accepting `Uint32`, or `Int32` when non-negative).	pkg/gguf/gguf_tests.blood:104
+fn		gguf.get_i32	341	fn get_i32(buf: [u8], key: str) -> Option<i32>	Reads an `i32` KV entry (accepting `Int32`, or `Uint32` when `<= 0x7FFF_FFFF`).	pkg/gguf/gguf_tests.blood:105
+fn		gguf.get_u64	347	fn get_u64(buf: [u8], key: str) -> Option<u64>	Reads a `u64` KV entry (accepting `Uint64`, or `Int64` when non-negative).	pkg/gguf/gguf_tests.blood:106
+fn		gguf.get_i64	353	fn get_i64(buf: [u8], key: str) -> Option<i64>	Reads an `i64` KV entry (accepting `Int64`, or `Uint64` when `<= 0x7FFF_FFFF_FFFF_FFFF`).	pkg/gguf/gguf_tests.blood:107
+fn		gguf.get_f32	359	fn get_f32(buf: [u8], key: str) -> Option<f32>	Reads a `Float32` KV entry as an IEEE-754 `f32` (preserving bit patterns).	pkg/gguf/gguf_tests.blood:108
+fn		gguf.get_f64	365	fn get_f64(buf: [u8], key: str) -> Option<f64>	Reads a `Float64` KV entry as an IEEE-754 `f64` (preserving bit patterns).	pkg/gguf/gguf_tests.blood:109
+fn		gguf.get_bool	371	fn get_bool(buf: [u8], key: str) -> Option<bool>	Reads a `Bool` KV entry (`0` = `false`, `1` = `true`; any other byte returns `None`).	pkg/gguf/gguf_tests.blood:110
+fn		gguf.get_str_span	377	fn get_str_span(buf: [u8], key: str) -> Option<Span>	Returns the byte `Span` of a `String` KV entry without allocating or validating UTF-8.	pkg/gguf/gguf_tests.blood:389
+fn		gguf.get_str	383	fn get_str(buf: [u8], key: str) -> Option<str>	Reads and UTF-8-validates a `String` KV entry into an owned `str`.	pkg/gguf/gguf_tests.blood:391
+fn		gguf.get_array_info	390	fn get_array_info(buf: [u8], key: str) -> Option<ArrayInfo>	Reads the header of an `Array` KV entry in O(1), returning `None` if absent, wrong type, truncated, unknown element type, or `count > MAX_ARRAY_LEN`.	pkg/gguf/gguf_tests.blood:111

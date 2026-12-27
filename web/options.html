@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Bloodhound options</title>
+    <link rel="icon" href="icon.svg">
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icon.svg" width="40" height="40" alt="">
+        <h1>Bloodhound</h1>
+      </header>
+
+      <section>
+        <label class="setting">
+          <span>
+            <strong>Blood theme</strong>
+            <span class="note" id="theme-note">Dark code in Blood's own colors and font, with liquid tooltips. When it's off, code and tooltips look like GitHub's. Changing this applies to every site. The drop in the corner of a page changes that site only.</span>
+          </span>
+          <input type="checkbox" role="switch" id="theme" aria-describedby="theme-note">
+        </label>
+      </section>
+
+      <section>
+        <h2>Domains</h2>
+        <p class="note">Add your company's GitHub Enterprise domain. Chrome will ask for permission to read pages there.</p>
+        <form id="add">
+          <input id="domain" type="text" aria-label="Domain" aria-describedby="message" placeholder="github.example.com" autocapitalize="off" autocomplete="off" spellcheck="false">
+          <button type="submit">Add</button>
+        </form>
+        <p id="message" role="status"></p>
+        <ul id="domains"></ul>
+      </section>
+
+      <footer>
+        <a href="https://bloodhound-investigator.vercel.app">Bloodhound web site</a>
+        <span id="version"></span>
+      </footer>
+    </main>
+    <script src="wasm.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

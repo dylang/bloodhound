@@ -1,0 +1,5 @@
+.blood/
+dist/
+bloodhound-*.zip
+.vercel
+.env*

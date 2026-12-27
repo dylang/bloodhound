@@ -1,0 +1,13 @@
+> pkg/ansi/scan.blood
+namespace		ansi	6	namespace ansi	Escape boundaries for terminal text. A continuation byte inside an unrelated scalar is never an 8-bit control.	
+fn		ansi.is_control	327	fn is_control(b: [u8], at: u64) -> bool	Whether `b[at]` starts an ESC (`0x1B`) or UTF-8-encoded C1 (`0xC2 0x80..=0x9F`) control. C0 controls other than ESC return `false`.	pkg/ansi/scan_tests.blood:65
+fn		ansi.find_control	336	fn find_control(b: [u8], from: u64, to: u64) -> u64	Find an ESC or UTF-8 C1 control in `b[from..end]`, where `end = min(to, b.len())`. Returns `end` when absent or when `from >= end` (empty or reversed range).	pkg/ansi/scan_tests.blood:48
+enum		ansi.Pending	368	enum Pending { None, Osc, UntilSt }	Only multi-line control strings (`Osc`, `UntilSt`) carry state across separate `strip_into` calls; ESC and CSI sequences are not resumed across line-split calls, and splitting a two-byte ST (`ESC \\` or `0xC2 0x9C`) across calls is outside this line-oriented contract (a trailing `ESC` clears…	pkg/ansi/scan_tests.blood:6
+variant		ansi.Pending.None	369	Pending.None	One of the 3 values that `Pending` can be.	
+variant		ansi.Pending.Osc	370	Pending.Osc	One of the 3 values that `Pending` can be.	
+variant		ansi.Pending.UntilSt	371	Pending.UntilSt	One of the 3 values that `Pending` can be.	
+fn		ansi.sequence_end	703	fn sequence_end(b: [u8], at: u64) -> u64	End of the ESC or C1 sequence at this offset (spanning any embedded C0/DEL bytes through the terminating or abort byte so callers do not re-enter literal text mid-sequence), or `at` itself for ordinary text. Use `strip_into` to retain VT500-executed non-NUL C0 bytes inside ESC/CSI.	pkg/ansi/scan_tests.blood:66
+enum		ansi.Strip	737	enum Strip { All, KeepPairs }	Controls how `strip_into` handles two-byte `ESC` + final pairs. In `KeepPairs`, two-byte `ESC` + final pairs are retained for a downstream markup parser, while complete multi-byte `ESC` + intermediate + final sequences (per ECMA-35, e.g. `ESC ) SP m`) are still stripped.	pkg/ansi/scan_tests.blood:124
+variant		ansi.Strip.All	738	Strip.All	One of the 2 values that `Strip` can be.	
+variant		ansi.Strip.KeepPairs	739	Strip.KeepPairs	One of the 2 values that `Strip` can be.	
+fn		ansi.strip_into	1123	fn strip_into(b: [u8], mut pending: Pending, mode: Strip, mut dst: std.bytes.Bytes)	Append text outside controls (retaining VT500-executed non-NUL C0 bytes embedded inside ESC, ESC-intermediate, and CSI sequences, while ignoring NUL and DEL and control-string bodies). Carry pending across lines, never across files.	pkg/ansi/scan_tests.blood:7

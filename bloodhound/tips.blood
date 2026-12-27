@@ -1,0 +1,200 @@
+namespace bloodhound
+
+/// Pages of the Blood docs that tips link to.
+@derive(Eq, Show, Copy)
+pub enum Guide {
+    Definitions,
+    Types,
+    Patterns,
+    Loops,
+    Generics,
+    Functions,
+    Signatures,
+    Services,
+    Failures,
+    Cleanup,
+    Ownership,
+    Linear,
+    Tasks,
+    Parallel,
+    Tests,
+    Budgets,
+    Hints,
+    Imports,
+    Exports,
+    Layout,
+    Http,
+    Sql,
+}
+
+/// The page and heading, from the root of the Blood repository.
+pub fn Guide.path(guide: Guide) -> str {
+    match guide {
+        .Definitions => "docs/guide/language.md#definitions--visibility",
+        .Types => "docs/guide/language.md#types--ownership",
+        .Patterns => "docs/guide/language.md#pattern-matching",
+        .Loops => "docs/guide/language.md#loops",
+        .Generics => "docs/guide/language.md#generics--traits",
+        .Functions => "docs/guide/language.md#functions-failures-closures",
+        .Signatures => "docs/guide/effects.md#signatures",
+        .Services => "docs/guide/effects.md#services-and-provide",
+        .Failures => "docs/guide/effects.md#failures---trycatch",
+        .Cleanup => "docs/guide/effects.md#defer-and-errdefer",
+        .Ownership => "docs/guide/ownership.md#call-sites",
+        .Linear => "docs/guide/ownership.md#linear-types",
+        .Tasks => "docs/guide/concurrency.md#scoped-tasks",
+        .Parallel => "docs/guide/concurrency.md#parallel-cpu-work",
+        .Tests => "docs/guide/testing.md#tests-and-assertions",
+        .Budgets => "docs/guide/perf.md#budgets-and-overflow",
+        .Hints => "docs/guide/perf.md#hints-simd-layout",
+        .Imports => "docs/guide/ffi.md#imports-extern-service",
+        .Exports => "docs/guide/ffi.md#exports-export-c_fn",
+        .Layout => "docs/guide/ffi.md#abic-bindpack",
+        .Http => "pkg/http/README.md",
+        .Sql => "pkg/sql/README.md",
+    }
+}
+
+/// The docs of the Blood release that the tips describe.
+pub const DOCS: str = "https://github.com/anomalyco/blood/blob/v0.0.24/"
+
+pub fn Guide.url(guide: Guide) -> str {
+    let path = guide.path()
+    "$DOCS$path"
+}
+
+/// What a word of Blood means.
+pub struct Tip {
+    pub word: str
+    pub about: str
+    pub guide: Guide
+}
+
+pub const TIPS: [Tip; 107] = [
+    // Definitions
+    Tip { word: "namespace", about: "Says where the definitions below it live. It lasts until the next `namespace` or the end of the file.", guide: .Definitions },
+    Tip { word: "pub", about: "Exports this item or field, so other packages can use it.", guide: .Definitions },
+    Tip { word: "priv", about: "Keeps this item inside its own namespace and package. A `priv` field can be read throughout its package but changed only in its namespace.", guide: .Definitions },
+    Tip { word: "fn", about: "Defines a function. The last expression in its body is what it returns.", guide: .Functions },
+    Tip { word: "struct", about: "A type made of named fields. Fields can have default values.", guide: .Definitions },
+    Tip { word: "enum", about: "A type that is exactly one of several variants, each of which can carry its own data.", guide: .Types },
+    Tip { word: "type", about: "Names a type. With `where`, it also adds a rule that every value must pass.", guide: .Types },
+    Tip { word: "const", about: "A value worked out while compiling and fixed from then on.", guide: .Definitions },
+    Tip { word: "let", about: "Declares a local variable. It can be changed later, with no extra keyword.", guide: .Types },
+    Tip { word: "trait", about: "A set of functions a type can promise to have, so generic code can call them.", guide: .Generics },
+    Tip { word: "impl", about: "Gives a type the functions a trait asks for. `@derive` can often write this for you.", guide: .Generics },
+    Tip { word: "where", about: "Adds a rule. On a `type`, a value that breaks the rule stops the program.", guide: .Types },
+    Tip { word: "self", about: "The value being checked, as in `type Percent = u64 where self <= 100`.", guide: .Types },
+    Tip { word: "Self", about: "The type that implements the trait being written.", guide: .Generics },
+    Tip { word: "quote", about: "Builds Blood code as data. Derivers use it to write code while compiling.", guide: .Generics },
+    // Control flow
+    Tip { word: "if", about: "Runs a block when its condition is true. It's an expression, so it can give back a value.", guide: .Loops },
+    Tip { word: "else", about: "Runs when the condition or pattern before it doesn't match, or when a `for` loop ends without `break`.", guide: .Loops },
+    Tip { word: "match", about: "Picks the first arm that fits a value. The arms must cover every case.", guide: .Patterns },
+    Tip { word: "is", about: "Tests a value against a pattern and can name what's inside, as in `x is .Some(v)`.", guide: .Patterns },
+    Tip { word: "for", about: "Repeats for each item of a range, list or iterator. Items are borrowed unless you write `mut` or `move`.", guide: .Loops },
+    Tip { word: "in", about: "Comes before the thing a `for` loop walks through.", guide: .Loops },
+    Tip { word: "while", about: "Repeats a block for as long as its condition is true.", guide: .Loops },
+    Tip { word: "loop", about: "Repeats until `break`. It can carry values from one turn to the next with `continue(..)`.", guide: .Loops },
+    Tip { word: "break", about: "Leaves the loop. `break value` makes that the loop's result.", guide: .Loops },
+    Tip { word: "continue", about: "Skips to the next turn of the loop. In a `loop` that carries values, `continue(..)` passes the next ones.", guide: .Loops },
+    Tip { word: "return", about: "Leaves the function now, with this value.", guide: .Functions },
+    Tip { word: "recur", about: "An older way to start the next turn of a loop. New code writes `continue(..)`.", guide: .Loops },
+    // Ownership
+    Tip { word: "mut", about: "Borrows something with permission to change it. Nothing else can use it during the call.", guide: .Ownership },
+    Tip { word: "move", about: "Hands over ownership. The old name can't be used again until it gets a new value.", guide: .Ownership },
+    Tip { word: "view", about: "A read-only borrow of something another place owns. Nothing is copied.", guide: .Ownership },
+    Tip { word: "from", about: "Names what a returned borrow or closure may come from, so the compiler knows how long it's safe to use.", guide: .Ownership },
+    Tip { word: "linear", about: "Marks a type that must be used up exactly once, such as an open file. Forgetting to release it is a compile error.", guide: .Linear },
+    Tip { word: "copy", about: "An older way to mark a type that copies instead of moving. New code writes `@derive(Copy)`.", guide: .Types },
+    Tip { word: "region", about: "An older word for a block of arena memory. New code writes `provide { std.mem.Arena }`.", guide: .Services },
+    Tip { word: "as", about: "Reserved, but Blood has no `as` casts. Convert with a method, such as `x.to_u64()`.", guide: .Generics },
+    // Effects and failures
+    Tip { word: "needs", about: "Lists the services this function uses, such as files or the clock. Callers can see them and swap them out.", guide: .Signatures },
+    Tip { word: "fails", about: "Lists the errors this function can fail with. A caller has to handle them or pass them on.", guide: .Signatures },
+    Tip { word: "fail", about: "Stops here with an error, which must be one that `fails` lists.", guide: .Failures },
+    Tip { word: "try", about: "Runs code that can fail. Follow it with `catch`, or use it alone to get a `Result`.", guide: .Failures },
+    Tip { word: "catch", about: "Handles failures from the code before it, with an arm for each kind of error.", guide: .Failures },
+    Tip { word: "defer", about: "Runs this when the block ends, however it ends, unless the program traps. The last `defer` runs first.", guide: .Cleanup },
+    Tip { word: "errdefer", about: "Runs this only if the block ends with a failure. Good for undoing half-finished work.", guide: .Cleanup },
+    Tip { word: "service", about: "An interface to something outside the function, such as a database. A `layer` does the real work.", guide: .Services },
+    Tip { word: "layer", about: "One way to do what a `service` promises. Programs and tests can choose different layers.", guide: .Services },
+    Tip { word: "provide", about: "Chooses the layers that supply services to the code inside its block.", guide: .Services },
+    Tip { word: "bundle", about: "Groups several layers under one name, so you can provide them together.", guide: .Services },
+    Tip { word: "default", about: "Names the layer a service uses when `main` doesn't provide another one.", guide: .Services },
+    Tip { word: "extern", about: "Declares functions written in C, so Blood can call them.", guide: .Imports },
+    Tip { word: "requires", about: "A rule that must hold when the function is called. Breaking it stops the program.", guide: .Functions },
+    Tip { word: "ensures", about: "A promise about the result, checked when the function returns.", guide: .Functions },
+    // Concurrency
+    Tip { word: "scope", about: "Holds concurrent tasks. The block doesn't end until every task inside it has.", guide: .Tasks },
+    Tip { word: "fork", about: "Starts a task inside the current `scope`. Join it to get its result.", guide: .Tasks },
+    Tip { word: "all", about: "Runs tasks together and waits for them all. If one fails, the others are cancelled.", guide: .Tasks },
+    Tip { word: "race", about: "Runs tasks together, takes the first to finish and cancels the rest.", guide: .Tasks },
+    Tip { word: "race_ok", about: "Runs tasks together and takes the first success. It fails only if they all do.", guide: .Tasks },
+    Tip { word: "with_timeout", about: "Gives a block a time limit. When time runs out, it's cancelled and fails with `Timeout`.", guide: .Tasks },
+    Tip { word: "shareable", about: "Marks a service that several threads can use at the same time.", guide: .Parallel },
+    // Tests
+    Tip { word: "test", about: "A named check that `blood test` runs.", guide: .Tests },
+    Tip { word: "prop", about: "A test that runs many times with random input, looking for a case that breaks it.", guide: .Tests },
+    Tip { word: "assert", about: "Checks that something is true. If it isn't, the test fails or the program stops.", guide: .Tests },
+    // Types
+    Tip { word: "bool", about: "A yes or no value: `true` or `false`.", guide: .Types },
+    Tip { word: "str", about: "Text, stored as UTF-8.", guide: .Types },
+    Tip { word: "u8", about: "A whole number from 0 to 255, in one byte.", guide: .Types },
+    Tip { word: "u16", about: "A whole number from 0 to 65,535, in two bytes.", guide: .Types },
+    Tip { word: "u32", about: "A whole number from 0 to about 4 billion, in four bytes.", guide: .Types },
+    Tip { word: "u64", about: "A whole number from 0 to about 18 quintillion, in eight bytes. Lengths and positions in lists use it.", guide: .Types },
+    Tip { word: "i8", about: "A whole number from -128 to 127, in one byte.", guide: .Types },
+    Tip { word: "i16", about: "A whole number from -32,768 to 32,767, in two bytes.", guide: .Types },
+    Tip { word: "i32", about: "A whole number, positive or negative, up to about 2 billion, in four bytes.", guide: .Types },
+    Tip { word: "i64", about: "A whole number, positive or negative, up to about 9 quintillion, in eight bytes.", guide: .Types },
+    Tip { word: "f32", about: "A number with a fraction, accurate to about 7 digits, in four bytes.", guide: .Types },
+    Tip { word: "f64", about: "A number with a fraction, accurate to about 15 digits, in eight bytes.", guide: .Types },
+    // Attributes
+    Tip { word: "@derive", about: "Writes common code for this type, such as comparing, printing or copying it.", guide: .Generics },
+    Tip { word: "@deriver", about: "Names the function that writes this trait's code when a type asks for it with `@derive`.", guide: .Generics },
+    Tip { word: "@attrs", about: "Names the struct that describes the options a deriver accepts.", guide: .Generics },
+    Tip { word: "@inline", about: "Suggests copying this function's code into its callers for speed. `(always)` insists and `(never)` prevents it.", guide: .Hints },
+    Tip { word: "@cold", about: "Says this function rarely runs, so the compiler favors the faster, common path.", guide: .Hints },
+    Tip { word: "@align", about: "Starts this type at a memory address that is a multiple of the given number of bytes.", guide: .Hints },
+    Tip { word: "@target_feature", about: "Lets this function use special processor instructions. Only Blood's own library can write it.", guide: .Hints },
+    Tip { word: "@overflow", about: "Says what happens when a sum is too big for its type: `wrap` starts again from the other end, and `trap` stops the program.", guide: .Budgets },
+    Tip { word: "@budget", about: "Limits the steps, memory allocations or copies this function may use. Going over is an error.", guide: .Budgets },
+    Tip { word: "@repr", about: "Fixes how this type is laid out in memory. `@repr(C)` matches C.", guide: .Layout },
+    Tip { word: "@export", about: "Lets C, or a page that loads a WebAssembly build, call this function by the given name.", guide: .Exports },
+    Tip { word: "@c_fn", about: "Makes a function that C code can call back.", guide: .Exports },
+    Tip { word: "@c_symbol", about: "Connects this to the address of a named C symbol.", guide: .Imports },
+    Tip { word: "@ptr", about: "Passes this list to C as a bare pointer, without its length.", guide: .Imports },
+    Tip { word: "@indirect", about: "Marks C code reached through a function pointer instead of a linked name.", guide: .Imports },
+    Tip { word: "@objc", about: "Connects this to Objective-C, for calling Apple's system libraries.", guide: .Imports },
+    Tip { word: "@objc_class", about: "Connects this to an Objective-C class.", guide: .Imports },
+    Tip { word: "@objc_block", about: "Turns a closure into an Objective-C block, which Apple's libraries use for callbacks.", guide: .Imports },
+    Tip { word: "@target", about: "Limits this to the named operating systems.", guide: .Tests },
+    Tip { word: "@tag", about: "Labels a test, so you can choose which ones to run.", guide: .Tests },
+    Tip { word: "@skip", about: "Skips this test and records why.", guide: .Tests },
+    Tip { word: "@timeout", about: "Fails this test if it takes longer than this.", guide: .Tests },
+    Tip { word: "@trials", about: "Sets how many random cases a `prop` test tries.", guide: .Tests },
+    Tip { word: "@seed", about: "Fixes the random numbers a `prop` test starts from, so it runs the same way each time.", guide: .Tests },
+    Tip { word: "@prelude", about: "Makes this standard library name usable anywhere without its full path.", guide: .Definitions },
+    Tip { word: "@intrinsic", about: "Says the compiler supplies this function's body itself.", guide: .Functions },
+    Tip { word: "@interior_mut", about: "Lets a type change its contents through a read borrow. Only Blood's own library can write it.", guide: .Ownership },
+    Tip { word: "@interpolator", about: "Lets this function build tagged strings, such as `std.url\"/users/$$id\"`, so it can treat each inserted value safely.", guide: .Types },
+    Tip { word: "@todo", about: "Links this function to a task that still needs doing.", guide: .Definitions },
+    Tip { word: "@std", about: "Sets an option for code the standard library derives, such as how a field is written in JSON.", guide: .Generics },
+    Tip { word: "@cli", about: "Describes a command or option. Blood uses it to read the command line and write the help text.", guide: .Generics },
+    Tip { word: "@http", about: "Describes an HTTP route, or where a value comes from in a request.", guide: .Http },
+    Tip { word: "@sql", about: "Says how this type or field maps to a database table.", guide: .Sql },
+    Tip { word: "@abi", about: "Sets how this is described to C and other languages.", guide: .Layout },
+    // Any other attribute. `tip_index` needs it last.
+    Tip { word: "@", about: "An attribute. It gives the compiler, or a package that writes code for you, extra facts about what follows.", guide: .Generics },
+]
+
+/// The place in `TIPS` of what explains `word`. A dotted attribute such as `@http.get` uses the
+/// tip for its package, and an attribute with no tip of its own uses the one for `@`.
+pub fn tip_index(word: str) -> Option<u32> {
+    let parts = word.split(".")
+    for i in 0..TIPS.len() {
+        if TIPS[i].word == parts[0] { return .Some(i.to_u32()) }
+    }
+    if word.starts_with("@") { .Some(TIPS.len().to_u32() - 1) } else { .None }
+}

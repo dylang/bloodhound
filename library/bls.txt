@@ -1,0 +1,113 @@
+> pkg/bls/bls.blood
+namespace		bls	21	namespace bls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change. Upstream `supranational/blst` is maintained separately; these Blood bindings are unaudited.	
+const		bls.SECRET_KEY_LEN	24	const SECRET_KEY_LEN: u64 = 32	Canonical big-endian secret key length in bytes.	pkg/bls/bls_tests.blood:1011
+const		bls.PUBLIC_KEY_LEN	27	const PUBLIC_KEY_LEN: u64 = 48	Compressed BLS12-381 `G1` public key length in bytes.	pkg/bls/bls_tests.blood:1012
+const		bls.PUBLIC_KEY_UNCOMPRESSED_LEN	30	const PUBLIC_KEY_UNCOMPRESSED_LEN: u64 = 96	Uncompressed BLS12-381 `G1` public key length in bytes.	pkg/bls/bls_tests.blood:1013
+const		bls.SIGNATURE_LEN	33	const SIGNATURE_LEN: u64 = 96	Compressed BLS12-381 `G2` signature length in bytes.	pkg/bls/bls_tests.blood:1014
+const		bls.SIGNATURE_UNCOMPRESSED_LEN	36	const SIGNATURE_UNCOMPRESSED_LEN: u64 = 192	Uncompressed BLS12-381 `G2` signature length in bytes.	pkg/bls/bls_tests.blood:1015
+const		bls.MIN_KEYGEN_IKM_LEN	39	const MIN_KEYGEN_IKM_LEN: u64 = 32	Minimum input keying material length required by IETF `KeyGen` (`draft-irtf-cfrg-bls-signature-05` §2.3).	pkg/bls/bls_tests.blood:1016
+const		bls.MAX_KEYGEN_INFO_LEN	42	const MAX_KEYGEN_INFO_LEN: u64 = 65_535	Maximum `key_info` length accepted by `SecretKey.keygen` to bound `blst_keygen`'s stack VLA.	pkg/bls/bls_tests.blood:776
+const		bls.DST_BASIC	45	const DST_BASIC: str = "BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_NUL_"	Standard IETF ciphersuite DST for the Basic scheme (`min_pk`).	pkg/bls/bls_tests.blood:1018
+const		bls.DST_AUG	48	const DST_AUG: str = "BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_AUG_"	Standard IETF ciphersuite DST for the Message Augmentation scheme (`min_pk`).	pkg/bls/bls_tests.blood:1019
+const		bls.DST_POP	51	const DST_POP: str = "BLS_SIG_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_"	Standard IETF ciphersuite DST for Proof-of-Possession signing (`min_pk`).	pkg/bls/bls_tests.blood:1020
+const		bls.DST_POP_PROOF	54	const DST_POP_PROOF: str = "BLS_POP_BLS12381G2_XMD:SHA-256_SSWU_RO_POP_"	Standard IETF ciphersuite DST for `PopProve` / `PopVerify` (`min_pk`).	pkg/bls/bls_tests.blood:1024
+enum		bls.Scheme	58	enum Scheme { Basic, MessageAugmentation, ProofOfPossession }	Standard IETF BLS12-381 minimal-pubkey-size signature schemes (`draft-irtf-cfrg-bls-signature-05`).	pkg/bls/bls_tests.blood:52
+variant		bls.Scheme.Basic	60	Scheme.Basic	Basic scheme (`DST_BASIC`): `aggregate_verify` requires all messages to be pairwise distinct. One of the 3 values that `Scheme` can be.	pkg/bls/bls_tests.blood:1018
+variant		bls.Scheme.MessageAugmentation	62	Scheme.MessageAugmentation	Message augmentation scheme (`DST_AUG`): prepends each signer's compressed public key to its message. One of the 3 values that `Scheme` can be.	pkg/bls/bls_tests.blood:1019
+variant		bls.Scheme.ProofOfPossession	65	Scheme.ProofOfPossession	Proof-of-possession scheme (`DST_POP` / `DST_POP_PROOF`): enables `fast_aggregate_verify` and duplicate-message `aggregate_verify` once each signer's `ProofOfPossession` is verified. One of the 3 values that `Scheme` can be.	pkg/bls/bls_tests.blood:1020
+fn		bls.Scheme.dst	69	fn Scheme.dst(scheme: Scheme) -> str	Returns the standard IETF domain separation tag (DST) for `scheme`.	
+fn		bls.Scheme.dst_bytes	78	fn Scheme.dst_bytes(scheme: Scheme) -> [u8]	Returns the standard IETF domain separation tag (DST) bytes for `scheme`.	
+enum		bls.Error	92	enum Error { InvalidLength { expected: u64, actual: u64 }, InsufficientKeyMaterial { min: u64, actual: u64 }, KeyInfoTooLong { max: u64, actual: u64 }, InvalidSecretKey, BadEncoding, PointNotOnCurve, PointNotInSubgroup, PublicKeyIsInfinity, SignatureIsInfinity, EmptyInput, .. }	Failure reported by BLS12-381 key derivation, decoding, aggregation, or verification.	pkg/bls/bls_tests.blood:16
+variant		bls.Error.InvalidLength	94	Error.InvalidLength { expected: u64, actual: u64 }	Input byte slice length did not match the expected wire representation. One of the 15 values that `Error` can be.	
+variant		bls.Error.InsufficientKeyMaterial	96	Error.InsufficientKeyMaterial { min: u64, actual: u64 }	`SecretKey.keygen` received fewer than `MIN_KEYGEN_IKM_LEN` (32) bytes of input keying material. One of the 15 values that `Error` can be.	
+variant		bls.Error.KeyInfoTooLong	98	Error.KeyInfoTooLong { max: u64, actual: u64 }	`SecretKey.keygen` received `key_info` exceeding `MAX_KEYGEN_INFO_LEN`. One of the 15 values that `Error` can be.	
+variant		bls.Error.InvalidSecretKey	100	Error.InvalidSecretKey	Secret key scalar was zero or not reduced below the BLS12-381 subgroup order `r`. One of the 15 values that `Error` can be.	pkg/bls/sys.blood:153
+variant		bls.Error.BadEncoding	102	Error.BadEncoding	Wire bytes failed Zcash/IETF header-flag or base-field range (`< p`) checks. One of the 15 values that `Error` can be.	pkg/bls/sys.blood:143
+variant		bls.Error.PointNotOnCurve	104	Error.PointNotOnCurve	Decoded coordinates do not satisfy the BLS12-381 `E1` or `E2` curve equation. One of the 15 values that `Error` can be.	pkg/bls/sys.blood:145
+variant		bls.Error.PointNotInSubgroup	106	Error.PointNotInSubgroup	Curve point is outside the prime-order `G1` or `G2` subgroup (non-trivial cofactor component). One of the 15 values that `Error` can be.	pkg/bls/sys.blood:147
+variant		bls.Error.PublicKeyIsInfinity	108	Error.PublicKeyIsInfinity	Public key decoded or aggregated to the point at infinity (forbidden by IETF `KeyValidate`). One of the 15 values that `Error` can be.	pkg/bls/sys.blood:151
+variant		bls.Error.SignatureIsInfinity	110	Error.SignatureIsInfinity	Signature decoded or aggregated to the point at infinity. One of the 15 values that `Error` can be.	
+variant		bls.Error.VerificationFailed	112	Error.VerificationFailed	Pairing check failed: signature does not authenticate the public key(s), message(s), and DST. One of the 15 values that `Error` can be.	pkg/bls/sys.blood:149
+variant		bls.Error.EmptyInput	114	Error.EmptyInput	Aggregation or aggregate verification received zero inputs. One of the 15 values that `Error` can be.	
+variant		bls.Error.CountMismatch	116	Error.CountMismatch { public_keys: u64, messages: u64 }	`aggregate_verify` received unequal counts of public keys and messages. One of the 15 values that `Error` can be.	
+variant		bls.Error.DuplicateMessage	118	Error.DuplicateMessage	Basic-scheme `aggregate_verify` received duplicate messages. One of the 15 values that `Error` can be.	
+variant		bls.Error.EmptyDst	120	Error.EmptyDst	Domain separation tag (DST) was empty. One of the 15 values that `Error` can be.	
+variant		bls.Error.NativeFailure	122	Error.NativeFailure { code: u32 }	Native `libblst` returned an unexpected internal status code. One of the 15 values that `Error` can be.	pkg/bls/bls_tests.blood:19
+struct		bls.SecretKey	130	linear struct SecretKey { .. }	Linear BLS12-381 secret key (`1 <= sk < r`).	pkg/bls/bls_tests.blood:46
+fn		bls.SecretKey.keygen	141	fn SecretKey.keygen(ikm: [u8], key_info: [u8]) -> SecretKey needs { BlstSys } fails { Error }	Derives a BLS12-381 secret key from `ikm` and optional `key_info` using IETF `KeyGen` (HKDF-SHA256, `draft-irtf-cfrg-bls-signature-05` §2.3). Fails `InsufficientKeyMaterial` when `ikm.len() < 32` or `KeyInfoTooLong` when `key_info.len() > MAX_KEYGEN_INFO_LEN`.	pkg/bls/bls_tests.blood:84
+fn		bls.SecretKey.from_bytes	158	fn SecretKey.from_bytes(bytes: [u8]) -> SecretKey needs { BlstSys } fails { Error }	Decodes a canonical 32-byte big-endian secret key, rejecting zero and values `>= r`.	pkg/bls/bls_tests.blood:46
+fn		bls.SecretKey.to_bytes	173	fn SecretKey.to_bytes(sk: SecretKey) -> std.crypto.Secret<[u8; 32]> needs { BlstSys }	Serializes `sk` as a 32-byte big-endian scalar wrapped in a linear `std.crypto.Secret<[u8; 32]>`. Callers must consume the returned secret handle with `.wipe()`.	
+fn		bls.SecretKey.public_key	181	fn SecretKey.public_key(sk: SecretKey) -> PublicKey needs { BlstSys }	Derives the corresponding non-infinity `G1` public key (`PK = sk * G1`).	
+fn		bls.SecretKey.sign	193	fn SecretKey.sign(sk: SecretKey, scheme: Scheme, msg: [u8]) -> Signature needs { BlstSys }	Signs `msg` under the standard IETF `scheme`.	
+fn		bls.SecretKey.sign_with_dst	208	fn SecretKey.sign_with_dst(sk: SecretKey, msg: [u8], dst: [u8], aug: [u8]) -> Signature needs { BlstSys } fails { Error }	Signs `msg` with a caller-supplied non-empty domain separation tag `dst` and optional augmentation prefix `aug` (`CoreSign`), hashing `aug || msg` to `G2`.	
+fn		bls.SecretKey.pop_prove	216	fn SecretKey.pop_prove(sk: SecretKey) -> ProofOfPossession needs { BlstSys }	Generates a proof of possession (`PopProve`) for `sk`'s compressed public key under `DST_POP_PROOF`.	
+fn		bls.SecretKey.wipe	223	fn SecretKey.wipe(move sk: SecretKey)	Overwrites `sk`'s backing bytes with DSE-proof volatile stores and consumes the linear handle.	
+struct		bls.PublicKey	240	struct PublicKey { .. }	Validated BLS12-381 `G1` public key (guaranteed on-curve, in prime-order `G1`, non-infinity).	pkg/bls/bls_tests.blood:18
+fn		bls.PublicKey.from_bytes	248	fn PublicKey.from_bytes(bytes: [u8]) -> PublicKey needs { BlstSys } fails { Error }	Validates and decodes a 48-byte compressed BLS12-381 `G1` public key.	pkg/bls/bls_tests.blood:18
+fn		bls.PublicKey.from_uncompressed	268	fn PublicKey.from_uncompressed(bytes: [u8]) -> PublicKey needs { BlstSys } fails { Error }	Validates and decodes a 96-byte uncompressed BLS12-381 `G1` public key.	pkg/bls/bls_tests.blood:25
+fn		bls.PublicKey.to_bytes	285	fn PublicKey.to_bytes(pk: PublicKey) -> [u8; 48] needs { BlstSys }	Serializes `pk` in canonical 48-byte compressed Zcash/IETF form.	
+fn		bls.PublicKey.to_uncompressed	292	fn PublicKey.to_uncompressed(pk: PublicKey) -> [u8; 96] needs { BlstSys }	Serializes `pk` in canonical 96-byte uncompressed Zcash/IETF form.	
+fn		bls.PublicKey.verify	299	fn PublicKey.verify(pk: PublicKey, scheme: Scheme, msg: [u8], sig: Signature) -> () needs { BlstSys } fails { Error }	Verifies `sig` over `msg` under `pk` and the standard IETF `scheme`.	
+fn		bls.PublicKey.verify_with_dst	314	fn PublicKey.verify_with_dst(pk: PublicKey, msg: [u8], dst: [u8], aug: [u8], sig: Signature) -> () needs { BlstSys } fails { Error }	Verifies `sig` over `msg` under `pk` with a caller-supplied non-empty `dst` and optional augmentation prefix `aug` (`CoreVerify`), hashing `aug || msg` to `G2`.	
+fn		bls.PublicKey.pop_verify	328	fn PublicKey.pop_verify(pk: PublicKey, proof: ProofOfPossession) -> () needs { BlstSys } fails { Error }	Verifies a proof of possession (`PopVerify`) binding `proof` to `pk` under `DST_POP_PROOF`.	
+struct		bls.Signature	355	struct Signature { .. }	Validated BLS12-381 `G2` signature (guaranteed on-curve, in prime-order `G2`, non-infinity).	pkg/bls/bls_tests.blood:32
+fn		bls.Signature.from_bytes	363	fn Signature.from_bytes(bytes: [u8]) -> Signature needs { BlstSys } fails { Error }	Validates and decodes a 96-byte compressed BLS12-381 `G2` signature.	pkg/bls/bls_tests.blood:32
+fn		bls.Signature.from_uncompressed	383	fn Signature.from_uncompressed(bytes: [u8]) -> Signature needs { BlstSys } fails { Error }	Validates and decodes a 192-byte uncompressed BLS12-381 `G2` signature.	pkg/bls/bls_tests.blood:39
+fn		bls.Signature.to_bytes	400	fn Signature.to_bytes(sig: Signature) -> [u8; 96] needs { BlstSys }	Serializes `sig` in canonical 96-byte compressed Zcash/IETF form.	
+fn		bls.Signature.to_uncompressed	407	fn Signature.to_uncompressed(sig: Signature) -> [u8; 192] needs { BlstSys }	Serializes `sig` in canonical 192-byte uncompressed Zcash/IETF form.	
+struct		bls.ProofOfPossession	426	struct ProofOfPossession { .. }	Validated BLS12-381 Proof of Possession (`G2` point signed under `DST_POP_PROOF`).	pkg/bls/bls_tests.blood:140
+fn		bls.ProofOfPossession.from_bytes	431	fn ProofOfPossession.from_bytes(bytes: [u8]) -> ProofOfPossession needs { BlstSys } fails { Error }	Validates and decodes a 96-byte compressed proof of possession.	pkg/bls/bls_tests.blood:140
+fn		bls.ProofOfPossession.from_uncompressed	436	fn ProofOfPossession.from_uncompressed(bytes: [u8]) -> ProofOfPossession needs { BlstSys } fails { Error }	Validates and decodes a 192-byte uncompressed proof of possession.	pkg/bls/bls_tests.blood:141
+fn		bls.ProofOfPossession.to_bytes	441	fn ProofOfPossession.to_bytes(proof: ProofOfPossession) -> [u8; 96] needs { BlstSys }	Serializes `proof` in canonical 96-byte compressed form.	
+fn		bls.ProofOfPossession.to_uncompressed	446	fn ProofOfPossession.to_uncompressed(proof: ProofOfPossession) -> [u8; 192] needs { BlstSys }	Serializes `proof` in canonical 192-byte uncompressed form.	
+struct		bls.AggregatePublicKey	451	struct AggregatePublicKey { .. }	Incremental `G1` public-key aggregator.	pkg/bls/bls_tests.blood:180
+fn		bls.AggregatePublicKey.new	457	fn AggregatePublicKey.new() -> AggregatePublicKey	Creates an empty `AggregatePublicKey` accumulator.	pkg/bls/bls_tests.blood:180
+fn		bls.AggregatePublicKey.len	462	fn AggregatePublicKey.len(agg: AggregatePublicKey) -> u64	Number of public keys added so far.	
+fn		bls.AggregatePublicKey.is_empty	465	fn AggregatePublicKey.is_empty(agg: AggregatePublicKey) -> bool	Returns `true` when no public keys have been added to `agg`.	
+fn		bls.AggregatePublicKey.add	468	fn AggregatePublicKey.add(mut agg: AggregatePublicKey, pk: PublicKey) needs { BlstSys }	Adds a validated `PublicKey` into `agg`.	
+fn		bls.AggregatePublicKey.finish	482	fn AggregatePublicKey.finish(move agg: AggregatePublicKey) -> PublicKey needs { BlstSys } fails { Error }	Finalizes `agg` into a validated `PublicKey`, failing `EmptyInput` if no keys were added or `PublicKeyIsInfinity` if the final sum canceled to the identity point (intermediate cancellation followed by non-canceling keys recovers cleanly).	
+fn		bls.aggregate_public_keys	499	fn aggregate_public_keys(pks: [PublicKey]) -> PublicKey needs { BlstSys } fails { Error }	Aggregates a non-empty slice of validated public keys into one `PublicKey`.	pkg/bls/bls_tests.blood:171
+struct		bls.AggregateSignature	511	struct AggregateSignature { .. }	Incremental `G2` signature aggregator.	pkg/bls/bls_tests.blood:187
+fn		bls.AggregateSignature.new	517	fn AggregateSignature.new() -> AggregateSignature	Creates an empty `AggregateSignature` accumulator.	pkg/bls/bls_tests.blood:187
+fn		bls.AggregateSignature.len	522	fn AggregateSignature.len(agg: AggregateSignature) -> u64	Number of signatures added so far.	
+fn		bls.AggregateSignature.is_empty	525	fn AggregateSignature.is_empty(agg: AggregateSignature) -> bool	Returns `true` when no signatures have been added to `agg`.	
+fn		bls.AggregateSignature.add	528	fn AggregateSignature.add(mut agg: AggregateSignature, sig: Signature) needs { BlstSys }	Adds a validated `Signature` into `agg`.	
+fn		bls.AggregateSignature.finish	542	fn AggregateSignature.finish(move agg: AggregateSignature) -> Signature needs { BlstSys } fails { Error }	Finalizes `agg` into a validated `Signature`, failing `EmptyInput` if no signatures were added or `SignatureIsInfinity` if the final sum canceled to the identity point (intermediate cancellation followed by non-canceling signatures recovers cleanly).	
+fn		bls.aggregate_signatures	559	fn aggregate_signatures(sigs: [Signature]) -> Signature needs { BlstSys } fails { Error }	Aggregates a non-empty slice of validated signatures into one `Signature` (`Aggregate`).	pkg/bls/bls_tests.blood:172
+fn		bls.fast_aggregate_verify	576	fn fast_aggregate_verify(pks: [PublicKey], msg: [u8], sig: Signature) -> () needs { BlstSys } fails { Error }	Verifies an aggregate signature over one shared `msg` under `Scheme.ProofOfPossession` (`FastAggregateVerify`, `draft-irtf-cfrg-bls-signature-05` §3.3.4).	pkg/bls/bls_tests.blood:195
+fn		bls.fast_aggregate_verify_with_dst	584	fn fast_aggregate_verify_with_dst(pks: [PublicKey], msg: [u8], dst: [u8], sig: Signature) -> () needs { BlstSys } fails { Error }	`FastAggregateVerify` with a caller-supplied non-empty domain separation tag `dst`.	pkg/bls/bls_tests.blood:415
+fn		bls.aggregate_verify	611	fn aggregate_verify(scheme: Scheme, pks: [PublicKey], msgs: [[u8]], sig: Signature) -> () needs { BlstSys } fails { Error }	Verifies an aggregate signature over `(pks[i], msgs[i])` pairs under the standard IETF `scheme`.	pkg/bls/bls_tests.blood:199
+fn		bls.core_aggregate_verify_with_dst	637	fn core_aggregate_verify_with_dst(pks: [PublicKey], msgs: [[u8]], dst: [u8], sig: Signature) -> () needs { BlstSys } fails { Error }	Core multi-pairing aggregate verification (`CoreAggregateVerify`) with a caller-supplied non-empty `dst`.	pkg/bls/bls_tests.blood:417
+> pkg/bls/sys.blood
+namespace		bls	30	namespace bls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change. Upstream `supranational/blst` is maintained separately; these Blood bindings are unaudited.	
+service		bls.BlstSys	92	extern service BlstSys	Lets Blood call 30 functions written in C: `keygen`, `scalar_from_bendian`, `bendian_from_scalar`, `sk_check`, `sk_to_pk_in_g1` and 25 more. Code that calls them says `needs { BlstSys }`.	pkg/bls/bls_tests.blood:16
+op		bls.BlstSys.keygen	94	fn keygen(@ptr mut out_sk: [u8], ikm: [u8], info: [u8])	Secret key generation and scalar conversion/validation. Calls the C function `blst_keygen`.	pkg/bls/bls.blood:150
+op		bls.BlstSys.scalar_from_bendian	95	fn scalar_from_bendian(@ptr mut out_sk: [u8], @ptr src: [u8])	Calls the C function `blst_scalar_from_bendian`.	pkg/bls/bls.blood:164
+op		bls.BlstSys.bendian_from_scalar	96	fn bendian_from_scalar(@ptr mut out: [u8], @ptr sk: [u8])	Calls the C function `blst_bendian_from_scalar`.	pkg/bls/bls.blood:176
+op		bls.BlstSys.sk_check	97	fn sk_check(@ptr sk: [u8]) -> i32	Calls the C function `blst_sk_check`.	pkg/bls/bls.blood:151
+op		bls.BlstSys.sk_to_pk_in_g1	100	fn sk_to_pk_in_g1(mut out: RawP1, @ptr sk: [u8])	G1 (public key) derivation, serialization, validation, and aggregation. Calls the C function `blst_sk_to_pk_in_g1`.	pkg/bls/bls.blood:183
+op		bls.BlstSys.p1_to_affine	101	fn p1_to_affine(mut out: RawP1Affine, p: RawP1)	Calls the C function `blst_p1_to_affine`.	pkg/bls/bls.blood:185
+op		bls.BlstSys.p1_from_affine	102	fn p1_from_affine(mut out: RawP1, p: RawP1Affine)	Calls the C function `blst_p1_from_affine`.	pkg/bls/bls.blood:470
+op		bls.BlstSys.p1_affine_compress	103	fn p1_affine_compress(@ptr mut out: [u8], p: RawP1Affine)	Calls the C function `blst_p1_affine_compress`.	pkg/bls/bls.blood:287
+op		bls.BlstSys.p1_affine_serialize	104	fn p1_affine_serialize(@ptr mut out: [u8], p: RawP1Affine)	Calls the C function `blst_p1_affine_serialize`.	pkg/bls/bls.blood:294
+op		bls.BlstSys.p1_uncompress	105	fn p1_uncompress(mut out: RawP1Affine, @ptr src: [u8]) -> u32	Calls the C function `blst_p1_uncompress`.	pkg/bls/bls.blood:256
+op		bls.BlstSys.p1_deserialize	106	fn p1_deserialize(mut out: RawP1Affine, @ptr src: [u8]) -> u32	Calls the C function `blst_p1_deserialize`.	pkg/bls/bls.blood:276
+op		bls.BlstSys.p1_affine_in_g1	107	fn p1_affine_in_g1(p: RawP1Affine) -> i32	Calls the C function `blst_p1_affine_in_g1`.	pkg/bls/bls.blood:338
+op		bls.BlstSys.p1_affine_is_inf	108	fn p1_affine_is_inf(p: RawP1Affine) -> i32	Calls the C function `blst_p1_affine_is_inf`.	pkg/bls/bls.blood:335
+op		bls.BlstSys.p1_add_or_double_affine	109	fn p1_add_or_double_affine(mut out: RawP1, a: RawP1, b: RawP1Affine)	Calls the C function `blst_p1_add_or_double_affine`.	pkg/bls/bls.blood:473
+op		bls.BlstSys.hash_to_g2	112	fn hash_to_g2(mut out: RawP2, msg: [u8], dst: [u8], aug: [u8])	G2 (signature) hash-to-curve, signing, serialization, validation, and aggregation. Calls the C function `blst_hash_to_g2`.	pkg/bls/bls.blood:230
+op		bls.BlstSys.sign_pk_in_g1	113	fn sign_pk_in_g1(mut out: RawP2, hash: RawP2, @ptr sk: [u8])	Calls the C function `blst_sign_pk_in_g1`.	pkg/bls/bls.blood:232
+op		bls.BlstSys.p2_to_affine	114	fn p2_to_affine(mut out: RawP2Affine, p: RawP2)	Calls the C function `blst_p2_to_affine`.	pkg/bls/bls.blood:234
+op		bls.BlstSys.p2_from_affine	115	fn p2_from_affine(mut out: RawP2, p: RawP2Affine)	Calls the C function `blst_p2_from_affine`.	pkg/bls/bls.blood:530
+op		bls.BlstSys.p2_affine_compress	116	fn p2_affine_compress(@ptr mut out: [u8], p: RawP2Affine)	Calls the C function `blst_p2_affine_compress`.	pkg/bls/bls.blood:402
+op		bls.BlstSys.p2_affine_serialize	117	fn p2_affine_serialize(@ptr mut out: [u8], p: RawP2Affine)	Calls the C function `blst_p2_affine_serialize`.	pkg/bls/bls.blood:409
+op		bls.BlstSys.p2_uncompress	118	fn p2_uncompress(mut out: RawP2Affine, @ptr src: [u8]) -> u32	Calls the C function `blst_p2_uncompress`.	pkg/bls/bls.blood:371
+op		bls.BlstSys.p2_deserialize	119	fn p2_deserialize(mut out: RawP2Affine, @ptr src: [u8]) -> u32	Calls the C function `blst_p2_deserialize`.	pkg/bls/bls.blood:391
+op		bls.BlstSys.p2_affine_in_g2	120	fn p2_affine_in_g2(p: RawP2Affine) -> i32	Calls the C function `blst_p2_affine_in_g2`.	pkg/bls/bls.blood:417
+op		bls.BlstSys.p2_affine_is_inf	121	fn p2_affine_is_inf(p: RawP2Affine) -> i32	Calls the C function `blst_p2_affine_is_inf`.	pkg/bls/bls.blood:414
+op		bls.BlstSys.p2_add_or_double_affine	122	fn p2_add_or_double_affine(mut out: RawP2, a: RawP2, b: RawP2Affine)	Calls the C function `blst_p2_add_or_double_affine`.	pkg/bls/bls.blood:533
+op		bls.BlstSys.pairing_sizeof	125	fn pairing_sizeof() -> std.ffi.CSize	Pairing verification (single-pair and multi-pairing aggregate verification). Calls the C function `blst_pairing_sizeof`.	pkg/bls/bls.blood:719
+op		bls.BlstSys.pairing_init	126	fn pairing_init(@ptr mut ctx: [u64], hash_or_encode: i32, dst: [u8])	Calls the C function `blst_pairing_init`.	pkg/bls/bls.blood:722
+op		bls.BlstSys.pairing_chk_n_aggr_pk_in_g1	127	fn pairing_chk_n_aggr_pk_in_g1(@ptr mut ctx: [u64], pk: RawP1Affine, pk_grpchk: std.ffi.CSize, @ptr sig: Option<[u64]>, sig_grpchk: std.ffi.CSize, msg: [u8], aug: [u8]) -> u32	Calls the C function `blst_pairing_chk_n_aggr_pk_in_g1`.	pkg/bls/bls.blood:748
+op		bls.BlstSys.pairing_commit	136	fn pairing_commit(@ptr mut ctx: [u64])	Calls the C function `blst_pairing_commit`.	pkg/bls/bls.blood:708
+op		bls.BlstSys.pairing_finalverify	137	fn pairing_finalverify(@ptr ctx: [u64], @ptr gtsig: Option<[u64]>) -> i32	Calls the C function `blst_pairing_finalverify`.	pkg/bls/bls.blood:710

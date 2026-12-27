@@ -1,0 +1,31 @@
+::highlight(bloodhound-github-0) { color: var(--color-prettylights-syntax-comment, var(--prettylights-syntax-comment)); }
+::highlight(bloodhound-blood-0) { color: #686868; }
+::highlight(bloodhound-github-1) { color: var(--color-prettylights-syntax-constant, var(--prettylights-syntax-constant)); }
+::highlight(bloodhound-blood-1) { color: #a8a195; }
+::highlight(bloodhound-github-2) { color: var(--color-prettylights-syntax-entity, var(--prettylights-syntax-entity)); }
+::highlight(bloodhound-blood-2) { color: #fff; }
+::highlight(bloodhound-github-3) { color: var(--color-prettylights-syntax-keyword, var(--prettylights-syntax-keyword)); }
+::highlight(bloodhound-blood-3) { color: #dc1f3a; }
+::highlight(bloodhound-github-4) { color: var(--color-prettylights-syntax-string, var(--prettylights-syntax-string)); }
+::highlight(bloodhound-blood-4) { color: #d1bc8c; }
+::highlight(bloodhound-github-5) { color: var(--color-prettylights-syntax-variable, var(--prettylights-syntax-variable)); }
+::highlight(bloodhound-blood-5) { color: #a8a195; }
+::highlight(bloodhound-github-6) { color: var(--color-prettylights-syntax-constant, var(--prettylights-syntax-constant)); }
+::highlight(bloodhound-blood-6) { color: #d1bc8c; }
+::highlight(bloodhound-github-7) { color: var(--color-prettylights-syntax-keyword, var(--prettylights-syntax-keyword)); }
+::highlight(bloodhound-blood-7) { color: #fff; }
+::highlight(bloodhound-github-8) { color: var(--color-prettylights-syntax-constant, var(--prettylights-syntax-constant)); }
+::highlight(bloodhound-blood-8) { color: #ddd; }
+::highlight(bloodhound-github-9) { color: var(--color-prettylights-syntax-constant, var(--prettylights-syntax-constant)); }
+::highlight(bloodhound-blood-9) { color: #686868; }
+::highlight(bloodhound-blood-10) { color: #686868; }
+::highlight(bloodhound-lit-dark) { color: #d6fff9; text-shadow: 0 0 6px #3ff5e8b3; }
+::highlight(bloodhound-lit-light) { color: #3a0ca3; text-shadow: 0 0 5px #fff; }
+::highlight(bloodhound-hot-dark) { color: #fff; text-shadow: 0 0 7px #7cc4ff; }
+::highlight(bloodhound-hot-light) { color: #00126b; text-shadow: 0 0 5px #fff; }
+@font-face { font-family: "Bloodhound Mono"; src: url("openmono-kinky-400.woff2") format("woff2"); }
+html[data-bloodhound=blood][data-bloodhound-file] :is(#read-only-cursor-text-area, .react-file-line[id^="LC"]), html[data-bloodhound=blood] :is(.markdown-body pre[lang="blood" i] > code), html[data-bloodhound=blood] :is(.code-list:has(> table .blob-num a:is([href*=".blood#L"], [href$=".blood"])), .code-list-item table:has(.blob-num a:is([href*=".blood#L"], [href$=".blood"]))) .blob-code-inner { font-family: "Bloodhound Mono", ui-monospace, Menlo, monospace !important; }
+html[data-bloodhound=blood][data-bloodhound-file] [class*="blobContentSection"] { --fgColor-default: #ddd; --fgColor-muted: #8a8a8a; --bgColor-default: #0a0a0a; --borderColor-default: #2a2a2a; --borderColor-muted: #222; background: #0a0a0a !important; color: #ddd; }
+html[data-bloodhound=blood][data-bloodhound-file] .react-line-number { color: #686868 !important; }
+html[data-bloodhound=blood] :is(.code-list:has(> table .blob-num a:is([href*=".blood#L"], [href$=".blood"])), .code-list-item table:has(.blob-num a:is([href*=".blood#L"], [href$=".blood"]))) { --fgColor-default: #ddd; --fgColor-muted: #686868; --borderColor-default: #2a2a2a; --highlight-neutral-bgColor: #ff3b4d52; border-radius: inherit; background: #0a0a0a !important; color: #ddd; }
+html[data-bloodhound=blood] .markdown-body pre[lang=blood i], html[data-bloodhound=blood] .snippet-clipboard-content:has(> pre[lang=blood i]) { background: #0a0a0a !important; color: #ddd !important; }

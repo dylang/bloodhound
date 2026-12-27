@@ -1,0 +1,69 @@
+> pkg/syntax/syntax/keywords.blood
+namespace		syntax	2	namespace syntax	Non-Blood language keyword/type/constant tables, word classifier, and diff parsers.	
+> pkg/syntax/syntax/literals.blood
+namespace		syntax	2	namespace syntax	Regex, raw-string, operator, number, and UTF-8 scanners.	
+> pkg/syntax/syntax/quotes.blood
+namespace		syntax	2	namespace syntax	Quote-run, ASCII character-class, and SQL dot-context helpers.	
+> pkg/syntax/syntax/shell.blood
+namespace		syntax	2	namespace syntax	Shell substitution-frame constants, continuation, heredoc, and raw-string scanners.	
+> pkg/syntax/syntax/ws_probe.blood
+namespace		syntax	2	namespace syntax	WebScript keyword predicates, regex-allowance probes, and packed-state helpers.	
+> pkg/syntax/syntax.blood
+namespace		syntax	6	namespace syntax	Zero-C line-oriented syntax lexer (`namespace syntax`) for Blood, Rust, Swift, Kotlin, TypeScript/JS, Python, Shell, JSON, C, SQL, YAML/TOML, Diff, plain text, and the opt-in generic mode (`Lang.Generic`).	
+enum		syntax.Tone	10	enum Tone { Plain, Space, Keyword, StringLit, Comment, Number, Type, Function, Property, Parameter, Variable, Constant, Operator, Punctuation, Addition, Deletion, Info }	The visual token class a byte span carries.	pkg/syntax/syntax_tests.blood:54
+variant		syntax.Tone.Plain	11	Tone.Plain	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Space	12	Tone.Space	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Keyword	13	Tone.Keyword	One of the 17 values that `Tone` can be.	pkg/syntax/syntax_tests.blood:1053
+variant		syntax.Tone.StringLit	14	Tone.StringLit	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Comment	15	Tone.Comment	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Number	16	Tone.Number	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Type	17	Tone.Type	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Function	18	Tone.Function	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Property	19	Tone.Property	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Parameter	20	Tone.Parameter	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Variable	21	Tone.Variable	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Constant	22	Tone.Constant	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Operator	23	Tone.Operator	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Punctuation	24	Tone.Punctuation	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Addition	25	Tone.Addition	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Deletion	26	Tone.Deletion	One of the 17 values that `Tone` can be.	
+variant		syntax.Tone.Info	27	Tone.Info	One of the 17 values that `Tone` can be.	
+struct		syntax.Run	32	struct Run { end: u64, tone: Tone }	One lexed run on a line: the exclusive end byte offset and its tone.	pkg/syntax/syntax_tests.blood:1001
+struct		syntax.Span	39	struct Span { start: u64, end: u64, tone: Tone }	A half-open `[start, end)` byte span on a line with its tone.	pkg/syntax/syntax_tests.blood:512
+enum		syntax.Lang	47	enum Lang { Plain, Generic, Blood, Rust, Swift, Kotlin, WebScript, Python, Shell, Json, C, Sql, Config, Diff }	The supported highlighting languages.	pkg/syntax/syntax_tests.blood:11
+variant		syntax.Lang.Plain	48	Lang.Plain	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Generic	49	Lang.Generic	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Blood	50	Lang.Blood	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Rust	51	Lang.Rust	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Swift	52	Lang.Swift	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Kotlin	53	Lang.Kotlin	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.WebScript	54	Lang.WebScript	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Python	55	Lang.Python	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Shell	56	Lang.Shell	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Json	57	Lang.Json	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.C	58	Lang.C	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Sql	59	Lang.Sql	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Config	60	Lang.Config	One of the 14 values that `Lang` can be.	
+variant		syntax.Lang.Diff	61	Lang.Diff	One of the 14 values that `Lang` can be.	
+enum		syntax.State	317	enum State { Normal, BlockComment { depth: u64 }, LineComment, Template { depth: u8, in_block: bool, quote: u8 = 0, ws_prev: u8 = 0, ctrl_mask: u32 = 0u32, braces: [u16; 8], parens: [u8; 8] = [0u8; 8] }, ShellSub { depth: u8, cont_word: bool = false, frames: [u8; 30] }, .. }	Inspectable summary of the active cross-line lexing construct (40 bytes, 32-byte payload).	pkg/syntax/syntax_tests.blood:737
+variant		syntax.State.Normal	318	State.Normal	One of the 14 values that `State` can be.	
+variant		syntax.State.BlockComment	319	State.BlockComment { depth: u64 }	One of the 14 values that `State` can be.	
+variant		syntax.State.LineComment	321	State.LineComment	Inside a C `//` line comment continued across a physical line via a trailing `\`. One of the 14 values that `State` can be.	
+variant		syntax.State.Template	345	State.Template { depth: u8, in_block: bool, quote: u8 = 0, ws_prev: u8 = 0, ctrl_mask: u32 = 0u32, braces: [u16; 8], parens: [u8; 8] = [0u8; 8] }	Inside a WebScript template literal: `depth` in `1..=SYNTAX_TEMPLATE_MAX_DEPTH`; `braces[depth - 1]` is the active `${...}` brace nesting where `0` means template text and `SYNTAX_TEMPLATE_BRACE_OVERFLOW` is a sticky overflow sentinel; `in_block` tracks an open `/*...*/` comment inside `${...}`;… One of the 14 values that `State` can be.	
+variant		syntax.State.ShellSub	358	State.ShellSub { depth: u8, cont_word: bool = false, frames: [u8; 30] }	Inside an unclosed shell `$(...)` or `${...}` substitution (or an outer double-quoted string paused inside a nested substitution), storing up to `SYNTAX_SHELL_SAVE_DEPTH` frames packed as kind, active quote, and command-position, plus `cont_word` when the preceding line ended with a word-continuing… One of the 14 values that `State` can be.	pkg/syntax/syntax/shell.blood:815
+variant		syntax.State.Heredoc	367	State.Heredoc { hash: u64, len: u16, strip_tabs: bool, delim: [u8; 21] }	Inside a shell heredoc body (`<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`). One of the 14 values that `State` can be.	
+variant		syntax.State.HeredocPending	376	State.HeredocPending { hash: u64, len: u16, strip_tabs: bool, delim: [u8; 21] }	Deferred shell heredoc whose opening line ended with an unescaped trailing backslash `\`. Subsequent physical lines still lex as normal shell code until a line ends without `\`, at which point it transitions into `State.Heredoc` (32-byte payload). One of the 14 values that `State` can be.	
+variant		syntax.State.TripleDouble	382	State.TripleDouble	One of the 14 values that `State` can be.	
+variant		syntax.State.TripleSingle	383	State.TripleSingle	One of the 14 values that `State` can be.	
+variant		syntax.State.QuoteDouble	384	State.QuoteDouble	One of the 14 values that `State` can be.	
+variant		syntax.State.QuoteSingle	385	State.QuoteSingle	One of the 14 values that `State` can be.	
+variant		syntax.State.QuoteAnsiC	387	State.QuoteAnsiC	Inside a Bash ANSI-C single-quoted string (`$'...'`), where backslashes escape `'`. One of the 14 values that `State` can be.	
+variant		syntax.State.RawString	388	State.RawString { hashes: u64 }	One of the 14 values that `State` can be.	pkg/syntax/syntax/shell.blood:938
+variant		syntax.State.DiffHunk	390	State.DiffHunk { old_rem: u64, new_rem: u64 }	Inside a unified diff hunk with remaining old/new line counts from `@@ -a,b +c,d @@`. One of the 14 values that `State` can be.	pkg/syntax/syntax/keywords.blood:677
+struct		syntax.Lexer	417	struct Lexer { language: Lang = .Plain, .. }	A line lexer for one language, carrying all cross-line state (64 bytes, `Copy`, `Eq`). Copy the full `Lexer` value (`let snap: Lexer = lexer`) to snapshot or restore a paused stream.	pkg/syntax/syntax_tests.blood:487
+fn		syntax.Lexer.state	455	fn Lexer.state(lexer: Lexer) -> State	The cross-line construct the lexer is inside, such as a block comment. It's a summary, not a checkpoint: see `State`.	
+fn		syntax.lang_from_name	1017	fn lang_from_name(name: str) -> Lang	Map a language name or common alias to its lexer language, case-insensitively. `"generic"` selects the opt-in `Lang.Generic` mode; unknown names return `Lang.Plain`. Note: `jsonc` and `json5` intentionally alias strict `Lang.Json` (no comment syntax).	pkg/syntax/syntax_tests.blood:484
+fn		syntax.start	2857	fn start(language: str) -> Lexer	Start lexing a line stream for the named language. JSX closing-tag disambiguation (`</tag>`) is enabled only for `jsx` and `tsx` (not `js`/`ts`).	pkg/syntax/syntax_tests.blood:479
+fn		syntax.Lexer.reset	2870	fn Lexer.reset(mut lexer: Lexer)	Resets all cross-line lexer state and companion metadata back to `.Normal`, keeping the configured language and JSX/TSX mode (matching a fresh `start` call).	
+fn		syntax.next	3168	fn next(mut lexer: Lexer, line: str, start_at: u64) -> Run	Lex the next run from `line` at or after byte offset `start_at` (zero heap allocation).	pkg/syntax/syntax_tests.blood:523
+fn		syntax.lex_line	3730	fn lex_line(mut lexer: Lexer, line: str, mut out: Vec<Span>)	Lex one line into `out` as contiguous, strictly increasing spans, clearing `out` first. The scanner itself allocates zero heap bytes; the caller-owned `out: Vec<Span>` grows only if the caller did not pre-reserve capacity for emitted spans.	pkg/syntax/syntax_tests.blood:513

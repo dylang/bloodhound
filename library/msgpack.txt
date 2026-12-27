@@ -1,0 +1,314 @@
+> pkg/msgpack/doc.blood
+namespace		msgpack	24	namespace msgpack	Compact, owned flat-tape MessagePack DOM (`Doc` and `Node`).	
+struct		msgpack.Node	176	struct Node { .. }	Lightweight 4-byte handle to a parsed node inside a `Doc`.	pkg/msgpack/doc_edge_tests.blood:159
+struct		msgpack.Doc	181	struct Doc { .. }	Owned, strictly validated flat-tape MessagePack document.	pkg/msgpack/bench_tests.blood:125
+fn		msgpack.Doc.new	212	fn Doc.new() -> Doc	Creates an empty `Doc` with no heap allocations, ready for `Doc.decode_into`.	pkg/msgpack/diff_tests.blood:150
+fn		msgpack.Doc.decode	219	fn Doc.decode(data: [u8]) -> Doc fails { Error }	Decodes and validates one complete MessagePack document from `data` using `Options.standard()`. Rejects trailing bytes with `Fault.TrailingBytes`. Uses 2 heap allocations when at most 128 nonempty containers are simultaneously open and the initial tape estimate fits.	pkg/msgpack/bench_tests.blood:125
+fn		msgpack.Doc.decode_with	226	fn Doc.decode_with(data: [u8], options: Options) -> Doc fails { Error }	Decodes and validates one complete MessagePack document from `data` with explicit `options`. Rejects trailing bytes with `Fault.TrailingBytes`. Uses 2 heap allocations when at most 128 nonempty containers are simultaneously open and the initial tape estimate fits.	pkg/msgpack/diff_tests.blood:234
+fn		msgpack.Doc.decode_bytes	239	fn Doc.decode_bytes(move raw: std.bytes.Bytes) -> Doc fails { Error }	Takes ownership of `raw` without copying and parses it into a validated `Doc` using `Options.standard()`. Rejects trailing bytes with `Fault.TrailingBytes`. Uses 1 heap allocation when at most 128 nonempty containers are simultaneously open and the initial tape estimate fits.	pkg/msgpack/diff_tests.blood:168
+fn		msgpack.Doc.decode_bytes_with	246	fn Doc.decode_bytes_with(move raw: std.bytes.Bytes, options: Options) -> Doc fails { Error }	Takes ownership of `raw` without copying and parses it into a validated `Doc` with `options`. Rejects trailing bytes with `Fault.TrailingBytes`. Uses 1 heap allocation when at most 128 nonempty containers are simultaneously open and the initial tape estimate fits.	pkg/msgpack/doc_edge_tests.blood:216
+fn		msgpack.Doc.decode_into	259	fn Doc.decode_into(data: [u8], mut doc: Doc, options: Options) fails { Error }	Decodes `data` into an existing `Doc`, reusing its internal buffers.	pkg/msgpack/diff_tests.blood:171
+fn		msgpack.decode_doc	273	fn decode_doc(data: [u8]) -> Doc fails { Error }	Convenience top-level wrapper for `Doc.decode`.	pkg/msgpack/doc_tests.blood:68
+fn		msgpack.decode_doc_with	279	fn decode_doc_with(data: [u8], options: Options) -> Doc fails { Error }	Convenience top-level wrapper for `Doc.decode_with`.	
+fn		msgpack.Doc.root	638	fn Doc.root(d: Doc) -> Node	Root node of the document (ordinal index `0`).	
+fn		msgpack.Doc.node_count	645	fn Doc.node_count(d: Doc) -> u64	Total parsed nodes in `d`.	
+fn		msgpack.Doc.raw_bytes	651	fn Doc.raw_bytes(d: Doc) -> [u8]	Exact validated MessagePack wire bytes owned by `d`.	
+fn		msgpack.Doc.kind	657	fn Doc.kind(d: Doc, node: Node) -> Kind	High-level `Kind` of `node`, or `.Nil` when `node` is out of range.	
+fn		msgpack.Doc.is_nil	678	fn Doc.is_nil(d: Doc, node: Node) -> bool	True iff `node` is in range and holds `nil`.	
+fn		msgpack.Doc.as_bool	685	fn Doc.as_bool(d: Doc, node: Node) -> Option<bool>	Returns `bool` when `node` is a boolean.	
+fn		msgpack.Doc.as_uint64	696	fn Doc.as_uint64(d: Doc, node: Node) -> Option<u64>	Returns exact `u64` when `node` is a non-negative integer.	
+fn		msgpack.Doc.as_int64	703	fn Doc.as_int64(d: Doc, node: Node) -> Option<i64>	Returns exact `i64` when `node` is an integer fitting in `i64`.	
+fn		msgpack.Doc.as_f32	715	fn Doc.as_f32(d: Doc, node: Node) -> Option<f32>	Returns `f32` when `node` is a `float 32`.	
+fn		msgpack.Doc.as_f64	722	fn Doc.as_f64(d: Doc, node: Node) -> Option<f64>	Returns `f64` when `node` is a `float 64` or `float 32` (widened losslessly).	
+fn		msgpack.Doc.as_str_bytes	734	fn Doc.as_str_bytes(d: Doc, node: Node) -> Option<[u8]>	Borrows the raw string bytes of `node` without copying or allocating. When decoded with `validate_utf8: false`, the returned slice may contain invalid UTF-8.	
+fn		msgpack.Doc.as_str	740	fn Doc.as_str(d: Doc, node: Node) -> Option<str>	Copies the string of `node` into an owned `str`, returning `.None` if `node` is not a `Str` or if its bytes are invalid UTF-8 (possible only when decoded with `validate_utf8: false`).	
+fn		msgpack.Doc.as_bin	751	fn Doc.as_bin(d: Doc, node: Node) -> Option<[u8]>	Borrows the binary payload bytes of `node` without copying.	
+fn		msgpack.Doc.as_ext	757	fn Doc.as_ext(d: Doc, node: Node) -> Option<ExtRef>	Borrows the extension payload of `node` as an `ExtRef` without copying.	
+fn		msgpack.Doc.as_timestamp	766	fn Doc.as_timestamp(d: Doc, node: Node) -> Option<Timestamp>	Returns the validated `Timestamp` of `node`.	
+fn		msgpack.Doc.len	773	fn Doc.len(d: Doc, node: Node) -> u64	Element count for `Array`, pair count for `Map`, byte length for `Str`/`Bin`/`Ext`, else `0`.	
+fn		msgpack.Doc.first_child	786	fn Doc.first_child(d: Doc, container: Node) -> Option<Node>	Returns the first child node of an `Array` or first key node of a `Map`, or `.None` if empty or not a container.	
+fn		msgpack.Doc.next_sibling	796	fn Doc.next_sibling(d: Doc, container: Node, child: Node) -> Option<Node>	Returns the next sibling after `child` within `container` in O(1), skipping nested subtrees. Checks containment by tape interval only, so callers must pass a direct child of `container`. Returns `.None` if `container` is not an `Array`/`Map` or `child` lies outside its interval.	
+fn		msgpack.Doc.entry_value	809	fn Doc.entry_value(d: Doc, key_node: Node) -> Node	Returns the value node paired with a map's `key_node` in O(1).	
+struct		msgpack.ArrayIter	818	struct ArrayIter { .. }	Zero-allocation, `Copy` forward cursor over an `Array` node's direct elements.	pkg/msgpack/bench_tests.blood:141
+fn		msgpack.Doc.array_iter	825	fn Doc.array_iter(d: Doc, array_node: Node) -> ArrayIter	Creates a forward cursor over `array_node`'s elements (empty if `array_node` is not an `Array`).	
+fn		msgpack.ArrayIter.next	832	fn ArrayIter.next(mut it: ArrayIter) -> Option<Node>	Advances `it` to the next direct array element in O(1), skipping nested subtrees.	
+struct		msgpack.MapIter	841	struct MapIter { .. }	Zero-allocation, `Copy` forward cursor over a `Map` node's direct `(key, value)` pairs.	pkg/msgpack/bench_tests.blood:143
+fn		msgpack.Doc.map_iter	848	fn Doc.map_iter(d: Doc, map_node: Node) -> MapIter	Creates a forward cursor over `map_node`'s `(key, value)` pairs (empty if not a `Map`).	
+fn		msgpack.MapIter.next	855	fn MapIter.next(mut it: MapIter) -> Option<(Node, Node)>	Advances `it` to the next direct `(key, value)` pair in O(1), skipping nested subtrees.	
+fn		msgpack.Doc.at	887	fn Doc.at(d: Doc, array_node: Node, index: u64) -> Option<Node>	Returns element `index` of an `Array` node (O(index) with O(1) nested-subtree skips).	
+fn		msgpack.Doc.get	903	fn Doc.get(d: Doc, map_node: Node, key: view str) -> Option<Node>	Looks up the first value matching string `key` in a `Map` node with zero heap allocations.	
+fn		msgpack.Doc.to_value	991	fn Doc.to_value(d: Doc, node: Node) -> Value	Materializes `node` (and its subtree) iteratively into an owned `Value`. When `d` was decoded with `Options { validate_utf8: false, ..	
+> pkg/msgpack/framer.blood
+namespace		msgpack	11	namespace msgpack	Incremental, chunked streaming MessagePack value framer (`Framer`).	
+struct		msgpack.FramerOptions	15	struct FramerOptions { decode: Options = Options {}, max_value_bytes: u64 = 0u64 }	Configuration for `Framer`.	pkg/msgpack/diff_tests.blood:253
+fn		msgpack.FramerOptions.standard	25	fn FramerOptions.standard() -> FramerOptions	Standard `FramerOptions` using `Options.standard()`.	
+enum		msgpack.ValueSpan	32	enum ValueSpan { Chunk { from: u64, to: u64 }, Buffered { len: u64 } }	Where a framed top-level MessagePack value's bytes live. Pass to `Framer.value(chunk, span)` to borrow the zero-copy `[u8]` slice.	
+variant		msgpack.ValueSpan.Chunk	34	ValueSpan.Chunk { from: u64, to: u64 }	Complete value lay inside the `chunk` passed to `feed` at `chunk[from..to]`. One of the 2 values that `ValueSpan` can be.	
+variant		msgpack.ValueSpan.Buffered	37	ValueSpan.Buffered { len: u64 }	Complete value spanned multiple chunks and is held in the framer's reusable carry buffer (`0..len`) until the next `feed`, `finish`, or `reset`. One of the 2 values that `ValueSpan` can be.	
+enum		msgpack.FeedResult	42	enum FeedResult { Value { span: ValueSpan, consumed: u64 }, NeedMore, Invalid { at: u64, fault: Fault }, Eof }	Result of one `Framer.feed` or `Framer.finish` step.	
+variant		msgpack.FeedResult.Value	45	FeedResult.Value { span: ValueSpan, consumed: u64 }	One complete, validated MessagePack value at `span`. `consumed` is how many bytes of `chunk` were consumed; slice `chunk = chunk[consumed..]` to continue framing the rest. One of the 4 values that `FeedResult` can be.	
+variant		msgpack.FeedResult.NeedMore	48	FeedResult.NeedMore	All bytes of `chunk` were consumed without completing a value; feed the next chunk or call `finish()` at end-of-stream. One of the 4 values that `FeedResult` can be.	
+variant		msgpack.FeedResult.Invalid	50	FeedResult.Invalid { at: u64, fault: Fault }	Stream rejected at total stream byte offset `at` with `fault`. Sticky until `reset()`. One of the 4 values that `FeedResult` can be.	
+variant		msgpack.FeedResult.Eof	52	FeedResult.Eof	Clean end-of-stream (`finish()` with no partial value pending). One of the 4 values that `FeedResult` can be.	
+struct		msgpack.Framer	81	struct Framer { .. }	Incremental, resumable MessagePack value framer over arbitrary byte chunks.	pkg/msgpack/diff_tests.blood:121
+fn		msgpack.Framer.new	97	fn Framer.new() -> Framer	Creates a `Framer` with `FramerOptions.standard()`.	pkg/msgpack/diff_tests.blood:121
+fn		msgpack.Framer.with_options	102	fn Framer.with_options(options: FramerOptions) -> Framer	Creates a `Framer` with explicit `options`.	pkg/msgpack/diff_tests.blood:253
+fn		msgpack.Framer.value	122	fn Framer.value(f: Framer, chunk: [u8], span: ValueSpan) -> [u8]	Borrows the framed value's bytes corresponding to `span` returned by the most recent `feed`.	
+fn		msgpack.Framer.pending_bytes	134	fn Framer.pending_bytes(f: Framer) -> u64	Number of buffered bytes belonging to an in-flight value spanning chunks.	
+fn		msgpack.Framer.stream_offset	140	fn Framer.stream_offset(f: Framer) -> u64	Total stream bytes consumed so far.	
+fn		msgpack.Framer.reset	146	fn Framer.reset(mut f: Framer)	Resets `f` to a clean top-level state (clearing any sticky error and partial value) while preserving its internal carry-buffer allocation.	
+fn		msgpack.Framer.feed	256	fn Framer.feed(mut f: Framer, chunk: [u8]) -> FeedResult	Feeds the next chunk of stream bytes. Call in a loop advancing `chunk = chunk[consumed..]` while `FeedResult.Value` is returned; when `NeedMore` is returned, supply the next chunk or call `finish()` at EOF.	
+fn		msgpack.Framer.finish	661	fn Framer.finish(mut f: Framer) -> FeedResult	Signals end-of-stream. Returns `FeedResult.Eof` when no partial value is pending, or `FeedResult.Invalid` with `Fault.UnexpectedEof` if a value was truncated mid-stream.	
+> pkg/msgpack/reader.blood
+namespace		msgpack	2	namespace msgpack	Bounded, zero-copy MessagePack cursor, pull-event reader, validator, and DOM decoder.	
+enum		msgpack.Event	350	enum Event { Nil, Bool(bool), Int(i64), Uint(u64), F32(f32), F64(f64), Str([u8]), Bin([u8]), Array(u32), Map(u32), Ext(ExtRef), Timestamp(Timestamp) }	Zero-copy pull event yielded by `Reader.next_event`.	pkg/msgpack/malformed_tests.blood:38
+variant		msgpack.Event.Nil	351	Event.Nil	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.Bool	352	Event.Bool(bool)	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.Int	353	Event.Int(i64)	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.Uint	354	Event.Uint(u64)	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.F32	355	Event.F32(f32)	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.F64	356	Event.F64(f64)	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.Str	357	Event.Str([u8])	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.Bin	358	Event.Bin([u8])	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.Array	359	Event.Array(u32)	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.Map	360	Event.Map(u32)	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.Ext	361	Event.Ext(ExtRef)	One of the 12 values that `Event` can be.	
+variant		msgpack.Event.Timestamp	362	Event.Timestamp(Timestamp)	One of the 12 values that `Event` can be.	
+struct		msgpack.Reader	377	struct Reader { .. }	Bounded, zero-copy MessagePack cursor over a borrowed `[u8]` slice (64 bytes, one cache line).	pkg/msgpack/bench_tests.blood:31
+fn		msgpack.Reader.new	449	fn Reader.new(src: [u8]) -> Reader fails { Error }	Creates a `Reader` over `src` with `Options.standard()`.	pkg/msgpack/bench_tests.blood:90
+fn		msgpack.Reader.with_options	456	fn Reader.with_options(src: [u8], options: Options) -> Reader fails { Error }	Creates a `Reader` over `src` with explicit `options`. Fails `InputTooLarge` if `src.len() > options.max_bytes`.	pkg/msgpack/malformed_tests.blood:106
+fn		msgpack.Reader.pos	466	fn Reader.pos(r: Reader) -> u64	Current byte offset in the input slice.	
+fn		msgpack.Reader.remaining	472	fn Reader.remaining(r: Reader) -> u64	Unconsumed bytes remaining in the input slice.	
+fn		msgpack.Reader.is_empty	479	fn Reader.is_empty(r: Reader) -> bool	True iff all input bytes have been consumed.	
+fn		msgpack.Reader.elements_read	485	fn Reader.elements_read(r: Reader) -> u64	Total items decoded or skipped by this reader so far.	
+fn		msgpack.Reader.rest	491	fn Reader.rest(r: Reader) -> [u8]	Unconsumed suffix of the input slice.	
+fn		msgpack.Reader.expect_end	498	fn Reader.expect_end(r: Reader) fails { Error }	Verifies that no unconsumed bytes remain. Fails `Fault.TrailingBytes` otherwise.	
+fn		msgpack.Reader.peek_byte	505	fn Reader.peek_byte(r: Reader) -> u8 fails { Error }	Peeks the next format byte without advancing `r`.	
+fn		msgpack.Reader.peek_marker	512	fn Reader.peek_marker(r: Reader) -> Marker fails { Error }	Peeks the next `Marker` without advancing `r`. Fails `InvalidFormat` on `0xc1`.	
+fn		msgpack.Reader.peek_kind	526	fn Reader.peek_kind(r: Reader) -> Kind fails { Error }	Peeks the high-level `Kind` of the next value without advancing `r`. When `options.decode_timestamps` is true and the next header is extension type `-1`, returns `Kind.Timestamp`.	
+fn		msgpack.Reader.read_nil	553	fn Reader.read_nil(mut r: Reader) fails { Error }	Reads `nil` (`0xc0`).	
+fn		msgpack.Reader.read_bool	563	fn Reader.read_bool(mut r: Reader) -> bool fails { Error }	Reads `bool` (`0xc2` false or `0xc3` true).	
+fn		msgpack.Reader.read_uint64	596	fn Reader.read_uint64(mut r: Reader) -> u64 fails { Error }	Reads any MessagePack integer that fits in `u64` (`0..=u64.MAX`). Accepts positive fixint, `uint 8/16/32/64`, and non-negative `int 8/16/32/64`.	
+fn		msgpack.Reader.read_int64	638	fn Reader.read_int64(mut r: Reader) -> i64 fails { Error }	Reads any MessagePack integer that fits in `i64` (`i64.MIN..=i64.MAX`). Accepts positive/negative fixint, `int 8/16/32/64`, and in-range `uint 8/16/32/64`.	
+fn		msgpack.Reader.read_uint8	685	fn Reader.read_uint8(mut r: Reader) -> u8 fails { Error }	Reads an integer fitting in `u8`.	
+fn		msgpack.Reader.read_uint16	691	fn Reader.read_uint16(mut r: Reader) -> u16 fails { Error }	Reads an integer fitting in `u16`.	
+fn		msgpack.Reader.read_uint32	697	fn Reader.read_uint32(mut r: Reader) -> u32 fails { Error }	Reads an integer fitting in `u32`.	
+fn		msgpack.Reader.read_int8	703	fn Reader.read_int8(mut r: Reader) -> i8 fails { Error }	Reads an integer fitting in `i8`.	
+fn		msgpack.Reader.read_int16	709	fn Reader.read_int16(mut r: Reader) -> i16 fails { Error }	Reads an integer fitting in `i16`.	
+fn		msgpack.Reader.read_int32	715	fn Reader.read_int32(mut r: Reader) -> i32 fails { Error }	Reads an integer fitting in `i32`.	
+fn		msgpack.Reader.read_f32	721	fn Reader.read_f32(mut r: Reader) -> f32 fails { Error }	Reads a `float 32` (`0xca`).	
+fn		msgpack.Reader.read_f64	733	fn Reader.read_f64(mut r: Reader) -> f64 fails { Error }	Reads a `float 64` (`0xcb`).	
+fn		msgpack.Reader.read_float	745	fn Reader.read_float(mut r: Reader) -> f64 fails { Error }	Reads either `float 32` (widened losslessly) or `float 64`.	
+fn		msgpack.Reader.read_str_bytes	800	fn Reader.read_str_bytes(mut r: Reader) -> [u8] fails { Error }	Reads a MessagePack string as a zero-copy `[u8]` slice. Enforces `Options.max_string_bytes` and, when `Options.validate_utf8` is true, validates UTF-8 without allocating (branchless SWAR ASCII fast path for `fixstr`, full SIMD fallback otherwise).	
+fn		msgpack.Reader.read_str	832	fn Reader.read_str(mut r: Reader) -> str fails { Error }	Reads a MessagePack string into an owned `str` (inline up to 23 bytes; always UTF-8 validated).	
+fn		msgpack.Reader.read_bin	863	fn Reader.read_bin(mut r: Reader) -> [u8] fails { Error }	Reads a MessagePack binary payload as a zero-copy `[u8]` slice (`bin 8/16/32`).	
+fn		msgpack.Reader.read_bin_owned	873	fn Reader.read_bin_owned(mut r: Reader) -> Vec<u8> fails { Error }	Reads a MessagePack binary payload into an owned `Vec<u8>`.	
+fn		msgpack.Reader.read_array_len	892	fn Reader.read_array_len(mut r: Reader) -> u32 fails { Error }	Reads an array header (`fixarray`, `array 16`, or `array 32`) and returns its element count. Enforces `Options.max_array_len` and rejects impossible counts exceeding remaining input bytes.	
+fn		msgpack.Reader.read_map_len	919	fn Reader.read_map_len(mut r: Reader) -> u32 fails { Error }	Reads a map header (`fixmap`, `map 16`, or `map 32`) and returns its key-value pair count. Enforces `Options.max_map_len` and rejects impossible counts exceeding `remaining / 2`.	
+fn		msgpack.Reader.read_ext	936	fn Reader.read_ext(mut r: Reader) -> ExtRef fails { Error }	Reads a complete extension as a zero-copy `ExtRef` (does not special-case `-1`).	
+fn		msgpack.Reader.read_ext_owned	946	fn Reader.read_ext_owned(mut r: Reader) -> Ext fails { Error }	Reads a complete extension into an owned `Ext`.	
+fn		msgpack.Reader.read_timestamp	966	fn Reader.read_timestamp(mut r: Reader) -> Timestamp fails { Error }	Reads and validates a MessagePack Timestamp (extension type `-1`, length 4, 8, or 12 bytes).	
+fn		msgpack.Reader.next_event	984	fn Reader.next_event(mut r: Reader) -> Event fails { Error }	Pulls the next zero-copy `Event` from `r`.	
+fn		msgpack.Reader.skip_value	1288	fn Reader.skip_value(mut r: Reader) fails { Error }	Iteratively validates and skips one complete MessagePack value (including nested arrays and maps). Zero heap allocations up to nesting depth 128; uses a compact 16-slot stack frame on typical depths (`<= 16`) and transitions seamlessly to a 128-slot stack (then `Vec`) if deeper.	
+fn		msgpack.Reader.read_raw_value	1325	fn Reader.read_raw_value(mut r: Reader) -> [u8] fails { Error }	Validates and returns the exact zero-copy byte slice of the next complete MessagePack value.	
+fn		msgpack.Reader.read_value	1547	fn Reader.read_value(mut r: Reader) -> Value fails { Error }	Decodes one complete dynamic `Value` from `r`, advancing `r` past the value (allowing subsequent values in a concatenated stream).	
+fn		msgpack.decode_value	1560	fn decode_value(data: [u8]) -> Value fails { Error }	Decodes exactly one MessagePack `Value` from `data` using `Options.standard()`. Rejects trailing bytes with `Fault.TrailingBytes`.	pkg/msgpack/bench_tests.blood:181
+fn		msgpack.decode_value_with	1566	fn decode_value_with(data: [u8], options: Options) -> Value fails { Error }	Decodes exactly one MessagePack `Value` from `data` with explicit `options`. Rejects trailing bytes with `Fault.TrailingBytes`.	pkg/msgpack/diff_tests.blood:232
+fn		msgpack.validate	1575	fn validate(data: [u8]) fails { Error }	Validates that `data` contains exactly one well-formed MessagePack value under `Options.standard()`, with zero heap allocations up to nesting depth 128.	pkg/msgpack/bench_tests.blood:110
+fn		msgpack.validate_with	1580	fn validate_with(data: [u8], options: Options) fails { Error }	Validates that `data` contains exactly one well-formed MessagePack value under `options`.	pkg/msgpack/diff_tests.blood:236
+> pkg/msgpack/types.blood
+namespace		msgpack	2	namespace msgpack	Shared MessagePack wire constants, value types, extensions, timestamps, limits, and errors.	
+const		msgpack.FMT_NIL	5	const FMT_NIL: u8 = 0xc0u8	Format byte constants defined by the MessagePack specification.	pkg/msgpack/streaming_tests.blood:64
+const		msgpack.FMT_UNUSED	6	const FMT_UNUSED: u8 = 0xc1u8		pkg/msgpack/framer.blood:334
+const		msgpack.FMT_FALSE	7	const FMT_FALSE: u8 = 0xc2u8		pkg/msgpack/framer.blood:332
+const		msgpack.FMT_TRUE	8	const FMT_TRUE: u8 = 0xc3u8		pkg/msgpack/framer.blood:332
+const		msgpack.FMT_BIN8	9	const FMT_BIN8: u8 = 0xc4u8		pkg/msgpack/doc.blood:477
+const		msgpack.FMT_BIN16	10	const FMT_BIN16: u8 = 0xc5u8		pkg/msgpack/doc.blood:477
+const		msgpack.FMT_BIN32	11	const FMT_BIN32: u8 = 0xc6u8		pkg/msgpack/reader.blood:867
+const		msgpack.FMT_EXT8	12	const FMT_EXT8: u8 = 0xc7u8		pkg/msgpack/doc.blood:495
+const		msgpack.FMT_EXT16	13	const FMT_EXT16: u8 = 0xc8u8		pkg/msgpack/doc.blood:495
+const		msgpack.FMT_EXT32	14	const FMT_EXT32: u8 = 0xc9u8		pkg/msgpack/reader.blood:51
+const		msgpack.FMT_F32	15	const FMT_F32: u8 = 0xcau8		pkg/msgpack/reader.blood:725
+const		msgpack.FMT_F64	16	const FMT_F64: u8 = 0xcbu8		pkg/msgpack/reader.blood:737
+const		msgpack.FMT_U8	17	const FMT_U8: u8 = 0xccu8		pkg/msgpack/malformed_tests.blood:786
+const		msgpack.FMT_U16	18	const FMT_U16: u8 = 0xcdu8		pkg/msgpack/malformed_tests.blood:783
+const		msgpack.FMT_U32	19	const FMT_U32: u8 = 0xceu8		pkg/msgpack/malformed_tests.blood:685
+const		msgpack.FMT_U64	20	const FMT_U64: u8 = 0xcfu8		pkg/msgpack/malformed_tests.blood:785
+const		msgpack.FMT_I8	21	const FMT_I8: u8 = 0xd0u8		pkg/msgpack/malformed_tests.blood:822
+const		msgpack.FMT_I16	22	const FMT_I16: u8 = 0xd1u8		pkg/msgpack/malformed_tests.blood:787
+const		msgpack.FMT_I32	23	const FMT_I32: u8 = 0xd2u8		pkg/msgpack/malformed_tests.blood:789
+const		msgpack.FMT_I64	24	const FMT_I64: u8 = 0xd3u8		pkg/msgpack/malformed_tests.blood:791
+const		msgpack.FMT_FIXEXT1	25	const FMT_FIXEXT1: u8 = 0xd4u8		pkg/msgpack/malformed_tests.blood:670
+const		msgpack.FMT_FIXEXT2	26	const FMT_FIXEXT2: u8 = 0xd5u8		pkg/msgpack/malformed_tests.blood:740
+const		msgpack.FMT_FIXEXT4	27	const FMT_FIXEXT4: u8 = 0xd6u8		pkg/msgpack/malformed_tests.blood:704
+const		msgpack.FMT_FIXEXT8	28	const FMT_FIXEXT8: u8 = 0xd7u8		pkg/msgpack/malformed_tests.blood:669
+const		msgpack.FMT_FIXEXT16	29	const FMT_FIXEXT16: u8 = 0xd8u8		pkg/msgpack/malformed_tests.blood:672
+const		msgpack.FMT_STR8	30	const FMT_STR8: u8 = 0xd9u8		pkg/msgpack/malformed_tests.blood:834
+const		msgpack.FMT_STR16	31	const FMT_STR16: u8 = 0xdau8		pkg/msgpack/doc.blood:483
+const		msgpack.FMT_STR32	32	const FMT_STR32: u8 = 0xdbu8		pkg/msgpack/reader.blood:777
+const		msgpack.FMT_ARRAY16	33	const FMT_ARRAY16: u8 = 0xdcu8		pkg/msgpack/doc.blood:459
+const		msgpack.FMT_ARRAY32	34	const FMT_ARRAY32: u8 = 0xddu8		pkg/msgpack/reader.blood:882
+const		msgpack.FMT_MAP16	35	const FMT_MAP16: u8 = 0xdeu8		pkg/msgpack/doc.blood:468
+const		msgpack.FMT_MAP32	36	const FMT_MAP32: u8 = 0xdfu8		pkg/msgpack/reader.blood:909
+const		msgpack.EXT_TYPE_TIMESTAMP	39	const EXT_TYPE_TIMESTAMP: i8 = -1i8	Predefined MessagePack extension type reserved for Timestamp.	pkg/msgpack/malformed_tests.blood:150
+const		msgpack.MAX_TIMESTAMP_NANOS	42	const MAX_TIMESTAMP_NANOS: u32 = 999_999_999u32	Maximum valid nanoseconds component in a MessagePack Timestamp (`0..=999_999_999`).	
+const		msgpack.MAX_WIRE_LEN	45	const MAX_WIRE_LEN: u64 = 4_294_967_295u64	Maximum length representable by MessagePack's 32-bit length prefixes (`2^32 - 1`).	pkg/msgpack/writer.blood:289
+const		msgpack.DEFAULT_MAX_DEPTH	48	const DEFAULT_MAX_DEPTH: u32 = 128u32	Default container nesting depth limit.	pkg/msgpack/writer_err_tests.blood:42
+enum		msgpack.Kind	52	enum Kind { Nil, Bool, Int, Uint, F32, F64, Str, Bin, Array, Map, Ext, Timestamp }	High-level MessagePack value kind shared across `Value`, `Reader`, and `Event`.	pkg/msgpack/doc_edge_tests.blood:519
+variant		msgpack.Kind.Nil	53	Kind.Nil	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.Bool	54	Kind.Bool	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.Int	55	Kind.Int	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.Uint	56	Kind.Uint	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.F32	57	Kind.F32	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.F64	58	Kind.F64	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.Str	59	Kind.Str	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.Bin	60	Kind.Bin	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.Array	61	Kind.Array	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.Map	62	Kind.Map	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.Ext	63	Kind.Ext	One of the 12 values that `Kind` can be.	
+variant		msgpack.Kind.Timestamp	64	Kind.Timestamp	One of the 12 values that `Kind` can be.	
+enum		msgpack.Marker	69	enum Marker { FixPos(u8), FixNeg(i8), Nil, False, True, Bin8, Bin16, Bin32, Ext8, Ext16, Ext32, F32, F64, U8, U16, U32, U64, I8, I16, I32, I64, FixExt1, FixExt2, FixExt4, FixExt8, FixExt16, FixStr(u8), Str8, Str16, Str32, FixArray(u8), Array16, Array32, FixMap(u8), Map16, .. }	Exact MessagePack wire-format marker decoded from the leading byte.	pkg/msgpack/spec_tests.blood:13
+variant		msgpack.Marker.FixPos	70	Marker.FixPos(u8)	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.FixNeg	71	Marker.FixNeg(i8)	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Nil	72	Marker.Nil	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.False	73	Marker.False	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.True	74	Marker.True	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Bin8	75	Marker.Bin8	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Bin16	76	Marker.Bin16	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Bin32	77	Marker.Bin32	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Ext8	78	Marker.Ext8	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Ext16	79	Marker.Ext16	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Ext32	80	Marker.Ext32	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.F32	81	Marker.F32	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.F64	82	Marker.F64	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.U8	83	Marker.U8	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.U16	84	Marker.U16	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.U32	85	Marker.U32	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.U64	86	Marker.U64	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.I8	87	Marker.I8	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.I16	88	Marker.I16	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.I32	89	Marker.I32	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.I64	90	Marker.I64	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.FixExt1	91	Marker.FixExt1	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.FixExt2	92	Marker.FixExt2	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.FixExt4	93	Marker.FixExt4	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.FixExt8	94	Marker.FixExt8	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.FixExt16	95	Marker.FixExt16	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.FixStr	96	Marker.FixStr(u8)	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Str8	97	Marker.Str8	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Str16	98	Marker.Str16	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Str32	99	Marker.Str32	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.FixArray	100	Marker.FixArray(u8)	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Array16	101	Marker.Array16	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Array32	102	Marker.Array32	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.FixMap	103	Marker.FixMap(u8)	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Map16	104	Marker.Map16	One of the 36 values that `Marker` can be.	
+variant		msgpack.Marker.Map32	105	Marker.Map32	One of the 36 values that `Marker` can be.	
+fn		msgpack.Marker.from_byte	110	fn Marker.from_byte(b: u8) -> Option<Marker>	Classifies a single MessagePack format byte. Returns `.None` only for the reserved `0xc1` byte.	pkg/msgpack/spec_tests.blood:13
+enum		msgpack.Fault	165	enum Fault { UnexpectedEof, InvalidFormat { byte: u8 }, TypeMismatch { want: Kind, got: Kind }, IntOverflow, InvalidUtf8, InvalidTimestamp, TrailingBytes { remaining: u64 }, InputTooLarge { size: u64, max: u64 }, DepthLimit { max: u64 }, ElementLimit { max: u64 }, .. }	Reason a MessagePack decode, validation, or encode operation failed.	pkg/msgpack/diff_tests.blood:203
+variant		msgpack.Fault.UnexpectedEof	167	Fault.UnexpectedEof	Input ended before the current marker, integer, float, payload, or container completed. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.InvalidFormat	169	Fault.InvalidFormat { byte: u8 }	Encountered the reserved never-used MessagePack format byte `0xc1`. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.TypeMismatch	171	Fault.TypeMismatch { want: Kind, got: Kind }	Wire value kind did not match the requested typed read. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.IntOverflow	173	Fault.IntOverflow	Integer value did not fit the requested target integer width or signedness. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.InvalidUtf8	175	Fault.InvalidUtf8	String payload contained invalid UTF-8 bytes. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.InvalidTimestamp	177	Fault.InvalidTimestamp	Extension type `-1` had an invalid timestamp byte length or nanoseconds >= 1_000_000_000. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.TrailingBytes	179	Fault.TrailingBytes { remaining: u64 }	Extra unconsumed bytes remained after a single top-level value. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.InputTooLarge	181	Fault.InputTooLarge { size: u64, max: u64 }	Input slice exceeded `Options.max_bytes`. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.DepthLimit	183	Fault.DepthLimit { max: u64 }	Nested container depth exceeded `Options.max_depth`. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.ElementLimit	185	Fault.ElementLimit { max: u64 }	Total decoded or skipped items exceeded `Options.max_elements`. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.ArrayLimit	187	Fault.ArrayLimit { len: u64, max: u64 }	Array header count exceeded `Options.max_array_len`. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.MapLimit	189	Fault.MapLimit { len: u64, max: u64 }	Map header pair count exceeded `Options.max_map_len`. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.StringLimit	191	Fault.StringLimit { len: u64, max: u64 }	String payload length exceeded `Options.max_string_bytes`. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.BinaryLimit	193	Fault.BinaryLimit { len: u64, max: u64 }	Binary payload length exceeded `Options.max_binary_bytes`. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.ExtLimit	195	Fault.ExtLimit { len: u64, max: u64 }	Extension payload length exceeded `Options.max_ext_bytes`. One of the 16 values that `Fault` can be.	
+variant		msgpack.Fault.LengthOverflow	197	Fault.LengthOverflow { len: u64 }	Encoded string, binary, extension, array, or map length exceeded `2^32 - 1`. One of the 16 values that `Fault` can be.	
+struct		msgpack.Error	202	struct Error { at: u64, fault: Fault }	Structured MessagePack error with absolute byte offset in the input (or `0` for encode/constructor errors).	pkg/msgpack/bench_tests.blood:27
+struct		msgpack.Options	210	struct Options { max_bytes: u64 = 67_108_864u64, max_elements: u32 = 1_048_576u32, max_depth: u32 = DEFAULT_MAX_DEPTH, max_array_len: u32 = 1_048_576u32, max_map_len: u32 = 1_048_576u32, max_string_bytes: u32 = 16_777_216u32, max_binary_bytes: u32 = 16_777_216u32, .. }	Bounded decode and validation policy. All caps default to defensive finite limits so untrusted inputs cannot trigger stack overflows or allocation bombs.	pkg/msgpack/diff_tests.blood:171
+fn		msgpack.Options.standard	236	fn Options.standard() -> Options	Standard defensive decode options.	pkg/msgpack/diff_tests.blood:171
+fn		msgpack.Options.with_max_bytes	242	fn Options.with_max_bytes(options: Options, max_bytes: u64) -> Options	Returns `options` with `max_bytes` updated.	
+fn		msgpack.Options.with_max_depth	248	fn Options.with_max_depth(options: Options, max_depth: u32) -> Options	Returns `options` with `max_depth` updated.	
+fn		msgpack.Options.with_max_elements	254	fn Options.with_max_elements(options: Options, max_elements: u32) -> Options	Returns `options` with `max_elements` updated.	
+fn		msgpack.Options.with_validate_utf8	260	fn Options.with_validate_utf8(options: Options, validate_utf8: bool) -> Options	Returns `options` with `validate_utf8` updated.	
+fn		msgpack.Options.with_decode_timestamps	266	fn Options.with_decode_timestamps(options: Options, decode_timestamps: bool) -> Options	Returns `options` with `decode_timestamps` updated.	
+struct		msgpack.Timestamp	276	struct Timestamp { .. }	Validated MessagePack Timestamp (extension type `-1`): signed whole seconds since the Unix epoch plus `nanoseconds` in `0..=999_999_999`.	pkg/msgpack/bench_tests.blood:10
+fn		msgpack.Timestamp.new	288	fn Timestamp.new(seconds: i64, nanoseconds: u32) -> Timestamp fails { Error }	Constructs a validated `Timestamp`. Fails `Fault.InvalidTimestamp` if `nanoseconds > 999_999_999`.	pkg/msgpack/bench_tests.blood:10
+fn		msgpack.Timestamp.from_secs	297	fn Timestamp.from_secs(seconds: i64) -> Timestamp	Constructs a `Timestamp` with zero nanoseconds.	pkg/msgpack/diff_tests.blood:76
+fn		msgpack.Timestamp.seconds	303	fn Timestamp.seconds(ts: Timestamp) -> i64	Signed whole seconds since 1970-01-01T00:00:00Z.	
+fn		msgpack.Timestamp.nanoseconds	309	fn Timestamp.nanoseconds(ts: Timestamp) -> u32	Nanoseconds offset within the second (`0..=999_999_999`).	
+fn		msgpack.Timestamp.encoded_payload_len	315	fn Timestamp.encoded_payload_len(ts: Timestamp) -> u64	Returns the canonical MessagePack timestamp payload length in bytes (`4`, `8`, or `12`).	
+fn		msgpack.Timestamp.decode_payload	330	fn Timestamp.decode_payload(payload: [u8]) -> Timestamp fails { Error }	Decodes a raw extension `-1` payload (4, 8, or 12 bytes) into a validated `Timestamp`.	
+struct		msgpack.ExtRef	364	struct ExtRef { kind: i8, data: [u8] }	Zero-copy borrowed extension payload yielded by `Reader.read_ext` and `Reader.next_event`.	pkg/msgpack/bench_tests.blood:47
+fn		msgpack.ExtRef.as_timestamp	371	fn ExtRef.as_timestamp(e: ExtRef) -> Timestamp fails { Error }	Interprets `e` as a MessagePack Timestamp when `e.kind == -1`.	
+struct		msgpack.Ext	380	struct Ext { kind: i8, data: Vec<u8> }	Owned MessagePack extension value (`kind` in `-128..=127` plus payload bytes).	pkg/msgpack/diff_tests.blood:71
+fn		msgpack.Ext.new	387	fn Ext.new(kind: i8, move data: Vec<u8>) -> Ext	Builds an owned `Ext` from a type code and byte vector without copying.	pkg/msgpack/diff_tests.blood:71
+fn		msgpack.Ext.from_slice	393	fn Ext.from_slice(kind: i8, data: [u8]) -> Ext	Builds an owned `Ext` by copying `data`.	pkg/msgpack/doc_edge_tests.blood:136
+fn		msgpack.Ext.view_of	403	fn Ext.view_of(e: Ext) -> [u8]	Borrows the extension payload bytes without copying.	
+fn		msgpack.Ext.as_timestamp	409	fn Ext.as_timestamp(e: Ext) -> Timestamp fails { Error }	Interprets `e` as a MessagePack Timestamp when `e.kind == -1`.	
+struct		msgpack.Entry	419	struct Entry { key: Value, value: Value }	One key-value pair inside `Value.Map`. MessagePack permits any value type as a map key, and `Vec<Entry>` preserves wire order without hashing overhead.	pkg/msgpack/diff_tests.blood:93
+enum		msgpack.Value	430	enum Value { Nil, Bool(bool), Int(i64), Uint(u64), F32(f32), F64(f64), Str(str), Bin(Vec<u8>), Array(Vec<Value>), Map(Vec<Entry>), Ext(Ext), Timestamp(Timestamp) }	Owned dynamic MessagePack value tree.	pkg/msgpack/bench_tests.blood:181
+variant		msgpack.Value.Nil	431	Value.Nil	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.Bool	432	Value.Bool(bool)	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.Int	433	Value.Int(i64)	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.Uint	434	Value.Uint(u64)	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.F32	435	Value.F32(f32)	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.F64	436	Value.F64(f64)	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.Str	437	Value.Str(str)	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.Bin	438	Value.Bin(Vec<u8>)	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.Array	439	Value.Array(Vec<Value>)	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.Map	440	Value.Map(Vec<Entry>)	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.Ext	441	Value.Ext(Ext)	One of the 12 values that `Value` can be.	
+variant		msgpack.Value.Timestamp	442	Value.Timestamp(Timestamp)	One of the 12 values that `Value` can be.	
+fn		msgpack.Value.from_i64	447	fn Value.from_i64(n: i64) -> Value	Canonical integer constructor: `>= 0` becomes `Value.Uint`, `< 0` becomes `Value.Int`.	pkg/msgpack/reader.blood:1432
+fn		msgpack.Value.kind	457	fn Value.kind(v: Value) -> Kind	High-level `Kind` of `v`.	
+fn		msgpack.Value.is_nil	476	fn Value.is_nil(v: Value) -> bool	True iff `v` is `Value.Nil`.	
+fn		msgpack.Value.as_bool	482	fn Value.as_bool(v: Value) -> Option<bool>	Extracts `bool` if `v` is `Value.Bool`.	
+fn		msgpack.Value.as_i64	491	fn Value.as_i64(v: Value) -> Option<i64>	Extracts an exact `i64` from `Value.Int` or in-range `Value.Uint`.	
+fn		msgpack.Value.as_u64	501	fn Value.as_u64(v: Value) -> Option<u64>	Extracts an exact `u64` from `Value.Uint` or non-negative `Value.Int`.	
+fn		msgpack.Value.as_f32	511	fn Value.as_f32(v: Value) -> Option<f32>	Extracts `f32` if `v` is `Value.F32`.	
+fn		msgpack.Value.as_f64	520	fn Value.as_f64(v: Value) -> Option<f64>	Extracts `f64` from `Value.F64`, or widens `Value.F32` losslessly to `f64`.	
+fn		msgpack.Value.as_str_view	529	fn Value.as_str_view(v: Value) -> Option<view str>	Borrows the string without copying when `v` is `Value.Str`.	
+fn		msgpack.Value.as_bin_view	537	fn Value.as_bin_view(v: Value) -> Option<[u8]>	Borrows the binary payload without copying when `v` is `Value.Bin`.	
+fn		msgpack.Value.as_timestamp	546	fn Value.as_timestamp(v: Value) -> Option<Timestamp>	Extracts `Timestamp` if `v` is `Value.Timestamp`.	
+fn		msgpack.Value.get_view	554	fn Value.get_view(v: Value, key: str) -> Option<view Value>	Returns the first map value matching string key `key`, borrowed without cloning.	
+fn		msgpack.Value.at_view	577	fn Value.at_view(v: Value, index: u64) -> Option<view Value>	Returns array element `index`, borrowed without cloning.	
+> pkg/msgpack/writer.blood
+namespace		msgpack	2	namespace msgpack	High-performance MessagePack streaming and value encoder (`Writer`, `encode_value`).	
+struct		msgpack.Writer	19	struct Writer { .. }	Incremental, reusable MessagePack encoder backed by `std.bytes.Bytes`.	pkg/msgpack/bench_tests.blood:4
+fn		msgpack.Writer.new	25	fn Writer.new() -> Writer	Creates an empty writer with no initial allocation.	pkg/msgpack/diff_tests.blood:381
+fn		msgpack.Writer.with_capacity	31	fn Writer.with_capacity(cap: u64) -> Writer	Creates an empty writer with capacity reserved for at least `cap` bytes.	pkg/msgpack/bench_tests.blood:57
+fn		msgpack.Writer.from_bytes	37	fn Writer.from_bytes(move out: std.bytes.Bytes) -> Writer	Creates a writer that appends MessagePack bytes after the existing contents of `out`.	
+fn		msgpack.Writer.len	43	fn Writer.len(w: Writer) -> u64	Number of encoded bytes currently in the buffer.	
+fn		msgpack.Writer.is_empty	49	fn Writer.is_empty(w: Writer) -> bool	True iff the underlying buffer is empty.	
+fn		msgpack.Writer.view_of	55	fn Writer.view_of(w: Writer) -> [u8]	Borrowed view of all encoded bytes written so far.	
+fn		msgpack.Writer.reserve	61	fn Writer.reserve(mut w: Writer, spare: u64)	Reserves room for at least `spare` additional bytes without reallocating.	
+fn		msgpack.Writer.clear	67	fn Writer.clear(mut w: Writer)	Clears the buffer while keeping its allocated capacity for reuse.	
+fn		msgpack.Writer.finish	73	fn Writer.finish(move w: Writer) -> Vec<u8>	Consumes `w` and returns its encoded bytes as a `Vec<u8>` without copying.	
+fn		msgpack.Writer.finish_bytes	80	fn Writer.finish_bytes(move w: Writer) -> std.bytes.Bytes	Consumes `w` and returns the underlying `std.bytes.Bytes` without copying.	
+fn		msgpack.Writer.write_nil	116	fn Writer.write_nil(mut w: Writer)	Writes MessagePack `nil` (`0xc0`).	
+fn		msgpack.Writer.write_bool	122	fn Writer.write_bool(mut w: Writer, v: bool)	Writes MessagePack `false` (`0xc2`) or `true` (`0xc3`).	
+fn		msgpack.Writer.write_uint8	128	fn Writer.write_uint8(mut w: Writer, v: u8)	Writes `u8` in minimal MessagePack format (positive fixint or `uint 8`).	
+fn		msgpack.Writer.write_uint16	138	fn Writer.write_uint16(mut w: Writer, v: u16)	Writes `u16` in minimal MessagePack format (positive fixint, `uint 8`, or `uint 16`).	
+fn		msgpack.Writer.write_uint32	150	fn Writer.write_uint32(mut w: Writer, v: u32)	Writes `u32` in minimal MessagePack format (positive fixint, `uint 8`, `uint 16`, or `uint 32`).	
+fn		msgpack.Writer.write_uint64	173	fn Writer.write_uint64(mut w: Writer, v: u64)	Writes `u64` in minimal MessagePack format (positive fixint or `uint 8/16/32/64`).	
+fn		msgpack.Writer.write_int8	187	fn Writer.write_int8(mut w: Writer, v: i8)	Writes `i8` in minimal MessagePack format (positive/negative fixint or `int 8`).	
+fn		msgpack.Writer.write_int16	197	fn Writer.write_int16(mut w: Writer, v: i16)	Writes `i16` in minimal MessagePack format.	
+fn		msgpack.Writer.write_int32	211	fn Writer.write_int32(mut w: Writer, v: i32)	Writes `i32` in minimal MessagePack format.	
+fn		msgpack.Writer.write_int64	236	fn Writer.write_int64(mut w: Writer, v: i64)	Writes `i64` in minimal MessagePack format (unsigned encodings for `>= 0`, signed for `< 0`).	
+fn		msgpack.Writer.write_f32	252	fn Writer.write_f32(mut w: Writer, v: f32)	Writes IEEE 754 `float 32` (`0xca` + 4 big-endian bytes).	
+fn		msgpack.Writer.write_f64	258	fn Writer.write_f64(mut w: Writer, v: f64)	Writes IEEE 754 `float 64` (`0xcb` + 8 big-endian bytes).	
+fn		msgpack.Writer.write_str_header	265	fn Writer.write_str_header(mut w: Writer, len: u32)	Writes only the MessagePack string header for `len` bytes. Follow with `len` payload bytes via `Writer.write_raw_bytes` for chunked streaming.	
+fn		msgpack.Writer.write_raw_bytes	280	fn Writer.write_raw_bytes(mut w: Writer, data: [u8])	Writes raw bytes verbatim (for chunked string, binary, or extension payloads after a header, or splicing pre-encoded MessagePack values).	
+fn		msgpack.Writer.write_str	353	fn Writer.write_str(mut w: Writer, s: view str) fails { Error }	Writes a UTF-8 string (`fixstr`, `str 8`, `str 16`, or `str 32`). Accepts borrowed `view str` so string literals avoid temporary ownership drops. Fails `Fault.LengthOverflow` if `s.len() > 2^32 - 1`.	
+fn		msgpack.Writer.write_str_bytes	361	fn Writer.write_str_bytes(mut w: Writer, raw: [u8]) fails { Error }	Writes a string from raw bytes (`fixstr`, `str 8`, `str 16`, or `str 32`). Fails `Fault.LengthOverflow` if `raw.len > 2^32 - 1`.	
+fn		msgpack.Writer.write_bin_header	377	fn Writer.write_bin_header(mut w: Writer, len: u32)	Writes only the MessagePack binary header for `len` bytes. Follow with `len` payload bytes via `Writer.write_raw_bytes` for chunked streaming.	
+fn		msgpack.Writer.write_bin	390	fn Writer.write_bin(mut w: Writer, data: [u8]) fails { Error }	Writes a binary byte slice (`bin 8`, `bin 16`, or `bin 32`). Fails `Fault.LengthOverflow` if `data.len > 2^32 - 1`.	
+fn		msgpack.Writer.write_array_len	409	fn Writer.write_array_len(mut w: Writer, len: u32)	Writes an array header (`fixarray`, `array 16`, or `array 32`) for `len` elements.	
+fn		msgpack.Writer.write_map_len	421	fn Writer.write_map_len(mut w: Writer, len: u32)	Writes a map header (`fixmap`, `map 16`, or `map 32`) for `len` key-value pairs.	
+fn		msgpack.Writer.write_ext_header	449	fn Writer.write_ext_header(mut w: Writer, kind: i8, len: u32)	Writes an extension header (`fixext 1/2/4/8/16`, `ext 8`, `ext 16`, or `ext 32`) for `kind` and `len` payload bytes. Follow with `len` payload bytes via `Writer.write_raw_bytes`.	
+fn		msgpack.Writer.write_ext	464	fn Writer.write_ext(mut w: Writer, kind: i8, data: [u8]) fails { Error }	Writes a MessagePack extension value in canonical shortest format. Fails `Fault.LengthOverflow` if `data.len > 2^32 - 1`.	
+fn		msgpack.Writer.write_timestamp	488	fn Writer.write_timestamp(mut w: Writer, ts: Timestamp)	Writes a validated MessagePack `Timestamp` (ext type `-1`) in its canonical shortest wire form: - **timestamp 32** (`fixext 4`, 6 bytes) when `0 <= seconds <= 2^32 - 1` and `nanoseconds == 0` - **timestamp 64** (`fixext 8`, 10 bytes) when `0 <= seconds <= 2^34 - 1` - **timestamp 96** (`ext 8` len…	
+fn		msgpack.Writer.write_value	550	fn Writer.write_value(mut w: Writer, v: Value) fails { Error }	Encodes a dynamic `Value` into `w` with default depth limit (`DEFAULT_MAX_DEPTH`). Restores the writer buffer to its prior length on failure.	
+fn		msgpack.Writer.write_value_with_depth	556	fn Writer.write_value_with_depth(mut w: Writer, v: Value, max_depth: u64) fails { Error }	Encodes a dynamic `Value` into `w`, rejecting container nesting deeper than `max_depth`. Restores the writer buffer to its prior length on failure.	
+fn		msgpack.encode_value	563	fn encode_value(v: Value) -> Vec<u8> fails { Error }	Encodes `v` into a fresh `Vec<u8>`.	pkg/msgpack/diff_tests.blood:154
+fn		msgpack.encode_value_bytes	570	fn encode_value_bytes(v: Value) -> std.bytes.Bytes fails { Error }	Encodes `v` into a fresh `std.bytes.Bytes`.	pkg/msgpack/diff_tests.blood:167
+fn		msgpack.encode_value_into	577	fn encode_value_into(v: Value, mut out: std.bytes.Bytes) fails { Error }	Appends the MessagePack encoding of `v` onto `out`. Restores `out` to its prior length on failure.	pkg/msgpack/diff_tests.blood:395

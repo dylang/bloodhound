@@ -1,0 +1,7 @@
+/// Writes the extension's manifest and stylesheet.
+Package {
+    name: "pack"
+    entry: "pack.main"
+    caps: [.Fs, .Env]
+    deps: [Dep { name: "bloodhound", caps: [] }]
+}

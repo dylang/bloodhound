@@ -1,0 +1,267 @@
+> pkg/mermaid/class.blood
+namespace		mermaid	2	namespace mermaid	Deterministic parser and Sugiyama-backed layout for Mermaid `classDiagram` diagrams.	
+enum		mermaid.ClassDiagram.Visibility	8	enum ClassDiagram.Visibility { Public, Private, Protected, Package }	Visibility modifier on a parsed class member.	pkg/mermaid/class_tests.blood:14
+variant		mermaid.ClassDiagram.Visibility.Public	10	ClassDiagram.Visibility.Public	Public member (`+`). One of the 4 values that `ClassDiagram.Visibility` can be.	
+variant		mermaid.ClassDiagram.Visibility.Private	12	ClassDiagram.Visibility.Private	Private member (`-`). One of the 4 values that `ClassDiagram.Visibility` can be.	
+variant		mermaid.ClassDiagram.Visibility.Protected	14	ClassDiagram.Visibility.Protected	Protected member (`#`). One of the 4 values that `ClassDiagram.Visibility` can be.	
+variant		mermaid.ClassDiagram.Visibility.Package	16	ClassDiagram.Visibility.Package	Package or internal member (`~`). One of the 4 values that `ClassDiagram.Visibility` can be.	
+enum		mermaid.ClassDiagram.Classifier	21	enum ClassDiagram.Classifier { Abstract, Static }	UML classifier modifier on a parsed class member.	pkg/mermaid/class_tests.blood:15
+variant		mermaid.ClassDiagram.Classifier.Abstract	23	ClassDiagram.Classifier.Abstract	Abstract member (`*`). One of the 2 values that `ClassDiagram.Classifier` can be.	
+variant		mermaid.ClassDiagram.Classifier.Static	25	ClassDiagram.Classifier.Static	Static member (`$`). One of the 2 values that `ClassDiagram.Classifier` can be.	
+enum		mermaid.ClassDiagram.Member.Kind	30	enum ClassDiagram.Member.Kind { Attribute, Method }	Distinguishes class attributes from methods.	pkg/mermaid/class_tests.blood:13
+variant		mermaid.ClassDiagram.Member.Kind.Attribute	32	ClassDiagram.Member.Kind.Attribute	Field or property without a parameter list. One of the 2 values that `ClassDiagram.Member.Kind` can be.	
+variant		mermaid.ClassDiagram.Member.Kind.Method	34	ClassDiagram.Member.Kind.Method	Operation containing a matched `(...)` parameter list. One of the 2 values that `ClassDiagram.Member.Kind` can be.	
+struct		mermaid.ClassDiagram.Member	39	struct ClassDiagram.Member { kind: ClassDiagram.Member.Kind, visibility: Option<ClassDiagram.Visibility> = .None, classifier: Option<ClassDiagram.Classifier> = .None, text: str }	One attribute or method inside a `ClassDiagram.Class`.	pkg/mermaid/class_tests.blood:13
+struct		mermaid.ClassDiagram.Class	52	struct ClassDiagram.Class { id: str, label: str, generic: Option<str> = .None, annotations: Vec<str> = [], members: Vec<ClassDiagram.Member> = [] }	One class declaration in a `ClassDiagram`.	pkg/mermaid/class_tests.blood:487
+struct		mermaid.ClassDiagram.Namespace	69	struct ClassDiagram.Namespace { name: str, classes: Vec<NodeId> = [] }	Named grouping of classes rendered as a subgraph container.	pkg/mermaid/class_tests.blood:519
+enum		mermaid.ClassDiagram.Marker	78	enum ClassDiagram.Marker { Plain, Arrow, Triangle, FilledDiamond, HollowDiamond }	Endpoint marker drawn on a UML class relation.	pkg/mermaid/class_tests.blood:6
+variant		mermaid.ClassDiagram.Marker.Plain	80	ClassDiagram.Marker.Plain	No endpoint marker. One of the 5 values that `ClassDiagram.Marker` can be.	
+variant		mermaid.ClassDiagram.Marker.Arrow	82	ClassDiagram.Marker.Arrow	Open directional arrow (`<` or `>`). One of the 5 values that `ClassDiagram.Marker` can be.	
+variant		mermaid.ClassDiagram.Marker.Triangle	84	ClassDiagram.Marker.Triangle	Hollow triangle for inheritance or realization (`<|` or `|>`). One of the 5 values that `ClassDiagram.Marker` can be.	
+variant		mermaid.ClassDiagram.Marker.FilledDiamond	86	ClassDiagram.Marker.FilledDiamond	Filled diamond for composition (`*`). One of the 5 values that `ClassDiagram.Marker` can be.	
+variant		mermaid.ClassDiagram.Marker.HollowDiamond	88	ClassDiagram.Marker.HollowDiamond	Hollow diamond for aggregation (`o`). One of the 5 values that `ClassDiagram.Marker` can be.	
+struct		mermaid.ClassDiagram.Relation	93	struct ClassDiagram.Relation { from: NodeId, to: NodeId, line: EdgeLine, from_marker: ClassDiagram.Marker = .Plain, to_marker: ClassDiagram.Marker = .Plain, from_cardinality: Option<str> = .None, to_cardinality: Option<str> = .None, label: Option<str> = .None }	One relationship edge between two classes in a `ClassDiagram`.	pkg/mermaid/class_tests.blood:527
+struct		mermaid.ClassDiagram	119	struct ClassDiagram { dir: Dir = .Down, title: Option<str> = .None, classes: Vec<ClassDiagram.Class>, namespaces: Vec<ClassDiagram.Namespace> = [], relations: Vec<ClassDiagram.Relation> = [] }	Parsed Mermaid `classDiagram` or `classDiagram-v2` AST.	pkg/mermaid/class_tests.blood:6
+> pkg/mermaid/entity.blood
+namespace		mermaid	2	namespace mermaid	Header sniffing, label text/entity decoding, and CSS color/style parsing.	
+> pkg/mermaid/flowchart/lex.blood
+namespace		mermaid	2	namespace mermaid	Label validation, trivia/keyword scanning, and identifier/quoted-string lexing.	
+> pkg/mermaid/flowchart/nodes_and_edges.blood
+namespace		mermaid	2	namespace mermaid	Node/class registration, shape decoding, node groups, and edge-operator parsing.	
+> pkg/mermaid/flowchart.blood
+namespace		mermaid	2	namespace mermaid	Deterministic lexer and recursive-descent parser for Mermaid flowcharts.	
+> pkg/mermaid/layout/bands.blood
+namespace		mermaid	2	namespace mermaid	Fenwick-tree, binary-search, and subgraph-band synchronization helpers for `layout.blood`.	
+> pkg/mermaid/layout/coords.blood
+namespace		mermaid	2	namespace mermaid	Layer alignment, direction coordinate mapping, and final placed-graph assembly.	
+> pkg/mermaid/layout/metrics.blood
+namespace		mermaid	2	namespace mermaid	Flowchart validation, style resolution, measurement, and nested subgraph composites.	
+> pkg/mermaid/layout/order.blood
+namespace		mermaid	2	namespace mermaid	Layer ordering, Fenwick-tree crossing counts, virtual-node CSR, and sibling gaps.	
+> pkg/mermaid/layout/rank.blood
+namespace		mermaid	2	namespace mermaid	Cycle breaking, rank assignment, compound Kahn ordering, SCC, and subgraph rank bounds.	
+> pkg/mermaid/layout.blood
+namespace		mermaid	2	namespace mermaid	Sugiyama-style layered layout engine for flowcharts (pure, iterative, deterministic).	
+> pkg/mermaid/measure.blood
+namespace		mermaid	2	namespace mermaid	Text measurement sanitization, balanced word wrapping, and `HeadlessMeasure`.	
+> pkg/mermaid/mermaid.blood
+namespace		mermaid	2	namespace mermaid	Public entry points for parsing, laying out, and exporting Mermaid diagrams.	
+fn		mermaid.may_draw	6	fn may_draw(src: str) -> bool	Returns true when `src` is empty/comments-only or begins with a supported diagram header. Streaming callers use this to suppress flashing raw source while an open fence arrives.	pkg/mermaid/class_tests.blood:236
+fn		mermaid.parse	17	fn parse(src: str) -> Diagram fails { Error }	Parses `src` with default resource limits.	pkg/mermaid/class_tests.blood:422
+fn		mermaid.parse_with_limits	39	fn parse_with_limits(src: str, limits: Limits) -> Diagram fails { Error }	Parses `src` enforcing `limits` (clamped to package ceilings).	pkg/mermaid/layout_tests.blood:1130
+fn		mermaid.parse_flowchart	51	fn parse_flowchart(src: str, limits: Limits) -> Flowchart fails { Error }	Parses a Mermaid `flowchart` or `graph` diagram enforcing `limits`.	pkg/mermaid/class_tests.blood:272
+fn		mermaid.parse_sequence	57	fn parse_sequence(src: str, limits: Limits) -> Sequence fails { Error }	Parses a Mermaid `sequenceDiagram` enforcing `limits`.	pkg/mermaid/pie_tests.blood:178
+fn		mermaid.parse_state	63	fn parse_state(src: str, limits: Limits) -> StateDiagram fails { Error }	Parses a Mermaid `stateDiagram` or `stateDiagram-v2` enforcing `limits`.	pkg/mermaid/pie_tests.blood:183
+fn		mermaid.parse_pie	70	fn parse_pie(src: str, limits: Limits = Limits {}) -> Pie fails { Error }	Parses a Mermaid `pie` chart enforcing `limits` (clamped to package ceilings). Duplicate slice labels keep the first entry after validating the duplicate's value.	pkg/mermaid/class_tests.blood:277
+fn		mermaid.parse_class	76	fn parse_class(src: str, limits: Limits = Limits {}) -> ClassDiagram fails { Error }	Parses a Mermaid `classDiagram` or `classDiagram-v2` enforcing `limits` (clamped to package ceilings).	pkg/mermaid/class_tests.blood:240
+fn		mermaid.layout	82	fn layout(diagram: Diagram, style: Style) -> Scene fails { Error }	Lays out `diagram` using the deterministic `HeadlessMeasure` text estimator.	pkg/mermaid/class_tests.blood:422
+fn		mermaid.layout_with	87	fn layout_with<M: TextMeasure>(diagram: Diagram, style: Style, m: M) -> Scene fails { Error }	Lays out `diagram` using a caller-supplied `TextMeasure` implementation.	pkg/mermaid/layout_tests.blood:1288
+fn		mermaid.layout_flowchart	98	fn layout_flowchart<M: TextMeasure>(chart: Flowchart, style: Style, m: M) -> Scene fails { Error }	Lays out a parsed `Flowchart` into a vector `Scene` using `m`.	pkg/mermaid/layout_tests.blood:1265
+fn		mermaid.layout_sequence	104	fn layout_sequence<M: TextMeasure>(seq: Sequence, style: Style, m: M) -> Scene fails { Error }	Lays out a parsed `Sequence` diagram into a vector `Scene` using `m`.	pkg/mermaid/sequence_tests.blood:318
+fn		mermaid.layout_state	109	fn layout_state<M: TextMeasure>(sd: StateDiagram, style: Style, m: M) -> Scene fails { Error }	Lays out a parsed `StateDiagram` into a vector `Scene` using `m`.	pkg/mermaid/state_tests.blood:1056
+fn		mermaid.layout_pie	114	fn layout_pie<M: TextMeasure>(pie: Pie, style: Style, m: M) -> Scene fails { Error }	Lays out a parsed `Pie` chart into a vector `Scene` using `m`.	pkg/mermaid/pie_tests.blood:299
+fn		mermaid.layout_class	119	fn layout_class<M: TextMeasure>(diagram: ClassDiagram, style: Style, m: M) -> Scene fails { Error }	Lays out a parsed `ClassDiagram` into a vector `Scene` using `m`.	pkg/mermaid/class_tests.blood:414
+fn		mermaid.to_svg	124	fn to_svg(scene: Scene, style: Style) -> str	Serializes `scene` as a standalone static SVG 1.1 document (no scripts or foreignObject).	pkg/mermaid/class_tests.blood:677
+fn		mermaid.to_svg_bare	129	fn to_svg_bare(scene: Scene, style: Style) -> str	Serializes `scene` as a bare static `<svg>` fragment without background rect or XML wrapper.	pkg/mermaid/layout_tests.blood:1355
+fn		mermaid.render_svg	134	fn render_svg(src: str, style: Style) -> str fails { Error }	Parses, lays out with `HeadlessMeasure`, and renders `src` to standalone static SVG 1.1.	pkg/mermaid/class_tests.blood:460
+fn		mermaid.render_svg_bare	139	fn render_svg_bare(src: str, style: Style) -> str fails { Error }	Parses, lays out with `HeadlessMeasure`, and renders `src` to a bare static `<svg>`.	pkg/mermaid/class_tests.blood:465
+fn		mermaid.render_svg_with	144	fn render_svg_with<M: TextMeasure>(src: str, style: Style, m: M, standalone: bool) -> str fails { Error }	Parses, lays out with `m`, and renders `src` to static SVG 1.1.	pkg/mermaid/layout_tests.blood:1357
+> pkg/mermaid/pie.blood
+namespace		mermaid	2	namespace mermaid	Deterministic parser and radial layout engine for Mermaid `pie` charts.	
+struct		mermaid.Pie.Slice	36	struct Pie.Slice { label: str, value: f64 }	One labeled positive slice in a parsed `Pie` chart.	pkg/mermaid/pie_tests.blood:304
+struct		mermaid.Pie	45	struct Pie { title: Option<str> = .None, show_data: bool = false, slices: Vec<Pie.Slice> }	Parsed Mermaid `pie` chart AST.	pkg/mermaid/pie_tests.blood:5
+> pkg/mermaid/route/emit.blood
+namespace		mermaid	2	namespace mermaid	Stroke constructors, node-shape borders/fills, arrowheads, and edge-label emission.	
+> pkg/mermaid/route/geom.blood
+namespace		mermaid	2	namespace mermaid	Spatial grid, parallel shifts, bounds, port placement, label relocation, and clipping.	
+> pkg/mermaid/route.blood
+namespace		mermaid	2	namespace mermaid	Edge routing, two-pass label placement, stroke cutting, arrowheads, and `Scene` IR emission.	
+> pkg/mermaid/sequence.blood
+namespace		mermaid	2	namespace mermaid	Deterministic parser and vertical-lifeline layout engine for Mermaid `sequenceDiagram`.	
+struct		mermaid.SeqParticipant	23	struct SeqParticipant { key: str, label: str, is_actor: bool = false }	One declared or implicit participant in a `Sequence` diagram.	pkg/mermaid/sequence_tests.blood:587
+enum		mermaid.SeqArrow	31	enum SeqArrow { None, Filled, Open, Cross }	Arrowhead style on a sequence message endpoint.	pkg/mermaid/sequence_tests.blood:10
+variant		mermaid.SeqArrow.None	32	SeqArrow.None	One of the 4 values that `SeqArrow` can be.	
+variant		mermaid.SeqArrow.Filled	33	SeqArrow.Filled	One of the 4 values that `SeqArrow` can be.	
+variant		mermaid.SeqArrow.Open	34	SeqArrow.Open	One of the 4 values that `SeqArrow` can be.	
+variant		mermaid.SeqArrow.Cross	35	SeqArrow.Cross	One of the 4 values that `SeqArrow` can be.	
+enum		mermaid.SeqNotePos	40	enum SeqNotePos { LeftOf, RightOf, Over }	Placement of a `Note` relative to its target participant(s).	
+variant		mermaid.SeqNotePos.LeftOf	41	SeqNotePos.LeftOf	One of the 3 values that `SeqNotePos` can be.	
+variant		mermaid.SeqNotePos.RightOf	42	SeqNotePos.RightOf	One of the 3 values that `SeqNotePos` can be.	
+variant		mermaid.SeqNotePos.Over	43	SeqNotePos.Over	One of the 3 values that `SeqNotePos` can be.	
+enum		mermaid.SeqBlockKind	48	enum SeqBlockKind { Loop, Alt, Opt, Par, Critical, Break, Rect }	Grouping frame kind in a `Sequence` diagram.	pkg/mermaid/sequence_tests.blood:15
+variant		mermaid.SeqBlockKind.Loop	49	SeqBlockKind.Loop	One of the 7 values that `SeqBlockKind` can be.	
+variant		mermaid.SeqBlockKind.Alt	50	SeqBlockKind.Alt	One of the 7 values that `SeqBlockKind` can be.	
+variant		mermaid.SeqBlockKind.Opt	51	SeqBlockKind.Opt	One of the 7 values that `SeqBlockKind` can be.	
+variant		mermaid.SeqBlockKind.Par	52	SeqBlockKind.Par	One of the 7 values that `SeqBlockKind` can be.	
+variant		mermaid.SeqBlockKind.Critical	53	SeqBlockKind.Critical	One of the 7 values that `SeqBlockKind` can be.	
+variant		mermaid.SeqBlockKind.Break	54	SeqBlockKind.Break	One of the 7 values that `SeqBlockKind` can be.	
+variant		mermaid.SeqBlockKind.Rect	55	SeqBlockKind.Rect	One of the 7 values that `SeqBlockKind` can be.	
+enum		mermaid.SeqEvent	60	enum SeqEvent { Message { from: u32 to: u32 dotted: bool head_from: SeqArrow head_to: SeqArrow label: str activate_to: bool deactivate_from: bool }, Note { pos: SeqNotePos from: u32 to: u32 text: str }, Activate { who: u32 }, Deactivate { who: u32 }, BlockDivider { label: str }, .. }	One parsed statement inside a `Sequence` diagram body.	pkg/mermaid/sequence_tests.blood:546
+variant		mermaid.SeqEvent.Message	61	SeqEvent.Message { from: u32 to: u32 dotted: bool head_from: SeqArrow head_to: SeqArrow label: str activate_to: bool deactivate_from: bool }	One of the 7 values that `SeqEvent` can be.	pkg/mermaid/sequence_tests.blood:1438
+variant		mermaid.SeqEvent.Note	71	SeqEvent.Note { pos: SeqNotePos from: u32 to: u32 text: str }	One of the 7 values that `SeqEvent` can be.	
+variant		mermaid.SeqEvent.Activate	77	SeqEvent.Activate { who: u32 }	One of the 7 values that `SeqEvent` can be.	
+variant		mermaid.SeqEvent.Deactivate	78	SeqEvent.Deactivate { who: u32 }	One of the 7 values that `SeqEvent` can be.	
+variant		mermaid.SeqEvent.BlockStart	79	SeqEvent.BlockStart { kind: SeqBlockKind, label: str, fill: Option<color.Rgba> }	One of the 7 values that `SeqEvent` can be.	
+variant		mermaid.SeqEvent.BlockDivider	80	SeqEvent.BlockDivider { label: str }	One of the 7 values that `SeqEvent` can be.	
+variant		mermaid.SeqEvent.BlockEnd	81	SeqEvent.BlockEnd	One of the 7 values that `SeqEvent` can be.	
+struct		mermaid.Sequence	86	struct Sequence { title: Option<str> = .None, autonumber: bool = false, participants: Vec<SeqParticipant>, events: Vec<SeqEvent> }	Parsed Mermaid `sequenceDiagram` AST.	pkg/mermaid/sequence_tests.blood:29
+> pkg/mermaid/state.blood
+namespace		mermaid	3	namespace mermaid	Deterministic parser and layout adapter for Mermaid `stateDiagram` and `stateDiagram-v2`. Reuses the Sugiyama flowchart layout and edge router with compact UML pseudo-state geometry.	
+struct		mermaid.StateDiagram	13	struct StateDiagram { graph: Flowchart, .. }	Parsed Mermaid `stateDiagram` / `stateDiagram-v2` AST, lowered onto `Flowchart` arenas.	pkg/mermaid/state_tests.blood:340
+> pkg/mermaid/svg.blood
+namespace		mermaid	2	namespace mermaid	Static SVG 1.1 exporter for `Scene` IR (zero FFI, deterministic output).	
+> pkg/mermaid/triangulate.blood
+namespace		mermaid	2	namespace mermaid	Ear-clipping polygon triangulation (with `TRI_SHARP_*` interior edges) and shape boundary math.	
+> pkg/mermaid/types.blood
+namespace		mermaid	2	namespace mermaid	Core AST, arena IDs, limits, errors, theme style, text-measurement seam, and laid-out `Scene` IR.	
+const		mermaid.DEFAULT_MAX_INPUT_BYTES	5	const DEFAULT_MAX_INPUT_BYTES: u64 = 262_144	Maximum default input size accepted by the parser (256 KiB).	pkg/mermaid/layout_tests.blood:1049
+const		mermaid.MAX_INPUT_BYTES_CEILING	7	const MAX_INPUT_BYTES_CEILING: u64 = 1_048_576	Hard upper ceiling on `Limits.max_input_bytes` (1 MiB).	pkg/mermaid/layout_tests.blood:1050
+const		mermaid.DEFAULT_MAX_NODES	9	const DEFAULT_MAX_NODES: u32 = 400	Default cap on parsed nodes per diagram.	pkg/mermaid/layout_tests.blood:1051
+const		mermaid.MAX_NODES_CEILING	11	const MAX_NODES_CEILING: u32 = 1_500	Hard upper ceiling on `Limits.max_nodes`.	pkg/mermaid/layout_tests.blood:1052
+const		mermaid.DEFAULT_MAX_EDGES	13	const DEFAULT_MAX_EDGES: u32 = 1_500	Default cap on parsed edges per diagram.	pkg/mermaid/layout_tests.blood:1053
+const		mermaid.MAX_EDGES_CEILING	15	const MAX_EDGES_CEILING: u32 = 4_000	Hard upper ceiling on `Limits.max_edges`.	pkg/mermaid/layout_tests.blood:1054
+const		mermaid.DEFAULT_MAX_SUBGRAPHS	17	const DEFAULT_MAX_SUBGRAPHS: u32 = 200	Default cap on parsed subgraphs per diagram.	pkg/mermaid/layout_tests.blood:1055
+const		mermaid.MAX_SUBGRAPHS_CEILING	19	const MAX_SUBGRAPHS_CEILING: u32 = 400	Hard upper ceiling on `Limits.max_subgraphs`.	pkg/mermaid/layout_tests.blood:1056
+const		mermaid.DEFAULT_MAX_DEPTH	21	const DEFAULT_MAX_DEPTH: u32 = 8	Default cap on nested subgraph depth.	pkg/mermaid/layout_tests.blood:1057
+const		mermaid.MAX_DEPTH_CEILING	23	const MAX_DEPTH_CEILING: u32 = 32	Hard upper ceiling on `Limits.max_depth`.	pkg/mermaid/layout_tests.blood:1058
+const		mermaid.MAX_MINLEN	25	const MAX_MINLEN: u8 = 8	Maximum rank span multiplier (`minlen`) parsed from extended edge arrows.	pkg/mermaid/layout_tests.blood:1059
+const		mermaid.MAX_DUMMIES	27	const MAX_DUMMIES: u32 = 3_000	Maximum virtual dummy nodes created when splitting long edges across ranks.	pkg/mermaid/layout_tests.blood:1060
+const		mermaid.MAX_LABEL_BYTES	29	const MAX_LABEL_BYTES: u64 = 4_096	Maximum UTF-8 bytes permitted in a single decoded label.	pkg/mermaid/class_tests.blood:404
+const		mermaid.MAX_LABEL_LINES	31	const MAX_LABEL_LINES: u64 = 64	Maximum lines permitted in a single label after line-break normalization or wrapping.	pkg/mermaid/class_tests.blood:606
+const		mermaid.MAX_TOTAL_LABEL_BYTES	33	const MAX_TOTAL_LABEL_BYTES: u64 = 262_144	Maximum cumulative decoded label bytes stored across all nodes, edges, and subgraphs.	pkg/mermaid/class_tests.blood:630
+const		mermaid.MAX_TOTAL_LABELS	35	const MAX_TOTAL_LABELS: u64 = 8_000	Maximum cumulative label lines emitted across a diagram.	pkg/mermaid/layout_tests.blood:1064
+const		mermaid.MAX_CLASS_DEFS	37	const MAX_CLASS_DEFS: u32 = 256	Maximum `classDef` definitions per diagram.	pkg/mermaid/layout_tests.blood:1065
+const		mermaid.MAX_CLASSES_PER_NODE	39	const MAX_CLASSES_PER_NODE: u32 = 32	Maximum distinct classes assigned to a single node or subgraph.	pkg/mermaid/layout_tests.blood:1066
+const		mermaid.MAX_CLASS_NAME_BYTES	41	const MAX_CLASS_NAME_BYTES: u64 = 256	Maximum UTF-8 bytes permitted in a single class name identifier.	pkg/mermaid/layout_tests.blood:1067
+const		mermaid.MAX_TOTAL_CLASS_BYTES	43	const MAX_TOTAL_CLASS_BYTES: u64 = 262_144	Maximum cumulative UTF-8 bytes of class names stored across nodes, subgraphs, and class definitions.	pkg/mermaid/layout_tests.blood:1068
+const		mermaid.MAX_CANVAS_DIM	45	const MAX_CANVAS_DIM: f32 = 1_000_000.0	Maximum supported canvas width or height in layout points.	pkg/mermaid/class_tests.blood:414
+const		mermaid.TRI_SHARP_AB	49	const TRI_SHARP_AB: u32 = 8	Interior-edge flags on `SceneTri.sharp_bits`, matching `ui.engine.TRI_SHARP_*` verbatim so adjacent triangulated fill pieces render with zero hairline seams.	pkg/mermaid/layout_tests.blood:1070
+const		mermaid.TRI_SHARP_BC	50	const TRI_SHARP_BC: u32 = 16		pkg/mermaid/class_tests.blood:452
+const		mermaid.TRI_SHARP_CA	51	const TRI_SHARP_CA: u32 = 32		pkg/mermaid/layout_tests.blood:1072
+struct		mermaid.NodeId	55	struct NodeId { .. }	Dense typed index into `Flowchart.nodes` (or `ClassDiagram.classes` in class diagrams).	pkg/mermaid/class_tests.blood:301
+fn		mermaid.NodeId.of	59	fn NodeId.of(value: u64) -> NodeId		pkg/mermaid/class_tests.blood:301
+fn		mermaid.NodeId.index	63	fn NodeId.index(id: NodeId) -> u64		
+fn		mermaid.NodeId.raw_u32	67	fn NodeId.raw_u32(id: NodeId) -> u32		
+struct		mermaid.EdgeId	74	struct EdgeId { .. }	Dense typed index into `Flowchart.edges`.	pkg/mermaid/layout_tests.blood:258
+fn		mermaid.EdgeId.of	78	fn EdgeId.of(value: u64) -> EdgeId		pkg/mermaid/layout_tests.blood:258
+fn		mermaid.EdgeId.index	82	fn EdgeId.index(id: EdgeId) -> u64		
+fn		mermaid.EdgeId.raw_u32	86	fn EdgeId.raw_u32(id: EdgeId) -> u32		
+struct		mermaid.SubgraphId	93	struct SubgraphId { .. }	Dense typed index into `Flowchart.subgraphs`.	pkg/mermaid/layout_tests.blood:207
+fn		mermaid.SubgraphId.of	97	fn SubgraphId.of(value: u64) -> SubgraphId		pkg/mermaid/layout_tests.blood:237
+fn		mermaid.SubgraphId.index	101	fn SubgraphId.index(id: SubgraphId) -> u64		
+fn		mermaid.SubgraphId.raw_u32	105	fn SubgraphId.raw_u32(id: SubgraphId) -> u32		
+struct		mermaid.ClassId	112	struct ClassId { .. }	Dense typed index into `Flowchart.classes`.	pkg/mermaid/layout_tests.blood:1106
+fn		mermaid.ClassId.of	116	fn ClassId.of(value: u64) -> ClassId		pkg/mermaid/layout_tests.blood:1106
+fn		mermaid.ClassId.index	120	fn ClassId.index(id: ClassId) -> u64		
+enum		mermaid.DiagramKind	126	enum DiagramKind { Flowchart, Sequence, State, Pie, Class }	Supported Mermaid diagram kinds.	pkg/mermaid/entity.blood:498
+variant		mermaid.DiagramKind.Flowchart	127	DiagramKind.Flowchart	One of the 5 values that `DiagramKind` can be.	pkg/mermaid/entity.blood:498
+variant		mermaid.DiagramKind.Sequence	128	DiagramKind.Sequence	One of the 5 values that `DiagramKind` can be.	pkg/mermaid/entity.blood:500
+variant		mermaid.DiagramKind.State	129	DiagramKind.State	One of the 5 values that `DiagramKind` can be.	pkg/mermaid/entity.blood:502
+variant		mermaid.DiagramKind.Pie	131	DiagramKind.Pie	Pie chart (`pie`). One of the 5 values that `DiagramKind` can be.	pkg/mermaid/entity.blood:504
+variant		mermaid.DiagramKind.Class	133	DiagramKind.Class	Class diagram (`classDiagram`, `classDiagram-v2`). One of the 5 values that `DiagramKind` can be.	pkg/mermaid/entity.blood:506
+enum		mermaid.Dir	138	enum Dir { Down, Up, Right, Left }	Primary flow axis of a flowchart (`TD`/`TB` -> `Down`, `BT` -> `Up`, `LR` -> `Right`, `RL` -> `Left`).	pkg/mermaid/layout_tests.blood:66
+variant		mermaid.Dir.Down	139	Dir.Down	One of the 4 values that `Dir` can be.	pkg/mermaid/entity.blood:521
+variant		mermaid.Dir.Up	140	Dir.Up	One of the 4 values that `Dir` can be.	pkg/mermaid/layout.blood:122
+variant		mermaid.Dir.Right	141	Dir.Right	One of the 4 values that `Dir` can be.	
+variant		mermaid.Dir.Left	142	Dir.Left	One of the 4 values that `Dir` can be.	
+enum		mermaid.NodeShape	147	enum NodeShape { Rect, Rounded, Stadium, Subroutine, Cylinder, Circle, DoubleCircle, Asymmetric, Diamond, Hexagon, Parallelogram, ParallelogramAlt, Trapezoid, TrapezoidAlt }	Classic Mermaid bracketed flowchart node shapes.	pkg/mermaid/layout_tests.blood:115
+variant		mermaid.NodeShape.Rect	148	NodeShape.Rect	One of the 14 values that `NodeShape` can be.	pkg/mermaid/flowchart/nodes_and_edges.blood:252
+variant		mermaid.NodeShape.Rounded	149	NodeShape.Rounded	One of the 14 values that `NodeShape` can be.	
+variant		mermaid.NodeShape.Stadium	150	NodeShape.Stadium	One of the 14 values that `NodeShape` can be.	pkg/mermaid/layout_tests.blood:2788
+variant		mermaid.NodeShape.Subroutine	151	NodeShape.Subroutine	One of the 14 values that `NodeShape` can be.	
+variant		mermaid.NodeShape.Cylinder	152	NodeShape.Cylinder	One of the 14 values that `NodeShape` can be.	
+variant		mermaid.NodeShape.Circle	153	NodeShape.Circle	One of the 14 values that `NodeShape` can be.	
+variant		mermaid.NodeShape.DoubleCircle	154	NodeShape.DoubleCircle	One of the 14 values that `NodeShape` can be.	
+variant		mermaid.NodeShape.Asymmetric	155	NodeShape.Asymmetric	One of the 14 values that `NodeShape` can be.	
+variant		mermaid.NodeShape.Diamond	156	NodeShape.Diamond	One of the 14 values that `NodeShape` can be.	pkg/mermaid/state.blood:247
+variant		mermaid.NodeShape.Hexagon	157	NodeShape.Hexagon	One of the 14 values that `NodeShape` can be.	
+variant		mermaid.NodeShape.Parallelogram	158	NodeShape.Parallelogram	One of the 14 values that `NodeShape` can be.	pkg/mermaid/flowchart/nodes_and_edges.blood:162
+variant		mermaid.NodeShape.ParallelogramAlt	159	NodeShape.ParallelogramAlt	One of the 14 values that `NodeShape` can be.	pkg/mermaid/flowchart/nodes_and_edges.blood:167
+variant		mermaid.NodeShape.Trapezoid	160	NodeShape.Trapezoid	One of the 14 values that `NodeShape` can be.	pkg/mermaid/flowchart/nodes_and_edges.blood:167
+variant		mermaid.NodeShape.TrapezoidAlt	161	NodeShape.TrapezoidAlt	One of the 14 values that `NodeShape` can be.	pkg/mermaid/flowchart/nodes_and_edges.blood:162
+enum		mermaid.EdgeLine	166	enum EdgeLine { Solid, Dotted, Thick, Invisible }	Visual stroke pattern for a flowchart edge.	pkg/mermaid/class_tests.blood:7
+variant		mermaid.EdgeLine.Solid	167	EdgeLine.Solid	One of the 4 values that `EdgeLine` can be.	pkg/mermaid/class.blood:460
+variant		mermaid.EdgeLine.Dotted	168	EdgeLine.Dotted	One of the 4 values that `EdgeLine` can be.	pkg/mermaid/class.blood:462
+variant		mermaid.EdgeLine.Thick	169	EdgeLine.Thick	One of the 4 values that `EdgeLine` can be.	
+variant		mermaid.EdgeLine.Invisible	170	EdgeLine.Invisible	One of the 4 values that `EdgeLine` can be.	
+enum		mermaid.ArrowHead	175	enum ArrowHead { None, Normal, Circle, Cross }	Endpoint marker drawn on a flowchart edge.	pkg/mermaid/layout_tests.blood:126
+variant		mermaid.ArrowHead.None	176	ArrowHead.None	One of the 4 values that `ArrowHead` can be.	pkg/mermaid/flowchart/nodes_and_edges.blood:474
+variant		mermaid.ArrowHead.Normal	177	ArrowHead.Normal	One of the 4 values that `ArrowHead` can be.	
+variant		mermaid.ArrowHead.Circle	178	ArrowHead.Circle	One of the 4 values that `ArrowHead` can be.	
+variant		mermaid.ArrowHead.Cross	179	ArrowHead.Cross	One of the 4 values that `ArrowHead` can be.	
+struct		mermaid.NodeStyle	184	struct NodeStyle { fill: Option<color.Rgba> = .None, stroke: Option<color.Rgba> = .None, text_color: Option<color.Rgba> = .None, stroke_width: Option<f32> = .None, dashed: Option<bool> = .None }	Optional per-node style overrides parsed from `classDef` or `style` statements.	pkg/mermaid/layout_tests.blood:1142
+fn		mermaid.NodeStyle.merge	193	fn NodeStyle.merge(base: NodeStyle, over: NodeStyle) -> NodeStyle	Returns `base` with any populated fields from `over` applied on top.	pkg/mermaid/layout_tests.blood:1142
+struct		mermaid.FlowNode	204	struct FlowNode { id: NodeId, key: str, label: str, shape: NodeShape = .Rect, declared: bool = false, subgraph: Option<SubgraphId> = .None, classes: Vec<str> = [], style: NodeStyle = NodeStyle {} }	One node in a parsed flowchart.	pkg/mermaid/layout_tests.blood:193
+struct		mermaid.FlowEdge	218	struct FlowEdge { id: EdgeId, from: NodeId, to: NodeId, from_subgraph: Option<SubgraphId> = .None, to_subgraph: Option<SubgraphId> = .None, line: EdgeLine = .Solid, head_from: ArrowHead = .None, head_to: ArrowHead = .Normal, label: Option<str> = .None, minlen: u8 = 1 }	One directed or undirected edge in a parsed flowchart.	pkg/mermaid/layout_tests.blood:194
+struct		mermaid.Subgraph	235	struct Subgraph { id: SubgraphId, key: str, title: str, parent: Option<SubgraphId> = .None, dir: Option<Dir> = .None, classes: Vec<str> = [], style: NodeStyle = NodeStyle {} }	One `subgraph ... end` container in a parsed flowchart.	pkg/mermaid/layout_tests.blood:195
+struct		mermaid.ClassDef	246	struct ClassDef { id: ClassId, name: str, style: NodeStyle }	Named style class registered via `classDef`.	pkg/mermaid/flowchart.blood:15
+struct		mermaid.Flowchart	253	struct Flowchart { dir: Dir = .Down, title: Option<str> = .None, nodes: std.arena.Arena<NodeId, FlowNode>, edges: std.arena.Arena<EdgeId, FlowEdge>, subgraphs: std.arena.Arena<SubgraphId, Subgraph>, classes: std.arena.Arena<ClassId, ClassDef> }	Parsed Mermaid flowchart AST backed by typed dense arenas.	pkg/mermaid/layout_tests.blood:196
+enum		mermaid.Diagram	263	enum Diagram { Flowchart(Flowchart), Sequence(Sequence), State(StateDiagram), Pie(Pie), Class(ClassDiagram) }	Top-level parsed diagram.	pkg/mermaid/parse_tests.blood:563
+variant		mermaid.Diagram.Flowchart	264	Diagram.Flowchart(Flowchart)	One of the 5 values that `Diagram` can be.	
+variant		mermaid.Diagram.Sequence	265	Diagram.Sequence(Sequence)	One of the 5 values that `Diagram` can be.	
+variant		mermaid.Diagram.State	266	Diagram.State(StateDiagram)	One of the 5 values that `Diagram` can be.	
+variant		mermaid.Diagram.Pie	268	Diagram.Pie(Pie)	Parsed pie chart. One of the 5 values that `Diagram` can be.	
+variant		mermaid.Diagram.Class	270	Diagram.Class(ClassDiagram)	Parsed class diagram. One of the 5 values that `Diagram` can be.	
+fn		mermaid.Diagram.kind	274	fn Diagram.kind(d: Diagram) -> DiagramKind	Returns the kind tag of a parsed `Diagram`.	
+struct		mermaid.Limits	287	struct Limits { max_input_bytes: u64 = DEFAULT_MAX_INPUT_BYTES, max_nodes: u32 = DEFAULT_MAX_NODES, max_edges: u32 = DEFAULT_MAX_EDGES, max_subgraphs: u32 = DEFAULT_MAX_SUBGRAPHS, max_depth: u32 = DEFAULT_MAX_DEPTH }	Resource bounds enforced while parsing and laying out untrusted input. `%%{init: ...}%%` directives cannot raise these bounds.	pkg/mermaid/class_tests.blood:241
+fn		mermaid.Limits.clamped	296	fn Limits.clamped(l: Limits) -> Limits	Clamps each caller-supplied limit into `1..=CEILING`.	pkg/mermaid/layout_tests.blood:1074
+enum		mermaid.LimitKind	308	enum LimitKind { InputBytes, Nodes, Edges, Subgraphs, Depth, Dummies, Labels, Classes, Canvas }	Identifies which resource cap rejected a diagram.	pkg/mermaid/parse_tests.blood:645
+variant		mermaid.LimitKind.InputBytes	309	LimitKind.InputBytes	One of the 9 values that `LimitKind` can be.	
+variant		mermaid.LimitKind.Nodes	310	LimitKind.Nodes	One of the 9 values that `LimitKind` can be.	
+variant		mermaid.LimitKind.Edges	311	LimitKind.Edges	One of the 9 values that `LimitKind` can be.	
+variant		mermaid.LimitKind.Subgraphs	312	LimitKind.Subgraphs	One of the 9 values that `LimitKind` can be.	
+variant		mermaid.LimitKind.Depth	313	LimitKind.Depth	One of the 9 values that `LimitKind` can be.	
+variant		mermaid.LimitKind.Dummies	314	LimitKind.Dummies	One of the 9 values that `LimitKind` can be.	
+variant		mermaid.LimitKind.Labels	315	LimitKind.Labels	One of the 9 values that `LimitKind` can be.	
+variant		mermaid.LimitKind.Classes	316	LimitKind.Classes	One of the 9 values that `LimitKind` can be.	
+variant		mermaid.LimitKind.Canvas	317	LimitKind.Canvas	One of the 9 values that `LimitKind` can be.	
+enum		mermaid.Error	322	enum Error { Empty, UnsupportedDiagram { header: str, line: u32, col: u32 }, Syntax { line: u32, col: u32, message: str }, LimitExceeded { kind: LimitKind, limit: u64, line: u32, col: u32 } }	Structured parse or layout error (all line/column coordinates are 1-based).	pkg/mermaid/layout_tests.blood:284
+variant		mermaid.Error.Empty	323	Error.Empty	One of the 4 values that `Error` can be.	pkg/mermaid/layout_tests.blood:1108
+variant		mermaid.Error.UnsupportedDiagram	324	Error.UnsupportedDiagram { header: str, line: u32, col: u32 }	One of the 4 values that `Error` can be.	pkg/mermaid/layout_tests.blood:1116
+variant		mermaid.Error.Syntax	325	Error.Syntax { line: u32, col: u32, message: str }	One of the 4 values that `Error` can be.	pkg/mermaid/layout_tests.blood:1112
+variant		mermaid.Error.LimitExceeded	326	Error.LimitExceeded { kind: LimitKind, limit: u64, line: u32, col: u32 }	One of the 4 values that `Error` can be.	pkg/mermaid/layout_tests.blood:1120
+fn		mermaid.Error.line	330	fn Error.line(e: Error) -> u32	Returns the 1-based source line associated with `e` (`1` for `Empty`).	
+fn		mermaid.Error.col	340	fn Error.col(e: Error) -> u32	Returns the 1-based source column associated with `e` (`1` for `Empty`).	
+fn		mermaid.Error.is_recoverable	350	fn Error.is_recoverable(e: Error) -> bool	True when a streaming caller may hold the last good scene instead of showing raw source.	
+struct		mermaid.Pt	359	struct Pt { x: f32 = 0.0, y: f32 = 0.0 }	2D point in unscaled layout points (origin at top-left, +y downward).	pkg/mermaid/class_tests.blood:109
+fn		mermaid.Pt.new	364	fn Pt.new(x: f32, y: f32) -> Pt		pkg/mermaid/class_tests.blood:163
+struct		mermaid.Rect	370	struct Rect { x: f32 = 0.0, y: f32 = 0.0, w: f32 = 0.0, h: f32 = 0.0 }	Axis-aligned rectangle in unscaled layout points.	pkg/mermaid/class_tests.blood:187
+fn		mermaid.Rect.new	377	fn Rect.new(x: f32, y: f32, w: f32, h: f32) -> Rect		pkg/mermaid/class_tests.blood:209
+fn		mermaid.Rect.right	381	fn Rect.right(r: Rect) -> f32		
+fn		mermaid.Rect.bottom	382	fn Rect.bottom(r: Rect) -> f32		
+fn		mermaid.Rect.center	383	fn Rect.center(r: Rect) -> Pt		
+fn		mermaid.Rect.overlaps	386	fn Rect.overlaps(a: Rect, b: Rect, eps: f32) -> bool	True when the open interiors of `a` and `b` intersect by more than `eps`.	pkg/mermaid/class_tests.blood:215
+fn		mermaid.Rect.contains_rect	394	fn Rect.contains_rect(outer: Rect, inner: Rect, eps: f32) -> bool	True when `outer` encloses `inner` within tolerance `eps`.	pkg/mermaid/layout_tests.blood:390
+fn		mermaid.Rect.expand	402	fn Rect.expand(r: Rect, dx: f32, dy: f32) -> Rect	Returns `r` expanded outward by `dx` horizontally and `dy` vertically.	pkg/mermaid/layout_tests.blood:1135
+struct		mermaid.TextBox	408	struct TextBox { w: f32 = 0.0, h: f32 = 0.0, wrapped: bool = false }	Measured bounding box of a single or wrapped text run in points.	pkg/mermaid/layout_tests.blood:81
+struct		mermaid.FontSpec	416	struct FontSpec { size_pt: f32 = 12.0, weight: u16 = 400, mono: bool = false, italic: bool = false }	Font request passed to `TextMeasure`.	pkg/mermaid/class_tests.blood:830
+enum		mermaid.TextAlign	425	enum TextAlign { Left, Center, Right }	Horizontal text alignment for a laid-out `Label`.	pkg/mermaid/class.blood:183
+variant		mermaid.TextAlign.Left	426	TextAlign.Left	One of the 3 values that `TextAlign` can be.	
+variant		mermaid.TextAlign.Center	427	TextAlign.Center	One of the 3 values that `TextAlign` can be.	
+variant		mermaid.TextAlign.Right	428	TextAlign.Right	One of the 3 values that `TextAlign` can be.	
+enum		mermaid.CornerKind	433	enum CornerKind { Rounded, Capsule, Circle, Sharp }	Corner geometry hint on `Fill.Rect`, mirroring `pkg/ui`'s rounded/capsule/circle/sharp quads.	pkg/mermaid/svg.blood:178
+variant		mermaid.CornerKind.Rounded	434	CornerKind.Rounded	One of the 4 values that `CornerKind` can be.	
+variant		mermaid.CornerKind.Capsule	435	CornerKind.Capsule	One of the 4 values that `CornerKind` can be.	
+variant		mermaid.CornerKind.Circle	436	CornerKind.Circle	One of the 4 values that `CornerKind` can be.	
+variant		mermaid.CornerKind.Sharp	437	CornerKind.Sharp	One of the 4 values that `CornerKind` can be.	
+trait		mermaid.TextMeasure	442	trait TextMeasure	Pure text-measurement seam injected into layout (zero FFI). A UI adapter can supply host text measurements through these two methods. A trait: types that have it provide `measure_line` and `measure_wrap`.	pkg/mermaid/layout_tests.blood:80
+op		mermaid.TextMeasure.measure_line	443	fn measure_line(m: Self, text: str, font: FontSpec) -> TextBox	Part of the `TextMeasure` trait.	
+op		mermaid.TextMeasure.measure_wrap	444	fn measure_wrap(m: Self, text: str, font: FontSpec, max_w: f32) -> TextBox	Part of the `TextMeasure` trait.	
+struct		mermaid.HeadlessMeasure	450	struct HeadlessMeasure { char_width_ratio: f32 = 0.6, line_height_ratio: f32 = 1.35 }	Deterministic headless text measurer matching `ui.engine.HostText.headless()` (`0.6 * 13.0 = 7.8` pt per Unicode scalar at 13 pt).	pkg/mermaid/class_tests.blood:478
+struct		mermaid.Style	457	struct Style { text: color.Rgba, muted: color.Rgba, surface: color.Rgba, surface_border: color.Rgba, node_fill: color.Rgba, node_border: color.Rgba, line: color.Rgba, cluster_fill: color.Rgba, cluster_border: color.Rgba, label_bg: color.Rgba, font_pt: f32 = 12.0, .. }	Semantic theme palette (linear sRGB `color.Rgba`, matching `ui.Color` layout) and layout tuning.	pkg/mermaid/class_tests.blood:414
+fn		mermaid.Style.dark	491	fn Style.dark() -> Style	Default dark palette in linear sRGB.	pkg/mermaid/class_tests.blood:414
+fn		mermaid.Style.light	507	fn Style.light() -> Style	Default light palette in linear sRGB.	pkg/mermaid/class_tests.blood:460
+struct		mermaid.SceneTri	524	struct SceneTri { a: Pt, b: Pt, c: Pt, sharp_bits: u32 = 0 }	One triangulated fill piece with `TRI_SHARP_*` interior-edge bits matching `ui.engine.TriInst`.	pkg/mermaid/class_tests.blood:130
+enum		mermaid.Fill	533	enum Fill { Rect { x: f32, y: f32, w: f32, h: f32, radius: f32, corners: CornerKind, color: color.Rgba, layer: u8 }, Tris { from: u32, len: u32, color: color.Rgba, layer: u8 } }	Filled shape command in a `Scene` (layer: 0 = cluster/frame, 1 = edge, 2 = node, 3 = overlay).	pkg/mermaid/layout_tests.blood:1790
+variant		mermaid.Fill.Rect	534	Fill.Rect { x: f32, y: f32, w: f32, h: f32, radius: f32, corners: CornerKind, color: color.Rgba, layer: u8 }	One of the 2 values that `Fill` can be.	pkg/mermaid/route/emit.blood:79
+variant		mermaid.Fill.Tris	535	Fill.Tris { from: u32, len: u32, color: color.Rgba, layer: u8 }	One of the 2 values that `Fill` can be.	pkg/mermaid/route/emit.blood:136
+enum		mermaid.StrokeKind	540	enum StrokeKind { Line, QuadBezier, Arc }	Analytic SDF stroke kind matching `ui.engine.StrokeInst` (`Line`, `QuadBezier`, `Arc`).	
+variant		mermaid.StrokeKind.Line	541	StrokeKind.Line	One of the 3 values that `StrokeKind` can be.	
+variant		mermaid.StrokeKind.QuadBezier	542	StrokeKind.QuadBezier	One of the 3 values that `StrokeKind` can be.	
+variant		mermaid.StrokeKind.Arc	543	StrokeKind.Arc	One of the 3 values that `StrokeKind` can be.	
+struct		mermaid.Stroke	550	struct Stroke { p0: Pt, ctrl: Pt = Pt {}, p1: Pt, color: color.Rgba, width: f32 = 1.5, dash_period: f32 = 0.0, dash_duty: f32 = 0.5, group: u32 = 0, kind: StrokeKind, round_cap: bool = true, layer: u8 = 1 }	One vector stroke command. For `Line`: `p0 -> p1`. For `QuadBezier`: `p0` through `ctrl` to `p1`. For `Arc`: `p0 = (cx, cy)`, `ctrl = (a0_rad, a1_rad)`, `p1 = (radius, 0.0)`.	pkg/mermaid/class_tests.blood:118
+struct		mermaid.Label	565	struct Label { key: u64, text: str, x: f32, y: f32, w: f32, h: f32, font: FontSpec, align: TextAlign = .Center, color: color.Rgba, group: u32 = 0, is_edge_label: bool = false }	One positioned single-line text label in a `Scene`.	pkg/mermaid/class.blood:1066
+struct		mermaid.LayoutNode	581	struct LayoutNode { id: NodeId, key: str, shape: NodeShape, rect: Rect, lines: Vec<str>, style: NodeStyle, rank: u32, order: u32 }	Semantic geometry record for one laid-out node.	pkg/mermaid/route.blood:329
+struct		mermaid.LayoutEdge	593	struct LayoutEdge { id: EdgeId, from: NodeId, to: NodeId, from_subgraph: Option<SubgraphId> = .None, to_subgraph: Option<SubgraphId> = .None, line: EdgeLine, head_from: ArrowHead, head_to: ArrowHead, reversed: bool, self_loop: bool, waypoints: Vec<Pt>, label_lines: Vec<str> = [], .. }	Semantic geometry record for one routed edge (waypoints follow original `from -> to` direction).	pkg/mermaid/route.blood:330
+struct		mermaid.LayoutSubgraph	610	struct LayoutSubgraph { id: SubgraphId, key: str, title: str, title_lines: Vec<str> = [], parent: Option<SubgraphId> = .None, rect: Rect, title_rect: Rect, style: NodeStyle = NodeStyle {} }	Semantic geometry record for one laid-out subgraph container.	pkg/mermaid/route.blood:328
+struct		mermaid.Scene	622	struct Scene { kind: DiagramKind = .Flowchart, dir: Dir = .Down, turned: bool = false, title: Option<str> = .None, width: f32 = 0.0, height: f32 = 0.0, fit_scale: f32 = 1.0, nodes: Vec<LayoutNode> = [], edges: Vec<LayoutEdge> = [], subgraphs: Vec<LayoutSubgraph> = [], .. }	Engine-neutral laid-out vector scene in unscaled layout points (origin at `0, 0`).	pkg/mermaid/class_tests.blood:104

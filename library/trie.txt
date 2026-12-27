@@ -1,0 +1,158 @@
+> pkg/trie/cidr.blood
+namespace		trie	6	namespace trie	Canonical IPv4 and IPv6 CIDR prefix types (`Ipv4Net`, `Ipv6Net`, `IpNet`) built on `std.sys.Ipv4Addr`, `std.sys.Ipv6Addr`, and `std.sys.IpAddr`.	
+struct		trie.Ipv4Net	117	struct Ipv4Net { .. }	A canonical IPv4 CIDR prefix (`addr/prefix_len`, with `prefix_len <= 32` and host bits zeroed).	pkg/trie/route_tests.blood:6
+fn		trie.Ipv4Net.new	123	fn Ipv4Net.new(addr: std.sys.Ipv4Addr, prefix_len: u8) -> Ipv4Net fails { Error }	Constructs an `Ipv4Net`, masking off host bits beyond `prefix_len`.	
+fn		trie.Ipv4Net.new_strict	131	fn Ipv4Net.new_strict(addr: std.sys.Ipv4Addr, prefix_len: u8) -> Ipv4Net fails { Error }	Constructs an `Ipv4Net`, failing with `Error.NonZeroHostBits` if any bit beyond `prefix_len` is set.	
+fn		trie.Ipv4Net.from_bits	140	fn Ipv4Net.from_bits(bits: u32, prefix_len: u8) -> Ipv4Net fails { Error }	Constructs an `Ipv4Net` from a host-order `u32` (first octet in top byte), masking host bits.	pkg/trie/route_tests.blood:406
+fn		trie.Ipv4Net.host	152	fn Ipv4Net.host(addr: std.sys.Ipv4Addr) -> Ipv4Net	Returns a `/32` host route for `addr`.	
+fn		trie.Ipv4Net.default_route	158	fn Ipv4Net.default_route() -> Ipv4Net	Returns the default IPv4 route `0.0.0.0/0`.	pkg/trie/route_tests.blood:59
+fn		trie.Ipv4Net.parse	163	fn Ipv4Net.parse(s: str) -> Ipv4Net fails { Error }	Parses an IPv4 CIDR string (`"10.0.0.0/8"`), masking host bits.	pkg/trie/route_tests.blood:157
+fn		trie.Ipv4Net.parse_bytes	169	fn Ipv4Net.parse_bytes(bs: [u8]) -> Ipv4Net fails { Error }	Parses an IPv4 CIDR byte slice, masking host bits.	pkg/trie/route_tests.blood:219
+fn		trie.Ipv4Net.parse_strict	175	fn Ipv4Net.parse_strict(s: str) -> Ipv4Net fails { Error }	Parses an IPv4 CIDR string, rejecting any non-zero host bits.	pkg/trie/route_tests.blood:166
+fn		trie.Ipv4Net.addr	183	fn Ipv4Net.addr(n: Ipv4Net) -> std.sys.Ipv4Addr	Canonical network address (host bits are always zero).	
+fn		trie.Ipv4Net.prefix_len	187	fn Ipv4Net.prefix_len(n: Ipv4Net) -> u8	Prefix length in bits (`0..=32`).	
+fn		trie.Ipv4Net.mask	191	fn Ipv4Net.mask(n: Ipv4Net) -> u32	32-bit network mask with the top `prefix_len` bits set.	
+fn		trie.Ipv4Net.broadcast	195	fn Ipv4Net.broadcast(n: Ipv4Net) -> std.sys.Ipv4Addr	Broadcast (last) address in the subnet.	
+fn		trie.Ipv4Net.contains	201	fn Ipv4Net.contains(n: Ipv4Net, ip: std.sys.Ipv4Addr) -> bool	Returns `true` when `ip` falls inside `n`.	
+fn		trie.Ipv4Net.contains_net	207	fn Ipv4Net.contains_net(n: Ipv4Net, other: Ipv4Net) -> bool	Returns `true` when every address in `other` is contained in `n`.	
+fn		trie.Ipv4Net.overlaps	213	fn Ipv4Net.overlaps(n: Ipv4Net, other: Ipv4Net) -> bool	Returns `true` when `n` and `other` share at least one address.	
+fn		trie.Ipv4Net.supernet	222	fn Ipv4Net.supernet(n: Ipv4Net, new_len: u8) -> Ipv4Net fails { Error }	Truncates `n` to a shorter (or equal) supernet of length `new_len`.	
+fn		trie.Ipv4Net.text	228	fn Ipv4Net.text(n: Ipv4Net) -> str	Formats `n` as canonical `"a.b.c.d/len"`.	
+struct		trie.Ipv6Net	245	struct Ipv6Net { .. }	A canonical IPv6 CIDR prefix (`addr/prefix_len`, with `prefix_len <= 128` and host bits zeroed).	pkg/trie/route_tests.blood:86
+fn		trie.Ipv6Net.new	251	fn Ipv6Net.new(addr: std.sys.Ipv6Addr, prefix_len: u8) -> Ipv6Net fails { Error }	Constructs an `Ipv6Net`, masking off host bits beyond `prefix_len`.	pkg/trie/route_tests.blood:474
+fn		trie.Ipv6Net.new_strict	259	fn Ipv6Net.new_strict(addr: std.sys.Ipv6Addr, prefix_len: u8) -> Ipv6Net fails { Error }	Constructs an `Ipv6Net`, failing with `Error.NonZeroHostBits` if any bit beyond `prefix_len` is set.	
+fn		trie.Ipv6Net.host	276	fn Ipv6Net.host(addr: std.sys.Ipv6Addr) -> Ipv6Net	Returns a `/128` host route for `addr`.	pkg/trie/route_tests.blood:618
+fn		trie.Ipv6Net.default_route	282	fn Ipv6Net.default_route() -> Ipv6Net	Returns the default IPv6 route `::/0`.	pkg/trie/route_tests.blood:139
+fn		trie.Ipv6Net.parse	287	fn Ipv6Net.parse(s: str) -> Ipv6Net fails { Error }	Parses an IPv6 CIDR string (`"2001:db8::/32"`), masking host bits.	pkg/trie/route_tests.blood:199
+fn		trie.Ipv6Net.parse_bytes	293	fn Ipv6Net.parse_bytes(bs: [u8]) -> Ipv6Net fails { Error }	Parses an IPv6 CIDR byte slice, masking host bits.	pkg/trie/route_tests.blood:253
+fn		trie.Ipv6Net.parse_strict	299	fn Ipv6Net.parse_strict(s: str) -> Ipv6Net fails { Error }	Parses an IPv6 CIDR string, rejecting any non-zero host bits.	pkg/trie/route_tests.blood:203
+fn		trie.Ipv6Net.addr	307	fn Ipv6Net.addr(n: Ipv6Net) -> std.sys.Ipv6Addr	Canonical network address (host bits are always zero).	
+fn		trie.Ipv6Net.prefix_len	311	fn Ipv6Net.prefix_len(n: Ipv6Net) -> u8	Prefix length in bits (`0..=128`).	
+fn		trie.Ipv6Net.last_addr	315	fn Ipv6Net.last_addr(n: Ipv6Net) -> std.sys.Ipv6Addr	Last address in the IPv6 subnet.	
+fn		trie.Ipv6Net.contains	322	fn Ipv6Net.contains(n: Ipv6Net, ip: std.sys.Ipv6Addr) -> bool	Returns `true` when `ip` falls inside `n`.	
+fn		trie.Ipv6Net.contains_net	329	fn Ipv6Net.contains_net(n: Ipv6Net, other: Ipv6Net) -> bool	Returns `true` when every address in `other` is contained in `n`.	
+fn		trie.Ipv6Net.overlaps	335	fn Ipv6Net.overlaps(n: Ipv6Net, other: Ipv6Net) -> bool	Returns `true` when `n` and `other` share at least one address.	
+fn		trie.Ipv6Net.supernet	344	fn Ipv6Net.supernet(n: Ipv6Net, new_len: u8) -> Ipv6Net fails { Error }	Truncates `n` to a shorter (or equal) supernet of length `new_len`.	
+fn		trie.Ipv6Net.text	351	fn Ipv6Net.text(n: Ipv6Net) -> str	Formats `n` as canonical RFC 5952 `"addr/len"`.	
+enum		trie.IpNet	368	enum IpNet { V4(Ipv4Net), V6(Ipv6Net) }	An IPv4 or IPv6 CIDR prefix.	pkg/trie/route_tests.blood:288
+variant		trie.IpNet.V4	369	IpNet.V4(Ipv4Net)	One of the 2 values that `IpNet` can be.	
+variant		trie.IpNet.V6	370	IpNet.V6(Ipv6Net)	One of the 2 values that `IpNet` can be.	
+fn		trie.IpNet.parse	374	fn IpNet.parse(s: str) -> IpNet fails { Error }	Parses an IPv4 or IPv6 CIDR string, masking host bits.	pkg/trie/route_tests.blood:288
+fn		trie.IpNet.parse_bytes	380	fn IpNet.parse_bytes(bs: [u8]) -> IpNet fails { Error }	Parses an IPv4 or IPv6 CIDR byte slice, masking host bits.	
+fn		trie.IpNet.parse_strict	389	fn IpNet.parse_strict(s: str) -> IpNet fails { Error }	Parses an IPv4 or IPv6 CIDR string, rejecting any non-zero host bits.	
+fn		trie.IpNet.family	400	fn IpNet.family(n: IpNet) -> std.sys.IpFamily	Returns the address family of `n`.	
+fn		trie.IpNet.prefix_len	406	fn IpNet.prefix_len(n: IpNet) -> u8	Prefix length in bits (`0..=32` for IPv4, `0..=128` for IPv6).	
+fn		trie.IpNet.contains	412	fn IpNet.contains(n: IpNet, ip: std.sys.IpAddr) -> bool	Returns `true` when `ip` matches the address family and falls inside `n`.	
+fn		trie.IpNet.contains_net	423	fn IpNet.contains_net(n: IpNet, other: IpNet) -> bool	Returns `true` when `n` and `other` have the same family and `n` contains `other`.	
+fn		trie.IpNet.overlaps	434	fn IpNet.overlaps(n: IpNet, other: IpNet) -> bool	Returns `true` when `n` and `other` share at least one address.	
+fn		trie.IpNet.text	444	fn IpNet.text(n: IpNet) -> str	Formats `n` in canonical CIDR text.	
+> pkg/trie/radix.blood
+namespace		trie	10	namespace trie	Arena-backed adaptive compressed radix/Patricia trie (`RadixMap<V>`).	
+struct		trie.RadixMap	109	struct RadixMap<V> { .. }	An adaptive compressed byte radix/Patricia trie mapping arbitrary `[u8]` keys to `V`.	pkg/trie/radix_tests.blood:251
+fn		trie.RadixMap.new	128	fn RadixMap.new<V>() -> RadixMap<V>	Creates an empty `RadixMap`. Allocates nothing until the first insert.	pkg/trie/radix_tests.blood:251
+fn		trie.RadixMap.with_capacity	149	fn RadixMap.with_capacity<V>(cap: u64) -> RadixMap<V>	Creates an empty `RadixMap` pre-sized for approximately `cap` keys.	pkg/trie/radix_tests.blood:254
+fn		trie.RadixMap.len	161	fn RadixMap.len<V>(m: RadixMap<V>) -> u64	Number of key-value entries stored in `m`.	
+fn		trie.RadixMap.is_empty	165	fn RadixMap.is_empty<V>(m: RadixMap<V>) -> bool	Returns `true` when `m` holds zero entries.	
+fn		trie.RadixMap.clear	168	fn RadixMap.clear<V>(mut m: RadixMap<V>)	Removes all entries while retaining backing arena capacity.	
+fn		trie.RadixMap.get_view	481	fn RadixMap.get_view<V>(m: RadixMap<V>, key: [u8]) -> Option<view V>	Borrows the value stored at `key`, or `.None` if absent. Zero heap allocations.	
+fn		trie.RadixMap.get_str	488	fn RadixMap.get_str<V>(m: RadixMap<V>, key: str) -> Option<view V>	Borrows the value stored at UTF-8 string `key`, or `.None` if absent. Zero heap allocations.	
+fn		trie.RadixMap.get_cloned	495	fn RadixMap.get_cloned<V: std.Clone>(m: RadixMap<V>, key: [u8]) -> Option<V>	Returns a cloned copy of the value stored at `key`, or `.None` if absent.	
+fn		trie.RadixMap.contains	502	fn RadixMap.contains<V>(m: RadixMap<V>, key: [u8]) -> bool	Returns `true` if `key` is present in `m`. Zero heap allocations.	
+fn		trie.RadixMap.contains_str	508	fn RadixMap.contains_str<V>(m: RadixMap<V>, key: str) -> bool	Returns `true` if UTF-8 string `key` is present in `m`. Zero heap allocations.	
+fn		trie.RadixMap.longest_prefix	554	fn RadixMap.longest_prefix<V>(m: RadixMap<V>, key: [u8]) -> Option<(u64, view V)>	Finds the longest key in `m` that is a byte prefix of `key`, returning `.Some((matched_len, value_view))` with zero heap allocations.	
+fn		trie.RadixMap.longest_prefix_str	562	fn RadixMap.longest_prefix_str<V>(m: RadixMap<V>, key: str) -> Option<(u64, view V)>	Finds the longest key in `m` that is a byte prefix of `key`, returning `.Some((matched_len, value_view))` with zero heap allocations.	
+fn		trie.RadixMap.longest_prefix_cloned	569	fn RadixMap.longest_prefix_cloned<V: std.Clone>(m: RadixMap<V>, key: [u8]) -> Option<(u64, V)>	Finds the longest key in `m` that is a byte prefix of `key`, returning a cloned value.	
+fn		trie.RadixMap.for_each_prefixes_of	577	fn RadixMap.for_each_prefixes_of<V>(m: RadixMap<V>, key: [u8], f: |u64, V| -> () fails E) fails E	Calls `f(prefix_len, value)` for every stored prefix of `key` in shortest-to-longest order, with zero heap allocations.	
+fn		trie.RadixMap.compact	700	fn RadixMap.compact<V>(mut m: RadixMap<V>)	Compacts dead bytes from the out-of-line prefix pool. Called automatically under heavy churn.	
+fn		trie.RadixMap.replace	1273	fn RadixMap.replace<V>(mut m: RadixMap<V>, key: [u8], move val: V) -> Option<V>	Inserts `(key, value)` into `m`, returning the previous value if `key` already existed.	
+fn		trie.RadixMap.insert	1414	fn RadixMap.insert<V>(mut m: RadixMap<V>, key: [u8], move val: V)	Inserts `(key, val)` into `m`, overwriting any previous value for `key`.	
+fn		trie.RadixMap.insert_str	1420	fn RadixMap.insert_str<V>(mut m: RadixMap<V>, key: str, move val: V)	Inserts UTF-8 string `(key, val)` into `m`, overwriting any previous value for `key`.	
+fn		trie.RadixMap.replace_str	1427	fn RadixMap.replace_str<V>(mut m: RadixMap<V>, key: str, move val: V) -> Option<V>	Inserts UTF-8 string `(key, val)` into `m`, returning any previous value for `key`.	
+fn		trie.RadixMap.remove	1611	fn RadixMap.remove<V>(mut m: RadixMap<V>, key: [u8]) -> Option<V>	Removes `key` from `m` and returns its stored value, re-compressing affected paths.	
+fn		trie.RadixMap.remove_str	1679	fn RadixMap.remove_str<V>(mut m: RadixMap<V>, key: str) -> Option<V>	Removes UTF-8 string `key` from `m` and returns its stored value.	
+> pkg/trie/radix_iter.blood
+namespace		trie	3	namespace trie	Ordered traversal (zero-allocation stack fast path with `@cold` heap spillover), prefix scans, subtree removal, min/max queries, `RadixSet`, and trait impls.	
+fn		trie.RadixMap.for_each	719	fn RadixMap.for_each<V>(m: RadixMap<V>, f: ([u8], V) -> () fails E) fails E	Visits every `(key, value)` entry in `m` in ascending unsigned lexicographic byte order. Performs zero heap allocations when keys are `<= 128` bytes and trie depth is `<= 24`.	
+fn		trie.RadixMap.for_each_prefix	730	fn RadixMap.for_each_prefix<V>(m: RadixMap<V>, prefix: [u8], f: ([u8], V) -> () fails E) fails E	Visits every `(key, value)` entry whose key starts with `prefix` in ascending lexicographic byte order. Performs zero heap allocations when matched keys are `<= 128` bytes and subtree depth is `<= 24`.	
+fn		trie.RadixMap.has_prefix	740	fn RadixMap.has_prefix<V>(m: RadixMap<V>, prefix: [u8]) -> bool	Returns `true` if any key in `m` begins with `prefix`. Zero heap allocations.	
+fn		trie.RadixMap.count_prefix	745	fn RadixMap.count_prefix<V>(m: RadixMap<V>, prefix: [u8]) -> u64	Counts entries in `m` whose key starts with `prefix`.	
+fn		trie.RadixMap.keys_with_prefix	757	fn RadixMap.keys_with_prefix<V>(m: RadixMap<V>, prefix: [u8]) -> Vec<Vec<u8>>	Collects owned copies of all keys starting with `prefix` in lexicographic order.	
+fn		trie.RadixMap.entries_with_prefix_cloned	765	fn RadixMap.entries_with_prefix_cloned<V: std.Clone>(m: RadixMap<V>, prefix: [u8]) -> Vec<(Vec<u8>, V)>	Collects owned copies of all `(key, value)` pairs starting with `prefix` in lexicographic order.	
+fn		trie.RadixMap.remove_prefix	781	fn RadixMap.remove_prefix<V>(mut m: RadixMap<V>, prefix: [u8]) -> u64	Removes every entry whose key starts with `prefix`, returning the count removed.	
+fn		trie.RadixMap.min_cloned	873	fn RadixMap.min_cloned<V: std.Clone>(m: RadixMap<V>) -> Option<(Vec<u8>, V)>	Returns the lexicographically smallest `(key, value)` pair, or `.None` if empty.	
+fn		trie.RadixMap.max_cloned	878	fn RadixMap.max_cloned<V: std.Clone>(m: RadixMap<V>) -> Option<(Vec<u8>, V)>	Returns the lexicographically largest `(key, value)` pair, or `.None` if empty.	
+struct		trie.RadixSet	887	struct RadixSet { .. }	An adaptive compressed byte radix set backed by `trie.RadixMap`.	pkg/trie/radix_tests.blood:355
+fn		trie.RadixSet.new	891	fn RadixSet.new() -> RadixSet		pkg/trie/radix_tests.blood:355
+fn		trie.RadixSet.with_capacity	892	fn RadixSet.with_capacity(cap: u64) -> RadixSet		pkg/trie/radix_tests.blood:2006
+fn		trie.RadixSet.len	895	fn RadixSet.len(s: RadixSet) -> u64		
+fn		trie.RadixSet.is_empty	896	fn RadixSet.is_empty(s: RadixSet) -> bool		
+fn		trie.RadixSet.clear	897	fn RadixSet.clear(mut s: RadixSet)		
+fn		trie.RadixSet.insert	898	fn RadixSet.insert(mut s: RadixSet, key: [u8]) -> bool		
+fn		trie.RadixSet.insert_str	901	fn RadixSet.insert_str(mut s: RadixSet, key: str) -> bool		
+fn		trie.RadixSet.contains	904	fn RadixSet.contains(s: RadixSet, key: [u8]) -> bool		
+fn		trie.RadixSet.contains_str	905	fn RadixSet.contains_str(s: RadixSet, key: str) -> bool		
+fn		trie.RadixSet.remove	906	fn RadixSet.remove(mut s: RadixSet, key: [u8]) -> bool		
+fn		trie.RadixSet.remove_prefix	909	fn RadixSet.remove_prefix(mut s: RadixSet, prefix: [u8]) -> u64		
+fn		trie.RadixSet.longest_prefix_len	912	fn RadixSet.longest_prefix_len(s: RadixSet, key: [u8]) -> Option<u64>		
+fn		trie.RadixSet.has_prefix	918	fn RadixSet.has_prefix(s: RadixSet, prefix: [u8]) -> bool		
+fn		trie.RadixSet.count_prefix	919	fn RadixSet.count_prefix(s: RadixSet, prefix: [u8]) -> u64		
+fn		trie.RadixSet.for_each	922	fn RadixSet.for_each(s: RadixSet, f: [u8] -> () fails E) fails E		
+fn		trie.RadixSet.for_each_prefix	926	fn RadixSet.for_each_prefix(s: RadixSet, prefix: [u8], f: [u8] -> () fails E) fails E		
+> pkg/trie/route.blood
+namespace		trie	20	namespace trie	High-performance 8-bit-stride compressed multi-bit IP routing tables: `Ipv4Table<V>`, `Ipv6Table<V>`, and dual-stack `IpTable<V>`.	
+struct		trie.Ipv4Table	1636	struct Ipv4Table<V> { V>, .. }	An 8-bit-stride compressed IPv4 CIDR routing table mapping `trie.Ipv4Net` prefixes to `V`.	pkg/trie/route_tests.blood:293
+fn		trie.Ipv4Table.new	1642	fn Ipv4Table.new<V>() -> Ipv4Table<V>	Creates an empty `Ipv4Table`. Allocates nothing until the first insert.	pkg/trie/route_tests.blood:293
+fn		trie.Ipv4Table.len	1648	fn Ipv4Table.len<V>(t: Ipv4Table<V>) -> u64	Number of CIDR routes stored in `t`.	
+fn		trie.Ipv4Table.is_empty	1652	fn Ipv4Table.is_empty<V>(t: Ipv4Table<V>) -> bool	Returns `true` when `t` holds zero routes.	
+fn		trie.Ipv4Table.clear	1656	fn Ipv4Table.clear<V>(mut t: Ipv4Table<V>)	Removes all routes while retaining backing capacity.	
+fn		trie.Ipv4Table.replace	1660	fn Ipv4Table.replace<V>(mut t: Ipv4Table<V>, net: Ipv4Net, move val: V) -> Option<V>	Inserts `(net, val)` into `t`, returning the previous value if `net` was already present.	
+fn		trie.Ipv4Table.insert	1666	fn Ipv4Table.insert<V>(mut t: Ipv4Table<V>, net: Ipv4Net, move val: V)	Inserts `(net, val)` into `t`, overwriting any existing route for `net`.	
+fn		trie.Ipv4Table.get_view	1672	fn Ipv4Table.get_view<V>(t: Ipv4Table<V>, net: Ipv4Net) -> Option<view V>	Borrows the value stored for the exact prefix `net`, or `.None` if absent. Zero allocations.	
+fn		trie.Ipv4Table.contains	1679	fn Ipv4Table.contains<V>(t: Ipv4Table<V>, net: Ipv4Net) -> bool	Returns `true` if the exact prefix `net` is stored in `t`. Zero allocations.	
+fn		trie.Ipv4Table.longest_prefix	1686	fn Ipv4Table.longest_prefix<V>(t: Ipv4Table<V>, ip: std.sys.Ipv4Addr) -> Option<(Ipv4Net, view V)>	Finds the longest matching route for `ip`, returning `.Some((matched_net, value_view))` with zero heap allocations.	
+fn		trie.Ipv4Table.longest_prefix_view	1695	fn Ipv4Table.longest_prefix_view<V>(t: Ipv4Table<V>, ip: std.sys.Ipv4Addr) -> Option<view V>	Finds the longest matching route's value for `ip` with zero heap allocations.	
+fn		trie.Ipv4Table.remove	1703	fn Ipv4Table.remove<V>(mut t: Ipv4Table<V>, net: Ipv4Net) -> Option<V>	Removes the exact prefix `net` from `t` and returns its value, collapsing empty nodes and nodes left with only a root prefix, leaf, or fringe (a lone non-root sub-stride prefix stays).	
+fn		trie.Ipv4Table.for_each_matching	1708	fn Ipv4Table.for_each_matching<V>(t: Ipv4Table<V>, ip: std.sys.Ipv4Addr, f: (Ipv4Net, V) -> () fails E) fails E	Visits every stored route covering `ip` in shortest-to-longest prefix order (zero allocations).	
+fn		trie.Ipv4Table.for_each_supernet	1714	fn Ipv4Table.for_each_supernet<V>(t: Ipv4Table<V>, net: Ipv4Net, f: (Ipv4Net, V) -> () fails E) fails E	Visits every stored supernet covering `net` (including `net` itself if present) in shortest-to-longest prefix order (zero allocations).	
+fn		trie.Ipv4Table.for_each	1719	fn Ipv4Table.for_each<V>(t: Ipv4Table<V>, f: (Ipv4Net, V) -> () fails E) fails E	Visits every route in `t` in canonical ascending `(addr, prefix_len)` order.	
+fn		trie.Ipv4Table.for_each_subnet	1725	fn Ipv4Table.for_each_subnet<V>(t: Ipv4Table<V>, net: Ipv4Net, f: (Ipv4Net, V) -> () fails E) fails E	Visits every stored subnet contained in `net` (including `net` itself if present) in canonical ascending `(addr, prefix_len)` order.	
+fn		trie.Ipv4Table.overlaps	1732	fn Ipv4Table.overlaps<V>(t: Ipv4Table<V>, net: Ipv4Net) -> bool	Returns `true` if any stored route in `t` overlaps `net` (either as a supernet or subnet). Runs in O(depth) with zero heap allocations.	
+struct		trie.Ipv6Table	1751	struct Ipv6Table<V> { V>, .. }	An 8-bit-stride path-compressed IPv6 CIDR routing table mapping `trie.Ipv6Net` prefixes to `V`.	pkg/trie/route_tests.blood:483
+fn		trie.Ipv6Table.new	1757	fn Ipv6Table.new<V>() -> Ipv6Table<V>	Creates an empty `Ipv6Table`. Allocates nothing until the first insert.	pkg/trie/route_tests.blood:483
+fn		trie.Ipv6Table.len	1763	fn Ipv6Table.len<V>(t: Ipv6Table<V>) -> u64	Number of CIDR routes stored in `t`.	
+fn		trie.Ipv6Table.is_empty	1767	fn Ipv6Table.is_empty<V>(t: Ipv6Table<V>) -> bool	Returns `true` when `t` holds zero routes.	
+fn		trie.Ipv6Table.clear	1771	fn Ipv6Table.clear<V>(mut t: Ipv6Table<V>)	Removes all routes while retaining backing capacity.	
+fn		trie.Ipv6Table.replace	1775	fn Ipv6Table.replace<V>(mut t: Ipv6Table<V>, net: Ipv6Net, move val: V) -> Option<V>	Inserts `(net, val)` into `t`, returning the previous value if `net` was already present.	
+fn		trie.Ipv6Table.insert	1781	fn Ipv6Table.insert<V>(mut t: Ipv6Table<V>, net: Ipv6Net, move val: V)	Inserts `(net, val)` into `t`, overwriting any existing route for `net`.	
+fn		trie.Ipv6Table.get_view	1787	fn Ipv6Table.get_view<V>(t: Ipv6Table<V>, net: Ipv6Net) -> Option<view V>	Borrows the value stored for the exact prefix `net`, or `.None` if absent. Zero allocations.	
+fn		trie.Ipv6Table.contains	1794	fn Ipv6Table.contains<V>(t: Ipv6Table<V>, net: Ipv6Net) -> bool	Returns `true` if the exact prefix `net` is stored in `t`. Zero allocations.	
+fn		trie.Ipv6Table.longest_prefix	1801	fn Ipv6Table.longest_prefix<V>(t: Ipv6Table<V>, ip: std.sys.Ipv6Addr) -> Option<(Ipv6Net, view V)>	Finds the longest matching route for `ip`, returning `.Some((matched_net, value_view))` with zero heap allocations.	
+fn		trie.Ipv6Table.longest_prefix_view	1811	fn Ipv6Table.longest_prefix_view<V>(t: Ipv6Table<V>, ip: std.sys.Ipv6Addr) -> Option<view V>	Finds the longest matching route's value for `ip` with zero heap allocations.	
+fn		trie.Ipv6Table.remove	1820	fn Ipv6Table.remove<V>(mut t: Ipv6Table<V>, net: Ipv6Net) -> Option<V>	Removes the exact prefix `net` from `t` and returns its value, collapsing empty nodes and nodes left with only a root prefix or single child into compressed edges, leaves, and fringes (a lone non-root sub-stride prefix stays).	
+fn		trie.Ipv6Table.for_each_matching	1825	fn Ipv6Table.for_each_matching<V>(t: Ipv6Table<V>, ip: std.sys.Ipv6Addr, f: (Ipv6Net, V) -> () fails E) fails E	Visits every stored route covering `ip` in shortest-to-longest prefix order (zero allocations).	
+fn		trie.Ipv6Table.for_each_supernet	1831	fn Ipv6Table.for_each_supernet<V>(t: Ipv6Table<V>, net: Ipv6Net, f: (Ipv6Net, V) -> () fails E) fails E	Visits every stored supernet covering `net` (including `net` itself if present) in shortest-to-longest prefix order (zero allocations).	
+fn		trie.Ipv6Table.for_each	1836	fn Ipv6Table.for_each<V>(t: Ipv6Table<V>, f: (Ipv6Net, V) -> () fails E) fails E	Visits every route in `t` in canonical ascending `(addr, prefix_len)` order.	
+fn		trie.Ipv6Table.for_each_subnet	1842	fn Ipv6Table.for_each_subnet<V>(t: Ipv6Table<V>, net: Ipv6Net, f: (Ipv6Net, V) -> () fails E) fails E	Visits every stored subnet contained in `net` (including `net` itself if present) in canonical ascending `(addr, prefix_len)` order.	
+fn		trie.Ipv6Table.overlaps	1849	fn Ipv6Table.overlaps<V>(t: Ipv6Table<V>, net: Ipv6Net) -> bool	Returns `true` if any stored route in `t` overlaps `net`. Runs in O(depth) with zero heap allocations.	
+struct		trie.IpTable	1863	struct IpTable<V> { .. }	A dual-stack IPv4/IPv6 CIDR routing table backed by independent `trie.Ipv4Table` and `trie.Ipv6Table` tries.	pkg/trie/route_tests.blood:355
+fn		trie.IpTable.new	1870	fn IpTable.new<V>() -> IpTable<V>	Creates an empty dual-stack `IpTable`.	pkg/trie/route_tests.blood:355
+fn		trie.IpTable.len	1876	fn IpTable.len<V>(t: IpTable<V>) -> u64	Total number of IPv4 and IPv6 routes stored in `t`.	
+fn		trie.IpTable.len_v4	1880	fn IpTable.len_v4<V>(t: IpTable<V>) -> u64	Number of IPv4 routes stored in `t`.	
+fn		trie.IpTable.len_v6	1884	fn IpTable.len_v6<V>(t: IpTable<V>) -> u64	Number of IPv6 routes stored in `t`.	
+fn		trie.IpTable.is_empty	1888	fn IpTable.is_empty<V>(t: IpTable<V>) -> bool	Returns `true` when `t` holds zero routes.	
+fn		trie.IpTable.clear	1892	fn IpTable.clear<V>(mut t: IpTable<V>)	Removes all IPv4 and IPv6 routes while retaining backing capacity.	
+fn		trie.IpTable.replace	1899	fn IpTable.replace<V>(mut t: IpTable<V>, net: IpNet, move val: V) -> Option<V>	Inserts `(net, val)` into `t`, returning any previous value for `net`.	
+fn		trie.IpTable.insert	1908	fn IpTable.insert<V>(mut t: IpTable<V>, net: IpNet, move val: V)	Inserts `(net, val)` into `t`, overwriting any previous value for `net`.	
+fn		trie.IpTable.remove	1914	fn IpTable.remove<V>(mut t: IpTable<V>, net: IpNet) -> Option<V>	Removes the exact prefix `net` from `t` and returns its value.	
+fn		trie.IpTable.get_view	1923	fn IpTable.get_view<V>(t: IpTable<V>, net: IpNet) -> Option<view V>	Borrows the value stored for exact prefix `net`.	
+fn		trie.IpTable.contains	1932	fn IpTable.contains<V>(t: IpTable<V>, net: IpNet) -> bool	Returns `true` if exact prefix `net` is stored in `t`.	
+fn		trie.IpTable.longest_prefix	1941	fn IpTable.longest_prefix<V>(t: IpTable<V>, ip: std.sys.IpAddr) -> Option<(IpNet, view V)>	Finds the longest matching route for `ip` with zero heap allocations.	
+fn		trie.IpTable.longest_prefix_view	1956	fn IpTable.longest_prefix_view<V>(t: IpTable<V>, ip: std.sys.IpAddr) -> Option<view V>	Finds the longest matching route's value for `ip` with zero heap allocations.	
+fn		trie.IpTable.overlaps	1965	fn IpTable.overlaps<V>(t: IpTable<V>, net: IpNet) -> bool	Returns `true` if any route in `t` overlaps `net`.	
+fn		trie.IpTable.for_each	1973	fn IpTable.for_each<V>(t: IpTable<V>, f: (IpNet, V) -> () fails E) fails E	Visits every IPv4 route followed by every IPv6 route in canonical ascending order.	
+> pkg/trie/trie.blood
+namespace		trie	13	namespace trie	`trie`: pure-Blood adaptive compressed radix/Patricia tries and IPv4/IPv6 CIDR routing tables.	
+enum		trie.Error	17	enum Error { InvalidPrefixLen { len: u8, max: u8 }, NonZeroHostBits, MalformedCidr { at: u64 } }	Errors produced when constructing or parsing CIDR network prefixes.	pkg/trie/route_tests.blood:169
+variant		trie.Error.InvalidPrefixLen	20	Error.InvalidPrefixLen { len: u8, max: u8 }	Prefix length exceeds the address width (`> 32` for IPv4 or `> 128` for IPv6), or a `supernet` request asked for a longer prefix than the current network. One of the 3 values that `Error` can be.	pkg/trie/route_tests.blood:170
+variant		trie.Error.NonZeroHostBits	22	Error.NonZeroHostBits	Strict construction or parsing saw non-zero host bits after the prefix boundary. One of the 3 values that `Error` can be.	pkg/trie/route_tests.blood:169
+variant		trie.Error.MalformedCidr	24	Error.MalformedCidr { at: u64 }	Malformed CIDR text at byte offset `at`. One of the 3 values that `Error` can be.	pkg/trie/route_tests.blood:171

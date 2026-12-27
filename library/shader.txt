@@ -1,0 +1,270 @@
+> pkg/shader/color.blood
+namespace		shader	1	namespace shader		
+fn		shader.color_bits	7	fn color_bits(s: str) -> Option<u32>	A colour's 0xRRGGBBAA from text, or `.None` when it is not one.	pkg/shader/controls_tests.blood:4
+fn		shader.hex_of	15	fn hex_of(bits: u32) -> str	`#rrggbb` (opaque) or `#rrggbbaa`.	pkg/shader/controls_tests.blood:22
+> pkg/shader/controls.blood
+namespace		shader	1	namespace shader		
+struct		shader.Setting	9	struct Setting { name: str, value: str }	A named text value: a param's setting (`speed` = `0.5`) or a design token (`--color-primary` = `#5b5bf0`).	pkg/shader/controls_tests.blood:46
+fn		shader.param_text	19	fn param_text(p: Param, given: [Setting]) -> str	The text param `p` has among `given` (else the schema default).	
+fn		shader.bind_value	52	fn bind_value(p: Param, text: str, tokens: [Setting]) -> V fails { Error }	`text` for param `p`, resolving a `var(--token)` through `tokens`: a colour token feeds a colour param, a number or `px` dimension token a numeric one. An unknown token uses the `var()` fallback when it has one.	pkg/shader/controls_tests.blood:302
+fn		shader.bind_values	115	fn bind_values(s: Schema, given: [Setting], tokens: [Setting]) -> Vec<V> fails { Error }	Uniform values for every param of `s` from `given` settings and design `tokens`. Expanded 4-lane `@vec` knob keys (`key.{x,y,z,w}`) override the matching lane. A setting naming no param is refused.	pkg/shader/controls_tests.blood:48
+fn		shader.controls_json	283	fn controls_json(sh: Shader, vals: [V], texts: [str]) -> str	The control schema of `sh` with current values `vals` and their texts as written `texts` (one each per param): `{v, shader, name, about, tags, animated, size, params[], knobs[], leva{}}`.	pkg/shader/controls_tests.blood:65
+fn		shader.knobs_json	352	fn knobs_json(s: Schema, vals: [V]) -> str	knobs `ControlDescriptor[]` (`createRemoteControls`): one per visible param (4-lane `@vec` expands to four `key.{x,y,z,w}` `"knob"` descriptors, since `knobs` supports `vec2`/`vec3` only), folders as groups.	pkg/shader/controls_tests.blood:79
+fn		shader.leva_json	405	fn leva_json(s: Schema, vals: [V]) -> str	A leva `useControls` schema: `{folder: {key: {value, label, min, max, step, options}}}` (folderless params at the top level).	pkg/shader/controls_tests.blood:85
+fn		shader.runtime_config	465	fn runtime_config(sh: Shader, vals: [V], time: f32, play: bool) -> str	The config a WebGPU runtime mounts: the assembled WGSL, the uniform layout, values (lanes), time and whether it plays.	pkg/shader/controls_tests.blood:147
+fn		shader.plays	492	fn plays(sh: Shader, vals: [V], play: bool) -> bool	Whether a shader plays live: tagged `animated`, `play` on, and a non-zero `speed` param when it has one. Otherwise a host renders it once.	pkg/shader/controls_tests.blood:153
+> pkg/shader/interp.blood
+namespace		shader	1	namespace shader		
+fn		shader.eval_consts	758	fn eval_consts(mut p: Prog) fails { Error }	Evaluates the module constants in order (each may use the ones before it).	pkg/shader/shader.blood:134
+fn		shader.q8	784	fn q8(x: f32) -> u8		pkg/shader/controls.blood:220
+const		shader.MAX_CPU_SIDE	790	const MAX_CPU_SIDE: u64 = 16384	Largest CPU render width or height (pixels), so `w * h * 4` stays bounded.	pkg/shader/shader.blood:184
+fn		shader.render_prog	794	fn render_prog(p: Prog, frame: Vec<V>, params: Vec<V>, w: u64, h: u64, mut out: Vec<u8>) fails { Error }	Renders a w x h straight-alpha RGBA8 image on the CPU. `frame` is the 6 frame uniforms in FRAME_FIELDS order (resolution must equal w, h), `params` one value per Params field.	pkg/shader/shader_tests.blood:170
+> pkg/shader/library.blood
+namespace		shader	1	namespace shader		
+const		shader.WGSL_HOST	7	const WGSL_HOST: str	The host block: the frame uniform every shader reads as `frame.` (binding 0).	pkg/shader/shader_tests.blood:150
+struct		shader.Frame	8	struct Frame { resolution: vec2f, time: f32, dpr: f32, pointer: vec2f, seed: f32, pad0: f32 }		
+const		shader.WGSL_PRELUDE	20	const WGSL_PRELUDE: str	Helpers every shader may call (hashing, noise, colour spaces, dithering).	pkg/shader/shader_tests.blood:164
+const		shader.PI	23	const PI: f32 = 3.14159265		
+const		shader.TAU	24	const TAU: f32 = 6.28318531		
+fn		shader.pcg3d	27	fn pcg3d(v0: vec3u) -> vec3u	Jarzynski & Olano, \"Hash Functions for GPU Rendering\" (2020).	
+fn		shader.u01	39	fn u01(h: u32) -> f32		
+fn		shader.cell_u	43	fn cell_u(p: vec2f) -> vec2u		
+fn		shader.hash12	47	fn hash12(p: vec2f) -> f32		
+fn		shader.hash22	52	fn hash22(p: vec2f) -> vec2f		
+fn		shader.hash32	57	fn hash32(p: vec2f) -> vec3f		
+fn		shader.hash11	62	fn hash11(x: f32) -> f32		
+fn		shader.hash13	67	fn hash13(p: vec3f) -> f32		
+fn		shader.hash33	72	fn hash33(p: vec3f) -> vec3f		
+fn		shader.vnoise	78	fn vnoise(p: vec2f) -> f32	Value noise, 0..1, quintic fade.	
+fn		shader.grad2	89	fn grad2(i: vec2f, f: vec2f) -> f32		
+fn		shader.gnoise	95	fn gnoise(p: vec2f) -> f32	Gradient noise, about -0.7..0.7, quintic fade.	
+fn		shader.grad3	106	fn grad3(i: vec3f, f: vec3f) -> f32		
+fn		shader.gnoise3	112	fn gnoise3(p: vec3f) -> f32	3D gradient noise (the third axis is usually time), about -0.8..0.8.	
+fn		shader.fbm	132	fn fbm(p0: vec2f, octaves: i32) -> f32	Fractal sum of gradient noise, about -1..1.	
+fn		shader.rot2	144	fn rot2(p: vec2f, a: f32) -> vec2f		
+fn		shader.aspect_uv	151	fn aspect_uv(px: vec2f) -> vec2f	Centred, aspect-correct coordinates: y up, the short side spans -0.5..0.5.	
+fn		shader.srgb_to_linear	157	fn srgb_to_linear(c: vec3f) -> vec3f		
+fn		shader.linear_to_srgb	163	fn linear_to_srgb(c: vec3f) -> vec3f		
+fn		shader.linear_to_oklab	170	fn linear_to_oklab(c: vec3f) -> vec3f		
+fn		shader.oklab_to_linear	183	fn oklab_to_linear(c: vec3f) -> vec3f		
+fn		shader.srgb_to_oklab	196	fn srgb_to_oklab(c: vec3f) -> vec3f		
+fn		shader.oklab_to_srgb	200	fn oklab_to_srgb(c: vec3f) -> vec3f		
+fn		shader.mix_oklab	205	fn mix_oklab(a: vec3f, b: vec3f, t: f32) -> vec3f	Perceptual blend of two sRGB colours.	
+fn		shader.palette	210	fn palette(t: f32, a: vec3f, b: vec3f, c: vec3f, d: vec3f) -> vec3f	Inigo Quilez's cosine palette.	
+fn		shader.luma	214	fn luma(c: vec3f) -> f32		
+fn		shader.ign	219	fn ign(px: vec2f) -> f32	Jimenez's interleaved gradient noise, 0..1, per device pixel.	
+fn		shader.bayer2	224	fn bayer2(p: vec2u) -> u32		
+fn		shader.bayer4	231	fn bayer4(px: vec2f) -> f32	Ordered-dither thresholds in 0..1.	
+fn		shader.bayer8	237	fn bayer8(px: vec2f) -> f32		
+fn		shader.grain	244	fn grain(px: vec2f, amount: f32) -> f32	Signed film grain from the pixel grid (does not swim when the box scales).	
+fn		shader.sd_round_box	249	fn sd_round_box(p: vec2f, b: vec2f, r: f32) -> f32		
+const		shader.WGSL_ENTRY	256	const WGSL_ENTRY: str	The entry points: the `params` binding, a fullscreen triangle and the fragment outputs.	pkg/shader/shader_tests.blood:153
+fn		shader.shader_vs	261	fn shader_vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f		
+fn		shader.shader_fs	267	fn shader_fs(@builtin(position) pos: vec4f) -> @location(0) vec4f		
+fn		shader.shader_fs_pm	274	fn shader_fs_pm(@builtin(position) pos: vec4f) -> @location(0) vec4f		
+struct		shader.Params	284	struct Params { night: vec3f, horizon: vec3f, curtain: vec3f, fringe: vec3f, intensity: f32, layers: f32, speed: f32, stars: u32 }	@about(\"Curtains of green and violet light swaying over a starry night, with a faint horizon glow.\")	
+fn		shader.shade	305	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	341	struct Params { warm: vec3f, cool: vec3f, dark: vec3f, focus: vec2f, flutes: f32, refraction: f32, dispersion: f32, flute_angle: f32, speed: f32 }	@about(\"Fluted glass bending a soft gradient behind it, splitting light into red, green and blue fringes.\")	
+fn		shader.backdrop	364	fn backdrop(p: vec2f, t: f32) -> vec3f		
+fn		shader.shade	375	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	397	struct Params { back: vec3f, front: vec3f, pattern: u32, pixel: f32, source: u32, scale: f32, bias: f32, speed: f32 }	@about(\"A drifting noise field quantised to two inks with ordered or blue-ish dithering on a chunky pixel grid.\")	
+fn		shader.field	418	fn field(p: vec2f, t: f32) -> f32		
+fn		shader.shade	434	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	457	struct Params { source: vec2f, light: vec3f, air: vec3f, shafts: f32, contrast: f32, intensity: f32, haze: f32, speed: f32 }	@about(\"Volumetric light shafts fanning from a source through drifting haze.\")	
+fn		shader.shade	478	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	503	struct Params { paper: vec3f, glow: vec3f, shade_color: vec3f, shape: u32, focus: vec2f, softness: f32, grain_amount: f32, speed: f32 }	@about(\"A slow two-tone glow with heavy film grain, like light leaking through risograph paper.\")	
+fn		shader.shade	525	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	554	struct Params { paper: vec3f, ink: vec3f, shape: u32, cell: f32, screen_angle: f32, light: vec2f, wobble: f32, speed: f32 }	@about(\"A soft gradient printed as rotated halftone dots, lines or diamonds in one ink on paper.\")	
+fn		shader.shade	576	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	608	struct Params { chrome: vec3f, shadow: vec3f, tint: vec3f, tint_amount: f32, scale: f32, warp: f32, light_angle: f32, speed: f32 }	@about(\"A rippling chrome surface: a warped height field lit with a studio environment and a tinted rim.\")	
+fn		shader.height	629	fn height(p: vec2f, t: f32) -> f32		
+fn		shader.shade	634	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	657	struct Params { color_a: vec3f, color_b: vec3f, color_c: vec3f, color_d: vec3f, speed: f32, distortion: f32, swirl: f32, grain_amount: f32 }	@about(\"Four soft colour wells drifting through each other, blended in OKLab, with a touch of grain.\")	
+fn		shader.well	679	fn well(p: vec2f, c: vec2f) -> f32		
+fn		shader.shade	684	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	708	struct Params { deep: vec3f, mid: vec3f, highlight: vec3f, scale: f32, warp: f32, octaves: f32, speed: f32 }	@about(\"Domain-warped fractal noise, folded twice into marbled ribbons of three colours.\")	
+fn		shader.shade	727	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	743	struct Params { base: vec3f, amp: vec3f, freq: vec3f, phase: vec3f, zoom: f32, swirl: f32, speed: f32 }	@about(\"Interfering sine fields mapped through a cosine palette: the demoscene classic, softened.\")	
+fn		shader.shade	762	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	779	struct Params { void_color: vec3f, nebula: vec3f, nebula_amount: f32, star: vec3f, density: f32, drift_angle: f32, speed: f32 }	@about(\"Three parallax layers of twinkling stars drifting past a faint nebula.\")	
+fn		shader.layer	798	fn layer(p: vec2f, scale: f32, t: f32) -> f32		
+fn		shader.shade	810	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+struct		shader.Params	827	struct Params { deep: vec3f, cell_color: vec3f, seam: vec3f, density: f32, seam_width: f32, jitter: f32, metric: u32, speed: f32 }	@about(\"Drifting cells with glowing seams and per-cell colour sampled between two inks.\")	
+fn		shader.dist	848	fn dist(d: vec2f) -> f32		
+fn		shader.shade	854	fn shade(uv: vec2f, px: vec2f) -> vec4f		
+fn		shader.library_ids	905	fn library_ids() -> Vec<str>	The curated library's ids, sorted.	pkg/shader/msl_tests.blood:4
+fn		shader.library_source	908	fn library_source(id: str) -> Option<str>	A library shader's source, or `.None` for an unknown id.	pkg/shader/shader_tests.blood:63
+> pkg/shader/msl.blood
+namespace		shader	5	namespace shader	Pure-Blood Metal Shading Language (MSL) emitter over `Prog`'s parsed WGSL subset. Emits `Frame` (buffer 0), `Params` (buffer 1, matching `pack_params` offsets with `static_assert`), reachable helpers with explicit uniform/budget forwarding, and `shader_vs`, `shader_fs`, and `shader_fs_pm`.	
+fn		shader.Shader.msl	74	fn Shader.msl(sh: Shader) -> str fails { Error }	Emits a standalone MSL 3.x module for `sh` matching the two-buffer `Frame` (``buffer(0)``) / `Params` (``buffer(1)``) ABI, entry points `shader_vs` / `shader_fs` / `shader_fs_pm`, and shared per-fragment loop budget.	
+> pkg/shader/schema.blood
+namespace		shader	1	namespace shader		
+enum		shader.Control	8	enum Control { Knob, Int, Color, Point, Vec, Choice, Toggle, Angle, Seed, Monitor, Hidden }	What a param is drawn as (knobs/leva vocabulary).	
+variant		shader.Control.Knob	8	Control.Knob	One of the 11 values that `Control` can be.	
+variant		shader.Control.Int	8	Control.Int	One of the 11 values that `Control` can be.	
+variant		shader.Control.Color	8	Control.Color	One of the 11 values that `Control` can be.	
+variant		shader.Control.Point	8	Control.Point	One of the 11 values that `Control` can be.	
+variant		shader.Control.Vec	8	Control.Vec	One of the 11 values that `Control` can be.	
+variant		shader.Control.Choice	8	Control.Choice	One of the 11 values that `Control` can be.	
+variant		shader.Control.Toggle	8	Control.Toggle	One of the 11 values that `Control` can be.	
+variant		shader.Control.Angle	8	Control.Angle	One of the 11 values that `Control` can be.	
+variant		shader.Control.Seed	8	Control.Seed	One of the 11 values that `Control` can be.	
+variant		shader.Control.Monitor	8	Control.Monitor	One of the 11 values that `Control` can be.	
+variant		shader.Control.Hidden	8	Control.Hidden	One of the 11 values that `Control` can be.	
+fn		shader.Control.name	10	fn Control.name(c: Control) -> str		
+struct		shader.Param	30	struct Param { name: str, control: Control, label: str, hint: str, folder: str, min: f64, max: f64, step: f64, unit: str, options: Vec<str>, default: str, inferred: bool, line: u64, .. }	One control: the uniform field it writes (`ty`, byte `offset`), how it is drawn, its bounds, options and default (canonical text: `0.35`, `0.5, 0.3`, `#ff6b4a`, `ribbon`, `true`, `var(--color-primary)`).	pkg/shader/schema_tests.blood:19
+struct		shader.Meta	49	struct Meta { name: str, about: str, tags: Vec<str> }	The shader's own description: `// @shader name("..") tags(..)` and `// @about("..")`.	
+struct		shader.Schema	53	struct Schema { meta: Meta, .. }	Every control of a shader and the uniform buffer size their layout needs (bytes, a multiple of 16).	pkg/shader/schema_tests.blood:138
+fn		shader.Schema.params	57	fn Schema.params(s: Schema) -> [Param] from { s }	The controls in the order `Params` declares them. Every list of values follows the same order.	
+fn		shader.Schema.size	61	fn Schema.size(s: Schema) -> u64	The uniform buffer's size in bytes, which is the length `pack_params` returns.	
+fn		shader.Schema.find	64	fn Schema.find(s: Schema, name: str) -> Option<u64>	The index of the param named `name`.	
+fn		shader.Schema.animated	72	fn Schema.animated(s: Schema) -> bool	Whether the shader's tags say it moves with `frame.time`.	
+const		shader.MAX_PARAMS_BYTES	75	const MAX_PARAMS_BYTES: u64 = 4096	Largest `Params` uniform buffer, padding included.	pkg/shader/schema_tests.blood:138
+fn		shader.fnum	154	fn fnum(x: f64) -> str	`0.35`, `-1`, `6.2831` with no trailing zeros (JSON-safe; six fractional digits at most).	pkg/shader/schema_tests.blood:116
+fn		shader.infer	195	fn infer(name: str, ty: u8) -> Control	The control a field gets when no annotation names one.	
+fn		shader.infer_default	244	fn infer_default(p: Param) -> str	The default text a control gets when the annotation gives none.	pkg/shader/shader.blood:165
+fn		shader.derive_schema	293	fn derive_schema(src: str, prog: Prog, head: u64) -> Schema fails { Error }	The schema of `src` (the shader's own source, without host/prelude/entry), checked against the fields `prog` parsed. `head` is how many assembled lines precede `src` in `prog`. A malformed annotation is refused with its line.	pkg/shader/shader.blood:97
+fn		shader.value_of	472	fn value_of(p: Param, s: str) -> V fails { Error }	The uniform value text `s` gives param `p`. A `var(--token)` is refused here; `bind_value` resolves tokens first.	pkg/shader/schema_tests.blood:101
+fn		shader.pack_params	545	fn pack_params(s: Schema, vals: [V]) -> Vec<u8> requires vals.len() == s.params.len() && schema_layout_ok(s)	Little-endian uniform bytes of `vals` (one per param) in the schema's layout (binding 1).	pkg/shader/controls_tests.blood:114
+fn		shader.frame_values	559	fn frame_values(w: u64, h: u64, time: f32, dpr: f32, pointer_x: f32, pointer_y: f32, seed: f32) -> Vec<V>	The six frame uniforms in FRAME_FIELDS order.	pkg/shader/schema_tests.blood:66
+fn		shader.pack_frame	564	fn pack_frame(fr: [V]) -> Vec<u8> requires fr.len() == FRAME_FIELDS.len()	The 32-byte `Frame` uniform (binding 0) of `frame_values`.	pkg/shader/schema_tests.blood:66
+> pkg/shader/shader.blood
+namespace		shader	1	namespace shader		
+enum		shader.Runs	9	enum Runs { Anywhere, GpuOnly }	Where a shader renders: anywhere (the CPU reference runs it too), or only on a GPU because its body is outside the interpreter's subset.	
+variant		shader.Runs.Anywhere	9	Runs.Anywhere	One of the 2 values that `Runs` can be.	
+variant		shader.Runs.GpuOnly	9	Runs.GpuOnly	One of the 2 values that `Runs` can be.	
+struct		shader.Shader	12	struct Shader { .. }	A loaded shader. A `GpuOnly` shader's `prog` holds only the Params fields.	pkg/shader/controls.blood:283
+fn		shader.Shader.wgsl	25	fn Shader.wgsl(sh: Shader) -> view str from { sh }	The bounded WGSL module a GPU host compiles.	
+fn		shader.Shader.key	29	fn Shader.key(sh: Shader) -> u64	The FNV-1a hash of `wgsl()`, a pipeline cache key.	
+fn		shader.Shader.schema	33	fn Shader.schema(sh: Shader) -> view Schema from { sh }	The controls and the uniform layout.	
+fn		shader.Shader.runs	37	fn Shader.runs(sh: Shader) -> Runs	Where the shader renders. `render_cpu` refuses a `GpuOnly` one.	
+const		shader.MAX_SOURCE	40	const MAX_SOURCE: u64 = 65536	Largest shader source accepted (bytes).	pkg/shader/shader_tests.blood:92
+const		shader.BUDGET_VAR	43	const BUDGET_VAR: str = "shaderIterationBudget"	The identifier the loop guard reserves in the bounded module.	
+const		shader.GPU_LOOP_BUDGET	46	const GPU_LOOP_BUDGET: u64 = 256	Loop iterations one fragment or CPU pixel may run, shared by every loop.	pkg/shader/interp.blood:730
+fn		shader.bounded_module	76	fn bounded_module(source: str, has_params: bool) -> str fails { Error }		pkg/shader/wgsl_tests.blood:460
+fn		shader.gpu_source	86	fn gpu_source(id: str, source: str) -> Shader fails { Error }	Loads `source` for a GPU host only: the schema comes from `Params` and the annotations, but the body is not checked against the interpreter's subset (a GPU compiler judges it). It never synthesizes a body or reads declarations inside comments.	pkg/shader/msl_tests.blood:38
+fn		shader.load_module	103	fn load_module(id: str, source: str) -> Shader fails { Error }	Loads `source` for the CPU reference when its body is in the subset, else for a GPU host only.	pkg/shader/schema_tests.blood:79
+fn		shader.assemble	108	fn assemble(source: str) -> str	The full WGSL module for `source`: the host block, the prelude, the shader, the entry points.	pkg/shader/shader_tests.blood:102
+fn		shader.load_source	119	fn load_source(id: str, source: str) -> Shader fails { Error }	Loads shader source `source` under `id`: assembles, parses, evaluates constants, derives the schema. Lines in errors are relative to `source` itself.	pkg/shader/controls_tests.blood:54
+fn		shader.line_count	141	fn line_count(s: str) -> u64	How many newlines `s` holds.	pkg/shader/shader_tests.blood:102
+fn		shader.load	153	fn load(id: str) -> Shader fails { Error }	A library shader by id.	pkg/shader/controls_tests.blood:45
+fn		shader.default_values	162	fn default_values(s: Schema) -> Vec<V>	Default values of every param. A token-bound default (`var(--x)`) takes the control's inferred default; `bind_values` resolves real tokens.	pkg/shader/controls_tests.blood:63
+fn		shader.Shader.render_cpu	173	fn Shader.render_cpu(sh: Shader, vals: Vec<V>, w: u64, h: u64, time: f32, mut out: Vec<u8>) fails { Error }	CPU render: `w` x `h` straight-alpha RGBA8 into `out` at `time` seconds (pointer centred, dpr 1, seed 0).	
+fn		shader.Shader.render_frame	179	fn Shader.render_frame(sh: Shader, vals: Vec<V>, frame: Vec<V>, mut out: Vec<u8>) fails { Error }	CPU render with explicit frame uniforms (`frame_values`); the frame's resolution sets the image size.	
+> pkg/shader/value.blood
+namespace		shader	1	namespace shader		
+const		shader.K_F	9	const K_F: u8 = 0		pkg/shader/controls.blood:179
+const		shader.K_I	10	const K_I: u8 = 1		pkg/shader/schema_tests.blood:58
+const		shader.K_U	11	const K_U: u8 = 2		pkg/shader/schema_tests.blood:58
+const		shader.K_B	12	const K_B: u8 = 3		pkg/shader/wgsl_tests.blood:322
+const		shader.K_A	13	const K_A: u8 = 4		pkg/shader/controls.blood:199
+const		shader.K_AF	14	const K_AF: u8 = 5		pkg/shader/controls.blood:197
+const		shader.TY_ABSTRACT	17	const TY_ABSTRACT: u8 = 254	STORE target that keeps an untyped `const` initializer in its abstract numeric kind.	pkg/shader/interp.blood:556
+struct		shader.V	21	struct V { k: u8, n: u8, f0: f32, f1: f32, f2: f32, f3: f32, u0: u32, u1: u32, u2: u32, u3: u32, ai: i64, af: f64 }	One value: kind, lane count (1 = scalar), float lanes and integer lanes.	pkg/shader/controls_tests.blood:218
+fn		shader.vzero	23	fn vzero() -> V		pkg/shader/interp.blood:55
+fn		shader.vf1	25	fn vf1(x: f32) -> V		pkg/shader/controls_tests.blood:155
+fn		shader.vf	27	fn vf(n: u8, x: f32, y: f32, z: f32, w: f32) -> V		pkg/shader/schema_tests.blood:58
+fn		shader.vint	29	fn vint(k: u8, n: u8, a: u32, b: u32, c: u32, d: u32) -> V		pkg/shader/schema_tests.blood:58
+fn		shader.vabs_i	31	fn vabs_i(x: i64) -> V		pkg/shader/controls_tests.blood:218
+fn		shader.vabs_f	33	fn vabs_f(x: f64) -> V		pkg/shader/controls_tests.blood:218
+fn		shader.vb1	35	fn vb1(b: bool) -> V		pkg/shader/interp.blood:238
+fn		shader.V.f	38	fn V.f(v: V, i: u8) -> f32		
+fn		shader.V.u	44	fn V.u(v: V, i: u8) -> u32		
+fn		shader.V.set_f	50	fn V.set_f(mut v: V, i: u8, x: f32)		
+fn		shader.V.set_u	55	fn V.set_u(mut v: V, i: u8, x: u32)		
+fn		shader.V.is_int	63	fn V.is_int(v: V) -> bool		
+fn		shader.V.as_f	68	fn V.as_f(v: V, i: u8) -> f32	Lane `i` as an f32, whatever the kind (abstract and concrete both keep their exact value until the final conversion to f32).	
+fn		shader.V.as_f64	78	fn V.as_f64(v: V, i: u8) -> f64	Lane `i` as an AbstractFloat-compatible f64.	
+fn		shader.V.to_kind	106	fn V.to_kind(v: V, k: u8) -> V	`v` converted lane by lane to concrete kind `k` (WGSL value conversion: float to int truncates and saturates, int to int keeps the bits, bool is 0/1 and any non-zero is true).	
+fn		shader.V.widen	149	fn V.widen(v: V, n: u8) -> V	`v` with `n` lanes: a scalar splats, a vector keeps its first `n`.	
+> pkg/shader/wgsl/parser.blood
+namespace		shader	2	namespace shader	WGSL parser state, scope management, and expression/statement parsing.	
+struct		shader.Parser	10	struct Parser { depth: u64 = 0, src: str, toks: Vec<Tok>, pos: u64, prog: Prog, fn_names: Vec<str>, u64> = Map.new(), u64> = Map.new(), u32> = Map.new(), u64> = Map.new(), marks: Vec<u64>, slots: u32, .. }	Parser state over one module's tokens; `prog` collects the arenas as it goes.	pkg/shader/wgsl.blood:396
+fn		shader.Parser.peek	26	fn Parser.peek(p: Parser) -> Tok		
+fn		shader.Parser.peek_at	27	fn Parser.peek_at(p: Parser, k: u64) -> Tok		
+fn		shader.Parser.text	31	fn Parser.text(p: Parser, t: Tok) -> str		
+fn		shader.Parser.line	32	fn Parser.line(p: Parser) -> u64		
+fn		shader.Parser.is	34	fn Parser.is(p: Parser, s: str) -> bool		
+fn		shader.Parser.accept	39	fn Parser.accept(mut p: Parser, s: str) -> bool		
+fn		shader.Parser.expect	47	fn Parser.expect(mut p: Parser, s: str) fails { Error }		
+fn		shader.Parser.ident	71	fn Parser.ident(mut p: Parser) -> str fails { Error }		
+fn		shader.Parser.parse_type	97	fn Parser.parse_type(mut p: Parser) -> u8 fails { Error }	A type: `f32`, `vec3f`, `vec3<f32>`.	
+fn		shader.Parser.declare	128	fn Parser.declare(mut p: Parser, move name: str, mutable: bool) -> u32		
+fn		shader.Parser.clear_scope	138	fn Parser.clear_scope(mut p: Parser)		
+fn		shader.Parser.parse_expr	410	fn Parser.parse_expr(mut p: Parser) -> u32 fails { Error }		
+fn		shader.Parser.parse_block	428	fn Parser.parse_block(mut p: Parser) -> u32 fails { Error }	`{ stmts }` as a BLOCK statement.	
+> pkg/shader/wgsl/swizzle.blood
+namespace		shader	4	namespace shader	Lowering of multi-component swizzle assignments to standard WGSL. Core WGSL without the optional `swizzle_assignment` extension forbids multi-lane swizzles on the left-hand side of assignment, compound-assignment, and increment/decrement statements.	
+> pkg/shader/wgsl.blood
+namespace		shader	1	namespace shader		
+struct		shader.Error	11	struct Error { msg: str, line: u64 }	A refusal from the shader front end, schema or interpreter, with the 1-based source line (0 = none).	pkg/shader/wgsl_bitcast_tests.blood:3
+fn		shader.serr	13	fn serr(move msg: str, line: u64) -> Error		pkg/shader/controls.blood:37
+fn		shader.Error.text	16	fn Error.text(e: Error) -> str	`line N: msg`, or the bare message when the error has no line.	
+const		shader.T_IDENT	22	const T_IDENT: u8 = 0		pkg/shader/shader.blood:57
+const		shader.T_FLOAT	23	const T_FLOAT: u8 = 1		pkg/shader/wgsl_tests.blood:114
+const		shader.T_INT	24	const T_INT: u8 = 2		pkg/shader/wgsl_tests.blood:113
+const		shader.T_PUNCT	25	const T_PUNCT: u8 = 3		pkg/shader/wgsl_bitcast_tests.blood:33
+const		shader.T_EOF	26	const T_EOF: u8 = 4		pkg/shader/wgsl_tests.blood:116
+struct		shader.Tok	31	struct Tok { kind: u8, a: u64, b: u64, line: u64, fv: f64, iv: u64, ik: u8 }	A token: kind, source span, line; numbers carry their value (`ik` = the int literal's kind).	pkg/shader/shader.blood:51
+fn		shader.is_alpha	33	fn is_alpha(c: u8) -> bool		pkg/shader/schema.blood:82
+fn		shader.is_digit	34	fn is_digit(c: u8) -> bool		pkg/shader/schema.blood:82
+fn		shader.lex	97	fn lex(s: str) -> Vec<Tok> fails { Error }	The tokens of `s`, ending in one `T_EOF`. Nested block comments are skipped.	pkg/shader/wgsl_bitcast_tests.blood:31
+const		shader.E_LIT	238	const E_LIT: u8 = 0	Expression ops.	pkg/shader/interp.blood:567
+const		shader.E_LOCAL	239	const E_LOCAL: u8 = 1		pkg/shader/interp.blood:569
+const		shader.E_CONST	240	const E_CONST: u8 = 2		pkg/shader/interp.blood:578
+const		shader.E_FRAME	241	const E_FRAME: u8 = 3		pkg/shader/interp.blood:578
+const		shader.E_PARAM	242	const E_PARAM: u8 = 4		pkg/shader/interp.blood:578
+const		shader.E_SWZ	243	const E_SWZ: u8 = 5		pkg/shader/interp.blood:575
+const		shader.E_BIN	244	const E_BIN: u8 = 6		pkg/shader/interp.blood:572
+const		shader.E_NEG	245	const E_NEG: u8 = 7		pkg/shader/interp.blood:604
+const		shader.E_NOT	246	const E_NOT: u8 = 8		pkg/shader/interp.blood:613
+const		shader.E_BNOT	247	const E_BNOT: u8 = 9		pkg/shader/interp.blood:618
+const		shader.E_AND	248	const E_AND: u8 = 10		pkg/shader/interp.blood:625
+const		shader.E_OR	249	const E_OR: u8 = 11		pkg/shader/interp.blood:628
+const		shader.E_CALL	250	const E_CALL: u8 = 12		pkg/shader/interp.blood:591
+const		shader.E_BUILTIN	251	const E_BUILTIN: u8 = 13		pkg/shader/interp.blood:584
+const		shader.E_CTOR	252	const E_CTOR: u8 = 14		pkg/shader/interp.blood:593
+const		shader.E_BITCAST	253	const E_BITCAST: u8 = 15		pkg/shader/interp.blood:631
+const		shader.B_ADD	256	const B_ADD: u32 = 0	Binary operators.	pkg/shader/interp.blood:111
+const		shader.B_SUB	257	const B_SUB: u32 = 1		pkg/shader/interp.blood:112
+const		shader.B_MUL	258	const B_MUL: u32 = 2		pkg/shader/interp.blood:113
+const		shader.B_DIV	259	const B_DIV: u32 = 3		pkg/shader/interp.blood:117
+const		shader.B_MOD	260	const B_MOD: u32 = 4		pkg/shader/interp.blood:122
+const		shader.B_LT	261	const B_LT: u32 = 5		pkg/shader/interp.blood:133
+const		shader.B_LE	262	const B_LE: u32 = 6		pkg/shader/interp.blood:134
+const		shader.B_GT	263	const B_GT: u32 = 7		pkg/shader/interp.blood:135
+const		shader.B_GE	264	const B_GE: u32 = 8		pkg/shader/interp.blood:151
+const		shader.B_EQ	265	const B_EQ: u32 = 9		pkg/shader/interp.blood:131
+const		shader.B_NE	266	const B_NE: u32 = 10		pkg/shader/interp.blood:132
+const		shader.B_AND	267	const B_AND: u32 = 11		pkg/shader/interp.blood:114
+const		shader.B_OR	268	const B_OR: u32 = 12		pkg/shader/interp.blood:115
+const		shader.B_XOR	269	const B_XOR: u32 = 13		pkg/shader/interp.blood:116
+const		shader.B_SHL	270	const B_SHL: u32 = 14		pkg/shader/interp.blood:165
+const		shader.B_SHR	271	const B_SHR: u32 = 15		pkg/shader/interp.blood:166
+struct		shader.Ex	276	struct Ex { op: u8, ty: u8, n: u32, a: u32, b: u32, c: u32, lit: V, line: u32 }	One expression node. `a`/`b`/`c` are child indices or codes by op; calls keep their arguments at `args[a .. a + n]`; `ty` is a constructor's or bitcast's target (kind*8+lanes).	pkg/shader/interp.blood:642
+const		shader.S_STORE	279	const S_STORE: u8 = 0	Statement ops.	pkg/shader/interp.blood:689
+const		shader.S_ASSIGN	280	const S_ASSIGN: u8 = 1		pkg/shader/interp.blood:689
+const		shader.S_IF	281	const S_IF: u8 = 2		pkg/shader/interp.blood:720
+const		shader.S_LOOP	282	const S_LOOP: u8 = 3		pkg/shader/interp.blood:723
+const		shader.S_BREAK	283	const S_BREAK: u8 = 4		pkg/shader/interp.blood:749
+const		shader.S_CONTINUE	284	const S_CONTINUE: u8 = 5		pkg/shader/interp.blood:750
+const		shader.S_RETURN	285	const S_RETURN: u8 = 6		pkg/shader/interp.blood:745
+const		shader.S_EXPR	286	const S_EXPR: u8 = 7		pkg/shader/interp.blood:751
+const		shader.S_BLOCK	287	const S_BLOCK: u8 = 8		pkg/shader/interp.blood:691
+struct		shader.St	295	struct St { op: u8, ty: u8, n: u32, a: u32, b: u32, c: u32, line: u32 }	One statement. STORE: slot `a` = expr `b` (coerced to `ty` when set). ASSIGN: slot `a`, lane mask/swizzle `c` (lanes `n`, 0 = whole), compound op `ty` (255 = plain), expr `b`. IF: cond `a`, then-block `b`, else-block `c` (NONE = none).	pkg/shader/msl.blood:149
+const		shader.NONE	297	const NONE: u32 = 0xffffffff		pkg/shader/interp.blood:648
+struct		shader.Func	301	struct Func { name: str, arity: u32, ptys: Vec<u8>, ret: u8, slots: u32, body: u32 }	A user function: parameter count (slots 0..arity), declared parameter and return types (kind*8+lanes, 0 = none), frame size and body block (NONE for a skipped entry point).	pkg/shader/interp.blood:643
+struct		shader.GConst	304	struct GConst { name: str, ty: u8, expr: u32 }	A module-scope constant, evaluated once at load.	
+struct		shader.Field	307	struct Field { name: str, ty: u8, line: u64 }	A `Params` field: name, type (kind*8+lanes) and the source line it was declared on.	pkg/shader/schema.blood:304
+struct		shader.Prog	311	struct Prog { .. }	A parsed shader: the arenas, the functions, constants and the Params layout. `entry` is the `shade` function's index.	pkg/shader/interp.blood:563
+const		shader.FRAME_FIELDS	326	const FRAME_FIELDS: [str; 6] = ["resolution", "time", "dpr", "pointer", "seed", "pad0"]	The host's `Frame` uniform fields, in binding order (`frame.<name>`).	pkg/shader/interp.blood:796
+fn		shader.ty_of	330	fn ty_of(k: u8, n: u8) -> u8		pkg/shader/wgsl_tests.blood:322
+fn		shader.ty_k	331	fn ty_k(t: u8) -> u8		pkg/shader/controls.blood:106
+fn		shader.ty_n	332	fn ty_n(t: u8) -> u8		pkg/shader/controls.blood:90
+fn		shader.ty_show	358	fn ty_show(t: u8) -> str	The WGSL spelling of a type code (`f32`, `vec3f`, `vec2u`).	pkg/shader/wgsl_tests.blood:322
+const		shader.BUILTIN_NAMES	371	const BUILTIN_NAMES: [str; 47]	Builtin functions by code (an `E_BUILTIN` node's `b`).	pkg/shader/msl.blood:164
+fn		shader.field_index	419	fn field_index(p: Prog, name: str) -> Option<u64>	The index of the Params field named `name`.	
+fn		shader.Parser.parse_struct	427	fn Parser.parse_struct(mut p: Parser) fails { Error }	`struct Params { .. }` (the cursor is past `struct`); the host's `Frame` block is skipped.	
+const		shader.MAX_FIELDS	463	const MAX_FIELDS: u64 = 1024	Most fields a `Params` struct may declare.	
+fn		shader.index_module	500	fn index_module(src: str) -> Parser fails { Error }	Lexes `src`, checks delimiter balance and nesting, and collects module-scope function names (pass 1: functions may be used before they are declared).	pkg/shader/shader.blood:88
+fn		shader.parse	579	fn parse(src: str) -> Prog fails { Error }	Parses a whole module: host block, prelude, shader, entry points (entry points with `@builtin` parameters are skipped: the interpreter calls `shade` itself).	pkg/shader/wgsl_tests.blood:303

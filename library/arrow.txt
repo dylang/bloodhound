@@ -1,0 +1,637 @@
+> pkg/arrow/array.blood
+namespace		arrow	16	namespace arrow	Apache Arrow columnar arrays (owned `Array` and zero-copy borrowed views).	
+struct		arrow.NullArray	20	struct NullArray { .. }	Owned null array (all values are null; zero data buffers).	pkg/arrow/arrow_tests.blood:1398
+enum		arrow.BinaryKind	26	enum BinaryKind { Binary, LargeBinary, Utf8, LargeUtf8 }	Discriminates the four variable-width Arrow binary/string array layouts.	pkg/arrow/arrow_tests.blood:291
+variant		arrow.BinaryKind.Binary	27	BinaryKind.Binary	One of the 4 values that `BinaryKind` can be.	pkg/arrow/builder.blood:710
+variant		arrow.BinaryKind.LargeBinary	28	BinaryKind.LargeBinary	One of the 4 values that `BinaryKind` can be.	pkg/arrow/compute.blood:934
+variant		arrow.BinaryKind.Utf8	29	BinaryKind.Utf8	One of the 4 values that `BinaryKind` can be.	pkg/arrow/arrow_tests.blood:1641
+variant		arrow.BinaryKind.LargeUtf8	30	BinaryKind.LargeUtf8	One of the 4 values that `BinaryKind` can be.	pkg/arrow/builder.blood:662
+struct		arrow.BooleanArray	34	struct BooleanArray { .. }	Owned bit-packed boolean array with optional validity bitmap and bit offset.	pkg/arrow/arrow_tests.blood:260
+struct		arrow.PrimitiveArray	42	struct PrimitiveArray { .. }	Owned fixed-width primitive array storing raw little-endian Arrow values.	pkg/arrow/arrow_tests.blood:256
+struct		arrow.BinaryArray	52	struct BinaryArray { .. }	Owned variable-width binary or UTF-8 string array (`i32` or `i64` offsets).	pkg/arrow/arrow_tests.blood:258
+struct		arrow.FixedSizeBinaryArray	63	struct FixedSizeBinaryArray { .. }	Owned fixed-size binary array (`byte_width` bytes per element).	pkg/arrow/arrow_tests.blood:288
+struct		arrow.ListArray	72	struct ListArray { .. }	Owned variable-length list (`i32` offsets) or large list (`i64` offsets) array.	pkg/arrow/arrow_tests.blood:917
+struct		arrow.FixedSizeListArray	83	struct FixedSizeListArray { .. }	Owned fixed-size list array (`list_size` child elements per row).	pkg/arrow/arrow_tests.blood:324
+struct		arrow.StructArray	93	struct StructArray { .. }	Owned struct array holding named child columns of equal logical length.	pkg/arrow/arrow_tests.blood:283
+struct		arrow.DictionaryArray	102	struct DictionaryArray { .. }	Owned dictionary-encoded array (`keys` index into `values`).	pkg/arrow/arrow_tests.blood:270
+enum		arrow.Array	110	enum Array { Null(NullArray), Boolean(BooleanArray), Primitive(PrimitiveArray), Binary(BinaryArray), FixedSizeBinary(FixedSizeBinaryArray), List(ListArray), FixedSizeList(FixedSizeListArray), Struct(StructArray), Dictionary(DictionaryArray) }	Tagged sum of all supported Apache Arrow columnar array types.	pkg/arrow/arrow_tests.blood:117
+variant		arrow.Array.Null	111	Array.Null(NullArray)	One of the 9 values that `Array` can be.	pkg/arrow/compute.blood:978
+variant		arrow.Array.Boolean	112	Array.Boolean(BooleanArray)	One of the 9 values that `Array` can be.	pkg/arrow/builder.blood:504
+variant		arrow.Array.Primitive	113	Array.Primitive(PrimitiveArray)	One of the 9 values that `Array` can be.	pkg/arrow/arrow_tests.blood:1457
+variant		arrow.Array.Binary	114	Array.Binary(BinaryArray)	One of the 9 values that `Array` can be.	pkg/arrow/arrow_tests.blood:323
+variant		arrow.Array.FixedSizeBinary	115	Array.FixedSizeBinary(FixedSizeBinaryArray)	One of the 9 values that `Array` can be.	pkg/arrow/arrow_tests.blood:1539
+variant		arrow.Array.List	116	Array.List(ListArray)	One of the 9 values that `Array` can be.	pkg/arrow/arrow_tests.blood:1441
+variant		arrow.Array.FixedSizeList	117	Array.FixedSizeList(FixedSizeListArray)	One of the 9 values that `Array` can be.	pkg/arrow/arrow_tests.blood:1536
+variant		arrow.Array.Struct	118	Array.Struct(StructArray)	One of the 9 values that `Array` can be.	pkg/arrow/arrow_tests.blood:330
+variant		arrow.Array.Dictionary	119	Array.Dictionary(DictionaryArray)	One of the 9 values that `Array` can be.	pkg/arrow/arrow_tests.blood:1447
+struct		arrow.PrimitiveView	123	struct PrimitiveView { .. }	Zero-copy borrowed view of a fixed-width primitive column (e.g., over an owned array or IPC slice).	pkg/arrow/arrow_tests.blood:696
+struct		arrow.BoolView	131	struct BoolView { .. }	Zero-copy borrowed view of a boolean column.	pkg/arrow/batch.blood:205
+struct		arrow.BinaryView	139	struct BinaryView { .. }	Zero-copy borrowed view of a Utf8 / LargeUtf8 / Binary / LargeBinary column.	pkg/arrow/arrow_tests.blood:705
+struct		arrow.FixedSizeBinaryView	150	struct FixedSizeBinaryView { .. }	Zero-copy borrowed view of a FixedSizeBinary column.	
+enum		arrow.ArrayView	158	enum ArrayView { Null { len: u64 }, Boolean(BoolView), Primitive(PrimitiveView), Binary(BinaryView), FixedSizeBinary(FixedSizeBinaryView) }	Lightweight borrowed column view used for zero-copy IPC scans and slices.	
+variant		arrow.ArrayView.Null	159	ArrayView.Null { len: u64 }	One of the 5 values that `ArrayView` can be.	
+variant		arrow.ArrayView.Boolean	160	ArrayView.Boolean(BoolView)	One of the 5 values that `ArrayView` can be.	
+variant		arrow.ArrayView.Primitive	161	ArrayView.Primitive(PrimitiveView)	One of the 5 values that `ArrayView` can be.	
+variant		arrow.ArrayView.Binary	162	ArrayView.Binary(BinaryView)	One of the 5 values that `ArrayView` can be.	
+variant		arrow.ArrayView.FixedSizeBinary	163	ArrayView.FixedSizeBinary(FixedSizeBinaryView)	One of the 5 values that `ArrayView` can be.	
+fn		arrow.NullArray.new	170	fn NullArray.new(len: u64) -> NullArray		pkg/arrow/arrow_tests.blood:1398
+fn		arrow.NullArray.len	175	fn NullArray.len(a: NullArray) -> u64		
+fn		arrow.NullArray.into_slice	177	fn NullArray.into_slice(move a: NullArray, offset: u64, len: u64) -> NullArray fails { Error }		
+fn		arrow.BooleanArray.from_parts	186	fn BooleanArray.from_parts(move values: Buffer, move nulls: NullBuffer, offset: u64, len: u64) -> BooleanArray fails { Error }		pkg/arrow/arrow_tests.blood:829
+fn		arrow.BooleanArray.len	203	fn BooleanArray.len(a: BooleanArray) -> u64		
+fn		arrow.BooleanArray.offset	206	fn BooleanArray.offset(a: BooleanArray) -> u64		
+fn		arrow.BooleanArray.null_count	209	fn BooleanArray.null_count(a: BooleanArray) -> u64		
+fn		arrow.BooleanArray.is_valid	212	fn BooleanArray.is_valid(a: BooleanArray, i: u64) -> bool requires i < a.len		
+fn		arrow.BooleanArray.value	217	fn BooleanArray.value(a: BooleanArray, i: u64) -> bool requires i < a.len		
+fn		arrow.BooleanArray.get	222	fn BooleanArray.get(a: BooleanArray, i: u64) -> Option<bool>		
+fn		arrow.BooleanArray.values_bytes	229	fn BooleanArray.values_bytes(a: BooleanArray) -> [u8] from { a }		
+fn		arrow.BooleanArray.nulls_view	234	fn BooleanArray.nulls_view(a: BooleanArray) -> NullView from { a }		
+fn		arrow.BooleanArray.view	239	fn BooleanArray.view(a: BooleanArray) -> BoolView from { a }		
+fn		arrow.BooleanArray.into_slice	249	fn BooleanArray.into_slice(move a: BooleanArray, offset: u64, len: u64) -> BooleanArray fails { Error }	Zero-copy owned slice of a `BooleanArray` (O(1) when all-valid or all-null; O(len) when partially null).	
+fn		arrow.BooleanArray.slice	256	fn BooleanArray.slice(a: BooleanArray, offset: u64, len: u64) -> BooleanArray fails { Error }	Compact owned slice of a `BooleanArray`.	
+fn		arrow.BoolView.from_parts	263	fn BoolView.from_parts(values: [u8], nulls: NullView, bit_offset: u64, len: u64) -> BoolView from { values, nulls } fails { Error }		
+fn		arrow.BoolView.len	276	fn BoolView.len(v: BoolView) -> u64		
+fn		arrow.BoolView.bit_offset	279	fn BoolView.bit_offset(v: BoolView) -> u64		
+fn		arrow.BoolView.raw_values	282	fn BoolView.raw_values(v: BoolView) -> [u8] from { v }		
+fn		arrow.BoolView.nulls	285	fn BoolView.nulls(v: BoolView) -> NullView from { v }		
+fn		arrow.BoolView.null_count	288	fn BoolView.null_count(v: BoolView) -> u64		
+fn		arrow.BoolView.is_valid	291	fn BoolView.is_valid(v: BoolView, i: u64) -> bool requires i < v.len		
+fn		arrow.BoolView.value	296	fn BoolView.value(v: BoolView, i: u64) -> bool requires i < v.len		
+fn		arrow.BoolView.slice	300	fn BoolView.slice(v: BoolView, offset: u64, len: u64) -> BoolView from { v } fails { Error }		
+fn		arrow.BoolView.to_owned	306	fn BoolView.to_owned(v: BoolView) -> BooleanArray		
+fn		arrow.PrimitiveArray.from_parts	315	fn PrimitiveArray.from_parts(move data_type: DataType, move values: Buffer, move nulls: NullBuffer, offset: u64, len: u64) -> PrimitiveArray fails { Error }		pkg/arrow/arrow_tests.blood:1457
+fn		arrow.PrimitiveArray.len	343	fn PrimitiveArray.len(a: PrimitiveArray) -> u64		
+fn		arrow.PrimitiveArray.offset	346	fn PrimitiveArray.offset(a: PrimitiveArray) -> u64		
+fn		arrow.PrimitiveArray.byte_width	349	fn PrimitiveArray.byte_width(a: PrimitiveArray) -> u64		
+fn		arrow.PrimitiveArray.data_type	352	fn PrimitiveArray.data_type(a: PrimitiveArray) -> view DataType from { a }		
+fn		arrow.PrimitiveArray.null_count	355	fn PrimitiveArray.null_count(a: PrimitiveArray) -> u64		
+fn		arrow.PrimitiveArray.is_valid	358	fn PrimitiveArray.is_valid(a: PrimitiveArray, i: u64) -> bool requires i < a.len		
+fn		arrow.PrimitiveArray.raw_values	364	fn PrimitiveArray.raw_values(a: PrimitiveArray) -> [u8] from { a }	Active little-endian byte slice covering `[offset * byte_width .. (offset + len) * byte_width]`.	
+fn		arrow.PrimitiveArray.nulls_view	371	fn PrimitiveArray.nulls_view(a: PrimitiveArray) -> NullView from { a }		
+fn		arrow.PrimitiveArray.view	376	fn PrimitiveArray.view(a: PrimitiveArray) -> PrimitiveView from { a }		
+fn		arrow.PrimitiveArray.i8_at	386	fn PrimitiveArray.i8_at(a: PrimitiveArray, i: u64) -> i8 requires i < a.len && a.byte_width == 1u64		
+fn		arrow.PrimitiveArray.u8_at	391	fn PrimitiveArray.u8_at(a: PrimitiveArray, i: u64) -> u8 requires i < a.len && a.byte_width == 1u64		
+fn		arrow.PrimitiveArray.i16_at	396	fn PrimitiveArray.i16_at(a: PrimitiveArray, i: u64) -> i16 requires i < a.len && a.byte_width == 2u64		
+fn		arrow.PrimitiveArray.u16_at	401	fn PrimitiveArray.u16_at(a: PrimitiveArray, i: u64) -> u16 requires i < a.len && a.byte_width == 2u64		
+fn		arrow.PrimitiveArray.i32_at	406	fn PrimitiveArray.i32_at(a: PrimitiveArray, i: u64) -> i32 requires i < a.len && a.byte_width == 4u64		
+fn		arrow.PrimitiveArray.u32_at	411	fn PrimitiveArray.u32_at(a: PrimitiveArray, i: u64) -> u32 requires i < a.len && a.byte_width == 4u64		
+fn		arrow.PrimitiveArray.i64_at	416	fn PrimitiveArray.i64_at(a: PrimitiveArray, i: u64) -> i64 requires i < a.len && a.byte_width == 8u64		
+fn		arrow.PrimitiveArray.u64_at	421	fn PrimitiveArray.u64_at(a: PrimitiveArray, i: u64) -> u64 requires i < a.len && a.byte_width == 8u64		
+fn		arrow.PrimitiveArray.f32_at	426	fn PrimitiveArray.f32_at(a: PrimitiveArray, i: u64) -> f32 requires i < a.len && a.byte_width == 4u64		
+fn		arrow.PrimitiveArray.f64_at	431	fn PrimitiveArray.f64_at(a: PrimitiveArray, i: u64) -> f64 requires i < a.len && a.byte_width == 8u64		
+fn		arrow.PrimitiveArray.decimal128_at	437	fn PrimitiveArray.decimal128_at(a: PrimitiveArray, i: u64) -> (u64, i64) requires i < a.len && a.byte_width == 16u64	Read a Decimal128 element as `(lo: u64, hi: i64)` (two's-complement little-endian 128-bit integer).	
+fn		arrow.PrimitiveArray.into_slice	444	fn PrimitiveArray.into_slice(move a: PrimitiveArray, offset: u64, len: u64) -> PrimitiveArray fails { Error }	Zero-copy owned slice (O(1) when all-valid or all-null; O(len) when partially null).	
+fn		arrow.PrimitiveArray.slice	458	fn PrimitiveArray.slice(a: PrimitiveArray, offset: u64, len: u64) -> PrimitiveArray fails { Error }	Compact owned slice.	
+fn		arrow.PrimitiveView.from_parts	474	fn PrimitiveView.from_parts(byte_width: u64, values: [u8], nulls: NullView, len: u64) -> PrimitiveView from { values, nulls } fails { Error }		pkg/arrow/arrow_tests.blood:1293
+fn		arrow.PrimitiveView.len	487	fn PrimitiveView.len(v: PrimitiveView) -> u64		
+fn		arrow.PrimitiveView.byte_width	490	fn PrimitiveView.byte_width(v: PrimitiveView) -> u64		
+fn		arrow.PrimitiveView.raw_values	493	fn PrimitiveView.raw_values(v: PrimitiveView) -> [u8] from { v }		
+fn		arrow.PrimitiveView.nulls	496	fn PrimitiveView.nulls(v: PrimitiveView) -> NullView from { v }		
+fn		arrow.PrimitiveView.null_count	499	fn PrimitiveView.null_count(v: PrimitiveView) -> u64		
+fn		arrow.PrimitiveView.is_valid	502	fn PrimitiveView.is_valid(v: PrimitiveView, i: u64) -> bool requires i < v.len		
+fn		arrow.PrimitiveView.i32_at	507	fn PrimitiveView.i32_at(v: PrimitiveView, i: u64) -> i32 requires i < v.len && v.byte_width == 4u64		
+fn		arrow.PrimitiveView.i64_at	512	fn PrimitiveView.i64_at(v: PrimitiveView, i: u64) -> i64 requires i < v.len && v.byte_width == 8u64		
+fn		arrow.PrimitiveView.f32_at	517	fn PrimitiveView.f32_at(v: PrimitiveView, i: u64) -> f32 requires i < v.len && v.byte_width == 4u64		
+fn		arrow.PrimitiveView.f64_at	522	fn PrimitiveView.f64_at(v: PrimitiveView, i: u64) -> f64 requires i < v.len && v.byte_width == 8u64		
+fn		arrow.PrimitiveView.slice	527	fn PrimitiveView.slice(v: PrimitiveView, offset: u64, len: u64) -> PrimitiveView from { v } fails { Error }	Zero-copy slice of a `PrimitiveView` (O(1) when all-valid or all-null; O(len) when partially null).	
+fn		arrow.PrimitiveView.to_owned	535	fn PrimitiveView.to_owned(v: PrimitiveView, move data_type: DataType) -> PrimitiveArray fails { Error }		
+fn		arrow.validate_offsets_i32	549	fn validate_offsets_i32(offsets: [u8], start_elem: u64, len: u64, max_data_len: u64) fails { Error }	Validate monotonic non-negative offsets within `[0, max_data_len]`.	pkg/arrow/batch.blood:244
+fn		arrow.validate_offsets_i64	587	fn validate_offsets_i64(offsets: [u8], start_elem: u64, len: u64, max_data_len: u64) fails { Error }	Validate monotonic non-negative `i64` offsets within `[0, max_data_len]`.	pkg/arrow/batch.blood:242
+fn		arrow.BinaryArray.from_parts	671	fn BinaryArray.from_parts(kind: BinaryKind, move offsets: Buffer, move data: Buffer, move nulls: NullBuffer, offset: u64, len: u64) -> BinaryArray fails { Error }		pkg/arrow/arrow_tests.blood:295
+fn		arrow.BinaryArray.len	723	fn BinaryArray.len(a: BinaryArray) -> u64		
+fn		arrow.BinaryArray.offset	726	fn BinaryArray.offset(a: BinaryArray) -> u64		
+fn		arrow.BinaryArray.is_utf8	729	fn BinaryArray.is_utf8(a: BinaryArray) -> bool		
+fn		arrow.BinaryArray.is_large	732	fn BinaryArray.is_large(a: BinaryArray) -> bool		
+fn		arrow.BinaryArray.data_type	735	fn BinaryArray.data_type(a: BinaryArray) -> DataType		
+fn		arrow.BinaryArray.null_count	744	fn BinaryArray.null_count(a: BinaryArray) -> u64		
+fn		arrow.BinaryArray.is_valid	747	fn BinaryArray.is_valid(a: BinaryArray, i: u64) -> bool requires i < a.len		
+fn		arrow.BinaryArray.offsets_bytes	752	fn BinaryArray.offsets_bytes(a: BinaryArray) -> [u8] from { a }		
+fn		arrow.BinaryArray.data_bytes	755	fn BinaryArray.data_bytes(a: BinaryArray) -> [u8] from { a }		
+fn		arrow.BinaryArray.nulls_view	758	fn BinaryArray.nulls_view(a: BinaryArray) -> NullView from { a }		
+fn		arrow.BinaryArray.bytes_at	762	fn BinaryArray.bytes_at(a: BinaryArray, i: u64) -> [u8] from { a } requires i < a.len	Zero-copy borrowed byte slice for row `i`.	
+fn		arrow.BinaryArray.get_str	776	fn BinaryArray.get_str(a: BinaryArray, i: u64) -> Option<str> fails { Error }	Owned `str` for row `i` of a Utf8/LargeUtf8 array (returns `.None` if null or out of bounds).	
+fn		arrow.BinaryArray.view	791	fn BinaryArray.view(a: BinaryArray) -> BinaryView from { a }		
+fn		arrow.BinaryArray.into_slice	804	fn BinaryArray.into_slice(move a: BinaryArray, offset: u64, len: u64) -> BinaryArray fails { Error }	Zero-copy owned slice (O(1) when all-valid or all-null; O(len) when partially null).	
+fn		arrow.BinaryArray.slice	865	fn BinaryArray.slice(a: BinaryArray, offset: u64, len: u64) -> BinaryArray fails { Error }	Compact owned slice with offsets rebased to 0 and unused data trimmed.	
+fn		arrow.BinaryView.from_parts	882	fn BinaryView.from_parts(kind: BinaryKind, offsets: [u8], data: [u8], nulls: NullView, offset: u64, len: u64) -> BinaryView from { offsets, data, nulls } fails { Error }		
+fn		arrow.BinaryView.len	905	fn BinaryView.len(v: BinaryView) -> u64		
+fn		arrow.BinaryView.is_utf8	908	fn BinaryView.is_utf8(v: BinaryView) -> bool		
+fn		arrow.BinaryView.is_large	911	fn BinaryView.is_large(v: BinaryView) -> bool		
+fn		arrow.BinaryView.nulls	914	fn BinaryView.nulls(v: BinaryView) -> NullView from { v }		
+fn		arrow.BinaryView.null_count	917	fn BinaryView.null_count(v: BinaryView) -> u64		
+fn		arrow.BinaryView.is_valid	920	fn BinaryView.is_valid(v: BinaryView, i: u64) -> bool requires i < v.len		
+fn		arrow.BinaryView.bytes_at	925	fn BinaryView.bytes_at(v: BinaryView, i: u64) -> [u8] from { v } requires i < v.len		
+fn		arrow.BinaryView.slice	938	fn BinaryView.slice(v: BinaryView, offset: u64, len: u64) -> BinaryView from { v } fails { Error }		
+fn		arrow.BinaryView.to_owned	952	fn BinaryView.to_owned(v: BinaryView) -> BinaryArray fails { Error }		
+fn		arrow.FixedSizeBinaryArray.from_parts	973	fn FixedSizeBinaryArray.from_parts(byte_width: i32, move data: Buffer, move nulls: NullBuffer, offset: u64, len: u64) -> FixedSizeBinaryArray fails { Error }		pkg/arrow/arrow_tests.blood:288
+fn		arrow.FixedSizeBinaryArray.len	990	fn FixedSizeBinaryArray.len(a: FixedSizeBinaryArray) -> u64		
+fn		arrow.FixedSizeBinaryArray.byte_width	993	fn FixedSizeBinaryArray.byte_width(a: FixedSizeBinaryArray) -> u64		
+fn		arrow.FixedSizeBinaryArray.null_count	996	fn FixedSizeBinaryArray.null_count(a: FixedSizeBinaryArray) -> u64		
+fn		arrow.FixedSizeBinaryArray.is_valid	999	fn FixedSizeBinaryArray.is_valid(a: FixedSizeBinaryArray, i: u64) -> bool requires i < a.len		
+fn		arrow.FixedSizeBinaryArray.raw_data	1004	fn FixedSizeBinaryArray.raw_data(a: FixedSizeBinaryArray) -> [u8] from { a }		
+fn		arrow.FixedSizeBinaryArray.bytes_at	1011	fn FixedSizeBinaryArray.bytes_at(a: FixedSizeBinaryArray, i: u64) -> [u8] from { a } requires i < a.len		
+fn		arrow.FixedSizeBinaryArray.nulls_view	1017	fn FixedSizeBinaryArray.nulls_view(a: FixedSizeBinaryArray) -> NullView from { a }		
+fn		arrow.FixedSizeBinaryArray.view	1022	fn FixedSizeBinaryArray.view(a: FixedSizeBinaryArray) -> FixedSizeBinaryView from { a }		
+fn		arrow.FixedSizeBinaryArray.into_slice	1031	fn FixedSizeBinaryArray.into_slice(move a: FixedSizeBinaryArray, offset: u64, len: u64) -> FixedSizeBinaryArray fails { Error }		
+fn		arrow.FixedSizeBinaryArray.slice	1037	fn FixedSizeBinaryArray.slice(a: FixedSizeBinaryArray, offset: u64, len: u64) -> FixedSizeBinaryArray fails { Error }		
+fn		arrow.FixedSizeBinaryView.from_parts	1046	fn FixedSizeBinaryView.from_parts(byte_width: u64, data: [u8], nulls: NullView, len: u64) -> FixedSizeBinaryView from { data, nulls } fails { Error }		
+fn		arrow.FixedSizeBinaryView.len	1059	fn FixedSizeBinaryView.len(v: FixedSizeBinaryView) -> u64		
+fn		arrow.FixedSizeBinaryView.byte_width	1062	fn FixedSizeBinaryView.byte_width(v: FixedSizeBinaryView) -> u64		
+fn		arrow.FixedSizeBinaryView.nulls	1065	fn FixedSizeBinaryView.nulls(v: FixedSizeBinaryView) -> NullView from { v }		
+fn		arrow.FixedSizeBinaryView.bytes_at	1068	fn FixedSizeBinaryView.bytes_at(v: FixedSizeBinaryView, i: u64) -> [u8] from { v } requires i < v.len		
+fn		arrow.ListArray.from_parts	1077	fn ListArray.from_parts(move item_field: Field, is_large: bool, move offsets: Buffer, move values: Array, move nulls: NullBuffer, offset: u64, len: u64) -> ListArray fails { Error }		pkg/arrow/arrow_tests.blood:917
+fn		arrow.ListArray.len	1110	fn ListArray.len(a: ListArray) -> u64		
+fn		arrow.ListArray.offset	1113	fn ListArray.offset(a: ListArray) -> u64		
+fn		arrow.ListArray.is_large	1116	fn ListArray.is_large(a: ListArray) -> bool		
+fn		arrow.ListArray.item_field	1119	fn ListArray.item_field(a: ListArray) -> view Field from { a }		
+fn		arrow.ListArray.values	1122	fn ListArray.values(a: ListArray) -> view Array from { a }		
+fn		arrow.ListArray.offsets_bytes	1125	fn ListArray.offsets_bytes(a: ListArray) -> [u8] from { a }		
+fn		arrow.ListArray.nulls_view	1128	fn ListArray.nulls_view(a: ListArray) -> NullView from { a }		
+fn		arrow.ListArray.null_count	1131	fn ListArray.null_count(a: ListArray) -> u64		
+fn		arrow.ListArray.is_valid	1134	fn ListArray.is_valid(a: ListArray, i: u64) -> bool requires i < a.len		
+fn		arrow.ListArray.value_range	1140	fn ListArray.value_range(a: ListArray, i: u64) -> (u64, u64) requires i < a.len	Child element range `(start, end)` in `a.values()` for list row `i`.	
+fn		arrow.ListArray.into_slice	1153	fn ListArray.into_slice(move a: ListArray, offset: u64, len: u64) -> ListArray fails { Error }		
+fn		arrow.ListArray.slice	1167	fn ListArray.slice(a: ListArray, offset: u64, len: u64) -> ListArray fails { Error }		
+fn		arrow.FixedSizeListArray.from_parts	1184	fn FixedSizeListArray.from_parts(move item_field: Field, list_size: i32, move values: Array, move nulls: NullBuffer, offset: u64, len: u64) -> FixedSizeListArray fails { Error }		pkg/arrow/arrow_tests.blood:324
+fn		arrow.FixedSizeListArray.len	1211	fn FixedSizeListArray.len(a: FixedSizeListArray) -> u64		
+fn		arrow.FixedSizeListArray.offset	1214	fn FixedSizeListArray.offset(a: FixedSizeListArray) -> u64		
+fn		arrow.FixedSizeListArray.list_size	1217	fn FixedSizeListArray.list_size(a: FixedSizeListArray) -> u64		
+fn		arrow.FixedSizeListArray.item_field	1220	fn FixedSizeListArray.item_field(a: FixedSizeListArray) -> view Field from { a }		
+fn		arrow.FixedSizeListArray.values	1223	fn FixedSizeListArray.values(a: FixedSizeListArray) -> view Array from { a }		
+fn		arrow.FixedSizeListArray.nulls_view	1226	fn FixedSizeListArray.nulls_view(a: FixedSizeListArray) -> NullView from { a }		
+fn		arrow.FixedSizeListArray.null_count	1229	fn FixedSizeListArray.null_count(a: FixedSizeListArray) -> u64		
+fn		arrow.FixedSizeListArray.is_valid	1232	fn FixedSizeListArray.is_valid(a: FixedSizeListArray, i: u64) -> bool requires i < a.len		
+fn		arrow.FixedSizeListArray.into_slice	1236	fn FixedSizeListArray.into_slice(move a: FixedSizeListArray, offset: u64, len: u64) -> FixedSizeListArray fails { Error }		
+fn		arrow.FixedSizeListArray.slice	1249	fn FixedSizeListArray.slice(a: FixedSizeListArray, offset: u64, len: u64) -> FixedSizeListArray fails { Error }		
+fn		arrow.StructArray.from_parts	1265	fn StructArray.from_parts(move fields: Vec<Field>, move columns: Vec<Array>, move nulls: NullBuffer, len: u64) -> StructArray fails { Error }		pkg/arrow/arrow_tests.blood:283
+fn		arrow.StructArray.len	1282	fn StructArray.len(a: StructArray) -> u64		
+fn		arrow.StructArray.num_fields	1285	fn StructArray.num_fields(a: StructArray) -> u64		
+fn		arrow.StructArray.fields	1288	fn StructArray.fields(a: StructArray) -> [Field] from { a }		
+fn		arrow.StructArray.column	1291	fn StructArray.column(a: StructArray, i: u64) -> view Array from { a } requires i < a.columns.len()		
+fn		arrow.StructArray.nulls_view	1296	fn StructArray.nulls_view(a: StructArray) -> NullView from { a }		
+fn		arrow.StructArray.null_count	1299	fn StructArray.null_count(a: StructArray) -> u64		
+fn		arrow.StructArray.is_valid	1302	fn StructArray.is_valid(a: StructArray, i: u64) -> bool requires i < a.len		
+fn		arrow.StructArray.into_slice	1322	fn StructArray.into_slice(move a: StructArray, offset: u64, len: u64) -> StructArray fails { Error }		
+fn		arrow.StructArray.slice	1329	fn StructArray.slice(a: StructArray, offset: u64, len: u64) -> StructArray fails { Error }		
+fn		arrow.DictionaryArray.from_parts	1402	fn DictionaryArray.from_parts(key_type: DictKeyType, ordered: bool, move keys: PrimitiveArray, move values: Array) -> DictionaryArray fails { Error }		pkg/arrow/arrow_tests.blood:270
+fn		arrow.DictionaryArray.len	1416	fn DictionaryArray.len(a: DictionaryArray) -> u64		
+fn		arrow.DictionaryArray.key_type	1419	fn DictionaryArray.key_type(a: DictionaryArray) -> DictKeyType		
+fn		arrow.DictionaryArray.is_ordered	1422	fn DictionaryArray.is_ordered(a: DictionaryArray) -> bool		
+fn		arrow.DictionaryArray.keys	1425	fn DictionaryArray.keys(a: DictionaryArray) -> view PrimitiveArray from { a }		
+fn		arrow.DictionaryArray.values	1428	fn DictionaryArray.values(a: DictionaryArray) -> view Array from { a }		
+fn		arrow.DictionaryArray.null_count	1431	fn DictionaryArray.null_count(a: DictionaryArray) -> u64		
+fn		arrow.DictionaryArray.is_valid	1434	fn DictionaryArray.is_valid(a: DictionaryArray, i: u64) -> bool requires i < a.keys.len()		
+fn		arrow.DictionaryArray.key_index	1439	fn DictionaryArray.key_index(a: DictionaryArray, i: u64) -> u64 requires i < a.keys.len()	Read the dictionary value index at row `i` (caller guarantees `a.is_valid(i)`).	
+fn		arrow.DictionaryArray.into_slice	1452	fn DictionaryArray.into_slice(move a: DictionaryArray, offset: u64, len: u64) -> DictionaryArray fails { Error }		
+fn		arrow.DictionaryArray.slice	1457	fn DictionaryArray.slice(a: DictionaryArray, offset: u64, len: u64) -> DictionaryArray fails { Error }		
+fn		arrow.Array.len	1467	fn Array.len(a: Array) -> u64		
+fn		arrow.Array.is_empty	1482	fn Array.is_empty(a: Array) -> bool		
+fn		arrow.Array.null_count	1484	fn Array.null_count(a: Array) -> u64		
+fn		arrow.Array.has_nulls	1499	fn Array.has_nulls(a: Array) -> bool		
+fn		arrow.Array.is_valid	1501	fn Array.is_valid(a: Array, i: u64) -> bool requires i < a.len()		
+fn		arrow.Array.is_null	1516	fn Array.is_null(a: Array, i: u64) -> bool requires i < a.len()		
+fn		arrow.Array.data_type	1520	fn Array.data_type(a: Array) -> DataType		
+fn		arrow.Array.into_slice	1581	fn Array.into_slice(move a: Array, offset: u64, len: u64) -> Array fails { Error }	Zero-copy owned slice of any `Array` (O(1) for non-struct arrays when all-valid or all-null; O(len) when partially null; `StructArray` unconditionally recurses, allocating temporary and output column vectors per struct and paying O(len) for any partially null child column).	
+fn		arrow.Array.slice	1596	fn Array.slice(a: Array, offset: u64, len: u64) -> Array fails { Error }	Compact owned slice of any `Array`.	
+fn		arrow.Array.new_empty	1614	fn Array.new_empty(dt: DataType) -> Array fails { Error }	Create an empty (0-length) `Array` matching `dt`.	pkg/arrow/arrow_tests.blood:3262
+> pkg/arrow/batch.blood
+namespace		arrow	2	namespace arrow	Arrow `RecordBatch` (owned) and `BatchLayout` (zero-copy IPC view indexing).	
+struct		arrow.RecordBatch	5	struct RecordBatch { .. }	A two-dimensional columnar table batch pairing a `Schema` with equal-length `Array` columns.	pkg/arrow/arrow_tests.blood:125
+struct		arrow.ColumnSpan	13	struct ColumnSpan { null_start: u64, null_len: u64, null_count: u64, buf1_start: u64, buf1_len: u64, buf2_start: u64, buf2_len: u64 }	Zero-copy byte-range descriptor for a single flat column inside an IPC body buffer.	pkg/arrow/arrow_tests.blood:192
+struct		arrow.BatchLayout	26	struct BatchLayout { .. }	Owned zero-copy layout descriptor for an uncompressed flat IPC RecordBatch. Holds only byte offsets into the source IPC slice; pair with the source `[u8]` to obtain zero-copy `PrimitiveView` / `BinaryView` / `BoolView` columns with zero copies.	pkg/arrow/arrow_tests.blood:554
+fn		arrow.RecordBatch.new	34	fn RecordBatch.new(move schema: Schema, move columns: Vec<Array>) -> RecordBatch fails { Error }	Construct a validated `RecordBatch`, enforcing schema/column count, types, equal row counts, and non-nullable field constraints.	pkg/arrow/arrow_tests.blood:298
+fn		arrow.RecordBatch.with_row_count	40	fn RecordBatch.with_row_count(move schema: Schema, move columns: Vec<Array>, num_rows: u64) -> RecordBatch fails { Error }	Construct a `RecordBatch` with an explicit row count (supports 0-column batches with `num_rows > 0`).	pkg/arrow/arrow_tests.blood:1428
+fn		arrow.RecordBatch.new_empty	66	fn RecordBatch.new_empty(move schema: Schema) -> RecordBatch fails { Error }	Construct a 0-row `RecordBatch` conforming to `schema`.	pkg/arrow/arrow_tests.blood:1526
+fn		arrow.RecordBatch.num_rows	76	fn RecordBatch.num_rows(b: RecordBatch) -> u64		
+fn		arrow.RecordBatch.num_columns	79	fn RecordBatch.num_columns(b: RecordBatch) -> u64		
+fn		arrow.RecordBatch.schema	82	fn RecordBatch.schema(b: RecordBatch) -> view Schema from { b }		
+fn		arrow.RecordBatch.column	85	fn RecordBatch.column(b: RecordBatch, idx: u64) -> view Array from { b } requires idx < b.columns.len()		
+fn		arrow.RecordBatch.column_by_name	90	fn RecordBatch.column_by_name(b: RecordBatch, name: str) -> Option<view Array> from { b }	Look up a column by field name.	
+fn		arrow.RecordBatch.into_slice	99	fn RecordBatch.into_slice(move b: RecordBatch, offset: u64, len: u64) -> RecordBatch fails { Error }	Zero-copy owned slice across all columns (O(columns) with column-vector allocation when all-valid or all-null; also O(len) per partially null column, and recursively for structs).	
+fn		arrow.RecordBatch.slice	108	fn RecordBatch.slice(b: RecordBatch, offset: u64, len: u64) -> RecordBatch fails { Error }	Compact owned slice across all columns.	
+fn		arrow.RecordBatch.project	120	fn RecordBatch.project(b: RecordBatch, indices: [u64]) -> RecordBatch fails { Error }	Select a subset of columns by index.	
+fn		arrow.BatchLayout.from_parts	137	fn BatchLayout.from_parts(move schema: Schema, move columns: Vec<ColumnSpan>, num_rows: u64) -> BatchLayout fails { Error }	Construct a validated `BatchLayout`, enforcing schema validity, column count, and non-nullable / `null_count` invariants for every column span. Bufferless `DataType.Null` columns must carry `null_len == 0` and `null_count == num_rows`.	pkg/arrow/arrow_tests.blood:554
+fn		arrow.BatchLayout.num_rows	164	fn BatchLayout.num_rows(v: BatchLayout) -> u64		
+fn		arrow.BatchLayout.num_columns	167	fn BatchLayout.num_columns(v: BatchLayout) -> u64		
+fn		arrow.BatchLayout.schema	170	fn BatchLayout.schema(v: BatchLayout) -> view Schema from { v }		
+fn		arrow.BatchLayout.column_span	173	fn BatchLayout.column_span(v: BatchLayout, idx: u64) -> ColumnSpan requires idx < v.columns.len()		
+fn		arrow.BatchLayout.primitive_view	191	fn BatchLayout.primitive_view(v: BatchLayout, ipc_bytes: [u8], idx: u64) -> PrimitiveView from { ipc_bytes } fails { Error }	Zero-copy `PrimitiveView` directly borrowing `ipc_bytes`.	
+fn		arrow.BatchLayout.bool_view	205	fn BatchLayout.bool_view(v: BatchLayout, ipc_bytes: [u8], idx: u64) -> BoolView from { ipc_bytes } fails { Error }	Zero-copy `BoolView` directly borrowing `ipc_bytes`.	
+fn		arrow.BatchLayout.binary_view	219	fn BatchLayout.binary_view(v: BatchLayout, ipc_bytes: [u8], idx: u64) -> BinaryView from { ipc_bytes } fails { Error }	Zero-copy `BinaryView` directly borrowing `ipc_bytes`.	
+> pkg/arrow/bitmap.blood
+namespace		arrow	7	namespace arrow	Apache Arrow LSB-first validity and boolean bitmaps.	
+fn		arrow.bit_ceil_bytes	11	fn bit_ceil_bytes(bit_count: u64) -> u64	Minimum byte length required to store `bit_count` bits.	pkg/arrow/array.blood:193
+fn		arrow.get_bit	21	fn get_bit(bytes: [u8], bit_idx: u64) -> bool	Read bit `bit_idx` from raw LSB-first `bytes`.	pkg/arrow/arrow_tests.blood:776
+fn		arrow.set_bit	29	fn set_bit(mut bytes: [u8], bit_idx: u64, val: bool)	Set bit `bit_idx` in `bytes` to `val`.	
+fn		arrow.count_set_bits	50	fn count_set_bits(bytes: [u8], bit_offset: u64, bit_len: u64) -> u64	Count set (1) bits in `bytes` over the bit range `[bit_offset, bit_offset + bit_len)`. Uses 32-byte SIMD `u8x32.popcount` for large bodies and 64-bit `popcount` for words. Traps if `bit_offset + bit_len` overflows `u64` or exceeds `bytes.len() * 8`.	pkg/arrow/arrow_tests.blood:687
+fn		arrow.copy_bit_slice	127	fn copy_bit_slice(src: [u8], src_bit_off: u64, bit_len: u64) -> std.bytes.Bytes	Copy `bit_len` bits starting at `src_bit_off` in `src` into a fresh `std.bytes.Bytes` aligned to bit offset 0, zeroing any unused trailing bits in the last byte. Traps if `src_bit_off + bit_len` overflows `u64` or exceeds `src.len() * 8`.	pkg/arrow/arrow_tests.blood:775
+struct		arrow.NullBuffer	187	struct NullBuffer { .. }	Owned Arrow validity bitmap with bit-level offset and cached null count. When `has_bitmap` is false, all elements are valid and zero heap bytes are allocated.	pkg/arrow/arrow_tests.blood:283
+struct		arrow.NullView	198	struct NullView { .. }	Zero-copy borrowed Arrow validity bitmap view. When `has_bitmap` is false, all elements are valid.	pkg/arrow/arrow_tests.blood:562
+fn		arrow.NullBuffer.none	208	fn NullBuffer.none(len: u64) -> NullBuffer	An absent validity bitmap (all elements valid, zero allocation).	pkg/arrow/arrow_tests.blood:283
+fn		arrow.NullBuffer.from_buffer	213	fn NullBuffer.from_buffer(move buf: Buffer, bit_offset: u64, bit_len: u64) -> NullBuffer fails { Error }	Construct a `NullBuffer` from an owned `Buffer`, validating size and computing null count.	pkg/arrow/ipc/message.blood:1448
+fn		arrow.NullBuffer.from_parts	228	fn NullBuffer.from_parts(move buf: Buffer, bit_offset: u64, bit_len: u64, null_count: u64) -> NullBuffer fails { Error }	Construct a `NullBuffer`, validating buffer length and that `null_count` matches the bitmap.	pkg/arrow/arrow_tests.blood:559
+fn		arrow.NullBuffer.new_valid	241	fn NullBuffer.new_valid(len: u64) -> NullBuffer	All-valid bitmap of length `len` (every bit explicitly materialized as 1).	
+fn		arrow.NullBuffer.new_null	254	fn NullBuffer.new_null(len: u64) -> NullBuffer	All-null bitmap of length `len` (every bit set to 0).	pkg/arrow/arrow_tests.blood:2733
+fn		arrow.NullBuffer.has_bitmap	263	fn NullBuffer.has_bitmap(nb: NullBuffer) -> bool		
+fn		arrow.NullBuffer.len	266	fn NullBuffer.len(nb: NullBuffer) -> u64		
+fn		arrow.NullBuffer.bit_offset	269	fn NullBuffer.bit_offset(nb: NullBuffer) -> u64		
+fn		arrow.NullBuffer.null_count	272	fn NullBuffer.null_count(nb: NullBuffer) -> u64		
+fn		arrow.NullBuffer.valid_count	275	fn NullBuffer.valid_count(nb: NullBuffer) -> u64		
+fn		arrow.NullBuffer.is_valid	278	fn NullBuffer.is_valid(nb: NullBuffer, i: u64) -> bool requires i < nb.bit_len		
+fn		arrow.NullBuffer.is_null	283	fn NullBuffer.is_null(nb: NullBuffer, i: u64) -> bool requires i < nb.bit_len		
+fn		arrow.NullBuffer.raw_bytes	288	fn NullBuffer.raw_bytes(nb: NullBuffer) -> [u8] from { nb }		
+fn		arrow.NullBuffer.view	294	fn NullBuffer.view(nb: NullBuffer) -> NullView from { nb }	Borrow as a zero-copy `NullView`.	
+fn		arrow.NullBuffer.into_slice	305	fn NullBuffer.into_slice(move nb: NullBuffer, offset: u64, len: u64) -> NullBuffer fails { Error }	Zero-copy owned bit-slice (O(1) when all-valid or all-null; O(len) when partially null).	
+fn		arrow.NullBuffer.slice	325	fn NullBuffer.slice(nb: NullBuffer, offset: u64, len: u64) -> NullBuffer fails { Error }	Compact owned bit-slice shifted to bit offset 0.	
+fn		arrow.NullBuffer.to_ipc_bytes	346	fn NullBuffer.to_ipc_bytes(nb: NullBuffer) -> std.bytes.Bytes	Compact to a 0-offset byte buffer suitable for Arrow IPC serialization (empty when no nulls).	
+fn		arrow.NullBuffer.and	391	fn NullBuffer.and(a: NullBuffer, b: NullBuffer) -> NullBuffer fails { Error }	Bitwise AND of two `NullBuffer`s of equal length (valid iff both are valid).	pkg/arrow/arrow_tests.blood:797
+fn		arrow.NullView.none	421	fn NullView.none(anchor: [u8], len: u64) -> NullView from { anchor }	Construct an absent `NullView` (all elements valid), borrowing an empty subslice from `anchor`.	pkg/arrow/arrow_tests.blood:1293
+fn		arrow.NullView.from_slice	426	fn NullView.from_slice(bytes: [u8], bit_offset: u64, bit_len: u64) -> NullView from { bytes } fails { Error }	Construct a `NullView` directly over a borrowed slice.	
+fn		arrow.NullView.from_parts	440	fn NullView.from_parts(bytes: [u8], bit_offset: u64, bit_len: u64, null_count: u64) -> NullView from { bytes } fails { Error }	Construct a `NullView`, validating slice length and that `null_count` matches the bitmap.	pkg/arrow/arrow_tests.blood:562
+fn		arrow.NullView.has_bitmap	453	fn NullView.has_bitmap(v: NullView) -> bool		
+fn		arrow.NullView.len	456	fn NullView.len(v: NullView) -> u64		
+fn		arrow.NullView.bit_offset	459	fn NullView.bit_offset(v: NullView) -> u64		
+fn		arrow.NullView.null_count	462	fn NullView.null_count(v: NullView) -> u64		
+fn		arrow.NullView.raw_bytes	465	fn NullView.raw_bytes(v: NullView) -> [u8] from { v }		
+fn		arrow.NullView.is_valid	468	fn NullView.is_valid(v: NullView, i: u64) -> bool requires i < v.bit_len		
+fn		arrow.NullView.is_null	473	fn NullView.is_null(v: NullView, i: u64) -> bool requires i < v.bit_len		
+fn		arrow.NullView.slice	478	fn NullView.slice(v: NullView, offset: u64, len: u64) -> NullView from { v } fails { Error }	Zero-copy sub-view of `NullView` (O(1) when all-valid or all-null; O(len) when partially null).	
+fn		arrow.NullView.to_owned	498	fn NullView.to_owned(v: NullView) -> NullBuffer	Materialize a `NullView` into a compact 0-offset owned `NullBuffer`.	
+struct		arrow.BitmapBuilder	515	struct BitmapBuilder { .. }	Growable LSB-first bit buffer builder (used for Boolean arrays and lazy validity bitmaps). Keeps an in-register partial byte (`cur_byte` + `cur_bits` in `0..7`) so appending a bit is a shift/OR without byte-indexing `Bytes` on every row.	pkg/arrow/arrow_tests.blood:756
+fn		arrow.BitmapBuilder.new	524	fn BitmapBuilder.new() -> BitmapBuilder		pkg/arrow/builder.blood:469
+fn		arrow.BitmapBuilder.with_capacity	535	fn BitmapBuilder.with_capacity(bit_cap: u64) -> BitmapBuilder		pkg/arrow/arrow_tests.blood:756
+fn		arrow.BitmapBuilder.len	546	fn BitmapBuilder.len(b: BitmapBuilder) -> u64		
+fn		arrow.BitmapBuilder.set_count	549	fn BitmapBuilder.set_count(b: BitmapBuilder) -> u64		
+fn		arrow.BitmapBuilder.append	554	fn BitmapBuilder.append(mut b: BitmapBuilder, val: bool)	Append a single bit (`true` = 1, `false` = 0).	
+fn		arrow.BitmapBuilder.append_n	570	fn BitmapBuilder.append_n(mut b: BitmapBuilder, n: u64, val: bool)	Bulk-append `n` copies of `val` (`true` = 1s, `false` = 0s).	
+fn		arrow.BitmapBuilder.finish_buffer	621	fn BitmapBuilder.finish_buffer(move b: BitmapBuilder) -> Buffer	Finalize into a `Buffer` (flush partial trailing byte if present).	
+fn		arrow.BitmapBuilder.finish_nulls	629	fn BitmapBuilder.finish_nulls(move b: BitmapBuilder) -> NullBuffer	Finalize into a `NullBuffer`.	
+struct		arrow.NullBuilder	648	struct NullBuilder { .. }	Lazy validity bitmap builder: allocates ZERO bytes until the first null is appended.	pkg/arrow/arrow_tests.blood:779
+fn		arrow.NullBuilder.new	656	fn NullBuilder.new() -> NullBuilder		pkg/arrow/builder.blood:19
+fn		arrow.NullBuilder.with_capacity	661	fn NullBuilder.with_capacity(cap: u64) -> NullBuilder		pkg/arrow/arrow_tests.blood:779
+fn		arrow.NullBuilder.len	666	fn NullBuilder.len(nb: NullBuilder) -> u64		
+fn		arrow.NullBuilder.append_valid	669	fn NullBuilder.append_valid(mut nb: NullBuilder)		
+fn		arrow.NullBuilder.append_n_valid	677	fn NullBuilder.append_n_valid(mut nb: NullBuilder, n: u64)		
+fn		arrow.NullBuilder.append_null	685	fn NullBuilder.append_null(mut nb: NullBuilder)		
+fn		arrow.NullBuilder.append_n_null	697	fn NullBuilder.append_n_null(mut nb: NullBuilder, n: u64)		
+fn		arrow.NullBuilder.finish	713	fn NullBuilder.finish(move nb: NullBuilder) -> NullBuffer	Returns an absent `NullBuffer` (0 bytes allocated) if no nulls were appended, or the materialized bitmap otherwise.	
+> pkg/arrow/buffer.blood
+namespace		arrow	6	namespace arrow	Contiguous Arrow byte buffers (`Buffer` owned, `BufferView` zero-copy borrowed).	
+struct		arrow.Buffer	10	struct Buffer { .. }	Owned byte buffer with an active byte window `[offset, offset + len)`. Slicing via `into_slice` adjusts `offset` and `len` in O(1) without copying.	pkg/arrow/arrow_tests.blood:287
+struct		arrow.BufferView	18	struct BufferView { .. }	Zero-copy borrowed byte buffer view.	
+fn		arrow.Buffer.empty	24	fn Buffer.empty() -> Buffer	Empty owned buffer (allocates nothing).	pkg/arrow/arrow_tests.blood:287
+fn		arrow.Buffer.with_capacity	30	fn Buffer.with_capacity(cap: u64) -> Buffer	Owned buffer with preallocated capacity and length 0.	
+fn		arrow.Buffer.zeroed	36	fn Buffer.zeroed(len: u64) -> Buffer	Owned buffer of `len` zero-initialized bytes.	pkg/arrow/arrow_tests.blood:287
+fn		arrow.Buffer.from_bytes	42	fn Buffer.from_bytes(move bytes: std.bytes.Bytes) -> Buffer	Adopts a `std.bytes.Bytes` directly with zero copies.	pkg/arrow/arrow_tests.blood:295
+fn		arrow.Buffer.from_slice	49	fn Buffer.from_slice(src: [u8]) -> Buffer	Copies a `[u8]` slice into a new owned `Buffer`.	pkg/arrow/arrow_tests.blood:559
+fn		arrow.Buffer.len	60	fn Buffer.len(b: Buffer) -> u64	Active byte length of `b`.	
+fn		arrow.Buffer.is_empty	66	fn Buffer.is_empty(b: Buffer) -> bool	True iff `b` has zero active bytes.	
+fn		arrow.Buffer.as_bytes	72	fn Buffer.as_bytes(b: Buffer) -> [u8] from { b }	Borrow the active byte slice `[offset..offset + len]` without copying.	
+fn		arrow.Buffer.view	78	fn Buffer.view(b: Buffer) -> BufferView from { b }	Borrow as a zero-copy `BufferView`.	
+fn		arrow.Buffer.into_slice	84	fn Buffer.into_slice(move b: Buffer, start: u64, len: u64) -> Buffer fails { Error }	O(1) zero-copy owned slice: narrows the active window in place.	
+fn		arrow.Buffer.slice	93	fn Buffer.slice(b: Buffer, start: u64, len: u64) -> Buffer fails { Error }	Copies the subrange `[start..start + len]` into a compact owned `Buffer`.	
+fn		arrow.Buffer.eq_bytes	103	fn Buffer.eq_bytes(a: Buffer, b: Buffer) -> bool	Exact byte-for-byte equality of active windows.	
+fn		arrow.BufferView.from_slice	111	fn BufferView.from_slice(data: [u8]) -> BufferView from { data }	Construct a `BufferView` directly over a borrowed `[u8]` slice.	
+fn		arrow.BufferView.len	116	fn BufferView.len(v: BufferView) -> u64		
+fn		arrow.BufferView.is_empty	121	fn BufferView.is_empty(v: BufferView) -> bool		
+fn		arrow.BufferView.as_bytes	126	fn BufferView.as_bytes(v: BufferView) -> [u8] from { v }		
+fn		arrow.BufferView.slice	132	fn BufferView.slice(v: BufferView, start: u64, len: u64) -> BufferView from { v } fails { Error }	O(1) zero-copy sub-view.	
+fn		arrow.BufferView.to_owned	141	fn BufferView.to_owned(v: BufferView) -> Buffer	Materialize a `BufferView` into an owned `Buffer`.	
+fn		arrow.align_up	148	fn align_up(n: u64, align: u64) -> u64 fails { Error }	Round `n` up to a multiple of `align` (`0`, `1`, or a power of two; `0` and `1` return `n`). Fails with `Error.InvalidBuffer` on other alignments, or `Error.IntegerOverflow` on overflow.	pkg/arrow/arrow_tests.blood:690
+fn		arrow.pad_bytes_to	165	fn pad_bytes_to(mut out: std.bytes.Bytes, align: u64) requires align <= 1u64 || (align & (align - 1u64)) == 0u64	Pad `out` with zero bytes until `out.len()` is a multiple of `align` (`0`, `1`, or a power of two; `0` and `1` are no-ops).	pkg/arrow/arrow_tests.blood:442
+fn		arrow.checked_mul_u64	179	fn checked_mul_u64(a: u64, b: u64) -> u64 fails { Error }	Safe checked multiplication of two `u64` values.	pkg/arrow/arrow_tests.blood:1251
+fn		arrow.checked_add_u64	185	fn checked_add_u64(a: u64, b: u64) -> u64 fails { Error }	Safe checked addition of two `u64` values.	pkg/arrow/arrow_tests.blood:1249
+> pkg/arrow/builder.blood
+namespace		arrow	5	namespace arrow	High-performance Apache Arrow array builders and bulk constructors.	
+struct		arrow.Int32Builder	11	struct Int32Builder { .. }		pkg/arrow/arrow_tests.blood:1010
+fn		arrow.Int32Builder.new	18	fn Int32Builder.new() -> Int32Builder		pkg/arrow/arrow_tests.blood:1302
+fn		arrow.Int32Builder.with_capacity	23	fn Int32Builder.with_capacity(cap: u64) -> Int32Builder		pkg/arrow/arrow_tests.blood:1010
+fn		arrow.Int32Builder.len	32	fn Int32Builder.len(b: Int32Builder) -> u64		
+fn		arrow.Int32Builder.append	35	fn Int32Builder.append(mut b: Int32Builder, v: i32)		
+fn		arrow.Int32Builder.append_null	42	fn Int32Builder.append_null(mut b: Int32Builder)		
+fn		arrow.Int32Builder.append_option	49	fn Int32Builder.append_option(mut b: Int32Builder, v: Option<i32>)		
+fn		arrow.Int32Builder.append_slice	58	fn Int32Builder.append_slice(mut b: Int32Builder, xs: [i32])	Bulk-append a contiguous `[i32]` slice with a single reserve and 4x unrolled stores.	
+fn		arrow.Int32Builder.finish_as	94	fn Int32Builder.finish_as(move b: Int32Builder, move dt: DataType) -> Array fails { Error }	Finish as a 4-byte primitive type; fails `Error.TypeMismatch` if `dt` is not one.	
+fn		arrow.Int32Builder.finish	99	fn Int32Builder.finish(move b: Int32Builder) -> Array		
+struct		arrow.Int64Builder	115	struct Int64Builder { .. }		pkg/arrow/arrow_tests.blood:275
+fn		arrow.Int64Builder.new	122	fn Int64Builder.new() -> Int64Builder		pkg/arrow/arrow_tests.blood:1314
+fn		arrow.Int64Builder.with_capacity	127	fn Int64Builder.with_capacity(cap: u64) -> Int64Builder		pkg/arrow/arrow_tests.blood:275
+fn		arrow.Int64Builder.len	136	fn Int64Builder.len(b: Int64Builder) -> u64		
+fn		arrow.Int64Builder.append	139	fn Int64Builder.append(mut b: Int64Builder, v: i64)		
+fn		arrow.Int64Builder.append_null	146	fn Int64Builder.append_null(mut b: Int64Builder)		
+fn		arrow.Int64Builder.append_option	153	fn Int64Builder.append_option(mut b: Int64Builder, v: Option<i64>)		
+fn		arrow.Int64Builder.append_slice	161	fn Int64Builder.append_slice(mut b: Int64Builder, xs: [i64])		
+fn		arrow.Int64Builder.finish_as	186	fn Int64Builder.finish_as(move b: Int64Builder, move dt: DataType) -> Array fails { Error }	Finish as an 8-byte primitive type; fails `Error.TypeMismatch` if `dt` is not one.	
+fn		arrow.Int64Builder.finish	191	fn Int64Builder.finish(move b: Int64Builder) -> Array		
+struct		arrow.UInt8Builder	207	struct UInt8Builder { .. }		pkg/arrow/arrow_tests.blood:2092
+fn		arrow.UInt8Builder.with_capacity	214	fn UInt8Builder.with_capacity(cap: u64) -> UInt8Builder		pkg/arrow/arrow_tests.blood:2092
+fn		arrow.UInt8Builder.append	219	fn UInt8Builder.append(mut b: UInt8Builder, v: u8)		
+fn		arrow.UInt8Builder.append_null	226	fn UInt8Builder.append_null(mut b: UInt8Builder)		
+fn		arrow.UInt8Builder.append_slice	232	fn UInt8Builder.append_slice(mut b: UInt8Builder, xs: [u8])		
+fn		arrow.UInt8Builder.finish	239	fn UInt8Builder.finish(move b: UInt8Builder) -> Array		
+struct		arrow.UInt32Builder	251	struct UInt32Builder { .. }		pkg/arrow/arrow_tests.blood:2161
+fn		arrow.UInt32Builder.with_capacity	258	fn UInt32Builder.with_capacity(cap: u64) -> UInt32Builder		pkg/arrow/arrow_tests.blood:2161
+fn		arrow.UInt32Builder.append	263	fn UInt32Builder.append(mut b: UInt32Builder, v: u32)		
+fn		arrow.UInt32Builder.append_null	270	fn UInt32Builder.append_null(mut b: UInt32Builder)		
+fn		arrow.UInt32Builder.finish	276	fn UInt32Builder.finish(move b: UInt32Builder) -> Array		
+struct		arrow.UInt64Builder	288	struct UInt64Builder { .. }		pkg/arrow/arrow_tests.blood:2177
+fn		arrow.UInt64Builder.with_capacity	295	fn UInt64Builder.with_capacity(cap: u64) -> UInt64Builder		pkg/arrow/arrow_tests.blood:2177
+fn		arrow.UInt64Builder.append	300	fn UInt64Builder.append(mut b: UInt64Builder, v: u64)		
+fn		arrow.UInt64Builder.append_null	307	fn UInt64Builder.append_null(mut b: UInt64Builder)		
+fn		arrow.UInt64Builder.finish	313	fn UInt64Builder.finish(move b: UInt64Builder) -> Array		
+struct		arrow.Float32Builder	329	struct Float32Builder { .. }		
+fn		arrow.Float32Builder.new	336	fn Float32Builder.new() -> Float32Builder		
+fn		arrow.Float32Builder.with_capacity	341	fn Float32Builder.with_capacity(cap: u64) -> Float32Builder		
+fn		arrow.Float32Builder.len	350	fn Float32Builder.len(b: Float32Builder) -> u64		
+fn		arrow.Float32Builder.append	353	fn Float32Builder.append(mut b: Float32Builder, v: f32)		
+fn		arrow.Float32Builder.append_null	360	fn Float32Builder.append_null(mut b: Float32Builder)		
+fn		arrow.Float32Builder.finish	366	fn Float32Builder.finish(move b: Float32Builder) -> Array		
+struct		arrow.Float64Builder	378	struct Float64Builder { .. }		pkg/arrow/arrow_tests.blood:955
+fn		arrow.Float64Builder.new	385	fn Float64Builder.new() -> Float64Builder		
+fn		arrow.Float64Builder.with_capacity	390	fn Float64Builder.with_capacity(cap: u64) -> Float64Builder		pkg/arrow/arrow_tests.blood:955
+fn		arrow.Float64Builder.len	399	fn Float64Builder.len(b: Float64Builder) -> u64		
+fn		arrow.Float64Builder.append	402	fn Float64Builder.append(mut b: Float64Builder, v: f64)		
+fn		arrow.Float64Builder.append_null	409	fn Float64Builder.append_null(mut b: Float64Builder)		
+fn		arrow.Float64Builder.append_option	416	fn Float64Builder.append_option(mut b: Float64Builder, v: Option<f64>)		
+fn		arrow.Float64Builder.append_slice	424	fn Float64Builder.append_slice(mut b: Float64Builder, xs: [f64])		
+fn		arrow.Float64Builder.finish	445	fn Float64Builder.finish(move b: Float64Builder) -> Array		
+struct		arrow.BooleanBuilder	461	struct BooleanBuilder { .. }		pkg/arrow/arrow_tests.blood:870
+fn		arrow.BooleanBuilder.new	468	fn BooleanBuilder.new() -> BooleanBuilder		
+fn		arrow.BooleanBuilder.with_capacity	473	fn BooleanBuilder.with_capacity(cap: u64) -> BooleanBuilder		pkg/arrow/arrow_tests.blood:870
+fn		arrow.BooleanBuilder.len	478	fn BooleanBuilder.len(b: BooleanBuilder) -> u64		
+fn		arrow.BooleanBuilder.append	481	fn BooleanBuilder.append(mut b: BooleanBuilder, v: bool)		
+fn		arrow.BooleanBuilder.append_null	488	fn BooleanBuilder.append_null(mut b: BooleanBuilder)		
+fn		arrow.BooleanBuilder.append_option	495	fn BooleanBuilder.append_option(mut b: BooleanBuilder, v: Option<bool>)		
+fn		arrow.BooleanBuilder.finish	502	fn BooleanBuilder.finish(move b: BooleanBuilder) -> Array		
+struct		arrow.StringBuilder	516	struct StringBuilder { .. }		pkg/arrow/arrow_tests.blood:302
+fn		arrow.StringBuilder.new	524	fn StringBuilder.new() -> StringBuilder		
+fn		arrow.StringBuilder.with_capacity	531	fn StringBuilder.with_capacity(item_cap: u64, data_cap: u64) -> StringBuilder		pkg/arrow/arrow_tests.blood:302
+fn		arrow.StringBuilder.len	543	fn StringBuilder.len(b: StringBuilder) -> u64		
+fn		arrow.StringBuilder.append	561	fn StringBuilder.append(mut b: StringBuilder, s: str) fails { Error }		
+fn		arrow.StringBuilder.append_slice	573	fn StringBuilder.append_slice(mut b: StringBuilder, xs: [str]) fails { Error }	Bulk-append a slice of strings with one exact offset & data reserve and zero per-row offset COW checks.	
+fn		arrow.StringBuilder.append_null	599	fn StringBuilder.append_null(mut b: StringBuilder)		
+fn		arrow.StringBuilder.append_option	607	fn StringBuilder.append_option(mut b: StringBuilder, s: Option<str>) fails { Error }		
+fn		arrow.StringBuilder.finish	614	fn StringBuilder.finish(move b: StringBuilder) -> Array		
+struct		arrow.LargeStringBuilder	625	struct LargeStringBuilder { .. }		
+fn		arrow.LargeStringBuilder.with_capacity	633	fn LargeStringBuilder.with_capacity(item_cap: u64, data_cap: u64) -> LargeStringBuilder		
+fn		arrow.LargeStringBuilder.append	645	fn LargeStringBuilder.append(mut b: LargeStringBuilder, s: str)		
+fn		arrow.LargeStringBuilder.append_null	653	fn LargeStringBuilder.append_null(mut b: LargeStringBuilder)		
+fn		arrow.LargeStringBuilder.finish	659	fn LargeStringBuilder.finish(move b: LargeStringBuilder) -> Array		
+struct		arrow.BinaryBuilder	670	struct BinaryBuilder { .. }		pkg/arrow/arrow_tests.blood:1274
+fn		arrow.BinaryBuilder.with_capacity	678	fn BinaryBuilder.with_capacity(item_cap: u64, data_cap: u64) -> BinaryBuilder		pkg/arrow/arrow_tests.blood:1274
+fn		arrow.BinaryBuilder.append	690	fn BinaryBuilder.append(mut b: BinaryBuilder, xs: [u8]) fails { Error }		
+fn		arrow.BinaryBuilder.append_null	701	fn BinaryBuilder.append_null(mut b: BinaryBuilder)		
+fn		arrow.BinaryBuilder.finish	707	fn BinaryBuilder.finish(move b: BinaryBuilder) -> Array		
+fn		arrow.Array.from_i32s	722	fn Array.from_i32s(xs: [i32]) -> Array		pkg/arrow/arrow_tests.blood:270
+fn		arrow.Array.from_i64s	728	fn Array.from_i64s(xs: [i64]) -> Array		pkg/arrow/arrow_tests.blood:330
+fn		arrow.Array.from_f64s	734	fn Array.from_f64s(xs: [f64]) -> Array		pkg/arrow/arrow_tests.blood:1192
+fn		arrow.Array.from_u8s	740	fn Array.from_u8s(xs: [u8]) -> Array		pkg/arrow/arrow_tests.blood:3908
+fn		arrow.Array.from_bools	746	fn Array.from_bools(xs: [bool]) -> Array		
+fn		arrow.Array.from_strs	754	fn Array.from_strs(xs: [str]) -> Array fails { Error }		pkg/arrow/arrow_tests.blood:272
+fn		arrow.Array.from_i64_options	760	fn Array.from_i64_options(xs: [Option<i64>]) -> Array		pkg/arrow/arrow_tests.blood:856
+fn		arrow.Array.from_f64_options	768	fn Array.from_f64_options(xs: [Option<f64>]) -> Array		
+fn		arrow.Array.from_str_options	776	fn Array.from_str_options(xs: [Option<str>]) -> Array fails { Error }		pkg/arrow/arrow_tests.blood:886
+struct		arrow.Int8Builder	787	struct Int8Builder { .. }		pkg/arrow/arrow_tests.blood:1063
+fn		arrow.Int8Builder.with_capacity	794	fn Int8Builder.with_capacity(cap: u64) -> Int8Builder		pkg/arrow/arrow_tests.blood:1063
+fn		arrow.Int8Builder.append	799	fn Int8Builder.append(mut b: Int8Builder, v: i8)		
+fn		arrow.Int8Builder.append_null	806	fn Int8Builder.append_null(mut b: Int8Builder)		
+fn		arrow.Int8Builder.finish	812	fn Int8Builder.finish(move b: Int8Builder) -> Array		
+struct		arrow.Int16Builder	824	struct Int16Builder { .. }		pkg/arrow/arrow_tests.blood:1070
+fn		arrow.Int16Builder.with_capacity	831	fn Int16Builder.with_capacity(cap: u64) -> Int16Builder		pkg/arrow/arrow_tests.blood:1070
+fn		arrow.Int16Builder.append	836	fn Int16Builder.append(mut b: Int16Builder, v: i16)		
+fn		arrow.Int16Builder.append_null	843	fn Int16Builder.append_null(mut b: Int16Builder)		
+fn		arrow.Int16Builder.finish	849	fn Int16Builder.finish(move b: Int16Builder) -> Array		
+struct		arrow.UInt16Builder	861	struct UInt16Builder { .. }		pkg/arrow/arrow_tests.blood:1074
+fn		arrow.UInt16Builder.with_capacity	868	fn UInt16Builder.with_capacity(cap: u64) -> UInt16Builder		pkg/arrow/arrow_tests.blood:1074
+fn		arrow.UInt16Builder.append	873	fn UInt16Builder.append(mut b: UInt16Builder, v: u16)		
+fn		arrow.UInt16Builder.append_null	880	fn UInt16Builder.append_null(mut b: UInt16Builder)		
+fn		arrow.UInt16Builder.finish	886	fn UInt16Builder.finish(move b: UInt16Builder) -> Array		
+struct		arrow.FixedSizeBinaryBuilder	898	struct FixedSizeBinaryBuilder { .. }		pkg/arrow/arrow_tests.blood:1078
+fn		arrow.FixedSizeBinaryBuilder.with_capacity	905	fn FixedSizeBinaryBuilder.with_capacity(byte_width: i32, item_cap: u64) -> FixedSizeBinaryBuilder fails { Error }		pkg/arrow/arrow_tests.blood:1078
+fn		arrow.FixedSizeBinaryBuilder.append	916	fn FixedSizeBinaryBuilder.append(mut b: FixedSizeBinaryBuilder, xs: [u8]) fails { Error }		
+fn		arrow.FixedSizeBinaryBuilder.append_null	923	fn FixedSizeBinaryBuilder.append_null(mut b: FixedSizeBinaryBuilder)		
+fn		arrow.FixedSizeBinaryBuilder.finish	930	fn FixedSizeBinaryBuilder.finish(move b: FixedSizeBinaryBuilder) -> Array		
+> pkg/arrow/compute.blood
+namespace		arrow	7	namespace arrow	SIMD/SWAR columnar scan, aggregation, predicate, filter, and gather kernels.	
+fn		arrow.sum_i64_view	113	fn sum_i64_view(v: PrimitiveView) -> Option<i64> fails { Error }	Sum all valid `i64` elements in a `PrimitiveView` (wrapping 64-bit arithmetic). Returns `.None` if all elements are null or the view is empty.	pkg/arrow/arrow_tests.blood:696
+fn		arrow.sum_i64	125	fn sum_i64(a: Array) -> Option<i64> fails { Error }	Sum all valid `i64` elements in an `Array`.	pkg/arrow/arrow_tests.blood:865
+fn		arrow.sum_i32_view	137	fn sum_i32_view(v: PrimitiveView) -> Option<i64> fails { Error }	Sum all valid `i32` elements in a `PrimitiveView` into `i64` (avoiding 32-bit overflow).	pkg/arrow/arrow_tests.blood:4226
+fn		arrow.sum_i32	194	fn sum_i32(a: Array) -> Option<i64> fails { Error }	Sum all valid `i32` elements in an `Array` (widened to `i64`).	pkg/arrow/arrow_tests.blood:1038
+fn		arrow.sum_i32_wrapping_view	206	fn sum_i32_wrapping_view(v: PrimitiveView) -> Option<i32> fails { Error }	Sum all valid `i32` elements using `simd<i32, 8>` (wrapping 32-bit sum).	pkg/arrow/arrow_tests.blood:1183
+fn		arrow.sum_f64_view	283	fn sum_f64_view(v: PrimitiveView) -> Option<f64> fails { Error }	Sum all valid `f64` elements using 2x `simd<f64, 4>` accumulators on the non-null fast path.	pkg/arrow/arrow_tests.blood:1232
+fn		arrow.sum_f64	354	fn sum_f64(a: Array) -> Option<f64> fails { Error }	Sum all valid `f64` elements in an `Array`.	pkg/arrow/arrow_tests.blood:984
+fn		arrow.min_i64_view	366	fn min_i64_view(v: PrimitiveView) -> Option<i64> fails { Error }	Minimum valid `i64` element.	pkg/arrow/arrow_tests.blood:699
+fn		arrow.max_i64_view	397	fn max_i64_view(v: PrimitiveView) -> Option<i64> fails { Error }	Maximum valid `i64` element.	pkg/arrow/arrow_tests.blood:987
+fn		arrow.gt_i64_view	501	fn gt_i64_view(v: PrimitiveView, threshold: i64) -> BooleanArray fails { Error }	Compute a `BooleanArray` mask where `v[i] > threshold` (null inputs stay null).	pkg/arrow/arrow_tests.blood:994
+fn		arrow.ge_i64_view	507	fn ge_i64_view(v: PrimitiveView, threshold: i64) -> BooleanArray fails { Error }	Compute a `BooleanArray` mask where `v[i] >= threshold` (null inputs stay null).	pkg/arrow/arrow_tests.blood:1043
+fn		arrow.lt_i64_view	525	fn lt_i64_view(v: PrimitiveView, threshold: i64) -> BooleanArray fails { Error }	Compute a `BooleanArray` mask where `v[i] < threshold` (null inputs stay null).	pkg/arrow/arrow_tests.blood:1044
+fn		arrow.eq_i64_view	531	fn eq_i64_view(v: PrimitiveView, target: i64) -> BooleanArray fails { Error }	Compute a `BooleanArray` mask where `v[i] == target` (null inputs stay null).	pkg/arrow/arrow_tests.blood:1045
+fn		arrow.gt_f64_view	537	fn gt_f64_view(v: PrimitiveView, threshold: f64) -> BooleanArray fails { Error }	Compute a `BooleanArray` mask where `v[i] > threshold` for `f64` using `simd<f64, 4>`.	pkg/arrow/arrow_tests.blood:1193
+fn		arrow.filter_sum_i64_view	577	fn filter_sum_i64_view(values: PrimitiveView, keys: PrimitiveView, threshold: i64) -> (i64, u64) fails { Error }	Fused filter+sum: sum `values[i]` for all rows where both `keys[i]` and `values[i]` are non-null and `keys[i] > threshold`. Zero intermediate mask allocation.	pkg/arrow/arrow_tests.blood:702
+fn		arrow.filter_primitive	821	fn filter_primitive(a: PrimitiveArray, mask: BoolView) -> PrimitiveArray fails { Error }	Filter a `PrimitiveArray` by a `BoolView` mask (null mask entries are treated as false).	pkg/arrow/arrow_tests.blood:837
+fn		arrow.filter_binary	900	fn filter_binary(a: BinaryArray, mask: BoolView) -> BinaryArray fails { Error }	Filter a `BinaryArray` (Utf8 / LargeUtf8 / Binary / LargeBinary) by a `BoolView` mask.	
+fn		arrow.filter_boolean	946	fn filter_boolean(a: BooleanArray, mask: BoolView) -> BooleanArray fails { Error }	Filter a `BooleanArray` by a `BoolView` mask.	
+fn		arrow.filter_array	973	fn filter_array(a: Array, mask: BoolView) -> Array fails { Error }	Filter any supported `Array` by a `BoolView` mask.	
+fn		arrow.filter_batch	988	fn filter_batch(b: RecordBatch, mask: BoolView) -> RecordBatch fails { Error }	Filter every column of a `RecordBatch` by a `BoolView` mask.	pkg/arrow/arrow_tests.blood:1001
+fn		arrow.count_bytes_eq_view	1004	fn count_bytes_eq_view(v: BinaryView, needle: [u8]) -> u64	Count how many valid rows in a `BinaryView` equal `needle` byte-for-byte, zero allocations.	pkg/arrow/arrow_tests.blood:705
+fn		arrow.total_bytes_len_view	1082	fn total_bytes_len_view(v: BinaryView) -> u64	Sum the byte lengths of all valid rows in a `BinaryView`, zero allocations.	pkg/arrow/arrow_tests.blood:1600
+> pkg/arrow/error.blood
+namespace		arrow	3	namespace arrow	Closed error set for `arrow`: schema validation, array construction, slicing, compute operations, FlatBuffers decoding, and Arrow IPC framing/compression.	
+enum		arrow.Error	6	enum Error { UnexpectedEof, InvalidMagic, InvalidFlatBuffer, InvalidHeader, InvalidSchema, InvalidBatch, InvalidBuffer, InvalidUtf8, InvalidOffset, TypeMismatch, ColumnCountMismatch, LengthMismatch, OutOfBounds, UnsupportedType, UnsupportedCompression, CompressionFailed, .. }		pkg/arrow/arrow_tests.blood:76
+variant		arrow.Error.UnexpectedEof	8	Error.UnexpectedEof	Input ended before the expected header, message, buffer, or footer completed. One of the 21 values that `Error` can be.	pkg/arrow/ipc/file.blood:161
+variant		arrow.Error.InvalidMagic	10	Error.InvalidMagic	IPC file magic (`ARROW1`) or continuation marker (`0xFFFFFFFF`) was missing or invalid. One of the 21 values that `Error` can be.	pkg/arrow/ipc/file.blood:163
+variant		arrow.Error.InvalidFlatBuffer	12	Error.InvalidFlatBuffer	FlatBuffers table, vtable, vector, or string offset was out of bounds or malformed. One of the 21 values that `Error` can be.	pkg/arrow/flatbuf.blood:25
+variant		arrow.Error.InvalidHeader	14	Error.InvalidHeader	IPC message or file footer metadata was invalid, including overlapping or zero-metadata file blocks. One of the 21 values that `Error` can be.	pkg/arrow/ipc/file.blood:167
+variant		arrow.Error.InvalidSchema	16	Error.InvalidSchema	Schema definition was invalid (unsupported endianness, bad field definition, etc.). One of the 21 values that `Error` can be.	pkg/arrow/array.blood:980
+variant		arrow.Error.InvalidBatch	18	Error.InvalidBatch	RecordBatch or DictionaryBatch metadata did not match the schema or constraints. One of the 21 values that `Error` can be.	pkg/arrow/ipc/file.blood:198
+variant		arrow.Error.InvalidBuffer	20	Error.InvalidBuffer	Buffer bounds, alignment, length, or size were invalid, or non-empty IPC buffer ranges overlapped. One of the 21 values that `Error` can be.	pkg/arrow/array.blood:194
+variant		arrow.Error.InvalidUtf8	22	Error.InvalidUtf8	Utf8 or LargeUtf8 array contained invalid UTF-8 bytes. One of the 21 values that `Error` can be.	pkg/arrow/array.blood:654
+variant		arrow.Error.InvalidOffset	24	Error.InvalidOffset	Variable-width offset buffer was empty, negative, non-monotonic, or out of range. One of the 21 values that `Error` can be.	pkg/arrow/array.blood:556
+variant		arrow.Error.TypeMismatch	26	Error.TypeMismatch	Array data type did not match the expected type or schema field. One of the 21 values that `Error` can be.	pkg/arrow/array.blood:322
+variant		arrow.Error.ColumnCountMismatch	28	Error.ColumnCountMismatch	RecordBatch column count did not match schema field count. One of the 21 values that `Error` can be.	pkg/arrow/array.blood:1271
+variant		arrow.Error.LengthMismatch	30	Error.LengthMismatch	Column or argument lengths did not match. One of the 21 values that `Error` can be.	pkg/arrow/array.blood:197
+variant		arrow.Error.OutOfBounds	32	Error.OutOfBounds	Slice range or index was out of bounds. One of the 21 values that `Error` can be.	pkg/arrow/array.blood:178
+variant		arrow.Error.UnsupportedType	34	Error.UnsupportedType	Arrow data type, metadata version, or feature is not supported. One of the 21 values that `Error` can be.	pkg/arrow/compute.blood:983
+variant		arrow.Error.UnsupportedCompression	36	Error.UnsupportedCompression	IPC body compression codec or method is not supported. One of the 21 values that `Error` can be.	pkg/arrow/ipc/message.blood:984
+variant		arrow.Error.CompressionFailed	38	Error.CompressionFailed	LZ4_FRAME or ZSTD compression or decompression failed or produced a wrong size. One of the 21 values that `Error` can be.	pkg/arrow/ipc/message.blood:952
+variant		arrow.Error.DictionaryNotFound	40	Error.DictionaryNotFound	Dictionary ID referenced by a field was not found in the stream or file. One of the 21 values that `Error` can be.	pkg/arrow/ipc/message.blood:1574
+variant		arrow.Error.SizeLimit	42	Error.SizeLimit	Declared size, owned record/collection metadata or data, or dictionary metadata/data/work exceeded a configured limit. One of the 21 values that `Error` can be.	pkg/arrow/ipc/file.blood:86
+variant		arrow.Error.DepthLimit	44	Error.DepthLimit	Nested schema or FlatBuffers table exceeded the maximum nesting depth. One of the 21 values that `Error` can be.	pkg/arrow/ipc/message.blood:1489
+variant		arrow.Error.IntegerOverflow	46	Error.IntegerOverflow	Arithmetic overflow while computing offsets, lengths, or capacities. One of the 21 values that `Error` can be.	pkg/arrow/buffer.blood:157
+variant		arrow.Error.NullabilityViolation	48	Error.NullabilityViolation	Non-nullable field contained one or more null values. One of the 21 values that `Error` can be.	pkg/arrow/array.blood:1090
+> pkg/arrow/flatbuf.blood
+namespace		arrow	6	namespace arrow	Pure-Blood, bounds-checked FlatBuffers reader (`FbTable`) and builder (`FbBuilder`).	
+struct		arrow.FbTable	14	struct FbTable { .. }	Borrowed FlatBuffers table positioned at `pos` inside `buf`, with validated vtable bounds.	pkg/arrow/arrow_tests.blood:511
+fn		arrow.FbTable.at	23	fn FbTable.at(buf: [u8], pos: u64) -> FbTable from { buf } fails { Error }	Parse a FlatBuffers table located at byte offset `pos` in `buf`.	pkg/arrow/arrow_tests.blood:2388
+fn		arrow.FbTable.root	48	fn FbTable.root(buf: [u8]) -> FbTable from { buf } fails { Error }	Parse the root table of a FlatBuffer message (first 4 bytes are root uoffset).	pkg/arrow/arrow_tests.blood:512
+fn		arrow.FbTable.field_pos	85	fn FbTable.field_pos(t: FbTable, voff: u64) -> Option<u64> fails { Error }	Resolve vtable slot `voff` (e.g. 4, 6, 8, ...) to a byte position inside `t.buf`, returning `.None` if absent (default value). Verifies `voff` is an even slot `>= 4` and at least one byte lies inside `t.obj_len`.	
+fn		arrow.FbTable.get_u8	100	fn FbTable.get_u8(t: FbTable, voff: u64, default_val: u8) -> u8 fails { Error }		
+fn		arrow.FbTable.get_i8	105	fn FbTable.get_i8(t: FbTable, voff: u64, default_val: i8) -> i8 fails { Error }		
+fn		arrow.FbTable.get_bool	109	fn FbTable.get_bool(t: FbTable, voff: u64, default_val: bool) -> bool fails { Error }		
+fn		arrow.FbTable.get_i16	114	fn FbTable.get_i16(t: FbTable, voff: u64, default_val: i16) -> i16 fails { Error }		
+fn		arrow.FbTable.get_i32	119	fn FbTable.get_i32(t: FbTable, voff: u64, default_val: i32) -> i32 fails { Error }		
+fn		arrow.FbTable.get_i64	124	fn FbTable.get_i64(t: FbTable, voff: u64, default_val: i64) -> i64 fails { Error }		
+fn		arrow.FbTable.get_table	130	fn FbTable.get_table(t: FbTable, voff: u64) -> Option<FbTable> from { t } fails { Error }	Follow a uoffset field at `voff` to a nested `FbTable`.	
+fn		arrow.FbTable.get_str_bytes	136	fn FbTable.get_str_bytes(t: FbTable, voff: u64) -> Option<[u8]> from { t } fails { Error }	Follow a uoffset field at `voff` to a UTF-8 string's raw bytes without allocating.	
+fn		arrow.FbTable.get_str_bounded	147	fn FbTable.get_str_bounded(t: FbTable, voff: u64, max_len: u64) -> Option<str> fails { Error }	Follow a uoffset field at `voff` to a UTF-8 string, rejecting strings longer than `max_len` before allocating.	
+fn		arrow.FbTable.get_str	161	fn FbTable.get_str(t: FbTable, voff: u64) -> Option<str> fails { Error }	Follow a uoffset field at `voff` to a UTF-8 string (returned as an owned `str`).	
+fn		arrow.FbTable.get_vec_header	167	fn FbTable.get_vec_header(t: FbTable, voff: u64, elem_size: u64) -> Option<(u64, u64)> fails { Error }	Resolve a vector field at `voff` with `elem_size`-byte elements, verifying all `count` element slots lie within `t.buf`, and returning `(data_start, count)` or `.None` if absent.	
+fn		arrow.FbTable.vec_table_at	182	fn FbTable.vec_table_at(t: FbTable, data_start: u64, count: u64, idx: u64) -> FbTable from { t } fails { Error }	Read the `idx`-th table element from a vector of tables starting at `data_start`.	
+fn		arrow.FbTable.get_struct_vec	194	fn FbTable.get_struct_vec(t: FbTable, voff: u64, elem_size: u64) -> Option<([u8], u64)> from { t } fails { Error }	Return the raw byte slice of a vector of fixed-size structs (`elem_size` bytes each).	
+fn		arrow.FbTable.get_i64_vec	201	fn FbTable.get_i64_vec(t: FbTable, voff: u64) -> Vec<i64> fails { Error }	Read a vector of `i64` scalars (e.g. `Schema.features`).	
+struct		arrow.FbBuilder	217	struct FbBuilder { .. }	Pure-Blood FlatBuffers builder growing back-to-front in a single contiguous `Bytes` buffer. Offsets returned by `create_*` and `end_table` are measured backwards from `buf.len()`, matching the standard FlatBuffers builder convention.	pkg/arrow/arrow_tests.blood:194
+fn		arrow.FbBuilder.with_capacity	225	fn FbBuilder.with_capacity(cap: u64) -> FbBuilder		pkg/arrow/arrow_tests.blood:226
+fn		arrow.FbBuilder.offset	238	fn FbBuilder.offset(b: FbBuilder) -> u32	Number of bytes written so far (also the FlatBuffers backwards offset of the current head).	
+fn		arrow.FbBuilder.prep	264	fn FbBuilder.prep(mut b: FbBuilder, size: u64, additional_bytes: u64)	Align the buffer so that `used + additional_bytes` is a multiple of `size`, then reserve `additional_bytes`.	
+fn		arrow.FbBuilder.push_u8	282	fn FbBuilder.push_u8(mut b: FbBuilder, v: u8)		
+fn		arrow.FbBuilder.push_u16	288	fn FbBuilder.push_u16(mut b: FbBuilder, v: u16)		
+fn		arrow.FbBuilder.push_u32	294	fn FbBuilder.push_u32(mut b: FbBuilder, v: u32)		
+fn		arrow.FbBuilder.push_u64	300	fn FbBuilder.push_u64(mut b: FbBuilder, v: u64)		
+fn		arrow.FbBuilder.push_uoffset	306	fn FbBuilder.push_uoffset(mut b: FbBuilder, target: u32)		
+fn		arrow.FbBuilder.create_string	315	fn FbBuilder.create_string(mut b: FbBuilder, s: str) -> u32	Write a NUL-terminated FlatBuffers string and return its backwards uoffset.	
+fn		arrow.FbBuilder.create_offset_vector	328	fn FbBuilder.create_offset_vector(mut b: FbBuilder, offsets: [u32]) -> u32	Write a vector of table uoffsets (in forward order `offsets[0..n]`).	
+fn		arrow.FbBuilder.create_i64_vector	341	fn FbBuilder.create_i64_vector(mut b: FbBuilder, vals: [i64]) -> u32	Write a vector of `i64` scalars in forward order.	
+fn		arrow.FbBuilder.create_struct_vector	354	fn FbBuilder.create_struct_vector(mut b: FbBuilder, raw: [u8], count: u64, align: u64) -> u32	Write a vector of fixed-size structs whose pre-packed little-endian bytes are in `raw`.	
+fn		arrow.FbBuilder.start_table	369	fn FbBuilder.start_table(mut b: FbBuilder, num_fields: u64)	Begin building a FlatBuffers table with `num_fields` slots (slot index `k` maps to vtable offset `4 + 2*k`).	
+fn		arrow.FbBuilder.add_u8	378	fn FbBuilder.add_u8(mut b: FbBuilder, slot: u64, v: u8)	Record a scalar `u8` at field slot `slot`.	
+fn		arrow.FbBuilder.add_bool	383	fn FbBuilder.add_bool(mut b: FbBuilder, slot: u64, v: bool)		
+fn		arrow.FbBuilder.add_i8	387	fn FbBuilder.add_i8(mut b: FbBuilder, slot: u64, v: i8)		
+fn		arrow.FbBuilder.add_i16	391	fn FbBuilder.add_i16(mut b: FbBuilder, slot: u64, v: i16)		
+fn		arrow.FbBuilder.add_i32	396	fn FbBuilder.add_i32(mut b: FbBuilder, slot: u64, v: i32)		
+fn		arrow.FbBuilder.add_i64	401	fn FbBuilder.add_i64(mut b: FbBuilder, slot: u64, v: i64)		
+fn		arrow.FbBuilder.add_uoffset	407	fn FbBuilder.add_uoffset(mut b: FbBuilder, slot: u64, target: u32)	Record a uoffset (table, string, or vector) at field slot `slot`.	
+fn		arrow.FbBuilder.end_table	413	fn FbBuilder.end_table(mut b: FbBuilder) -> u32	Finalize the current table, writing its vtable and returning the table's backwards uoffset.	
+fn		arrow.FbBuilder.finish	452	fn FbBuilder.finish(mut b: FbBuilder, root_off: u32) -> [u8] from { b }	Finish the FlatBuffer with root table `root_off` and return the finalized byte slice.	
+> pkg/arrow/ipc/file.blood
+namespace		arrow	5	namespace arrow	Apache Arrow IPC Random-Access File Format (Feather v2) writer (`FileWriter`) and reader (`FileReader`).	
+struct		arrow.FileBlock	11	struct FileBlock { offset: u64, meta_len: u64, body_len: u64 }	Metadata block locator stored in an Arrow IPC `Footer`.	pkg/arrow/arrow_tests.blood:102
+struct		arrow.FileWriter	18	struct FileWriter { .. }	Arrow IPC File (Feather v2) writer.	pkg/arrow/arrow_tests.blood:1504
+fn		arrow.FileWriter.new	28	fn FileWriter.new(move schema: Schema) -> FileWriter fails { Error }		pkg/arrow/arrow_tests.blood:1706
+fn		arrow.FileWriter.with_options	32	fn FileWriter.with_options(move schema: Schema, options: IpcWriteOptions) -> FileWriter fails { Error }		pkg/arrow/arrow_tests.blood:1504
+fn		arrow.FileWriter.write_batch	49	fn FileWriter.write_batch(mut w: FileWriter, batch: RecordBatch) fails { Error }		
+fn		arrow.FileWriter.finish	69	fn FileWriter.finish(move w: FileWriter) -> std.bytes.Bytes fails { Error }	Finalize the Arrow IPC File by writing EOS, Footer FlatBuffer, footer_len, and trailing `ARROW1`.	
+fn		arrow.write_file	94	fn write_file(schema: Schema, batches: [RecordBatch]) -> std.bytes.Bytes fails { Error }		pkg/arrow/arrow_tests.blood:1556
+fn		arrow.write_file_with	98	fn write_file_with(schema: Schema, batches: [RecordBatch], options: IpcWriteOptions) -> std.bytes.Bytes fails { Error }		pkg/arrow/arrow_tests.blood:3667
+struct		arrow.FileReader	107	struct FileReader { .. }	Random-access Arrow IPC File (Feather v2) reader.	pkg/arrow/arrow_tests.blood:532
+fn		arrow.FileReader.new	156	fn FileReader.new(src: [u8]) -> FileReader fails { Error }	Open an Arrow IPC File by validating leading/trailing magic, reading the Footer, rejecting overlapping or zero-metadata blocks, and loading any dictionary blocks.	pkg/arrow/arrow_tests.blood:1508
+fn		arrow.FileReader.with_options	160	fn FileReader.with_options(src: [u8], options: IpcReadOptions) -> FileReader fails { Error }		pkg/arrow/arrow_tests.blood:532
+fn		arrow.FileReader.schema	224	fn FileReader.schema(r: FileReader) -> view Schema from { r }		
+fn		arrow.FileReader.num_batches	227	fn FileReader.num_batches(r: FileReader) -> u64		
+fn		arrow.FileReader.read_batch	261	fn FileReader.read_batch(mut r: FileReader, src: [u8], idx: u64) -> RecordBatch fails { Error }	Random-access owned decode of RecordBatch `idx`, enforcing per-batch data and metadata limits.	
+fn		arrow.FileReader.read_batch_layout	267	fn FileReader.read_batch_layout(r: FileReader, src: [u8], idx: u64) -> BatchLayout fails { Error }	Random-access zero-copy `BatchLayout` decode of uncompressed flat RecordBatch `idx`.	
+fn		arrow.read_file	285	fn read_file(src: [u8]) -> (Schema, Vec<RecordBatch>) fails { Error }	Convenience helper: read all batches from an Arrow IPC File.	pkg/arrow/arrow_tests.blood:1557
+fn		arrow.read_file_with	292	fn read_file_with(src: [u8], options: IpcReadOptions) -> (Schema, Vec<RecordBatch>) fails { Error }	Convenience helper with explicit `IpcReadOptions`. The complete returned schema and batches share the logical metadata limit; all records share the materialized limit. Wire headers and dictionary operations retain their independent limits.	pkg/arrow/arrow_tests.blood:532
+> pkg/arrow/ipc/message.blood
+namespace		arrow	3	namespace arrow	Apache Arrow IPC encapsulated message framing, RecordBatch / DictionaryBatch encoding & decoding, body compression (LZ4_FRAME, ZSTD), and zero-copy `BatchLayout` decoding.	
+const		arrow.DEFAULT_MAX_MESSAGE_BYTES	12	const DEFAULT_MAX_MESSAGE_BYTES: u64 = 67_108_864u64	Default limit (64 MiB) for one IPC metadata header and, independently, logical metadata in one owned record, collected result, or dictionary operation.	pkg/arrow/arrow_tests.blood:18
+const		arrow.DEFAULT_MAX_DECOMPRESSED_BYTES	16	const DEFAULT_MAX_DECOMPRESSED_BYTES: u64 = 268_435_456u64	Default limit (256 MiB) for materialized buffers and cloned schema/array metadata per owned record or collection, and separately for dictionary retention, decode headroom and cumulative delta work.	pkg/arrow/arrow_tests.blood:2522
+enum		arrow.IpcCompression	20	enum IpcCompression { None, Lz4Frame, Zstd }	Optional Arrow IPC body buffer compression codec (`BodyCompression`).	pkg/arrow/arrow_tests.blood:11
+variant		arrow.IpcCompression.None	21	IpcCompression.None	One of the 3 values that `IpcCompression` can be.	
+variant		arrow.IpcCompression.Lz4Frame	22	IpcCompression.Lz4Frame	One of the 3 values that `IpcCompression` can be.	pkg/arrow/arrow_tests.blood:2521
+variant		arrow.IpcCompression.Zstd	23	IpcCompression.Zstd	One of the 3 values that `IpcCompression` can be.	
+struct		arrow.IpcWriteOptions	28	struct IpcWriteOptions { alignment: u64 = 8u64, compression: IpcCompression = IpcCompression.None }	Options controlling Arrow IPC stream and file writing.	pkg/arrow/arrow_tests.blood:107
+struct		arrow.IpcReadOptions	40	struct IpcReadOptions { max_message_bytes: u64 = DEFAULT_MAX_MESSAGE_BYTES, max_decompressed_bytes: u64 = DEFAULT_MAX_DECOMPRESSED_BYTES }	Options controlling Arrow IPC stream and file reading and safety bounds.	pkg/arrow/arrow_tests.blood:141
+struct		arrow.IpcCompressScratch	75	struct IpcCompressScratch { .. }	Reusable scratch buffers for IPC body compression (zero allocations when uncompressed).	pkg/arrow/arrow_tests.blood:102
+fn		arrow.IpcCompressScratch.new	81	fn IpcCompressScratch.new() -> IpcCompressScratch		pkg/arrow/arrow_tests.blood:108
+struct		arrow.IpcDecompressScratch	90	struct IpcDecompressScratch { .. }	Reusable scratch buffers for IPC body decompression (zero allocations when uncompressed).	pkg/arrow/arrow_tests.blood:539
+fn		arrow.IpcDecompressScratch.new	95	fn IpcDecompressScratch.new() -> IpcDecompressScratch		pkg/arrow/arrow_tests.blood:2517
+struct		arrow.DictEntry	114	struct DictEntry { id: i64, values: Array }	An IPC dictionary entry stored by ID while reading a stream or file.	pkg/arrow/arrow_tests.blood:539
+struct		arrow.EncapsulatedMessage	121	struct EncapsulatedMessage { header_type: u8, fb_start: u64, fb_len: u64, body_start: u64, body_len: u64, next_pos: u64 }	Parsed encapsulated IPC message header pointing into the original `[u8]` slice.	pkg/arrow/arrow_tests.blood:511
+fn		arrow.parse_encapsulated_message	132	fn parse_encapsulated_message(src: [u8], pos: u64, options: IpcReadOptions) -> Option<EncapsulatedMessage> fails { Error }	Parse one encapsulated IPC message starting at `pos` in `src`. Returns `.None` on EOS marker (`0xFFFFFFFF 0x00000000` or legacy `0x00000000`) or clean EOF.	pkg/arrow/arrow_tests.blood:523
+fn		arrow.write_encapsulated_message	231	fn write_encapsulated_message(mut out: std.bytes.Bytes, fb_bytes: [u8], body: [u8], alignment: u64) -> (u64, u64) fails { Error }	Write an encapsulated IPC message (`0xFFFFFFFF` + padded `meta_len` + FlatBuffer + pad + body). Returns `(encapsulated_meta_bytes, body_bytes)`.	pkg/arrow/arrow_tests.blood:401
+fn		arrow.write_schema_message	1029	fn write_schema_message(mut out: std.bytes.Bytes, schema: Schema, options: IpcWriteOptions) -> (u64, u64) fails { Error }	Validate and encode a `Schema` message into `out`, returning `(meta_bytes, body_bytes)`.	pkg/arrow/arrow_tests.blood:107
+fn		arrow.write_dictionary_message	1049	fn write_dictionary_message(mut out: std.bytes.Bytes, dict_id: i64, values: Array, is_delta: bool, options: IpcWriteOptions, mut scratch: IpcCompressScratch) -> (u64, u64) fails { Error }	Encode a single `DictionaryBatch` message into `out`, returning `(meta_bytes, body_bytes)`.	pkg/arrow/arrow_tests.blood:119
+enum		arrow.DictionaryPolicy	1085	enum DictionaryPolicy { AllowReplacement, ForbidReplacement }	Policy governing whether a writer permits replacing an already-emitted dictionary ID in a subsequent `RecordBatch`.	pkg/arrow/arrow_tests.blood:73
+variant		arrow.DictionaryPolicy.AllowReplacement	1087	DictionaryPolicy.AllowReplacement	Arrow IPC Streaming format: permits replacing a dictionary ID between batches. One of the 2 values that `DictionaryPolicy` can be.	
+variant		arrow.DictionaryPolicy.ForbidReplacement	1089	DictionaryPolicy.ForbidReplacement	Arrow IPC File format: forbids replacing an already-emitted dictionary ID. One of the 2 values that `DictionaryPolicy` can be.	pkg/arrow/arrow_tests.blood:1815
+struct		arrow.EmittedDict	1095	struct EmittedDict { id: i64, len: u64, value_type: DataType, raw_bytes: std.bytes.Bytes, .. }	Track an emitted dictionary ID along with a fingerprint of its serialized values so identical dictionaries reuse their prior message and conflicts/replacements are detected. `value_type` stores resolved post-order `dict_id`s on nested dictionary fields.	pkg/arrow/arrow_tests.blood:1810
+fn		arrow.write_batch_dictionaries_with	1196	fn write_batch_dictionaries_with(mut out: std.bytes.Bytes, batch: RecordBatch, options: IpcWriteOptions, policy: DictionaryPolicy, mut scratch: IpcCompressScratch, mut dict_blocks: std.bytes.Bytes, mut emitted: Vec<EmittedDict>) fails { Error }	Validate all dictionaries in `batch` before mutating writer state, then emit any needed `DictionaryBatch` messages in post-order according to `policy`.	pkg/arrow/arrow_tests.blood:1811
+fn		arrow.write_batch_dictionaries	1331	fn write_batch_dictionaries(mut out: std.bytes.Bytes, batch: RecordBatch, options: IpcWriteOptions, mut scratch: IpcCompressScratch, mut dict_blocks: std.bytes.Bytes, mut emitted: Vec<EmittedDict>) fails { Error }	Emit any dictionary batches present in `batch` columns (permitting between-batch replacement; used by `StreamWriter`).	pkg/arrow/ipc/stream.blood:41
+fn		arrow.write_record_batch_message	1352	fn write_record_batch_message(mut out: std.bytes.Bytes, batch: RecordBatch, options: IpcWriteOptions, mut scratch: IpcCompressScratch) -> (u64, u64) fails { Error }	Encode a `RecordBatch` message into `out`, returning `(meta_bytes, body_bytes)`. Uncompressed batches write directly into `out` in two passes with zero intermediate body copy.	pkg/arrow/arrow_tests.blood:127
+fn		arrow.decode_record_batch_ipc	1628	fn decode_record_batch_ipc(schema: Schema, rb_tbl: FbTable, body: [u8], options: IpcReadOptions, mut scratch: IpcDecompressScratch, dicts: [DictEntry]) -> RecordBatch fails { Error }	Decode a `RecordBatch` table + body into an owned `RecordBatch`, applying the cumulative `options.max_decompressed_bytes` budget to the 16-byte record base, cloned schema and nested metadata, materialized buffers and cloned dictionary values.	pkg/arrow/arrow_tests.blood:3528
+fn		arrow.apply_dictionary_batch_ipc	1955	fn apply_dictionary_batch_ipc(schema: Schema, db_tbl: FbTable, body: [u8], options: IpcReadOptions, mut scratch: IpcDecompressScratch, mut dicts: Vec<DictEntry>) fails { Error }	Decode a `DictionaryBatch` message and install/replace the dictionary in `dicts`, rejecting overlapping non-empty `Buffer` descriptors.	pkg/arrow/arrow_tests.blood:542
+fn		arrow.decode_batch_layout_ipc	2424	fn decode_batch_layout_ipc(schema: Schema, rb_tbl: FbTable, ipc_bytes: [u8], body_start: u64, body_len: u64) -> BatchLayout fails { Error }	Decode an uncompressed flat `RecordBatch` into a zero-copy `BatchLayout` referencing `ipc_bytes`, rejecting overlapping non-empty `Buffer` descriptors.	pkg/arrow/arrow_tests.blood:3558
+> pkg/arrow/ipc/schema_fb.blood
+namespace		arrow	2	namespace arrow	Apache Arrow IPC FlatBuffers Schema / Field / Type / Metadata codec (`Schema.fbs`).	
+fn		arrow.decode_schema_fb	304	fn decode_schema_fb(st: FbTable) -> Schema fails { Error }	Decode an Arrow FlatBuffers `Schema` table using `DEFAULT_MAX_MESSAGE_BYTES` as the upper cap on cumulative decoded string bytes.	pkg/arrow/arrow_tests.blood:2425
+fn		arrow.decode_schema_fb_with_limit	312	fn decode_schema_fb_with_limit(st: FbTable, max_str_bytes: u64) -> Schema fails { Error }	Decode an Arrow FlatBuffers `Schema` table, capping cumulative decoded string bytes at `min(st.buf.len() * SCHEMA_STR_BUDGET_FACTOR, max_str_bytes)` and failing `Error.SizeLimit` when exceeded.	pkg/arrow/arrow_tests.blood:2663
+fn		arrow.encode_schema_fb	564	fn encode_schema_fb(mut b: FbBuilder, schema: Schema, has_compression: bool) -> u32 fails { Error }	Validate and encode an Arrow `Schema` table into `b` and return its FlatBuffers uoffset.	pkg/arrow/arrow_tests.blood:227
+> pkg/arrow/ipc/stream.blood
+namespace		arrow	5	namespace arrow	Apache Arrow IPC Streaming Format writer (`StreamWriter`) and reader (`StreamReader`).	
+struct		arrow.StreamWriter	8	struct StreamWriter { .. }	Streaming Arrow IPC writer accumulating encoded bytes into an owned `std.bytes.Bytes`.	pkg/arrow/arrow_tests.blood:1483
+fn		arrow.StreamWriter.new	18	fn StreamWriter.new(move schema: Schema) -> StreamWriter fails { Error }	Create a `StreamWriter` with default options (8-byte alignment, uncompressed) and emit the Schema header.	pkg/arrow/arrow_tests.blood:1528
+fn		arrow.StreamWriter.with_options	23	fn StreamWriter.with_options(move schema: Schema, options: IpcWriteOptions) -> StreamWriter fails { Error }	Create a `StreamWriter` with explicit `IpcWriteOptions` and emit the Schema header.	pkg/arrow/arrow_tests.blood:1483
+fn		arrow.StreamWriter.write_batch	37	fn StreamWriter.write_batch(mut w: StreamWriter, batch: RecordBatch) fails { Error }	Write a `RecordBatch` (and any unemitted `DictionaryBatch`es it depends on) to the stream.	
+fn		arrow.StreamWriter.finish	46	fn StreamWriter.finish(move w: StreamWriter) -> std.bytes.Bytes	Emit the Arrow IPC EOS marker (`0xFFFFFFFF 0x00000000`) and return the encoded stream bytes.	
+fn		arrow.write_stream	55	fn write_stream(schema: Schema, batches: [RecordBatch]) -> std.bytes.Bytes fails { Error }	Encode a slice of `RecordBatch`es as an Arrow IPC stream with default options.	pkg/arrow/arrow_tests.blood:396
+fn		arrow.write_stream_with	60	fn write_stream_with(schema: Schema, batches: [RecordBatch], options: IpcWriteOptions) -> std.bytes.Bytes fails { Error }	Encode a slice of `RecordBatch`es as an Arrow IPC stream with explicit `IpcWriteOptions`.	pkg/arrow/arrow_tests.blood:1624
+struct		arrow.StreamReader	71	struct StreamReader { .. }	Streaming Arrow IPC reader operating over a caller-owned `[u8]` slice.	pkg/arrow/arrow_tests.blood:531
+fn		arrow.StreamReader.new	84	fn StreamReader.new(src: [u8]) -> StreamReader fails { Error }	Initialize a `StreamReader` by parsing the leading Arrow IPC `Schema` message from `src`.	pkg/arrow/arrow_tests.blood:1400
+fn		arrow.StreamReader.with_options	89	fn StreamReader.with_options(src: [u8], options: IpcReadOptions) -> StreamReader fails { Error }	Initialize a `StreamReader` with explicit `IpcReadOptions`.	pkg/arrow/arrow_tests.blood:531
+fn		arrow.StreamReader.schema	116	fn StreamReader.schema(r: StreamReader) -> view Schema from { r }		
+fn		arrow.StreamReader.next_batch	169	fn StreamReader.next_batch(mut r: StreamReader, src: [u8]) -> Option<RecordBatch> fails { Error }	Decode the next `RecordBatch` from `src` (applying any intervening `DictionaryBatch`es), enforcing per-batch data and metadata limits. Returns `.None` at EOS / EOF.	
+fn		arrow.StreamReader.next_layout	176	fn StreamReader.next_layout(mut r: StreamReader, src: [u8]) -> Option<BatchLayout> fails { Error }	Zero-copy decode of the next uncompressed flat `RecordBatch` as a `BatchLayout` pointing directly into `src`.	
+fn		arrow.read_stream	192	fn read_stream(src: [u8]) -> (Schema, Vec<RecordBatch>) fails { Error }	Convenience helper: decode an entire Arrow IPC stream into `(Schema, Vec<RecordBatch>)`.	pkg/arrow/arrow_tests.blood:1486
+fn		arrow.read_stream_with	199	fn read_stream_with(src: [u8], options: IpcReadOptions) -> (Schema, Vec<RecordBatch>) fails { Error }	Convenience helper with explicit `IpcReadOptions`. The complete returned schema and batches share the logical metadata limit; all records share the materialized limit. Wire headers and dictionary operations retain their independent limits.	pkg/arrow/arrow_tests.blood:531
+> pkg/arrow/schema.blood
+namespace		arrow	2	namespace arrow	Apache Arrow data types, fields, custom metadata, and schemas.	
+const		arrow.MAX_NESTING_DEPTH	5	const MAX_NESTING_DEPTH: u64 = 64	Maximum nested type depth allowed during schema construction and IPC decoding.	pkg/arrow/arrow_tests.blood:4029
+enum		arrow.TimeUnit	8	enum TimeUnit { Second, Millisecond, Microsecond, Nanosecond }		pkg/arrow/ipc/schema_fb.blood:28
+variant		arrow.TimeUnit.Second	9	TimeUnit.Second	One of the 4 values that `TimeUnit` can be.	pkg/arrow/ipc/schema_fb.blood:39
+variant		arrow.TimeUnit.Millisecond	10	TimeUnit.Millisecond	One of the 4 values that `TimeUnit` can be.	pkg/arrow/ipc/schema_fb.blood:40
+variant		arrow.TimeUnit.Microsecond	11	TimeUnit.Microsecond	One of the 4 values that `TimeUnit` can be.	pkg/arrow/ipc/schema_fb.blood:41
+variant		arrow.TimeUnit.Nanosecond	12	TimeUnit.Nanosecond	One of the 4 values that `TimeUnit` can be.	pkg/arrow/ipc/schema_fb.blood:42
+enum		arrow.DictKeyType	16	enum DictKeyType { Int8, Int16, Int32, Int64, UInt8, UInt16, UInt32, UInt64 }		pkg/arrow/arrow_tests.blood:264
+variant		arrow.DictKeyType.Int8	17	DictKeyType.Int8	One of the 8 values that `DictKeyType` can be.	pkg/arrow/ipc/schema_fb.blood:50
+variant		arrow.DictKeyType.Int16	18	DictKeyType.Int16	One of the 8 values that `DictKeyType` can be.	pkg/arrow/ipc/schema_fb.blood:51
+variant		arrow.DictKeyType.Int32	19	DictKeyType.Int32	One of the 8 values that `DictKeyType` can be.	pkg/arrow/ipc/schema_fb.blood:52
+variant		arrow.DictKeyType.Int64	20	DictKeyType.Int64	One of the 8 values that `DictKeyType` can be.	pkg/arrow/ipc/schema_fb.blood:53
+variant		arrow.DictKeyType.UInt8	21	DictKeyType.UInt8	One of the 8 values that `DictKeyType` can be.	pkg/arrow/ipc/schema_fb.blood:58
+variant		arrow.DictKeyType.UInt16	22	DictKeyType.UInt16	One of the 8 values that `DictKeyType` can be.	pkg/arrow/ipc/schema_fb.blood:59
+variant		arrow.DictKeyType.UInt32	23	DictKeyType.UInt32	One of the 8 values that `DictKeyType` can be.	pkg/arrow/ipc/schema_fb.blood:60
+variant		arrow.DictKeyType.UInt64	24	DictKeyType.UInt64	One of the 8 values that `DictKeyType` can be.	pkg/arrow/ipc/schema_fb.blood:61
+struct		arrow.MetadataEntry	28	struct MetadataEntry { key: str, value: str }		pkg/arrow/arrow_tests.blood:2716
+enum		arrow.DataType	35	enum DataType { Null, Boolean, Int8, Int16, Int32, Int64, UInt8, UInt16, UInt32, UInt64, Float32, Float64, Utf8, LargeUtf8, Binary, LargeBinary, FixedSizeBinary { byte_width: i32 }, Date32, Date64, Time32 { unit: TimeUnit }, Time64 { unit: TimeUnit }, List { item: Box<Field> }, .. }	Core Apache Arrow logical data types.	pkg/arrow/arrow_tests.blood:264
+variant		arrow.DataType.Null	36	DataType.Null	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:1522
+variant		arrow.DataType.Boolean	37	DataType.Boolean	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:1523
+variant		arrow.DataType.Int8	38	DataType.Int8	One of the 29 values that `DataType` can be.	pkg/arrow/builder.blood:815
+variant		arrow.DataType.Int16	39	DataType.Int16	One of the 29 values that `DataType` can be.	pkg/arrow/builder.blood:852
+variant		arrow.DataType.Int32	40	DataType.Int32	One of the 29 values that `DataType` can be.	pkg/arrow/arrow_tests.blood:3329
+variant		arrow.DataType.Int64	41	DataType.Int64	One of the 29 values that `DataType` can be.	pkg/arrow/builder.blood:194
+variant		arrow.DataType.UInt8	42	DataType.UInt8	One of the 29 values that `DataType` can be.	pkg/arrow/builder.blood:242
+variant		arrow.DataType.UInt16	43	DataType.UInt16	One of the 29 values that `DataType` can be.	pkg/arrow/builder.blood:889
+variant		arrow.DataType.UInt32	44	DataType.UInt32	One of the 29 values that `DataType` can be.	pkg/arrow/builder.blood:279
+variant		arrow.DataType.UInt64	45	DataType.UInt64	One of the 29 values that `DataType` can be.	pkg/arrow/builder.blood:316
+variant		arrow.DataType.Float32	46	DataType.Float32	One of the 29 values that `DataType` can be.	pkg/arrow/builder.blood:369
+variant		arrow.DataType.Float64	47	DataType.Float64	One of the 29 values that `DataType` can be.	pkg/arrow/builder.blood:448
+variant		arrow.DataType.Utf8	48	DataType.Utf8	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:737
+variant		arrow.DataType.LargeUtf8	49	DataType.LargeUtf8	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:737
+variant		arrow.DataType.Binary	50	DataType.Binary	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:739
+variant		arrow.DataType.LargeBinary	51	DataType.LargeBinary	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:739
+variant		arrow.DataType.FixedSizeBinary	52	DataType.FixedSizeBinary { byte_width: i32 }	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:1526
+variant		arrow.DataType.Date32	53	DataType.Date32	One of the 29 values that `DataType` can be.	pkg/arrow/ipc/schema_fb.blood:212
+variant		arrow.DataType.Date64	54	DataType.Date64	One of the 29 values that `DataType` can be.	pkg/arrow/ipc/schema_fb.blood:213
+variant		arrow.DataType.Time32	55	DataType.Time32 { unit: TimeUnit }	One of the 29 values that `DataType` can be.	pkg/arrow/ipc/schema_fb.blood:223
+variant		arrow.DataType.Time64	56	DataType.Time64 { unit: TimeUnit }	One of the 29 values that `DataType` can be.	pkg/arrow/ipc/schema_fb.blood:226
+variant		arrow.DataType.Timestamp	57	DataType.Timestamp { unit: TimeUnit, timezone: Option<str> }	One of the 29 values that `DataType` can be.	pkg/arrow/ipc/schema_fb.blood:235
+variant		arrow.DataType.Duration	58	DataType.Duration { unit: TimeUnit }	One of the 29 values that `DataType` can be.	pkg/arrow/ipc/schema_fb.blood:240
+variant		arrow.DataType.Decimal128	59	DataType.Decimal128 { precision: u8, scale: i8 }	One of the 29 values that `DataType` can be.	pkg/arrow/ipc/schema_fb.blood:206
+variant		arrow.DataType.List	60	DataType.List { item: Box<Field> }	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:1531
+variant		arrow.DataType.LargeList	61	DataType.LargeList { item: Box<Field> }	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:1529
+variant		arrow.DataType.FixedSizeList	62	DataType.FixedSizeList { item: Box<Field>, list_size: i32 }	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:1534
+variant		arrow.DataType.Struct	63	DataType.Struct { fields: Vec<Field> }	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:1538
+variant		arrow.DataType.Dictionary	64	DataType.Dictionary { key_type: DictKeyType, value_type: Box<DataType>, ordered: bool }	One of the 29 values that `DataType` can be.	pkg/arrow/array.blood:1539
+struct		arrow.Field	69	struct Field { name: str, data_type: DataType, nullable: bool = true, dict_id: Option<i64> = .None, metadata: Vec<MetadataEntry> = [] }	A named column or child field in an Arrow `Schema` or nested type.	pkg/arrow/arrow_tests.blood:266
+struct		arrow.Schema	79	struct Schema { fields: Vec<Field>, metadata: Vec<MetadataEntry> = [] }	An ordered collection of `Field`s describing the columns of a `RecordBatch`.	pkg/arrow/arrow_tests.blood:102
+fn		arrow.Field.new	85	fn Field.new(name: str, move data_type: DataType, nullable: bool) -> Field	Construct a field with default empty metadata and no dictionary ID.	pkg/arrow/arrow_tests.blood:266
+fn		arrow.Field.new_dict	90	fn Field.new_dict(name: str, move data_type: DataType, nullable: bool, dict_id: i64) -> Field	Construct a dictionary-encoded field with an explicit IPC dictionary ID.	pkg/arrow/arrow_tests.blood:266
+fn		arrow.Schema.new	95	fn Schema.new(move fields: Vec<Field>) -> Schema	Construct a schema from a list of fields.	pkg/arrow/arrow_tests.blood:268
+fn		arrow.Schema.with_metadata	100	fn Schema.with_metadata(move fields: Vec<Field>, move metadata: Vec<MetadataEntry>) -> Schema	Construct a schema with custom key-value metadata.	pkg/arrow/arrow_tests.blood:3753
+fn		arrow.Schema.num_fields	105	fn Schema.num_fields(s: Schema) -> u64		
+fn		arrow.Schema.index_of	110	fn Schema.index_of(s: Schema, name: str) -> Option<u64>	Find the index of the first field matching `name`, if any.	
+fn		arrow.Schema.project	121	fn Schema.project(s: Schema, indices: [u64]) -> Schema fails { Error }	Return a projected schema containing only the fields at `indices`.	
+fn		arrow.DataType.primitive_byte_width	134	fn DataType.primitive_byte_width(dt: DataType) -> Option<u64>	Byte width of a fixed-width primitive `DataType`, or `.None` for non-primitive types.	
+fn		arrow.DictKeyType.to_data_type	146	fn DictKeyType.to_data_type(k: DictKeyType) -> DataType	Convert a `DictKeyType` to its corresponding integer `DataType`.	
+fn		arrow.DictKeyType.byte_width	161	fn DictKeyType.byte_width(k: DictKeyType) -> u64	Byte width of a dictionary key type.	
+fn		arrow.DataType.validate	601	fn DataType.validate(dt: DataType) fails { Error }	Validate a `DataType`'s structural invariants (precision/scale, unit widths, nesting depth, and no direct dictionary-of-dictionary).	
+fn		arrow.Schema.validate	609	fn Schema.validate(s: Schema) fails { Error }	Validate every field in `s` and reject conflicting `value_type`s for fields sharing a resolved post-order `dict_id`, as well as shared `dict_id`s whose `value_type` contains an auto-assigned nested dictionary (`Error.InvalidSchema`).	

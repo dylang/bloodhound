@@ -1,0 +1,54 @@
+> pkg/xz/xz/check.blood
+namespace		xz	2	namespace xz	XZ stream checksums, error/check types, decode limits, and variable-length integers.	
+const		xz.DEFAULT_MAX_OUT	5	const DEFAULT_MAX_OUT: u64 = 67_108_864u64	Default hard cap on decoded bytes (64 MiB), matching `std.compress` and `pkg/brotli`.	pkg/xz/xz.blood:14
+const		xz.DEFAULT_MAX_DICT	8	const DEFAULT_MAX_DICT: u64 = 67_108_864u64	Default hard cap on an XZ LZMA2 dictionary size (64 MiB; `xz -9` uses 64 MiB, default 8 MiB).	pkg/xz/xz_tests.blood:79
+const		xz.DEFAULT_MAX_BLOCKS	11	const DEFAULT_MAX_BLOCKS: u64 = 65_536u64	Default hard cap on the number of blocks in one call.	pkg/xz/xz_tests.blood:79
+enum		xz.Check	15	enum Check { None, Crc32, Crc64, Sha256 }	XZ integrity check type selected by the stream flags.	pkg/xz/xz_tests.blood:200
+variant		xz.Check.None	16	Check.None	One of the 4 values that `Check` can be.	pkg/xz/xz_tests.blood:200
+variant		xz.Check.Crc32	17	Check.Crc32	One of the 4 values that `Check` can be.	pkg/xz/xz_tests.blood:200
+variant		xz.Check.Crc64	18	Check.Crc64	One of the 4 values that `Check` can be.	pkg/xz/xz_tests.blood:200
+variant		xz.Check.Sha256	19	Check.Sha256	One of the 4 values that `Check` can be.	pkg/xz/xz_tests.blood:200
+fn		xz.Check.size	22	fn Check.size(check: Check) -> u64		pkg/xz/xz_tests.blood:465
+fn		xz.Check.id	31	fn Check.id(check: Check) -> u8		pkg/xz/xz_tests.blood:461
+enum		xz.Error	42	enum Error { Truncated, BadMagic, BadFooterMagic, UnsupportedCheck, UnsupportedFilter, HeaderChecksumMismatch, BlockHeaderChecksumMismatch, IndexChecksumMismatch, FooterChecksumMismatch, Malformed, Corrupt, DictionaryTooLarge, OutputTooLarge, TooManyBlocks, SizeMismatch, .. }	Why an XZ stream was refused.	pkg/xz/xz_tests.blood:20
+variant		xz.Error.Truncated	43	Error.Truncated	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:151
+variant		xz.Error.BadMagic	44	Error.BadMagic	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:94
+variant		xz.Error.BadFooterMagic	45	Error.BadFooterMagic	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:129
+variant		xz.Error.UnsupportedCheck	46	Error.UnsupportedCheck	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:104
+variant		xz.Error.UnsupportedFilter	47	Error.UnsupportedFilter	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:255
+variant		xz.Error.HeaderChecksumMismatch	48	Error.HeaderChecksumMismatch	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:98
+variant		xz.Error.BlockHeaderChecksumMismatch	49	Error.BlockHeaderChecksumMismatch	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:115
+variant		xz.Error.IndexChecksumMismatch	50	Error.IndexChecksumMismatch	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:125
+variant		xz.Error.FooterChecksumMismatch	51	Error.FooterChecksumMismatch	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:133
+variant		xz.Error.Malformed	52	Error.Malformed	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:110
+variant		xz.Error.Corrupt	53	Error.Corrupt	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:275
+variant		xz.Error.DictionaryTooLarge	54	Error.DictionaryTooLarge	One of the 19 values that `Error` can be.	pkg/xz/xz.blood:133
+variant		xz.Error.OutputTooLarge	55	Error.OutputTooLarge	One of the 19 values that `Error` can be.	pkg/xz/xz/lzma2.blood:269
+variant		xz.Error.TooManyBlocks	56	Error.TooManyBlocks	One of the 19 values that `Error` can be.	pkg/xz/xz.blood:103
+variant		xz.Error.SizeMismatch	57	Error.SizeMismatch	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:271
+variant		xz.Error.IndexMismatch	58	Error.IndexMismatch	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:311
+variant		xz.Error.FooterMismatch	59	Error.FooterMismatch	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:139
+variant		xz.Error.ChecksumMismatch	60	Error.ChecksumMismatch	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:120
+variant		xz.Error.TrailingData	61	Error.TrailingData	One of the 19 values that `Error` can be.	pkg/xz/xz_tests.blood:157
+fn		xz.crc64_from	101	fn crc64_from(crc: u64, data: [u8]) -> u64	Continues a finalized CRC-64/XZ over `data` from `crc` (`crc64(d) == crc64_from(0u64, d)`).	pkg/xz/xz_tests.blood:751
+fn		xz.crc64	126	fn crc64(data: [u8]) -> u64	CRC-64/XZ of `data`.	pkg/xz/xz_tests.blood:750
+fn		xz.crc32	130	fn crc32(data: [u8]) -> u32		pkg/xz/xz_tests.blood:102
+> pkg/xz/xz/encode.blood
+namespace		xz	5	namespace xz	XZ encoder: emits valid XZ streams using LZMA2 range-coded chunks with a simple bounded hash-chain match finder, falling back to stored (uncompressed) chunks when compression is not smaller. Every stream decodes with XZ Utils and this package.	
+struct		xz.EncodeOptions	12	struct EncodeOptions { check: Check = Check.Crc64 }	Options for the XZ encoder.	pkg/xz/xz_tests.blood:193
+fn		xz.EncodeOptions.default	16	fn EncodeOptions.default() -> EncodeOptions		pkg/xz/xz_tests.blood:193
+fn		xz.compress	19	fn compress(input: [u8]) -> Vec<u8>	Encode `input` as an XZ stream with the default CRC64 check.	pkg/xz/xz_tests.blood:197
+fn		xz.compress_with	25	fn compress_with(input: [u8], options: EncodeOptions) -> Vec<u8>	Encode `input` as an XZ stream with LZMA2 chunks and the selected integrity check; falls back to stored chunks when the compressed candidate is not smaller.	pkg/xz/xz_tests.blood:193
+> pkg/xz/xz/lzma2.blood
+namespace		xz	3	namespace xz	LZMA2 / LZMA range decoder used by XZ blocks. Bounded by the caller's output cap and the decoded slice's input length; no allocations depend on untrusted declared sizes.	
+fn		xz.lzma2_dict_size	30	fn lzma2_dict_size(prop: u8) -> u64 fails { Error }	Decoded dictionary size from the one-byte LZMA2 filter property.	pkg/xz/xz_tests.blood:172
+fn		xz.lzma2_dict_prop	39	fn lzma2_dict_prop(dict_size: u64) -> u8 fails { Error }	Dictionary property byte for a supported dictionary size (power-of-two/1.5x form).	pkg/xz/xz_tests.blood:176
+> pkg/xz/xz/lzma_encode.blood
+namespace		xz	6	namespace xz	Bounded LZMA2/LZMA encoder: range coding over the same probability model as the decoder, literal, new-match and rep-distance symbols, a bounded 4-byte hash chain plus 3-byte short-match finder with a 256 KiB dictionary window across 128 KiB chunks, and stored fallback when compression does not pay…	
+> pkg/xz/xz.blood
+namespace		xz	5	namespace xz	XZ stream container: header, blocks, LZMA2 filter, index, footer, checks, and concatenated streams with XZ stream padding. Decoding is bounded by `Options` and never allocates from untrusted size claims.	
+struct		xz.Options	12	struct Options { max_out: u64 = DEFAULT_MAX_OUT, max_dict: u64 = DEFAULT_MAX_DICT, max_blocks: u64 = DEFAULT_MAX_BLOCKS }	Hard limits and policy caps for decoding one call.	pkg/xz/xz_tests.blood:76
+fn		xz.Options.default	21	fn Options.default() -> Options		pkg/xz/xz_tests.blood:76
+fn		xz.decompress	34	fn decompress(input: [u8], max_out: u64) -> Vec<u8> fails { Error }	Decode one XZ stream (or concatenated XZ streams) with a hard `max_out` byte cap. `max_out` bounds only the bytes appended by this call (`0` admits only empty output).	pkg/xz/xz_tests.blood:21
+fn		xz.decompress_with	39	fn decompress_with(input: [u8], options: Options) -> Vec<u8> fails { Error }	Decode one XZ stream (or concatenated streams) with explicit limits.	pkg/xz/xz_tests.blood:166
+fn		xz.decompress_into	47	fn decompress_into(input: [u8], options: Options, mut out: Vec<u8>) -> u64 fails { Error }	Decode one XZ stream (or concatenated streams) onto the end of `out`, returning bytes appended. On failure `out` is restored to its prior contents.	pkg/xz/xz_tests.blood:76

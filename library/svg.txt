@@ -1,0 +1,130 @@
+> pkg/svg/color.blood
+namespace		svg	3	namespace svg	SVG 1.1 color representation, premultiplication, and parser (hex, rgb/rgba, none, currentColor, and all 148 standard SVG 1.1 named colors via binary search).	
+struct		svg.Rgba8	6	struct Rgba8 { r: u8, g: u8, b: u8, a: u8 }		pkg/svg/gradient.blood:20
+fn		svg.rgba	13	fn rgba(r: u8, g: u8, b: u8, a: u8) -> Rgba8		pkg/svg/gradient_bbox_tests.blood:104
+fn		svg.rgba_black	15	fn rgba_black() -> Rgba8		pkg/svg/gradient_units_tests.blood:163
+fn		svg.rgba_transparent	16	fn rgba_transparent() -> Rgba8		pkg/svg/svg.blood:2007
+fn		svg.pack_premul	28	fn pack_premul(c: Rgba8, opacity: f64) -> u32	Converts straight RGBA8 (scaled by `opacity` in `[0, 1]`) into packed premultiplied little-endian `0xAABBGGRR`.	pkg/svg/svg_tests.blood:1203
+fn		svg.pack_premul_rgba	34	fn pack_premul_rgba(c: Rgba8) -> u32		pkg/svg/svg.blood:2018
+enum		svg.PaintRef	52	enum PaintRef { None, Color(Rgba8), CurrentColor, Url(Span) }		pkg/svg/svg.blood:24
+variant		svg.PaintRef.None	53	PaintRef.None	One of the 4 values that `PaintRef` can be.	
+variant		svg.PaintRef.Color	54	PaintRef.Color(Rgba8)	One of the 4 values that `PaintRef` can be.	
+variant		svg.PaintRef.CurrentColor	55	PaintRef.CurrentColor	One of the 4 values that `PaintRef` can be.	
+variant		svg.PaintRef.Url	56	PaintRef.Url(Span)	One of the 4 values that `PaintRef` can be.	
+fn		svg.parse_paint	60	fn parse_paint(data: [u8], raw: Span) -> Option<PaintRef>	Parses an SVG `fill` / `stroke` paint value.	pkg/svg/svg_tests.blood:52
+fn		svg.parse_color	107	fn parse_color(data: [u8], raw: Span) -> Option<Rgba8>	Parses an SVG 1.1 color value (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, named).	pkg/svg/svg_tests.blood:46
+fn		svg.lookup_named_color	124	fn lookup_named_color(data: [u8], s: Span) -> Option<Rgba8>	Binary search over all 148 standard SVG 1.1 / CSS3 named colors (sorted ASCII).	
+> pkg/svg/gradient.blood
+namespace		svg	2	namespace svg	SVG 1.1 `<linearGradient>` definition and pre-baked 256-entry LUT span shader.	
+enum		svg.GradUnits	5	enum GradUnits { ObjectBoundingBox, UserSpaceOnUse }		
+variant		svg.GradUnits.ObjectBoundingBox	6	GradUnits.ObjectBoundingBox	One of the 2 values that `GradUnits` can be.	
+variant		svg.GradUnits.UserSpaceOnUse	7	GradUnits.UserSpaceOnUse	One of the 2 values that `GradUnits` can be.	
+enum		svg.SpreadMethod	11	enum SpreadMethod { Pad, Reflect, Repeat }		pkg/svg/raster.blood:1116
+variant		svg.SpreadMethod.Pad	12	SpreadMethod.Pad	One of the 3 values that `SpreadMethod` can be.	
+variant		svg.SpreadMethod.Reflect	13	SpreadMethod.Reflect	One of the 3 values that `SpreadMethod` can be.	
+variant		svg.SpreadMethod.Repeat	14	SpreadMethod.Repeat	One of the 3 values that `SpreadMethod` can be.	
+struct		svg.GradStop	18	struct GradStop { offset: f64, color: Rgba8, opacity: f64 }		pkg/svg/gradient_bbox_tests.blood:104
+struct		svg.LinearGradient	24	struct LinearGradient { id: Span, href: Span, units: GradUnits, spread: SpreadMethod, has_units: bool, has_spread: bool, has_x1: bool, has_y1: bool, has_x2: bool, has_y2: bool, x1: f64, y1: f64, x2: f64, y2: f64, transform: Transform, has_transform: bool, stops: Vec<GradStop>, .. }		pkg/svg/gradient_href_tests.blood:47
+fn		svg.linear_gradient_new	51	fn linear_gradient_new(id: Span) -> LinearGradient		pkg/svg/gradient_bbox_tests.blood:103
+struct		svg.GradShader	81	struct GradShader { .. }	Prepared gradient evaluator in device pixel coordinates (sampled at `x + 0.5, y + 0.5`).	pkg/svg/raster.blood:1219
+fn		svg.grad_shader_new	93	fn grad_shader_new() -> GradShader		pkg/svg/gradient_bbox_tests.blood:106
+fn		svg.prepare_linear_gradient	198	fn prepare_linear_gradient(grad: LinearGradient, ctm: Transform, bbox: BBox, opacity: f64, mut shader: GradShader) -> bool	Resolves `grad` into device coordinates and fills `shader.lut` (zero allocations). Under `userSpaceOnUse`, percentage coordinates and an omitted `x2` resolve against the gradient's defining viewport recorded during parsing (`1x1` for `linear_gradient_new`).	pkg/svg/gradient_bbox_tests.blood:111
+fn		svg.eval_grad_t	342	fn eval_grad_t(shader: GradShader, t_in: f64) -> u32		pkg/svg/gradient_units_tests.blood:119
+> pkg/svg/parse.blood
+namespace		svg	3	namespace svg	Byte-span helpers, `pkg/xml`-backed SVG tokenization and entity decoding, inline CSS `style="..."` reader, and SVG float/length parsers.	
+struct		svg.Span	12	struct Span { start: u64, end: u64 }		pkg/svg/arc_scale_tests.blood:14
+fn		svg.span_empty	17	fn span_empty() -> Span		pkg/svg/gradient_bbox_tests.blood:103
+fn		svg.Span.len	20	fn Span.len(s: Span) -> u64		
+fn		svg.Span.is_empty	23	fn Span.is_empty(s: Span) -> bool		
+struct		svg.XmlAttr	103	struct XmlAttr { name: Span, val: Span }		pkg/svg/svg_tests.blood:60
+enum		svg.XmlEvent	110	enum XmlEvent { Open { name: Span, self_close: bool, attr_start: u64, attr_len: u64 }, Close { name: Span } }	One scanned XML element open/close event with byte spans indexing the input slice.	pkg/svg/svg_tests.blood:59
+variant		svg.XmlEvent.Open	111	XmlEvent.Open { name: Span, self_close: bool, attr_start: u64, attr_len: u64 }	One of the 2 values that `XmlEvent` can be.	
+variant		svg.XmlEvent.Close	112	XmlEvent.Close { name: Span }	One of the 2 values that `XmlEvent` can be.	
+> pkg/svg/path.blood
+namespace		svg	3	namespace svg	SVG path representation, complete `d` grammar parser, W3C F.6.5/F.6.6 elliptical arc-to-cubic conversion, and basic shape path builders.	
+enum		svg.PathCmd	10	enum PathCmd { Move { x: f64, y: f64 }, Line { x: f64, y: f64 }, Quad { cx: f64, cy: f64, x: f64, y: f64 }, Cubic { c1x: f64, c1y: f64, c2x: f64, c2y: f64, x: f64, y: f64 }, Close }		pkg/svg/arc_scale_tests.blood:52
+variant		svg.PathCmd.Move	11	PathCmd.Move { x: f64, y: f64 }	One of the 5 values that `PathCmd` can be.	
+variant		svg.PathCmd.Line	12	PathCmd.Line { x: f64, y: f64 }	One of the 5 values that `PathCmd` can be.	
+variant		svg.PathCmd.Quad	13	PathCmd.Quad { cx: f64, cy: f64, x: f64, y: f64 }	One of the 5 values that `PathCmd` can be.	
+variant		svg.PathCmd.Cubic	14	PathCmd.Cubic { c1x: f64, c1y: f64, c2x: f64, c2y: f64, x: f64, y: f64 }	One of the 5 values that `PathCmd` can be.	
+variant		svg.PathCmd.Close	15	PathCmd.Close	One of the 5 values that `PathCmd` can be.	
+struct		svg.BBox	19	struct BBox { valid: bool, min_x: f64, min_y: f64, max_x: f64, max_y: f64 }		pkg/svg/gradient_bbox_tests.blood:107
+fn		svg.bbox_empty	27	fn bbox_empty() -> BBox		pkg/svg/gradient_units_tests.blood:114
+fn		svg.bbox_include	32	fn bbox_include(mut b: BBox, x: f64, y: f64)		pkg/svg/svg_tests.blood:1208
+struct		svg.PathBuf	48	struct PathBuf { cmds: Vec<PathCmd> }		pkg/svg/arc_scale_tests.blood:12
+fn		svg.path_buf_new	52	fn path_buf_new(cap: u64) -> PathBuf		pkg/svg/arc_scale_tests.blood:13
+fn		svg.PathBuf.clear	57	fn PathBuf.clear(mut p: PathBuf)		
+fn		svg.PathBuf.is_empty	60	fn PathBuf.is_empty(p: PathBuf) -> bool		
+fn		svg.PathBuf.move_to	63	fn PathBuf.move_to(mut p: PathBuf, x: f64, y: f64)		
+fn		svg.PathBuf.line_to	68	fn PathBuf.line_to(mut p: PathBuf, x: f64, y: f64)		
+fn		svg.PathBuf.quad_to	73	fn PathBuf.quad_to(mut p: PathBuf, cx: f64, cy: f64, x: f64, y: f64)		
+fn		svg.PathBuf.cubic_to	78	fn PathBuf.cubic_to(mut p: PathBuf, c1x: f64, c1y: f64, c2x: f64, c2y: f64, x: f64, y: f64)		
+fn		svg.PathBuf.close	83	fn PathBuf.close(mut p: PathBuf)		
+fn		svg.path_bbox	177	fn path_bbox(p: PathBuf) -> BBox	Computes the tight bounding box of `p` in user space using exact Bezier extrema.	pkg/svg/gradient_bbox_tests.blood:8
+fn		svg.parse_path_d	280	fn parse_path_d(data: [u8], s: Span, mut out: PathBuf)	Parses an SVG 1.1 path `d` attribute into `out` (clearing `out` first). Like a syntax error, reaching `MAX_PATH_COMMANDS` keeps the commands parsed so far and ignores the rest.	pkg/svg/arc_scale_tests.blood:14
+fn		svg.build_rect_path	508	fn build_rect_path(mut out: PathBuf, x: f64, y: f64, w: f64, h: f64, rx_in: f64, ry_in: f64)		pkg/svg/svg_tests.blood:1214
+fn		svg.build_ellipse_path	535	fn build_ellipse_path(mut out: PathBuf, cx: f64, cy: f64, rx: f64, ry: f64)		pkg/svg/svg_tests.blood:1216
+fn		svg.build_points_path	548	fn build_points_path(data: [u8], s: Span, closed: bool, mut out: PathBuf)		pkg/svg/work_budget_tests.blood:76
+> pkg/svg/raster.blood
+namespace		svg	4	namespace svg	Analytic anti-aliased scanline rasterizer (exact fixed-point signed-area prefix sum over an L1-resident single-row delta buffer with scanline-bucketed edge table, AVX2 8-wide SIMD span scanning/blending, and zero-allocation scratch).	
+enum		svg.Error	20	enum Error { CanvasTooLarge { width: u64, height: u64 }, InvalidDimension, LimitExceeded }		pkg/svg/gradient_href_tests.blood:9
+variant		svg.Error.CanvasTooLarge	21	Error.CanvasTooLarge { width: u64, height: u64 }	One of the 3 values that `Error` can be.	pkg/svg/svg_tests.blood:31
+variant		svg.Error.InvalidDimension	22	Error.InvalidDimension	One of the 3 values that `Error` can be.	pkg/svg/svg_tests.blood:31
+variant		svg.Error.LimitExceeded	24	Error.LimitExceeded	Document exceeds the per-document XML limit (2,097,152 events or 4,194,304 attributes). One of the 3 values that `Error` can be.	pkg/svg/svg_tests.blood:31
+fn		svg.error_message	27	fn error_message(e: Error) -> str		pkg/svg/work_budget_tests.blood:308
+fn		svg.validate_canvas_size	41	fn validate_canvas_size(width: u64, height: u64) -> u64 fails { Error }		pkg/svg/svg.blood:420
+enum		svg.FillRule	56	enum FillRule { NonZero, EvenOdd }		pkg/svg/svg.blood:33
+variant		svg.FillRule.NonZero	57	FillRule.NonZero	One of the 2 values that `FillRule` can be.	
+variant		svg.FillRule.EvenOdd	58	FillRule.EvenOdd	One of the 2 values that `FillRule` can be.	
+struct		svg.Canvas	71	struct Canvas { width: u64, height: u64, pixels: Vec<u8> }	Premultiplied RGBA8 framebuffer stored as tightly packed little-endian `0xAABBGGRR` bytes.	pkg/svg/gradient_href_tests.blood:5
+fn		svg.canvas_try_new	77	fn canvas_try_new(width: u64, height: u64) -> Canvas fails { Error }		pkg/svg/gradient_href_tests.blood:11
+struct		svg.Surface	88	struct Surface { width: u64, height: u64, pixels: Vec<u8> }	Tightly packed straight RGBA8 pixel surface (4 bytes per pixel, top-to-bottom, left-to-right), compatible with `pkg/image`'s `image.Image` and GPU texture uploads.	pkg/svg/stroke_curve_join_tests.blood:4
+fn		svg.canvas_to_rgba8	174	fn canvas_to_rgba8(canvas: Canvas, mut out: Vec<u8>)	Converts premultiplied `Canvas` pixels to tightly packed straight RGBA8 bytes, reusing `out`'s existing allocation when its capacity is already sufficient.	pkg/svg/svg_tests.blood:294
+fn		svg.canvas_into_surface	184	fn canvas_into_surface(move canvas: Canvas) -> Surface	Consumes `canvas` and converts its pixels in place from premultiplied to straight RGBA8.	pkg/svg/svg.blood:2020
+fn		svg.canvas_clear	220	fn canvas_clear(mut c: Canvas, bg_premul: u32)		pkg/svg/svg_tests.blood:430
+struct		svg.RasterScratch	235	struct RasterScratch { heads: Vec<u32>, active: Vec<u32>, delta: Vec<i32>, min_y: u64, max_y: u64, .. }		pkg/svg/svg_tests.blood:492
+fn		svg.raster_scratch_new	247	fn raster_scratch_new(width: u64, height: u64) -> RasterScratch		pkg/svg/svg_tests.blood:322
+fn		svg.raster_fill_solid	1075	fn raster_fill_solid(mut canvas: Canvas, path: PathBuf, tf: Transform, rule: FillRule, color: u32, mut sc: RasterScratch)	Fills `path` transformed by `tf` with packed premultiplied solid color `color`.	pkg/svg/svg_tests.blood:323
+fn		svg.raster_fill_gradient	1264	fn raster_fill_gradient(mut canvas: Canvas, path: PathBuf, tf: Transform, rule: FillRule, shader: GradShader, mut sc: RasterScratch)	Fills `path` transformed by `tf` with a prepared linear gradient shader.	
+fn		svg.composite_layer	1319	fn composite_layer(mut dst: Canvas, src: Canvas, opacity: f64)	Composites an offscreen premultiplied layer `src` onto `dst` with `opacity in [0, 1]`.	
+> pkg/svg/stroke.blood
+namespace		svg	3	namespace svg	SVG stroke expansion: continuous left/right offset contours in user space with butt/round/square caps, miter/round/bevel joins, and miter-limit clipping.	
+enum		svg.LineCap	8	enum LineCap { Butt, Round, Square }		pkg/svg/svg.blood:30
+variant		svg.LineCap.Butt	9	LineCap.Butt	One of the 3 values that `LineCap` can be.	
+variant		svg.LineCap.Round	10	LineCap.Round	One of the 3 values that `LineCap` can be.	
+variant		svg.LineCap.Square	11	LineCap.Square	One of the 3 values that `LineCap` can be.	
+enum		svg.LineJoin	15	enum LineJoin { Miter, Round, Bevel }		pkg/svg/svg.blood:31
+variant		svg.LineJoin.Miter	16	LineJoin.Miter	One of the 3 values that `LineJoin` can be.	
+variant		svg.LineJoin.Round	17	LineJoin.Round	One of the 3 values that `LineJoin` can be.	
+variant		svg.LineJoin.Bevel	18	LineJoin.Bevel	One of the 3 values that `LineJoin` can be.	
+struct		svg.StrokeStyle	22	struct StrokeStyle { width: f64, cap: LineCap, join: LineJoin, miter_limit: f64 }		pkg/svg/svg_tests.blood:750
+struct		svg.StrokeScratch	35	struct StrokeScratch { pts: Vec<Pt>, left: Vec<Pt>, right: Vec<Pt>, .. }		pkg/svg/svg.blood:152
+fn		svg.stroke_scratch_new	43	fn stroke_scratch_new() -> StrokeScratch		pkg/svg/svg_tests.blood:751
+fn		svg.expand_stroke	476	fn expand_stroke(src: PathBuf, st: StrokeStyle, tol: f64, mut sc: StrokeScratch, mut out: PathBuf)	Expands `src` into a filled stroke contour `out` in user space.	pkg/svg/svg_tests.blood:753
+> pkg/svg/svg.blood
+namespace		svg	4	namespace svg	SVG 1.1 scene parser and immediate-mode renderer with `<defs>`, `<linearGradient>`, `<use>`, `<g>` inheritance, inline `style="..."`, `viewBox` / `preserveAspectRatio`, and offscreen group opacity.	
+struct		svg.RenderState	22	struct RenderState { transform: Transform, fill: PaintRef, stroke: PaintRef, color: Rgba8, fill_opacity: f64, stroke_opacity: f64, stroke_width: f64, stroke_cap: LineCap, stroke_join: LineJoin, stroke_miter: f64, fill_rule: FillRule, display_none: bool, visible: bool, in_defs: bool, .. }		
+struct		svg.Viewport	68	struct Viewport { width: u64, height: u64, root_tf: Transform, ref_w: f64, ref_h: f64 }		pkg/svg/svg_tests.blood:1018
+struct		svg.RenderStats	138	struct RenderStats { fills: u64, strokes: u64 }		
+struct		svg.Context	143	struct Context { events: Vec<XmlEvent>, event_attrs: Vec<XmlAttr>, styles: Vec<XmlAttr>, state_stack: Vec<RenderState>, path: PathBuf, stroke_path: PathBuf, stroke_sc: StrokeScratch, raster_sc: RasterScratch, shader: GradShader, gradients: Vec<LinearGradient>, u64> = Map.new<u64, .. }		pkg/svg/gradient_href_tests.blood:9
+fn		svg.svg_context_new	176	fn svg_context_new() -> Context		pkg/svg/gradient_href_tests.blood:86
+fn		svg.probe_svg_viewport	1869	fn probe_svg_viewport(data: [u8], req_w: u64, req_h: u64) -> Viewport fails { Error }	Inspects the root `<svg>` element and returns its resolved viewport and root transform.	pkg/svg/gradient_href_tests.blood:10
+fn		svg.render_svg_into	1900	fn render_svg_into(data: [u8], vp: Viewport, bg_premul: u32, clear: bool, mut canvas: Canvas, mut ctx: Context)	Renders an SVG byte slice into `canvas` (clearing it to `bg_premul` when `clear` is set).	pkg/svg/gradient_href_tests.blood:12
+fn		svg.render	2006	fn render(data: [u8], width: u64, height: u64) -> Surface fails { Error }	Renders `data` onto a transparent background and returns tightly packed straight RGBA8 pixels. Pass `width = 0` or `height = 0` to derive that dimension from the SVG's intrinsic size or `viewBox` (preserving aspect ratio when only one side is specified).	pkg/svg/gradient_bbox_tests.blood:38
+fn		svg.render_with_background	2013	fn render_with_background(data: [u8], width: u64, height: u64, bg: Rgba8) -> Surface fails { Error }	Renders `data` composited over `bg` and returns tightly packed straight RGBA8 pixels. Fails with `Error.LimitExceeded` when `data` exceeds 2,097,152 XML events or 4,194,304 attributes.	pkg/svg/svg_tests.blood:170
+> pkg/svg/transform.blood
+namespace		svg	3	namespace svg	2D affine transforms: matrix(a, b, c, d, e, f) mapping (x, y) -> (a*x + c*y + e, b*x + d*y + f).	
+struct		svg.Transform	6	struct Transform { a: f64, b: f64, c: f64, d: f64, e: f64, f: f64 }		pkg/svg/svg_tests.blood:555
+struct		svg.Pt	16	struct Pt { x: f64, y: f64 }		pkg/svg/svg_tests.blood:1220
+fn		svg.tf_identity	21	fn tf_identity() -> Transform		pkg/svg/gradient_bbox_tests.blood:111
+fn		svg.tf_translate	25	fn tf_translate(tx: f64, ty: f64) -> Transform		pkg/svg/viewport_nested_tests.blood:231
+fn		svg.tf_scale	29	fn tf_scale(sx: f64, sy: f64) -> Transform		pkg/svg/svg_tests.blood:339
+fn		svg.tf_rotate_deg	33	fn tf_rotate_deg(deg: f64) -> Transform		pkg/svg/svg_tests.blood:618
+fn		svg.tf_skew_x_deg	50	fn tf_skew_x_deg(deg: f64) -> Transform		
+fn		svg.tf_skew_y_deg	55	fn tf_skew_y_deg(deg: f64) -> Transform		
+fn		svg.tf_mul	62	fn tf_mul(o: Transform, i: Transform) -> Transform	Composes `outer * inner` (applies `inner` first, then `outer`).	pkg/svg/gradient.blood:231
+fn		svg.Transform.apply	74	fn Transform.apply(t: Transform, x: f64, y: f64) -> Pt		
+fn		svg.Transform.is_finite	79	fn Transform.is_finite(t: Transform) -> bool		
+fn		svg.Transform.max_scale	86	fn Transform.max_scale(t: Transform) -> f64	Largest singular value (operator norm) of the 2x2 linear part, scaled for overflow safety. Used for user-space flattening tolerance; clamps tiny/NaN values to `1e-6` and overflow to `std.f64.MAX`.	
+fn		svg.Transform.invert	105	fn Transform.invert(t: Transform) -> Option<Transform>		
+fn		svg.parse_transform	123	fn parse_transform(data: [u8], s: Span) -> Transform	Parses an SVG `transform="..."` attribute list left-to-right. Returns identity if any component is malformed or produces a non-finite matrix.	pkg/svg/svg_tests.blood:117

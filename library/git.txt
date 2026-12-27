@@ -1,0 +1,300 @@
+> pkg/git/diff.blood
+namespace		git.diff	4	namespace git.diff	Git tree, index, worktree, and blob diffs reusing `pkg/diff` for line diffs, hunk grouping, binary detection, stats, and unified patch rendering. Pure Blood (`needs { std.sys.Fs }` for tree/worktree reads; `diff_blobs` and `format_file_patch` are pure).	
+enum		git.diff.DeltaKind	11	enum DeltaKind { Added, Deleted, Modified, TypeChanged }	Kind of change for one file path between two snapshots.	pkg/git/git_tests.blood:502
+variant		git.diff.DeltaKind.Added	12	DeltaKind.Added	One of the 4 values that `DeltaKind` can be.	pkg/git/git_tests.blood:502
+variant		git.diff.DeltaKind.Deleted	13	DeltaKind.Deleted	One of the 4 values that `DeltaKind` can be.	pkg/git/git_tests.blood:503
+variant		git.diff.DeltaKind.Modified	14	DeltaKind.Modified	One of the 4 values that `DeltaKind` can be.	pkg/git/git_tests.blood:504
+variant		git.diff.DeltaKind.TypeChanged	15	DeltaKind.TypeChanged	One of the 4 values that `DeltaKind` can be.	pkg/git/git_tests.blood:505
+struct		git.diff.FileDiff	20	struct FileDiff { path: str, kind: DeltaKind, old_mode: u32, new_mode: u32, old_oid: Option<git.Oid>, new_oid: Option<git.Oid> }	One changed path between two Git snapshots (trees, index, or worktree).	pkg/git/git_tests.blood:497
+struct		git.diff.TreeDiffOptions	31	struct TreeDiffOptions { prefix: str = "" }	Filter options for tree/index/worktree diffs.	pkg/git/git_tests.blood:497
+fn		git.diff.TreeDiffOptions.default	36	fn TreeDiffOptions.default() -> TreeDiffOptions		pkg/git/git_tests.blood:497
+struct		git.diff.BlobDiff	39	struct BlobDiff { is_binary: bool, stats: diff.Stats, edits: Vec<diff.Edit>, hunks: Vec<diff.Hunk> }	Line-level diff summary between two blobs, reusing `pkg/diff`.	pkg/git/git_tests.blood:513
+fn		git.diff.diff_blobs	48	fn diff_blobs(a: [u8], b: [u8], context: u64) -> BlobDiff	Compares two raw blob payloads using `pkg/diff` (`diff.is_binary`, `diff.diff_lines`, `diff.stats`, `diff.group_hunks`).	pkg/git/git_tests.blood:513
+fn		git.diff.format_file_patch	65	fn format_file_patch(path: str, old_mode: u32, new_mode: u32, old_oid: Option<git.Oid>, new_oid: Option<git.Oid>, old_data: [u8], new_data: [u8], context: u64) -> std.bytes.Bytes	Formats one file diff in standard `diff --git a/<path> b/<path>` unified patch format, reusing `diff.format_unified_raw` for text hunks.	pkg/git/git_tests.blood:519
+fn		git.diff.format_octal_mode	107	fn format_octal_mode(mode: u32) -> str	Formats a Git mode (e.g. `0o100644` -> `"100644"`).	
+fn		git.diff.diff_trees	305	fn diff_trees(mut store: git.object.Store, old_tree: Option<git.Oid>, new_tree: Option<git.Oid>, options: TreeDiffOptions) -> Vec<FileDiff> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Diffs two tree OIDs (`None` represents the empty tree), returning changed files sorted by path.	pkg/git/git_tests.blood:497
+fn		git.diff.diff_tree_to_index	693	fn diff_tree_to_index(mut store: git.object.Store, tree: Option<git.Oid>, ix: git.index.Index, options: TreeDiffOptions) -> Vec<FileDiff> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Diffs a tree (e.g. `HEAD^{tree}`, or `None` for unborn HEAD) against an index parsed with `git.index.Options { include_oids: true }`. Only stage-0, non-intent-to-add entries are staged.	pkg/git/git_tests.blood:1662
+fn		git.diff.check_worktree_entry_at	874	fn check_worktree_entry_at(abs_path: str, ix: git.index.Index, idx: u64, index_mtime_s: i64) -> Option<FileDiff> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Compares one stage-0 index entry at an already-constructed `abs_path` against the working tree, using stat-cache fast-path with racy-git protection (`index_mtime_s`).	pkg/git/git_tests.blood:2488
+fn		git.diff.git.internal.check_worktree_entry_at	887	fn git.internal.check_worktree_entry_at(abs_path: str, ix: git.index.Index, idx: u64, index_mtime_s: i64, file_mode: git.internal.FileMode) -> Option<FileDiff> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Compares one stage-0 index entry at `abs_path` against the working tree under `file_mode`. Package-internal for `git.diff` and `git.status`; not public API.	
+fn		git.diff.check_worktree_entry	1028	fn check_worktree_entry(repo: git.Repo, ix: git.index.Index, idx: u64, index_mtime_s: i64) -> Option<FileDiff> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Compares one stage-0 index entry against the working tree, honoring `repo`'s `core.filemode` (defaulting to ignored on Windows, tracked on POSIX) and using stat-cache fast-path with racy-git protection (`index_mtime_s`).	pkg/git/git_tests.blood:1688
+fn		git.diff.diff_index_to_worktree	1048	fn diff_index_to_worktree(repo: git.Repo, ix: git.index.Index, options: TreeDiffOptions) -> Vec<FileDiff> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Diffs stage-0 entries in `ix` (parsed with `include_oids: true`) against the working tree, honoring `repo`'s `core.filemode` (defaulting to ignored on Windows, tracked on POSIX).	pkg/git/git_tests.blood:1664
+> pkg/git/index/format.blood
+namespace		git.index	4	namespace git.index	Shared types and constants for the `git.index` reader: the facts of Git's `Documentation/technical/index-format.txt`, one decoded index entry, and the index a parse produces.	
+const		git.index.MIN_VERSION	8	const MIN_VERSION: u32 = 2	The index versions this reader accepts. A buffer declaring anything outside 2..=4 (a v5, or a pre-2 index) is refused rather than guessed at.	pkg/git/index/parse.blood:17
+const		git.index.MAX_VERSION	9	const MAX_VERSION: u32 = 4		pkg/git/index/parse.blood:17
+const		git.index.MAX_PATH	12	const MAX_PATH: u64 = 4096	The longest tracked path this reader accepts, the `PATH_MAX` every host can hold.	pkg/git/index/parse.blood:860
+const		git.index.FLAG_EXTENDED	15	const FLAG_EXTENDED: u16 = 0x4000	`flags` bit 14: a version 3+ entry carries a second 16-bit flags word.	pkg/git/index/index_tests.blood:57
+const		git.index.FLAG_STAGE_SHIFT	17	const FLAG_STAGE_SHIFT: u16 = 12	The 2-bit conflict stage, bits 12-13 of `flags`.	pkg/git/index/index_tests.blood:56
+const		git.index.FLAG_NAME_MASK	19	const FLAG_NAME_MASK: u16 = 0x0FFF	The 12-bit name-length hint, saturated at `0xFFF` for a longer path.	pkg/git/index/index_tests.blood:55
+const		git.index.NAME_SATURATED	20	const NAME_SATURATED: u64 = 0x0FFF		pkg/git/index/index_tests.blood:55
+const		git.index.EXT_SKIP_WORKTREE	23	const EXT_SKIP_WORKTREE: u16 = 0x4000	Extended bit 14: the worktree copy is deliberately absent (sparse checkout).	pkg/git/index/index_tests.blood:254
+const		git.index.EXT_INTENT_TO_ADD	25	const EXT_INTENT_TO_ADD: u16 = 0x2000	Extended bit 13: added with `git add -N`, so no blob exists yet.	pkg/git/index/index_tests.blood:253
+const		git.index.MODE_GITLINK	28	const MODE_GITLINK: u32 = 0xE000	`S_IFGITLINK`: the entry names a submodule commit, not a file in this worktree.	pkg/git/index/index_tests.blood:2615
+enum		git.index.Error	33	enum Error { TooShort { at: u64 }, BadMagic, UnsupportedVersion { version: u32 }, Truncated { at: u64 }, BadEntry { at: u64 }, BadPath { at: u64 }, BadExtension { at: u64 }, BadChecksum { at: u64 }, UnsupportedExtension { code: u32 }, NotARepo, BadGitFile }	Why an index buffer or a repository location cannot be used. Parsing is fail-closed: each of these is returned, never a trap and never a silently short list.	pkg/git/index/index_tests.blood:174
+variant		git.index.Error.TooShort	35	Error.TooShort { at: u64 }	The buffer is smaller than its header and trailing checksum require. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:367
+variant		git.index.Error.BadMagic	37	Error.BadMagic	The first four bytes are not `DIRC`. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:373
+variant		git.index.Error.UnsupportedVersion	39	Error.UnsupportedVersion { version: u32 }	The declared on-disk version is outside 2..=4. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:376
+variant		git.index.Error.Truncated	41	Error.Truncated { at: u64 }	A record, path or extension ran past the buffer's end. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:382
+variant		git.index.Error.BadEntry	44	Error.BadEntry { at: u64 }	A record's fields contradict its version's layout (an extended bit in v2, or a reserved extended flag bit in v3+). Padding bytes are skipped unchecked, as git does. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:390
+variant		git.index.Error.BadPath	46	Error.BadPath { at: u64 }	A path is empty, longer than `MAX_PATH`, or contradicts its length hint. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:394
+variant		git.index.Error.BadExtension	48	Error.BadExtension { at: u64 }	The extension area does not decompose into `(signature, size)` blocks up to the checksum. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:413
+variant		git.index.Error.BadChecksum	50	Error.BadChecksum { at: u64 }	The trailing hash does not match the bytes before it. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:467
+variant		git.index.Error.UnsupportedExtension	54	Error.UnsupportedExtension { code: u32 }	The index needs a mandatory extension this reader does not implement (a split index or a sparse-directory index), so listing it would silently lose entries. `code` is the 4-byte signature read big-endian. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:407
+variant		git.index.Error.NotARepo	56	Error.NotARepo	No ancestor of the start directory holds a `.git`. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:963
+variant		git.index.Error.BadGitFile	58	Error.BadGitFile	A `.git` file or a `commondir` file does not hold a usable path. One of the 11 values that `Error` can be.	pkg/git/index/index_tests.blood:962
+enum		git.index.StagePolicy	66	enum StagePolicy { Stage0, All }	Which conflict stages a read keeps. The index holds up to three stages for an unmerged path; `StagePolicy.Stage0` (the default) drops those copies, so a conflict contributes no tracked path until it is resolved, while `StagePolicy.All` keeps them, which is what `git ls-files` prints.	pkg/git/index/index_tests.blood:1614
+variant		git.index.StagePolicy.Stage0	66	StagePolicy.Stage0	One of the 2 values that `StagePolicy` can be.	pkg/git/index/index_tests.blood:1614
+variant		git.index.StagePolicy.All	66	StagePolicy.All	One of the 2 values that `StagePolicy` can be.	
+struct		git.index.Options	72	struct Options { stages: StagePolicy = StagePolicy.Stage0, include_intent_to_add: bool = true, include_skip_worktree: bool = true, object: git.ObjectFormat = git.ObjectFormat.Auto, include_oids: bool = false }	Per-read knobs: which stages and entry flags survive, which hash layout the buffer uses, and whether to retain per-entry OIDs and sub-second mtimes (disabled by default so path-only consumers such as `bfd --tracked` pay zero extra allocation or copy cost).	pkg/git/index/index_tests.blood:261
+fn		git.index.Options.default	85	fn Options.default() -> Options		pkg/git/index/index_tests.blood:904
+fn		git.index.Options.all	88	fn Options.all() -> Options	Every entry, conflicts included: the view `git ls-files` prints.	pkg/git/index/index_tests.blood:722
+fn		git.index.Options.with_oids	91	fn Options.with_oids() -> Options	Stage-0 entries with OIDs and `mtime_ns` retained (for tree-to-index and worktree diffs).	pkg/git/index/index_tests.blood:2356
+fn		git.index.Options.all_with_oids	94	fn Options.all_with_oids() -> Options	Every entry including conflicts, with OIDs and `mtime_ns` retained (for `git.status`).	pkg/git/index/index_tests.blood:2625
+fn		git.index.Options.keeps	97	fn Options.keeps(o: Options, e: Entry) -> bool	Whether `e` survives these options' stage and flag filters.	
+struct		git.index.Entry	106	struct Entry { mode: u32, mtime_s: u32, size: u32, flags: u16, extended: u16, stage: u8, .. }	One decoded index entry; its path is `index.paths[path_off .. path_off + path_len]`.	pkg/git/index/index_tests.blood:179
+fn		git.index.Entry.stage0	117	fn Entry.stage0(e: Entry) -> bool		
+fn		git.index.Entry.skip_worktree	118	fn Entry.skip_worktree(e: Entry) -> bool		
+fn		git.index.Entry.intent_to_add	119	fn Entry.intent_to_add(e: Entry) -> bool		
+fn		git.index.Entry.path	122	fn Entry.path(e: Entry, ix: Index) -> [u8]	The entry's path, borrowed from the index's path slab.	
+struct		git.index.CacheTreeEntry	129	struct CacheTreeEntry { path: str, entry_count: i32, oid: git.Oid }	One decoded node from Git's optional `TREE` cache-tree index extension.	pkg/git/index/index_tests.blood:2500
+struct		git.index.CacheTree	139	struct CacheTree { .. }	Decoded `TREE` cache-tree extension decoded on demand via `Index.cache_tree`.	pkg/git/index/index_tests.blood:2459
+fn		git.index.CacheTree.empty	143	fn CacheTree.empty() -> CacheTree		
+fn		git.index.CacheTree.root	146	fn CacheTree.root(ct: CacheTree) -> Option<(u32, git.Oid)>	Returns `(entry_count, tree_oid)` for the root directory when present and valid (`entry_count >= 0`).	
+fn		git.index.CacheTree.find	156	fn CacheTree.find(ct: CacheTree, dir_path: [u8]) -> Option<(u32, git.Oid)>	Looks up a valid (`entry_count >= 0`) `TREE` cache-tree entry for `dir_path` (`""` for root, `"pkg/git"` for a subdirectory without trailing slash).	
+struct		git.index.Index	181	struct Index { version: u32, declared: u32, object: git.ObjectFormat, .. }	A decoded index: entry metadata in index order plus the one path slab they index into, and optional parallel OID, `mtime_ns`, and raw `TREE` cache-tree bytes when parsed with `Options { include_oids: true }`.	pkg/git/index/index_tests.blood:179
+fn		git.index.Index.empty	200	fn Index.empty() -> Index	The index of a repository whose `git init` has not staged anything: no entries, version `0`.	pkg/git/index/index_tests.blood:2314
+fn		git.index.Index.len	208	fn Index.len(ix: Index) -> u64		
+fn		git.index.Index.is_empty	209	fn Index.is_empty(ix: Index) -> bool		
+fn		git.index.Index.is_sorted	210	fn Index.is_sorted(ix: Index) -> bool		
+fn		git.index.Index.has_conflicts	211	fn Index.has_conflicts(ix: Index) -> bool		
+fn		git.index.Index.has_intent_to_add	212	fn Index.has_intent_to_add(ix: Index) -> bool		
+fn		git.index.Index.has_gitlinks	213	fn Index.has_gitlinks(ix: Index) -> bool		
+fn		git.index.Index.cache_tree	219	fn Index.cache_tree(ix: Index) -> CacheTree	Decodes Git's optional `TREE` cache-tree extension on demand (returns an empty `CacheTree` if absent, parsed without `include_oids`, or malformed). Keeping decoding on demand ensures path-only consumers such as `bfd --tracked` never pull cache-tree or `git.Oid` code into their binaries.	
+fn		git.index.Index.path_slab	226	fn Index.path_slab(ix: Index) -> [u8]	The raw path slab backing all entries and `Listed` slices.	
+fn		git.index.Index.entry	229	fn Index.entry(ix: Index, i: u64) -> Option<Entry>	The entry at `i`, or `None` outside the list.	
+fn		git.index.Index.entry_oid	235	fn Index.entry_oid(ix: Index, i: u64) -> Option<git.Oid>	The object ID of entry `i`, or `None` when out of bounds or parsed without `include_oids`.	
+fn		git.index.Index.entry_mtime_ns	245	fn Index.entry_mtime_ns(ix: Index, i: u64) -> Option<u32>	The nanosecond fraction of `mtime` for entry `i`, or `None` when unavailable.	
+fn		git.index.Index.find	251	fn Index.find(ix: Index, path: [u8]) -> Option<u64>	Finds the first entry index whose path equals `path`, using binary search when sorted.	
+fn		git.index.Index.has_dir_prefix	285	fn Index.has_dir_prefix(ix: Index, dir: [u8]) -> bool	Whether any entry in `ix` resides under directory `dir` (without trailing slash).	
+struct		git.index.Listed	303	struct Listed { .. }	One tracked path selected for listing: the entry it came from and the `[off, len)` its path occupies in `Index.paths`, with the caller's directory prefix already stripped.	pkg/git/index/index_tests.blood:2195
+fn		git.index.Listed.path	310	fn Listed.path(l: Listed, ix: Index) -> [u8]	The listed path, relative to the prefix the list was built with.	
+fn		git.index.Listed.path_in	318	fn Listed.path_in(l: Listed, slab: [u8]) -> [u8]	The listed path borrowed directly from a pre-fetched `ix.path_slab()`.	
+fn		git.index.Listed.mode	325	fn Listed.mode(l: Listed) -> u32	The entry's POSIX file mode word.	
+fn		git.index.Listed.entry	329	fn Listed.entry(l: Listed) -> Entry	The underlying index entry.	
+> pkg/git/index/parse.blood
+namespace		git.index	3	namespace git.index	The `.git/index` decoder itself: one bounded pass over a buffer, never indexing past it and never trusting the header's entry count beyond what the buffer can hold.	
+fn		git.index.parse	6	fn parse(bytes: [u8]) -> Index fails { Error }	Decodes one `.git/index` buffer with the default `Options`.	pkg/git/index/index_tests.blood:175
+fn		git.index.parse_with	13	fn parse_with(bytes: [u8], options: Options) -> Index fails { Error }	Decodes one `.git/index` buffer. The count in the header bounds the entry loop, the buffer's own length bounds every read, and the extension area must decompose exactly up to the checksum; a buffer that fails any of those becomes one typed `Error`.	pkg/git/index/index_tests.blood:261
+> pkg/git/index/repo.blood
+namespace		git.index	3	namespace git.index	Repository locations and the one list a tool wants: tracked paths under a directory, read from the index alone, so no directory is listed and no worktree file is stat'ed.	
+fn		git.index.resolve	76	fn resolve(start: str) -> git.Repo needs { std.sys.Fs } fails { Error, std.sys.IoError }	Resolves the repository that contains `start` (a directory), walking up until an ancestor holds a `.git` directory or a `.git` file, and reads its `gitdir` and `commondir` pointers.	pkg/git/index/index_tests.blood:869
+fn		git.index.open_with	82	fn open_with(start: str, options: Options) -> (git.Repo, Index) needs { std.sys.Fs } fails { Error, std.sys.IoError }	Resolves and reads in one call.	pkg/git/index/index_tests.blood:722
+fn		git.index.read_with	189	fn read_with(git_dir: str, options: Options) -> Index needs { std.sys.Fs } fails { Error, std.sys.IoError }	Reads `<git_dir>/index` (bounded to `MAX_INDEX_BYTES`); a repository that has never staged anything has no index and answers an empty `Index` (matching `opts.object` when not `Auto`).	pkg/git/index/index_tests.blood:1545
+fn		git.index.tracked_under	205	fn tracked_under(start: str, options: Options) -> Vec<str> needs { std.sys.Fs } fails { Error, std.sys.IoError, std.Malformed }	Lists every tracked path under `start`, relative to `start`, as `git ls-files` prints them. Paths that are not valid UTF-8 fail `std.Malformed`; a byte-level consumer such as `bfd --tracked` uses `open_with` and `Index.list` instead.	pkg/git/index/index_tests.blood:727
+fn		git.index.Index.list	221	fn Index.list(ix: Index, prefix: str, options: Options) -> Vec<Listed>	Selects the entries under `prefix` (repo-relative, with or without a trailing `/`, or `""` for the whole repository) in index order, with each path already stripped of that directory prefix. A non-empty `prefix` without a trailing `/` matches only at a `/` segment boundary.	
+> pkg/git/object.blood
+namespace		git.object	3	namespace git.object	Git object model and unified object database (`Store`): loose zlib objects + packfiles, plus pure, fail-closed parsers for blobs, trees, commits, signatures, and annotated tags.	
+struct		git.object.Object	12	struct Object { kind: git.ObjectKind, data: Vec<u8> }	A raw decoded Git object (`kind` + uncompressed payload bytes).	pkg/git/diff.blood:568
+struct		git.object.Header	19	struct Header { kind: git.ObjectKind, size: u64 }	An object's type and uncompressed byte length.	pkg/git/git_tests.blood:166
+struct		git.object.TreeEntry	26	struct TreeEntry { mode: u32, name: str, oid: git.Oid }	One entry inside a Git tree object.	pkg/git/git_tests.blood:171
+fn		git.object.TreeEntry.is_dir	32	fn TreeEntry.is_dir(e: TreeEntry) -> bool		
+fn		git.object.TreeEntry.is_file	33	fn TreeEntry.is_file(e: TreeEntry) -> bool		
+fn		git.object.TreeEntry.is_executable	34	fn TreeEntry.is_executable(e: TreeEntry) -> bool		
+fn		git.object.TreeEntry.is_symlink	35	fn TreeEntry.is_symlink(e: TreeEntry) -> bool		
+fn		git.object.TreeEntry.is_gitlink	36	fn TreeEntry.is_gitlink(e: TreeEntry) -> bool		
+struct		git.object.Tree	39	struct Tree { entries: Vec<TreeEntry> }	A parsed Git tree object.	pkg/git/diff.blood:188
+fn		git.object.Tree.find	44	fn Tree.find(t: Tree, name: str) -> Option<TreeEntry>	Looks up an immediate child by exact `name`.	
+struct		git.object.Signature	55	struct Signature { name: str, email: str, timestamp: i64, tz_offset_min: i32 }	Author, committer, or tagger identity + Unix timestamp + timezone offset in minutes.	
+struct		git.object.Commit	63	struct Commit { tree: git.Oid, parents: Vec<git.Oid>, author: Signature, committer: Signature, message: str, summary: str }	A parsed Git commit object.	pkg/git/git_tests.blood:168
+struct		git.object.Tag	73	struct Tag { target: git.Oid, target_kind: git.ObjectKind, name: str, tagger: Option<Signature>, message: str }	A parsed annotated Git tag object.	pkg/git/git_tests.blood:255
+fn		git.object.parse_header_bytes	87	fn parse_header_bytes(buf: [u8]) -> (Header, u64) fails { git.Error }	Parses `"<type> <decimal-size>\0"` at the start of an inflated loose object buffer, returning `(Header, payload_start)`.	
+fn		git.object.parse_loose	115	fn parse_loose(raw_zlib: [u8], max_bytes: u64) -> Object fails { git.Error }	Decompresses and parses a loose Git object buffer, enforcing `max_bytes` on the payload.	pkg/git/git_tests.blood:738
+fn		git.object.parse_loose_with_scratch	121	fn parse_loose_with_scratch(raw_zlib: [u8], max_bytes: u64, mut scratch: std.compress.deflate.InflateScratch) -> Object fails { git.Error }	Decompresses and parses a loose Git object buffer using a reusable inflate scratch.	
+fn		git.object.parse_loose_header	143	fn parse_loose_header(raw_zlib: [u8]) -> Header fails { git.Error }	Decompresses only the leading 64 bytes of a loose object to read its `(kind, size)` header.	
+fn		git.object.parse_tree	156	fn parse_tree(fmt: git.ObjectFormat, data: [u8]) -> Tree fails { git.Error }	Parses raw Git tree payload bytes (`"<octal-mode> <name>\0<raw-oid>"*`).	pkg/git/git_tests.blood:744
+fn		git.object.parse_signature	197	fn parse_signature(raw: [u8]) -> Signature fails { git.Error }	Parses a Git `"Name <email> <unix_ts> <+HHMM|-HHMM>"` signature line.	
+fn		git.object.parse_commit	255	fn parse_commit(fmt: git.ObjectFormat, data: [u8]) -> Commit fails { git.Error }	Parses raw Git commit payload bytes.	pkg/git/rev.blood:147
+fn		git.object.parse_tag	317	fn parse_tag(fmt: git.ObjectFormat, data: [u8]) -> Tag fails { git.Error }	Parses raw Git annotated tag payload bytes.	pkg/git/rev.blood:130
+struct		git.object.Store	370	struct Store { format: git.ObjectFormat, objects_dir: str, max_object_bytes: u64 = git.pack.DEFAULT_MAX_OBJECT_BYTES, .. }	Unified read-only object database covering loose objects under `objects/xx/yyyy...` and all `.idx`/`.pack` pairs under `objects/pack/`, plus 1-level `objects/info/alternates`.	pkg/git/git_tests.blood:162
+fn		git.object.Store.open	418	fn Store.open(repo: git.Repo) -> Store needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Opens the object database for `repo` (auto-detecting SHA-1 vs SHA-256 from repo config). A filesystem without directory IDs uses resolved paths and allows up to 256 unidentified object directories and 256 unidentified pack directories; exceeding either fails `IoKind.Invalid`.	pkg/git/git_tests.blood:162
+fn		git.object.Store.open_dir	442	fn Store.open_dir(objects_dir: str, fmt: git.ObjectFormat) -> Store needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Opens an object database directly at `objects_dir` with explicit `fmt`.	pkg/git/git_tests.blood:2171
+fn		git.object.Store.is_shallow	456	fn Store.is_shallow(store: Store, oid: git.Oid) -> bool	Whether `oid` is listed in `<common_dir>/shallow` (a grafted root whose parents are absent).	
+fn		git.object.Store.read	544	fn Store.read(mut store: Store, oid: git.Oid) -> Object needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads an object by `oid` (checks loaded packs first, then loose object storage).	
+fn		git.object.Store.read_header	562	fn Store.read_header(mut store: Store, oid: git.Oid) -> Header needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads an object's `(kind, size)` header.	
+fn		git.object.Store.exists	580	fn Store.exists(store: Store, oid: git.Oid) -> bool needs { std.sys.Fs }	Checks whether `oid` exists in packs or loose storage without decompressing it.	
+fn		git.object.Store.read_blob	594	fn Store.read_blob(mut store: Store, oid: git.Oid) -> Vec<u8> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads a blob payload by `oid`, failing `BadObject` if the object is not a blob.	
+fn		git.object.Store.read_tree	601	fn Store.read_tree(mut store: Store, oid: git.Oid) -> Tree needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads and parses a tree by `oid`.	
+fn		git.object.Store.read_commit	608	fn Store.read_commit(mut store: Store, oid: git.Oid) -> Commit needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads and parses a commit by `oid`.	
+fn		git.object.Store.read_tag	615	fn Store.read_tag(mut store: Store, oid: git.Oid) -> Tag needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads and parses an annotated tag by `oid`.	
+fn		git.object.Store.peel_non_tag	622	fn Store.peel_non_tag(mut store: Store, oid: git.Oid) -> (git.Oid, git.ObjectKind) needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Peels annotated tags until reaching a non-tag object (returning its OID and kind).	
+fn		git.object.Store.peel_to_commit	637	fn Store.peel_to_commit(mut store: Store, oid: git.Oid) -> (git.Oid, Commit) needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Peels annotated tags to a commit, returning `(commit_oid, Commit)`.	
+fn		git.object.Store.peel_to_tree	654	fn Store.peel_to_tree(mut store: Store, oid: git.Oid) -> git.Oid needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Peels annotated tags / commits to a tree OID.	
+fn		git.object.Store.read_tree_path	669	fn Store.read_tree_path(mut store: Store, tree_oid: git.Oid, rel_path: str) -> TreeEntry needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Resolves a `/`-separated relative path inside `tree_oid`, returning its `TreeEntry`.	
+fn		git.object.Store.resolve_prefix	690	fn Store.resolve_prefix(store: Store, hex_prefix: str) -> git.Oid needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Resolves an abbreviated or full hex object prefix (minimum 4 hex characters) across loaded packs and loose object fanout directories. Fails `AmbiguousPrefix` if more than one distinct OID matches.	
+> pkg/git/oid.blood
+namespace		git	3	namespace git	Core Git identity types and errors shared across every module of `pkg/git`: hash format (SHA-1 and SHA-256), object kind, canonical `Oid`, and fail-closed `Error`.	
+enum		git.ObjectFormat	10	enum ObjectFormat { Auto, Sha1, Sha256 }	Which object hash layout a repository or index uses: SHA-1 (20-byte OIDs, 40 hex chars) in a standard repository, or SHA-256 (32-byte OIDs, 64 hex chars) under `extensions.objectFormat = sha256`. `Auto` is a request for index auto-detection, never a concrete object format.	pkg/git/git_tests.blood:101
+variant		git.ObjectFormat.Auto	10	ObjectFormat.Auto	One of the 3 values that `ObjectFormat` can be.	pkg/git/index/index_tests.blood:2104
+variant		git.ObjectFormat.Sha1	10	ObjectFormat.Sha1	One of the 3 values that `ObjectFormat` can be.	pkg/git/git_tests.blood:101
+variant		git.ObjectFormat.Sha256	10	ObjectFormat.Sha256	One of the 3 values that `ObjectFormat` can be.	pkg/git/git_tests.blood:118
+fn		git.ObjectFormat.hash_len	14	fn ObjectFormat.hash_len(f: ObjectFormat) -> u64	Raw digest width in bytes: `20` for SHA-1 (and `Auto` fallback), `32` for SHA-256.	
+fn		git.ObjectFormat.hex_len	20	fn ObjectFormat.hex_len(f: ObjectFormat) -> u64	Hex digest length in ASCII characters: `40` for SHA-1, `64` for SHA-256.	
+fn		git.ObjectFormat.entry_header	27	fn ObjectFormat.entry_header(f: ObjectFormat) -> u64	Bytes before an index entry's path: ten 32-bit stat words, one object name, and the 16-bit flags word — `62` under SHA-1 and `74` under SHA-256.	
+fn		git.ObjectFormat.checksum	33	fn ObjectFormat.checksum(f: ObjectFormat) -> u64	Trailing checksum width of an index or packfile: `20` under SHA-1, `32` under SHA-256.	
+enum		git.ObjectKind	39	enum ObjectKind { Blob, Tree, Commit, Tag }	The four Git object types.	pkg/git/git_tests.blood:101
+variant		git.ObjectKind.Blob	39	ObjectKind.Blob	One of the 4 values that `ObjectKind` can be.	pkg/git/git_tests.blood:101
+variant		git.ObjectKind.Tree	39	ObjectKind.Tree	One of the 4 values that `ObjectKind` can be.	pkg/git/git_tests.blood:2187
+variant		git.ObjectKind.Commit	39	ObjectKind.Commit	One of the 4 values that `ObjectKind` can be.	pkg/git/git_tests.blood:167
+variant		git.ObjectKind.Tag	39	ObjectKind.Tag	One of the 4 values that `ObjectKind` can be.	pkg/git/object.blood:617
+fn		git.ObjectKind.name	42	fn ObjectKind.name(kind: ObjectKind) -> str	Canonical lowercase Git header name for `kind`.	
+fn		git.ObjectKind.from_name	52	fn ObjectKind.from_name(raw: [u8]) -> Option<ObjectKind>	Parses a Git object header type token (`"blob"`, `"tree"`, `"commit"`, `"tag"`).	pkg/git/object.blood:90
+fn		git.ObjectKind.from_pack_type	61	fn ObjectKind.from_pack_type(code: u8) -> Option<ObjectKind>	Packfile 3-bit object type number (1=commit, 2=tree, 3=blob, 4=tag).	pkg/git/pack.blood:909
+enum		git.Error	74	enum Error { NotARepo, BadGitFile, InvalidOid, ObjectNotFound, AmbiguousPrefix, BadObject { at: u64 }, BadPack { at: u64 }, BadPackIndex { at: u64 }, BadDelta { at: u64 }, DeltaDepthExceeded, DeltaCycle, ObjectTooLarge { size: u64 }, ChecksumMismatch, DecompressFailed, .. }	Fail-closed error enum for local Git operations (`git.object`, `git.pack`, `git.refs`, `git.rev`, `git.diff`, `git.status`, and `git.open`).	pkg/git/git_tests.blood:124
+variant		git.Error.NotARepo	76	Error.NotARepo	No Git repository found at or above the start path. One of the 21 values that `Error` can be.	pkg/git/repo.blood:569
+variant		git.Error.BadGitFile	78	Error.BadGitFile	A `.git` pointer file or `commondir` file is malformed or names no directory. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:2555
+variant		git.Error.InvalidOid	80	Error.InvalidOid	An object ID has invalid length, non-hex characters, or mismatched format. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:124
+variant		git.Error.ObjectNotFound	82	Error.ObjectNotFound	The requested object does not exist in loose storage or any loaded pack. One of the 21 values that `Error` can be.	pkg/git/rev_tests.blood:335
+variant		git.Error.AmbiguousPrefix	84	Error.AmbiguousPrefix	An abbreviated hex prefix matched more than one distinct object ID. One of the 21 values that `Error` can be.	pkg/git/object.blood:717
+variant		git.Error.BadObject	86	Error.BadObject { at: u64 }	A loose object, tree, commit, or tag buffer is malformed at byte offset `at`. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:744
+variant		git.Error.BadPack	88	Error.BadPack { at: u64 }	A `.pack` file or entry is malformed or truncated at byte offset `at`. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:910
+variant		git.Error.BadPackIndex	90	Error.BadPackIndex { at: u64 }	A `.idx` pack index is malformed, truncated, or unsorted at byte offset `at`. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:689
+variant		git.Error.BadDelta	92	Error.BadDelta { at: u64 }	A pack delta stream is malformed or its base/result length mismatches at byte offset `at`. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:720
+variant		git.Error.DeltaDepthExceeded	94	Error.DeltaDepthExceeded	Resolving a delta chain exceeded the configured depth ceiling. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:869
+variant		git.Error.DeltaCycle	96	Error.DeltaCycle	Resolving a delta chain encountered a cycle. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:825
+variant		git.Error.ObjectTooLarge	98	Error.ObjectTooLarge { size: u64 }	An object's declared or inflated size exceeds the configured bound. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:723
+variant		git.Error.ChecksumMismatch	100	Error.ChecksumMismatch	A verified SHA-1/SHA-256 checksum did not match. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:713
+variant		git.Error.DecompressFailed	102	Error.DecompressFailed	Zlib decompression failed (corrupt, truncated, or Adler-32 mismatch). One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:738
+variant		git.Error.RefNotFound	104	Error.RefNotFound	A requested ref does not exist. One of the 21 values that `Error` can be.	pkg/git/refs.blood:192
+variant		git.Error.BadRef	106	Error.BadRef	A ref name, loose ref file, or `packed-refs` line is invalid or unsafe. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:758
+variant		git.Error.RefLoop	108	Error.RefLoop	Symbolic ref resolution exceeded the maximum hop count (cycle). One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:769
+variant		git.Error.BadRevSpec	110	Error.BadRevSpec	A revision specifier could not be parsed or peeled to the expected type. One of the 21 values that `Error` can be.	pkg/git/rev_parse_tests.blood:122
+variant		git.Error.PathNotFound	112	Error.PathNotFound	A requested path was not found in a tree. One of the 21 values that `Error` can be.	pkg/git/object.blood:670
+variant		git.Error.UnsupportedFormat	114	Error.UnsupportedFormat	An unsupported repository, pack, or index version/format. One of the 21 values that `Error` can be.	pkg/git/git_tests.blood:694
+variant		git.Error.Index	116	Error.Index { error: git.index.Error }	An index parse or resolution error surfaced from `git.index`. One of the 21 values that `Error` can be.	pkg/git/repo.blood:571
+struct		git.Oid	122	struct Oid { .. }	A canonical Git object identifier (20-byte SHA-1 or 32-byte SHA-256). Unused trailing bytes (`20..32` for SHA-1) are always zero so derived `Eq` and `Hash` are exact.	pkg/git/git_tests.blood:101
+fn		git.Oid.zero	135	fn Oid.zero(fmt: ObjectFormat) -> Oid	The all-zero null OID for `fmt` (never `Auto`; `Auto` normalizes to `Sha1`).	pkg/git/git_tests.blood:108
+fn		git.Oid.from_sha1	141	fn Oid.from_sha1(raw: [u8; 20]) -> Oid	Constructs a SHA-1 OID from its 20 raw digest bytes.	pkg/git/git_tests.blood:807
+fn		git.Oid.from_sha256	148	fn Oid.from_sha256(raw: [u8; 32]) -> Oid	Constructs a SHA-256 OID from its 32 raw digest bytes.	pkg/git/index/index_tests.blood:2409
+fn		git.Oid.try_from_bytes	153	fn Oid.try_from_bytes(fmt: ObjectFormat, raw: [u8]) -> Option<Oid>	Constructs an OID from raw bytes of the exact width required by `fmt`, or `None` on length mismatch.	pkg/git/index/format.blood:241
+fn		git.Oid.from_bytes	163	fn Oid.from_bytes(fmt: ObjectFormat, raw: [u8]) -> Oid fails { Error }	Constructs an OID from raw bytes of the exact width required by `fmt` (20 for SHA-1, 32 for SHA-256).	pkg/git/diff.blood:410
+fn		git.Oid.try_from_hex	169	fn Oid.try_from_hex(hex: [u8]) -> Option<Oid>	Parses a full hexadecimal OID (40 or 64 hex chars), returning `None` on invalid input.	pkg/git/object.blood:480
+fn		git.Oid.from_hex	188	fn Oid.from_hex(hex: [u8]) -> Oid fails { Error }	Parses a full hexadecimal OID (40 hex chars -> SHA-1, 64 hex chars -> SHA-256).	pkg/git/object.blood:287
+fn		git.Oid.parse	194	fn Oid.parse(text: str) -> Oid fails { Error }	Parses a full hexadecimal OID from a string.	pkg/git/git_tests.blood:110
+fn		git.Oid.format	200	fn Oid.format(id: Oid) -> ObjectFormat	The concrete object format of this OID (`Sha1` or `Sha256`).	
+fn		git.Oid.raw_len	204	fn Oid.raw_len(id: Oid) -> u64	Raw byte length (`20` or `32`).	
+fn		git.Oid.byte	208	fn Oid.byte(id: Oid, i: u64) -> u8 requires i < 32u64	Returns raw byte `i` (`0 <= i < raw_len()`).	
+fn		git.Oid.is_zero	211	fn Oid.is_zero(id: Oid) -> bool	Whether every byte of `id` is zero.	
+fn		git.Oid.to_hex	220	fn Oid.to_hex(id: Oid) -> str	Lowercase hex string (40 or 64 chars).	
+fn		git.Oid.short_hex	227	fn Oid.short_hex(id: Oid, len: u64) -> str	Lowercase abbreviated hex prefix of length `min(len, hex_len)`.	
+fn		git.Oid.cmp	234	fn Oid.cmp(a: Oid, b: Oid) -> std.Ordering	Lexicographic unsigned byte ordering over raw OID bytes.	pkg/git/rev.blood:103
+fn		git.Oid.matches_prefix	252	fn Oid.matches_prefix(id: Oid, hex_prefix: [u8]) -> bool	Whether `id`'s hex representation starts with `hex_prefix` (ASCII hex, case-insensitive).	
+fn		git.Oid.hash_object	268	fn Oid.hash_object(fmt: ObjectFormat, kind: ObjectKind, payload: [u8]) -> Oid	Computes the Git object ID for `(kind, payload)` without copying `payload`: `hash("<kind> <payload.len>\0" || payload)` under SHA-1 or SHA-256.	pkg/git/git_tests.blood:101
+> pkg/git/pack.blood
+namespace		git.pack	5	namespace git.pack	Git packfile (`.pack` v2/v3) and pack index (`.idx` v2) reader, including `OBJ_OFS_DELTA`, `OBJ_REF_DELTA`, delta application (`apply_delta`), SHA-1 & SHA-256 layouts, bounded delta depth/cycle checks, reusable zlib inflate scratch, and a bounded base-object cache.	
+const		git.pack.DEFAULT_MAX_OBJECT_BYTES	18	const DEFAULT_MAX_OBJECT_BYTES: u64 = 67_108_864u64	Default upper bound on one inflated object or delta result (64 MiB).	pkg/git/git_tests.blood:1484
+const		git.pack.DEFAULT_MAX_DELTA_DEPTH	21	const DEFAULT_MAX_DELTA_DEPTH: u64 = 64u64	Default maximum delta chain depth (matches Git's typical 50-depth packs with headroom).	
+struct		git.pack.RawObject	50	struct RawObject { kind: git.ObjectKind, data: Vec<u8> }	A decoded pack object (after resolving any delta chain).	pkg/git/git_tests.blood:861
+struct		git.pack.Index	57	struct Index { format: git.ObjectFormat, count: u32, .. }	A parsed Git pack index (`.idx` v2), keeping the raw `.idx` bytes so OID binary search allocates zero per-object heap structs.	
+fn		git.pack.parse_idx	70	fn parse_idx(fmt: git.ObjectFormat, bytes: [u8]) -> Index fails { git.Error }	Parses a `.idx` v2 buffer for `fmt` (`Sha1` or `Sha256`), validating header magic, version, monotonic fanout table, exact section framing, and trailing checksum.	pkg/git/git_tests.blood:689
+fn		git.pack.parse_idx_options	75	fn parse_idx_options(fmt: git.ObjectFormat, bytes: [u8], verify_checksum: bool) -> Index fails { git.Error }	Parses a `.idx` v2 buffer, optionally verifying the trailing SHA-1/SHA-256 checksum.	
+fn		git.pack.Index.oid_at	161	fn Index.oid_at(ix: Index, idx: u64) -> Option<git.Oid>	Returns the `Oid` at sorted position `idx`.	
+fn		git.pack.Index.len	170	fn Index.len(ix: Index) -> u64	Number of objects indexed.	
+fn		git.pack.Index.find	185	fn Index.find(ix: Index, oid: git.Oid) -> Option<u64>	Looks up `oid` in this `.idx` via fanout + binary search, returning its byte offset in `.pack`.	
+fn		git.pack.Index.find_prefix	204	fn Index.find_prefix(ix: Index, hex_prefix: [u8], limit: u64, mut out: Vec<git.Oid>)	Appends distinct OIDs matching lowercase/uppercase ASCII `hex_prefix` (`len >= 2`) until `out` contains `limit` entries.	
+fn		git.pack.apply_delta	266	fn apply_delta(base: [u8], delta: [u8], max_out: u64) -> Vec<u8> fails { git.Error }	Applies a Git pack delta instruction stream to `base`, enforcing `max_out` and bounding initial reservation before decoding.	pkg/git/git_tests.blood:720
+fn		git.pack.validate_pack_header	335	fn validate_pack_header(fmt: git.ObjectFormat, header: [u8], file_size: u64) -> u32 fails { git.Error }	Validates the 12-byte `PACK` header (`"PACK"`, version 2 or 3) and minimum packfile length.	
+struct		git.pack.Set	501	struct Set { format: git.ObjectFormat, max_object_bytes: u64 = DEFAULT_MAX_OBJECT_BYTES, max_delta_depth: u64 = DEFAULT_MAX_DELTA_DEPTH, DiskRecord>, DiskRecord>, .. }	A collection of packfiles with shared zlib inflate scratch, a sliding read window for large packs, and a bounded 256-slot delta base cache.	pkg/git/git_tests.blood:822
+fn		git.pack.Set.empty	522	fn Set.empty(fmt: git.ObjectFormat) -> Set	Creates an empty `Set` for `fmt`.	pkg/git/git_tests.blood:822
+fn		git.pack.Set.add_memory	545	fn Set.add_memory(mut ps: Set, idx_bytes: [u8], pack_bytes: [u8]) fails { git.Error }	Adds an in-memory `(.idx, .pack)` pair (useful for unit tests and fuzzing without disk I/O).	
+fn		git.pack.Set.open_dir	564	fn Set.open_dir(fmt: git.ObjectFormat, packs_dir: str) -> Set needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Discovers and opens every `*.idx` + matching `*.pack` in `packs_dir` (e.g. `<common_dir>/objects/pack`). Missing `packs_dir` returns an empty `Set`.	pkg/git/git_tests.blood:907
+fn		git.pack.Set.append_dir	576	fn Set.append_dir(mut ps: Set, packs_dir: str) needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Appends new `*.idx` + matching `*.pack` pairs in `packs_dir`; missing directories are ignored. Reuses physical indexes and pack data independently while length, modification time, and change time match. A changed version is appended, retaining first-match lookup order.	
+fn		git.pack.Set.pack_count	655	fn Set.pack_count(ps: Set) -> u64	Number of distinct index/pack pairs.	
+fn		git.pack.Set.locate	658	fn Set.locate(ps: Set, oid: git.Oid) -> Option<(u64, u64)>	Looks up `oid` across all loaded packs, returning `(pack_index, pack_offset)`.	
+fn		git.pack.Set.find_prefix	673	fn Set.find_prefix(ps: Set, hex_prefix: [u8], limit: u64, mut out: Vec<git.Oid>)	Appends OIDs matching `hex_prefix` across all loaded packs (up to `limit`).	
+fn		git.pack.Set.read	931	fn Set.read(mut ps: Set, oid: git.Oid) -> RawObject needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads an object by `oid` from the loaded packs, or fails `git.Error.ObjectNotFound`.	
+fn		git.pack.Set.read_header	939	fn Set.read_header(mut ps: Set, oid: git.Oid) -> (git.ObjectKind, u64) needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads the `(kind, uncompressed_size)` header of a packed object without inflating its full payload when it is a non-delta object; for delta objects, reads the target size from the delta header or resolves the base kind.	
+> pkg/git/refs.blood
+namespace		git.refs	4	namespace git.refs	Git references (`HEAD`, branches, tags, remotes, `packed-refs`, symbolic refs, and worktree per-worktree vs common refs). Pure Blood (`needs { std.sys.Fs }` for disk reads; `parse_packed_refs` is pure).	
+enum		git.refs.RefTarget	13	enum RefTarget { Direct { oid: git.Oid }, Symbolic { target: str } }	What a Git ref points to: a concrete object ID or another ref name (`ref: ...`).	pkg/git/git_tests.blood:246
+variant		git.refs.RefTarget.Direct	14	RefTarget.Direct { oid: git.Oid }	One of the 2 values that `RefTarget` can be.	pkg/git/git_tests.blood:246
+variant		git.refs.RefTarget.Symbolic	15	RefTarget.Symbolic { target: str }	One of the 2 values that `RefTarget` can be.	pkg/git/git_tests.blood:247
+struct		git.refs.Ref	20	struct Ref { name: str, target: RefTarget, peeled: Option<git.Oid> = .None }	One Git reference with its full name, target, and optional peeled OID from `packed-refs`.	pkg/git/git_tests.blood:241
+fn		git.refs.is_safe_ref_name	27	fn is_safe_ref_name(name: str) -> bool	Validates a Git ref name against path traversal and control bytes (fail-closed).	pkg/git/git_tests.blood:752
+fn		git.refs.is_worktree_ref	57	fn is_worktree_ref(name: str) -> bool	Whether `name` is a per-worktree ref living under `repo.git_dir` rather than `repo.common_dir` (per `git-worktree(1)`).	
+fn		git.refs.parse_loose_ref	92	fn parse_loose_ref(fmt: git.ObjectFormat, raw: [u8]) -> RefTarget fails { git.Error }	Parses a loose ref file body (`"ref: <target>\n"` or `"<hex-oid>\n"`).	
+fn		git.refs.parse_packed_refs	98	fn parse_packed_refs(fmt: git.ObjectFormat, data: [u8]) -> Vec<Ref> fails { git.Error }	Parses a `packed-refs` buffer, attaching `^<peeled-oid>` lines to the preceding ref.	pkg/git/git_tests.blood:758
+fn		git.refs.read_ref	178	fn read_ref(repo: git.Repo, name: str) -> Ref needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads one ref by exact name (loose first, then `packed-refs`).	
+fn		git.refs.read_ref_fmt	184	fn read_ref_fmt(repo: git.Repo, fmt: git.ObjectFormat, name: str) -> Ref needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads one ref by exact name using an already-detected `ObjectFormat`.	
+fn		git.refs.read_head	196	fn read_head(repo: git.Repo) -> Ref needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Reads `HEAD` directly (may be symbolic or detached direct OID).	
+fn		git.refs.resolve_ref	201	fn resolve_ref(repo: git.Repo, name: str) -> git.Oid needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Resolves `name` through symbolic refs (up to 16 hops) to its target OID.	pkg/git/git_tests.blood:238
+fn		git.refs.resolve_ref_fmt	207	fn resolve_ref_fmt(repo: git.Repo, fmt: git.ObjectFormat, name: str) -> git.Oid needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Resolves `name` using an already-detected `ObjectFormat`.	pkg/git/rev.blood:302
+fn		git.refs.resolve_head	220	fn resolve_head(repo: git.Repo) -> Option<git.Oid> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Resolves `HEAD` to `.Some(oid)`, or `.None` on an unborn branch (e.g. fresh `git init`).	pkg/git/git_tests.blood:209
+fn		git.refs.resolve_head_fmt	226	fn resolve_head_fmt(repo: git.Repo, fmt: git.ObjectFormat) -> Option<git.Oid> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Resolves `HEAD` using an already-detected `ObjectFormat`.	pkg/git/status.blood:187
+fn		git.refs.head_branch	240	fn head_branch(repo: git.Repo) -> Option<str> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Returns the short branch name when `HEAD` points to `refs/heads/<name>`, or `.None` if detached.	pkg/git/git_tests.blood:210
+fn		git.refs.list_refs	301	fn list_refs(repo: git.Repo, prefix: str) -> Vec<Ref> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Lists all refs whose full name starts with `prefix` (pass `""` or `"refs/"` for all refs), merging loose refs over `packed-refs` and returning them sorted by ref name.	pkg/git/git_tests.blood:241
+fn		git.refs.list_branches	336	fn list_branches(repo: git.Repo) -> Vec<Ref> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Lists local branches (`refs/heads/*`).	
+fn		git.refs.list_tags	341	fn list_tags(repo: git.Repo) -> Vec<Ref> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Lists tags (`refs/tags/*`).	
+> pkg/git/repo.blood
+namespace		git	4	namespace git	Repository discovery and location metadata: normal `.git` directories, linked worktrees (`.git` files + `commondir`), `.git` symlinks, bare repositories, and `extensions.objectFormat` detection. Pure Blood (`needs { std.sys.Fs }`, zero FFI).	
+enum		git.internal.FileMode	15	enum git.internal.FileMode { Track, Ignore }	How working-tree comparisons handle the regular-file executable bit (`0o100755` vs `0o100644`). Package-internal across `git`, `git.diff`, and `git.status`; not public API.	pkg/git/repo_tests.blood:275
+variant		git.internal.FileMode.Track	16	git.internal.FileMode.Track	One of the 2 values that `git.internal.FileMode` can be.	
+variant		git.internal.FileMode.Ignore	17	git.internal.FileMode.Ignore	One of the 2 values that `git.internal.FileMode` can be.	
+fn		git.internal.default_file_mode	25	fn git.internal.default_file_mode() -> git.internal.FileMode	Default `core.filemode` policy when absent from config (`Ignore` on Windows, `Track` on POSIX and other targets).	pkg/git/diff.blood:881
+struct		git.Repo	33	struct Repo { root: str, git_dir: str, common_dir: str, prefix: str, bare: bool = false }	One resolved Git repository location.	pkg/git/git_tests.blood:161
+fn		git.Repo.objects_dir	49	fn Repo.objects_dir(repo: Repo) -> str	Path to `<common_dir>/objects`.	
+fn		git.Repo.packs_dir	54	fn Repo.packs_dir(repo: Repo) -> str	Path to `<common_dir>/objects/pack`.	
+fn		git.resolve_object_path	60	fn resolve_object_path(path: str) -> str needs { std.sys.Fs }	Resolves an object-store path through symlinks, preserving the original path if resolution fails so the filesystem still interprets components such as a symlink followed by `..`.	pkg/git/object.blood:403
+fn		git.Repo.index_path	65	fn Repo.index_path(repo: Repo) -> str	Path to `<git_dir>/index`.	
+fn		git.Repo.object_format	108	fn Repo.object_format(repo: Repo) -> ObjectFormat needs { std.sys.Fs } fails { Error, std.sys.IoError }	Reads `<common_dir>/config` (bounded to 1 MiB) and returns the repository object format. A missing `config` file returns `Sha1`.	
+fn		git.internal.repo_file_mode	118	fn git.internal.repo_file_mode(repo: Repo) -> git.internal.FileMode needs { std.sys.Fs } fails { Error, std.sys.IoError }	Reads `core.filemode` from `<common_dir>/config` (bounded to 1 MiB), falling back to `git.internal.default_file_mode` when the file or key is absent. Does not read `extensions.worktreeConfig`, `[include]` / `[includeIf]`, or global/system configs (matching `Repo.object_format`).	pkg/git/repo_tests.blood:447
+fn		git.discover	565	fn discover(start: str) -> Repo needs { std.sys.Fs } fails { Error, std.sys.IoError }	Discovers the working-tree Git repository containing `start` (a directory), walking up until an ancestor holds a `.git` directory, file, or symlink.	
+fn		git.open_bare	586	fn open_bare(path: str) -> Repo needs { std.sys.Fs } fails { Error, std.sys.IoError }	Opens a bare repository rooted directly at `path` (requiring a `HEAD` file and an `objects` directory).	pkg/git/repo_tests.blood:254
+fn		git.open	634	fn open(start: str) -> Repo needs { std.sys.Fs } fails { Error, std.sys.IoError }	Opens a Git repository starting from `start`: discovers a working tree first, falling back to a bare repository at `start`.	pkg/git/git_tests.blood:161
+> pkg/git/rev.blood
+namespace		git.rev	3	namespace git.rev	Git revision specifier parsing (`rev_parse`), commit DAG traversal (`Walk`), and `merge_base` computation. Pure Blood (`needs { std.sys.Fs }`, zero shell-outs).	
+const		git.rev.DEFAULT_MAX_VISITED	6	const DEFAULT_MAX_VISITED: u64 = 1_000_000u64	Maximum commits visited in a single traversal or merge-base search by default.	
+enum		git.rev.SortOrder	13	enum SortOrder { CommitDate, Topo }	Ordering of commits returned by `Walk.walk`.	pkg/git/git_tests.blood:424
+variant		git.rev.SortOrder.CommitDate	15	SortOrder.CommitDate	Descending committer timestamp (default `git log` / `git rev-list` order). One of the 2 values that `SortOrder` can be.	
+variant		git.rev.SortOrder.Topo	19	SortOrder.Topo	Topological order (`git rev-list --topo-order`): every child appears before all of its parents, expanding newly ready parents in LIFO order to avoid interleaving separate lines of history, with initial tips ordered by committer timestamp descending. One of the 2 values that `SortOrder` can be.	pkg/git/git_tests.blood:424
+struct		git.rev.WalkOptions	24	struct WalkOptions { order: SortOrder = SortOrder.CommitDate, first_parent: bool = false, max_count: u64 = 0u64, max_visited: u64 = DEFAULT_MAX_VISITED }	Configuration for a `Walk`.	pkg/git/git_tests.blood:416
+fn		git.rev.WalkOptions.default	34	fn WalkOptions.default() -> WalkOptions		pkg/git/git_tests.blood:416
+struct		git.rev.Entry	37	struct Entry { oid: git.Oid, commit: git.object.Commit }	One commit yielded by `Walk.walk`.	pkg/git/git_tests.blood:418
+fn		git.rev.rev_parse	65	fn rev_parse(repo: git.Repo, mut store: git.object.Store, spec: str) -> git.Oid needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Resolves a Git revision specifier to its target OID: - `@` (alias for `HEAD`) - Full or abbreviated ref names (Git's 6-rule lookup: `<r>`, `refs/<r>`, `refs/tags/<r>`, `refs/heads/<r>`, `refs/remotes/<r>`, `refs/remotes/<r>/HEAD`) - Full or abbreviated hex OID (>= 4 hex chars) - Chained ancestry &…	pkg/git/git_tests.blood:405
+struct		git.rev.Walk	378	struct Walk { options: WalkOptions, .. }	Stateful commit graph walker supporting `push`, `hide`, `A..B` / `A...B` ranges, `CommitDate` and `Topo` ordering, and `--first-parent`.	pkg/git/git_tests.blood:416
+fn		git.rev.Walk.new	384	fn Walk.new(options: WalkOptions) -> Walk		pkg/git/git_tests.blood:416
+fn		git.rev.Walk.push	389	fn Walk.push(mut w: Walk, oid: git.Oid)	Adds a starting commit (or tag peeling to commit) to include.	
+fn		git.rev.Walk.hide	394	fn Walk.hide(mut w: Walk, oid: git.Oid)	Marks a commit and all its ancestors as excluded (`^oid`).	
+fn		git.rev.Walk.push_range	399	fn Walk.push_range(mut w: Walk, repo: git.Repo, mut store: git.object.Store, expr: str) needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Parses a single rev, `^rev`, `A..B`, or `A...B` expression and updates `w`.	
+fn		git.rev.Walk.walk	667	fn Walk.walk(w: Walk, mut store: git.object.Store) -> Vec<Entry> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Executes the configured commit traversal and returns the commits in the requested order.	
+fn		git.rev.merge_bases	976	fn merge_bases(mut store: git.object.Store, a_raw: git.Oid, b_raw: git.Oid) -> Vec<git.Oid> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Computes the lowest common ancestor(s) (merge bases) of commits `a` and `b`, matching `git merge-base --all a b`.	pkg/git/rev_tests.blood:493
+fn		git.rev.merge_base	1049	fn merge_base(mut store: git.object.Store, a: git.Oid, b: git.Oid) -> Option<git.Oid> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Returns the primary merge base of commits `a` and `b`, or `.None` for disjoint histories.	pkg/git/git_tests.blood:410
+> pkg/git/status.blood
+namespace		git.status	4	namespace git.status	Working-tree and index status (`HEAD` vs index vs worktree, merge conflicts, untracked files, and `.gitignore` / `.git/info/exclude` filtering via `pkg/walk`'s pure `walk.Ignore`). Pure Blood (`needs { std.sys.Fs }`, zero FFI, zero shell-outs).	
+enum		git.status.IndexState	14	enum IndexState { Unchanged, Added, Modified, Deleted, TypeChanged }	Staged state (`HEAD` vs index).	pkg/git/git_tests.blood:1969
+variant		git.status.IndexState.Unchanged	15	IndexState.Unchanged	One of the 5 values that `IndexState` can be.	pkg/git/git_tests.blood:1971
+variant		git.status.IndexState.Added	16	IndexState.Added	One of the 5 values that `IndexState` can be.	
+variant		git.status.IndexState.Modified	17	IndexState.Modified	One of the 5 values that `IndexState` can be.	
+variant		git.status.IndexState.Deleted	18	IndexState.Deleted	One of the 5 values that `IndexState` can be.	pkg/git/git_tests.blood:1969
+variant		git.status.IndexState.TypeChanged	19	IndexState.TypeChanged	One of the 5 values that `IndexState` can be.	
+enum		git.status.WorktreeState	24	enum WorktreeState { Unchanged, Added, Modified, Deleted, TypeChanged, Untracked, Ignored }	Unstaged / worktree state (index vs working tree).	pkg/git/git_tests.blood:1699
+variant		git.status.WorktreeState.Unchanged	25	WorktreeState.Unchanged	One of the 7 values that `WorktreeState` can be.	pkg/git/git_tests.blood:1970
+variant		git.status.WorktreeState.Added	27	WorktreeState.Added	Intent-to-add (`git add -N`) present on disk (`" A"` in porcelain-v1). One of the 7 values that `WorktreeState` can be.	
+variant		git.status.WorktreeState.Modified	28	WorktreeState.Modified	One of the 7 values that `WorktreeState` can be.	
+variant		git.status.WorktreeState.Deleted	29	WorktreeState.Deleted	One of the 7 values that `WorktreeState` can be.	pkg/git/git_tests.blood:1699
+variant		git.status.WorktreeState.TypeChanged	30	WorktreeState.TypeChanged	One of the 7 values that `WorktreeState` can be.	
+variant		git.status.WorktreeState.Untracked	31	WorktreeState.Untracked	One of the 7 values that `WorktreeState` can be.	pkg/git/git_tests.blood:1972
+variant		git.status.WorktreeState.Ignored	32	WorktreeState.Ignored	One of the 7 values that `WorktreeState` can be.	
+enum		git.status.ConflictState	37	enum ConflictState { None, BothDeleted, AddedByUs, DeletedByThem, AddedByThem, DeletedByUs, BothAdded, BothModified }	Unmerged conflict state (stages 1, 2, 3 in the index), matching Git's `wt-status.c`.	
+variant		git.status.ConflictState.None	38	ConflictState.None	One of the 8 values that `ConflictState` can be.	
+variant		git.status.ConflictState.BothDeleted	40	ConflictState.BothDeleted	Both deleted (`DD`, stage 1 only). One of the 8 values that `ConflictState` can be.	
+variant		git.status.ConflictState.AddedByUs	42	ConflictState.AddedByUs	Added by us (`AU`, stage 2 only). One of the 8 values that `ConflictState` can be.	
+variant		git.status.ConflictState.DeletedByThem	44	ConflictState.DeletedByThem	Deleted by them (`UD`, stages 1 + 2). One of the 8 values that `ConflictState` can be.	
+variant		git.status.ConflictState.AddedByThem	46	ConflictState.AddedByThem	Added by them (`UA`, stage 3 only). One of the 8 values that `ConflictState` can be.	
+variant		git.status.ConflictState.DeletedByUs	48	ConflictState.DeletedByUs	Deleted by us (`DU`, stages 1 + 3). One of the 8 values that `ConflictState` can be.	
+variant		git.status.ConflictState.BothAdded	50	ConflictState.BothAdded	Both added (`AA`, stages 2 + 3). One of the 8 values that `ConflictState` can be.	
+variant		git.status.ConflictState.BothModified	52	ConflictState.BothModified	Both modified (`UU`, stages 1 + 2 + 3). One of the 8 values that `ConflictState` can be.	
+struct		git.status.Entry	61	struct Entry { path: str, index: IndexState, worktree: WorktreeState, conflict: ConflictState }	One status entry in `git status --porcelain=v1` form.	pkg/git/git_tests.blood:588
+fn		git.status.Entry.xy	69	fn Entry.xy(e: Entry) -> str	Formats the exact two-character `git status --porcelain=v1` status code (`XY`).	
+struct		git.status.Options	103	struct Options { include_untracked: bool = true, include_ignored: bool = false, respect_ignore: bool = true, recurse_untracked_dirs: bool = true }	Configuration for `status`.	pkg/git/git_tests.blood:588
+fn		git.status.Options.default	116	fn Options.default() -> Options		pkg/git/git_tests.blood:588
+fn		git.status.status	182	fn status(repo: git.Repo, options: Options) -> Vec<Entry> needs { std.sys.Fs } fails { git.Error, std.sys.IoError }	Computes the full working-tree status for `repo` (staged, unstaged, unmerged conflicts, untracked, and optionally ignored), sorted in `git status --porcelain=v1` order.	pkg/git/git_tests.blood:588

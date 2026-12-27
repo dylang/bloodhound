@@ -1,0 +1,94 @@
+> pkg/noise/cellular.blood
+namespace		noise	5	namespace noise	Euclidean Worley noise. One uniformly jittered site per lattice cell; `f1`, `f2` and `f2_minus_f1` are distances in cell units, not remapped greys. At a site the distance's gradient is defined as zero; on a bisector choose the first site visited.	
+struct		noise.Cell	8	struct Cell { f1: Sample, f2: Sample, f2_minus_f1: Sample }		
+fn		noise.Noise.worley2	74	fn Noise.worley2(n: Noise, x: f32, y: f32) -> Cell	The usual 3^d stencil can miss F2. Let m be the distance to the closest wall. The current and across-wall sites are both within squared distance (d-1)(1-m)^2 + (1+m)^2 <= 4 for d <= 4. Cells beyond +/-2 cannot improve it.	
+fn		noise.Noise.worley3	100	fn Noise.worley3(n: Noise, x: f32, y: f32, z: f32) -> Cell		
+fn		noise.Noise.worley4	137	fn Noise.worley4(n: Noise, x: f32, y: f32, z: f32, w: f32) -> Cell		
+> pkg/noise/fractal.blood
+namespace		noise	6	namespace noise	Composition of seeded noise fields. `Noise.fractal2/3/4` return normalized sums and their exact spatial gradients. `Noise.warp2/3/4` return a displaced domain: sample *any* field at `warp.point`, then `warp.pullback(sample)` to recover derivatives in the original coordinates.	
+enum		noise.Basis	9	enum Basis { Value, Perlin, Simplex }		pkg/noise/noise_tests.blood:144
+variant		noise.Basis.Value	9	Basis.Value	One of the 3 values that `Basis` can be.	pkg/noise/noise_tests.blood:144
+variant		noise.Basis.Perlin	9	Basis.Perlin	One of the 3 values that `Basis` can be.	pkg/noise/noise_tests.blood:144
+variant		noise.Basis.Simplex	9	Basis.Simplex	One of the 3 values that `Basis` can be.	pkg/noise/noise_tests.blood:144
+enum		noise.Sum	12	enum Sum { Fbm, Turbulence, Ridged }		pkg/noise/noise_tests.blood:101
+variant		noise.Sum.Fbm	12	Sum.Fbm	One of the 3 values that `Sum` can be.	pkg/noise/noise_tests.blood:101
+variant		noise.Sum.Turbulence	12	Sum.Turbulence	One of the 3 values that `Sum` can be.	pkg/noise/noise_tests.blood:101
+variant		noise.Sum.Ridged	12	Sum.Ridged	One of the 3 values that `Sum` can be.	pkg/noise/noise_tests.blood:101
+struct		noise.Fractal	18	struct Fractal { basis: Basis = Basis.Perlin, kind: Sum = Sum.Fbm, octaves: u32 = 6, lacunarity: f32 = 2.0, gain: f32 = 0.5 }	Frequency starts at one. Bounds keep even the highest octave's derivative finite: 0..24 octaves, 0..8 lacunarity, 0..2 gain. Zero octaves yields zero for all three sums, including ridges.	pkg/noise/noise_tests.blood:95
+fn		noise.Noise.fractal2	51	fn Noise.fractal2(n: Noise, x: f32, y: f32, spec: Fractal) -> Sample		
+fn		noise.Noise.fractal3	73	fn Noise.fractal3(n: Noise, x: f32, y: f32, z: f32, spec: Fractal) -> Sample		
+fn		noise.Noise.fractal4	95	fn Noise.fractal4(n: Noise, x: f32, y: f32, z: f32, w: f32, spec: Fractal) -> Sample		
+struct		noise.Warp	119	struct Warp { point: Point, dx: Point = Point {}, dy: Point = Point {}, dz: Point = Point {}, dw: Point = Point {} }	Rows of the displacement Jacobian. The identity part is implicit.	
+fn		noise.Warp.pullback	129	fn Warp.pullback(warp: Warp, s: Sample) -> Sample	Chain rule: (I + J_displacement)^T times the field gradient.	
+fn		noise.Noise.warp2	136	fn Noise.warp2(n: Noise, x: f32, y: f32, strength: f32, frequency: f32) -> Warp		
+fn		noise.Noise.warp3	151	fn Noise.warp3(n: Noise, x: f32, y: f32, z: f32, strength: f32, frequency: f32) -> Warp		
+fn		noise.Noise.warp4	165	fn Noise.warp4(n: Noise, x: f32, y: f32, z: f32, w: f32, strength: f32, frequency: f32) -> Warp		
+fn		noise.Noise.curl2	185	fn Noise.curl2(n: Noise, x: f32, y: f32) -> Point	Planar incompressible flow (d_y psi, -d_x psi).	
+fn		noise.Noise.curl3	192	fn Noise.curl3(n: Noise, x: f32, y: f32, z: f32) -> Point	Curl of three decorrelated scalar potentials.	
+> pkg/noise/fractal_noise.blood
+namespace		noise	11	namespace noise	After Effects Fractal Noise parameter model, one pixel in layer space. `LayerFractal { seed: 7 }.pixel(x, y)` returns grey; `.sample(x, y)` also gives the analytic screen gradient. Offsets are pixels, clockwise rotation is degrees, scales/influence/contrast/brightness are percentages.	
+enum		noise.FractalType	14	enum FractalType { Basic, TurbulentSmooth, TurbulentBasic, TurbulentSharp, Dynamic, DynamicProgressive, DynamicTwist, Max, Smeary, Swirly, Rocky, Cloudy, Terrain, Subscale, SmallBumps, Strings, Threads }		pkg/noise/noise_tests.blood:340
+variant		noise.FractalType.Basic	15	FractalType.Basic	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:340
+variant		noise.FractalType.TurbulentSmooth	16	FractalType.TurbulentSmooth	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:340
+variant		noise.FractalType.TurbulentBasic	17	FractalType.TurbulentBasic	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:340
+variant		noise.FractalType.TurbulentSharp	18	FractalType.TurbulentSharp	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:340
+variant		noise.FractalType.Dynamic	19	FractalType.Dynamic	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:341
+variant		noise.FractalType.DynamicProgressive	20	FractalType.DynamicProgressive	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:341
+variant		noise.FractalType.DynamicTwist	21	FractalType.DynamicTwist	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:341
+variant		noise.FractalType.Max	22	FractalType.Max	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:341
+variant		noise.FractalType.Smeary	23	FractalType.Smeary	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:342
+variant		noise.FractalType.Swirly	24	FractalType.Swirly	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:342
+variant		noise.FractalType.Rocky	25	FractalType.Rocky	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:342
+variant		noise.FractalType.Cloudy	26	FractalType.Cloudy	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:342
+variant		noise.FractalType.Terrain	27	FractalType.Terrain	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:342
+variant		noise.FractalType.Subscale	28	FractalType.Subscale	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:343
+variant		noise.FractalType.SmallBumps	29	FractalType.SmallBumps	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:343
+variant		noise.FractalType.Strings	30	FractalType.Strings	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:343
+variant		noise.FractalType.Threads	31	FractalType.Threads	One of the 17 values that `FractalType` can be.	pkg/noise/noise_tests.blood:343
+enum		noise.Type	35	enum Type { Block, Linear, SoftLinear, Spline }		pkg/noise/noise_tests.blood:260
+variant		noise.Type.Block	35	Type.Block	One of the 4 values that `Type` can be.	pkg/noise/noise_tests.blood:260
+variant		noise.Type.Linear	35	Type.Linear	One of the 4 values that `Type` can be.	pkg/noise/noise_tests.blood:264
+variant		noise.Type.SoftLinear	35	Type.SoftLinear	One of the 4 values that `Type` can be.	pkg/noise/noise_tests.blood:265
+variant		noise.Type.Spline	35	Type.Spline	One of the 4 values that `Type` can be.	pkg/noise/noise_tests.blood:266
+enum		noise.Overflow	38	enum Overflow { Clip, SoftClamp, WrapBack, AllowHdr }		pkg/noise/noise_tests.blood:318
+variant		noise.Overflow.Clip	38	Overflow.Clip	One of the 4 values that `Overflow` can be.	pkg/noise/noise_tests.blood:318
+variant		noise.Overflow.SoftClamp	38	Overflow.SoftClamp	One of the 4 values that `Overflow` can be.	pkg/noise/noise_tests.blood:321
+variant		noise.Overflow.WrapBack	38	Overflow.WrapBack	One of the 4 values that `Overflow` can be.	pkg/noise/noise_tests.blood:319
+variant		noise.Overflow.AllowHdr	38	Overflow.AllowHdr	One of the 4 values that `Overflow` can be.	
+struct		noise.LayerFractal	41	struct LayerFractal { seed: u32 = 0, fractal_type: FractalType = FractalType.Basic, noise_type: Type = Type.SoftLinear, invert: bool = false, contrast: f32 = 100.0, brightness: f32 = 0.0, overflow: Overflow = Overflow.AllowHdr, rotation: f32 = 0.0, scale_x: f32 = 100.0, .. }		pkg/noise/noise_tests.blood:260
+fn		noise.LayerFractal.sample	382	fn LayerFractal.sample(s: LayerFractal, x: f32, y: f32) -> Sample	A fractional last layer fades in with its fraction of the normal weight. A zero-layer field is neutral grey. `Max` takes the brighter layer, with the same fractional/influence control over the incoming difference.	
+fn		noise.LayerFractal.pixel	419	fn LayerFractal.pixel(s: LayerFractal, x: f32, y: f32) -> f32		
+> pkg/noise/noise.blood
+namespace		noise	20	namespace noise	Seeded, random-access fields. `Noise { seed: 17 }.perlin3(x, y, z)` returns the signed value and all its spatial partials in lattice units. Unused axes are zero. No permutation table, period-256 wrap or mutable stream. The counter is an int4; use zero in missing dimensions.	
+struct		noise.Noise	32	struct Noise { seed: u32 = 0 }		pkg/noise/noise_tests.blood:6
+struct		noise.Point	35	struct Point { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0, w: f32 = 0.0 }		pkg/noise/noise_tests.blood:17
+struct		noise.Sample	38	struct Sample { value: f32 = 0.0, gradient: Point = Point {} }		pkg/noise/noise_tests.blood:29
+fn		noise.Point.scaled	41	fn Point.scaled(a: Point, k: f32) -> Point		
+fn		noise.Point.add_scaled	46	fn Point.add_scaled(a: Point, b: Point, k: f32) -> Point		
+fn		noise.Point.dot	51	fn Point.dot(a: Point, b: Point) -> f32		
+fn		noise.Noise.hash	66	fn Noise.hash(n: Noise, x: i32, y: i32, z: i32, w: i32) -> u32		
+fn		noise.Noise.signed	71	fn Noise.signed(n: Noise, x: i32, y: i32, z: i32, w: i32) -> f32		
+fn		noise.noise_coord	79	fn noise_coord(x: f32) -> f32		pkg/noise/noise_tests.blood:564
+fn		noise.Noise.value2	264	fn Noise.value2(n: Noise, x: f32, y: f32) -> Sample		
+fn		noise.Noise.value3	267	fn Noise.value3(n: Noise, x: f32, y: f32, z: f32) -> Sample		
+fn		noise.Noise.value4	270	fn Noise.value4(n: Noise, x: f32, y: f32, z: f32, w: f32) -> Sample		
+fn		noise.Noise.perlin2	285	fn Noise.perlin2(n: Noise, x: f32, y: f32) -> Sample		
+fn		noise.Noise.perlin3	288	fn Noise.perlin3(n: Noise, x: f32, y: f32, z: f32) -> Sample		
+fn		noise.Noise.perlin4	291	fn Noise.perlin4(n: Noise, x: f32, y: f32, z: f32, w: f32) -> Sample		
+fn		noise.Noise.simplex2	478	fn Noise.simplex2(n: Noise, x: f32, y: f32) -> Sample		
+fn		noise.Noise.simplex3	481	fn Noise.simplex3(n: Noise, x: f32, y: f32, z: f32) -> Sample		
+fn		noise.Noise.simplex4	484	fn Noise.simplex4(n: Noise, x: f32, y: f32, z: f32, w: f32) -> Sample		
+> pkg/noise/periodic.blood
+namespace		noise	8	namespace noise	Pure, deterministic, periodic 2D noise primitives and Gabor sparse-convolution noise for seamless procedural textures and materials.	
+const		noise.PERIODIC_MAX_PERIOD	11	const PERIODIC_MAX_PERIOD: i32 = 67_108_864	Inclusive upper bound on periodic noise lattice periods (`px`, `py`), clamped to `[1, 67_108_864]`.	pkg/noise/periodic_tests.blood:93
+struct		noise.WorleyHit	19	struct WorleyHit { f1: f32, f2: f32, edge: f32, cell_id: u32, dx: f32, dy: f32 }	Nearest-site hit returned by `periodic_worley2`. Distances and `(dx, dy)` are in lattice-cell units; `(dx, dy)` points from the sample coordinate to the nearest jittered site.	
+fn		noise.cell_hash01	94	fn cell_hash01(id: u32, channel: u32) -> f32	Deterministic uniform float in `[0, 1)` derived from a Worley `cell_id` and independent `channel` index.	pkg/noise/periodic_tests.blood:57
+fn		noise.periodic_value2	102	fn periodic_value2(x: f32, y: f32, px: i32, py: i32, seed: u32) -> f32	Tileable 2D value noise in `[-1, 1]` with C2 quintic interpolation. Wraps strictly modulo `(px, py)` (each clamped to `[1, PERIODIC_MAX_PERIOD]`, i.e. `[1, 67_108_864]`); non-finite coordinates evaluate at `0`.	pkg/noise/noise_tests.blood:460
+fn		noise.periodic_perlin2	123	fn periodic_perlin2(x: f32, y: f32, px: i32, py: i32, seed: u32) -> f32	Tileable 2D improved Perlin gradient noise in `[-1, 1]` with C2 quintic fade. Wraps strictly modulo `(px, py)` (each clamped to `[1, PERIODIC_MAX_PERIOD]`, i.e. `[1, 67_108_864]`); non-finite coordinates evaluate at `0`.	pkg/noise/noise_tests.blood:506
+fn		noise.periodic_fbm2	138	fn periodic_fbm2(x: f32, y: f32, px: i32, py: i32, octaves: u32, gain: f32, seed: u32) -> f32	Tileable 2D fractal Brownian motion normalized to `[-1, 1]`.	pkg/noise/noise_tests.blood:507
+fn		noise.periodic_worley2	183	fn periodic_worley2(x: f32, y: f32, px: i32, py: i32, jitter: f32, seed: u32) -> WorleyHit	Tileable 2D Euclidean Worley (cellular) noise with a deterministic `cell_id` per wrapped lattice cell.	pkg/noise/noise_tests.blood:508
+fn		noise.periodic_gabor2	228	fn periodic_gabor2(x: f32, y: f32, px: i32, py: i32, freq: f32, angle_rad: f32, bandwidth: f32, seed: u32) -> f32	Tileable 2D anisotropic sparse-convolution Gabor noise across a 3x3 periodic cell stencil, with `(px, py)` each clamped to `[1, PERIODIC_MAX_PERIOD]` (`[1, 67_108_864]`).	pkg/noise/noise_tests.blood:467
+> pkg/noise/wiggle.blood
+namespace		noise	6	namespace noise	AE expression-style wiggle. Add the result to the property's value; use a different seed per component. `freq` is wiggles/second, `amp` is in property units, `t` is seconds (not a frame number). Each octave doubles frequency and multiplies amplitude by `amp_mult` without normalizing the result.	
+fn		noise.Noise.wiggle	9	fn Noise.wiggle(n: Noise, freq: f32, amp: f32, octaves: u32, amp_mult: f32, t: f64) -> f32		
+fn		noise.Noise.wiggle_sample	18	fn Noise.wiggle_sample(n: Noise, freq: f32, amp: f32, octaves: u32, amp_mult: f32, t: f64) -> Sample	`gradient.x` is velocity in property units per second. Work in double until splitting the time coordinate, and stagger each octave's knots so keyframes at integer times don't unintentionally come to rest together. Zero frequency holds a seeded offset.	

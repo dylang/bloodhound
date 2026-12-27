@@ -1,0 +1,316 @@
+> pkg/redis/client.blood
+namespace		redis	3	namespace redis	Linear Redis client connection (`Client`) with RESP2/RESP3 handshake, bounded out-of-band push queue, reusable I/O buffers, and fast-path framing.	
+struct		redis.Client	13	linear struct Client { .. }	Linear Redis client connection. Must be closed with `Client.close`.	pkg/redis/client_tests.blood:43
+fn		redis.Client.is_closed	35	fn Client.is_closed(c: Client) -> bool	True once the connection has suffered a fatal I/O, timeout, or framing error and cannot be reused.	
+fn		redis.Client.protocol	38	fn Client.protocol(c: Client) -> Protocol	Active wire protocol (`Protocol.Resp2` or `Protocol.Resp3`).	
+fn		redis.Client.server_version	41	fn Client.server_version(c: Client) -> str	Server version reported by `HELLO 3` (empty when connected in RESP2 mode).	
+fn		redis.Client.client_id	44	fn Client.client_id(c: Client) -> i64	Server-assigned client connection ID reported by `HELLO 3` (`0` in RESP2 mode).	
+fn		redis.Client.queued_pushes	47	fn Client.queued_pushes(c: Client) -> u64	Number of buffered out-of-band RESP3 push frames awaiting consumption.	
+fn		redis.Client.dropped_pushes	50	fn Client.dropped_pushes(c: Client) -> u64	Number of out-of-band RESP3 push frames dropped because the queue count or byte limit was reached.	
+fn		redis.Client.pop_push	53	fn Client.pop_push(mut c: Client) -> Option<Vec<Value>>	Pops the oldest queued out-of-band RESP3 push frame without performing I/O.	
+fn		redis.Client.close	58	fn Client.close(move c: Client) needs { std.sys.Net, std.sys.Poll }	Closes the underlying TCP/TLS socket cleanly.	
+fn		redis.Client.next_push	482	fn Client.next_push(mut c: Client) -> Vec<Value> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	Reads the next out-of-band RESP3 Push frame (returning immediately if one is already queued, or waiting for incoming server frames in Pub/Sub mode).	
+fn		redis.Client.connect	641	fn Client.connect(config: Config) -> Client needs { std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots } fails { Error }	Connects to a Redis server using `config` and system TLS trust roots (when TLS is enabled).	pkg/redis/client_tests.blood:43
+fn		redis.Client.connect_url	679	fn Client.connect_url(url: str) -> Client needs { std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots } fails { Error }	Connects to a Redis server using a `redis://` or `rediss://` URI.	
+fn		redis.Client.connect_with_roots	688	fn Client.connect_with_roots(config: Config, move roots: tls.TrustStore) -> Client needs { std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error }	Connects to a Redis server using `config` and an explicit `tls.TrustStore`.	pkg/redis/client_tests.blood:49
+fn		redis.Client.connect_with_fd	720	fn Client.connect_with_fd(config: Config, move fd: std.os.Fd) -> Client needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	Wraps an already-connected socket descriptor (`std.os.Fd`) and runs the Redis startup handshake (useful for `std.sim.SimNet` tests and custom transports).	pkg/redis/client_tests.blood:91
+> pkg/redis/commands.blood
+namespace		redis	2	namespace redis	High-level typed Redis commands and fast-path single-reply decoders on `Client`.	
+struct		redis.SetOptions	6	struct SetOptions { ex_seconds: Option<u64> = .None, px_millis: Option<u64> = .None, nx: bool = false, xx: bool = false, keep_ttl: bool = false, get: bool = false }	Options for `Client.set_with`.	
+struct		redis.ScanResult	23	struct ScanResult { cursor: u64, keys: Vec<str> }	Cursor and keys returned by `Client.scan`.	pkg/redis/client_tests.blood:634
+struct		redis.ScoredMember	30	struct ScoredMember { member: str, score: f64 }	Member and score returned by `Client.zrange_with_scores`.	
+fn		redis.Client.cmd	383	fn Client.cmd(mut c: Client, args: [Arg]) -> Value needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	Sends an arbitrary command encoded from `args`, returning the server's `Value` reply. Server error replies (`-` / `!`) fail with `Error.Server`.	
+fn		redis.Client.cmd_raw	396	fn Client.cmd_raw(mut c: Client, args: [Arg]) -> Value needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	Sends an arbitrary command encoded from `args`, returning the raw `Value` (including `SimpleError`, `BulkError`, and `Attributed` wrappers without converting errors into `fail`).	
+fn		redis.Client.cmd_strs	406	fn Client.cmd_strs(mut c: Client, args: [str]) -> Value needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	Sends an arbitrary command from string arguments, returning the server's `Value` reply. Follows the same error and Pub/Sub framing rules as `Client.cmd`.	
+fn		redis.Client.ping	419	fn Client.ping(mut c: Client) -> str needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`PING` — returns `"PONG"`.	
+fn		redis.Client.ping_msg	443	fn Client.ping_msg(mut c: Client, message: str) -> str needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`PING <message>` — echoes `message`.	
+fn		redis.Client.echo	455	fn Client.echo(mut c: Client, message: str) -> str needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`ECHO <message>`.	
+fn		redis.Client.select	467	fn Client.select(mut c: Client, db: u32) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SELECT <db>`.	
+fn		redis.Client.dbsize	476	fn Client.dbsize(mut c: Client) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`DBSIZE`.	
+fn		redis.Client.flushdb	485	fn Client.flushdb(mut c: Client) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`FLUSHDB`.	
+fn		redis.Client.get	498	fn Client.get(mut c: Client, key: str) -> Option<Vec<u8>> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`GET <key>` returning raw bytes or `.None`.	
+fn		redis.Client.get_str	508	fn Client.get_str(mut c: Client, key: str) -> Option<str> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`GET <key>` returning UTF-8 `str` or `.None`.	
+fn		redis.Client.get_i64	518	fn Client.get_i64(mut c: Client, key: str) -> Option<i64> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`GET <key>` parsed as `Option<i64>`.	
+fn		redis.Client.get_f64	533	fn Client.get_f64(mut c: Client, key: str) -> Option<f64> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`GET <key>` parsed as `Option<f64>`.	
+fn		redis.Client.set	547	fn Client.set(mut c: Client, key: str, value: str) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SET <key> <value>` (UTF-8 string value).	
+fn		redis.Client.set_bytes	558	fn Client.set_bytes(mut c: Client, key: str, value: [u8]) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SET <key> <value>` (binary byte slice value).	
+fn		redis.Client.set_ex	568	fn Client.set_ex(mut c: Client, key: str, value: str, seconds: u64) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SET <key> <value> EX <seconds>`.	
+fn		redis.Client.set_nx	579	fn Client.set_nx(mut c: Client, key: str, value: str) -> bool needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SET <key> <value> NX` — returns `true` if set, `false` if key already existed.	
+fn		redis.Client.set_with	594	fn Client.set_with(mut c: Client, key: str, value: [u8], options: SetOptions) -> Value needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SET <key> <value> [EX|PX|NX|XX|KEEPTTL|GET]` returning the raw reply (`SimpleString("OK")`, `Null`, or previous bulk string when `opts.get` is set).	
+fn		redis.Client.mget_str	650	fn Client.mget_str(mut c: Client, keys: [str]) -> Vec<Option<str>> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`MGET <keys...>` returning one `Option<str>` per requested key.	
+fn		redis.Client.mget	665	fn Client.mget(mut c: Client, keys: [str]) -> Vec<Option<Vec<u8>>> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`MGET <keys...>` returning raw `Option<Vec<u8>>` per requested key.	
+fn		redis.Client.mset	680	fn Client.mset(mut c: Client, pairs: [(str, str)]) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`MSET <k1 v1 k2 v2 ...>`.	
+fn		redis.Client.append	696	fn Client.append(mut c: Client, key: str, value: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`APPEND <key> <value>` — returns new byte length.	
+fn		redis.Client.getdel	707	fn Client.getdel(mut c: Client, key: str) -> Option<str> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`GETDEL <key>`.	
+fn		redis.Client.incr	721	fn Client.incr(mut c: Client, key: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`INCR <key>`.	
+fn		redis.Client.incr_by	731	fn Client.incr_by(mut c: Client, key: str, delta: i64) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`INCRBY <key> <delta>`.	
+fn		redis.Client.incr_by_float	741	fn Client.incr_by_float(mut c: Client, key: str, delta: f64) -> f64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`INCRBYFLOAT <key> <delta>`.	
+fn		redis.Client.decr	755	fn Client.decr(mut c: Client, key: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`DECR <key>`.	
+fn		redis.Client.decr_by	765	fn Client.decr_by(mut c: Client, key: str, delta: i64) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`DECRBY <key> <delta>`.	
+fn		redis.Client.del	779	fn Client.del(mut c: Client, key: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`DEL <key>` — returns number of removed keys (`0` or `1`).	
+fn		redis.Client.del_many	789	fn Client.del_many(mut c: Client, keys: [str]) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`DEL <keys...>`.	
+fn		redis.Client.exists	801	fn Client.exists(mut c: Client, key: str) -> bool needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`EXISTS <key>`.	
+fn		redis.Client.expire	811	fn Client.expire(mut c: Client, key: str, seconds: i64) -> bool needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`EXPIRE <key> <seconds>` — returns `true` if timeout was set.	
+fn		redis.Client.pexpire	823	fn Client.pexpire(mut c: Client, key: str, millis: i64) -> bool needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`PEXPIRE <key> <millis>`.	
+fn		redis.Client.ttl	835	fn Client.ttl(mut c: Client, key: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`TTL <key>` (`-2` if missing, `-1` if no expiry, else remaining seconds).	
+fn		redis.Client.pttl	845	fn Client.pttl(mut c: Client, key: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`PTTL <key>`.	
+fn		redis.Client.persist	855	fn Client.persist(mut c: Client, key: str) -> bool needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`PERSIST <key>`.	
+fn		redis.Client.key_type	865	fn Client.key_type(mut c: Client, key: str) -> str needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`TYPE <key>`.	
+fn		redis.Client.scan	877	fn Client.scan(mut c: Client, cursor: u64, pattern: Option<str>, count: Option<u64>) -> ScanResult needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SCAN <cursor> [MATCH <pattern>] [COUNT <count>]`.	
+fn		redis.Client.hget_str	919	fn Client.hget_str(mut c: Client, key: str, field: str) -> Option<str> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`HGET <key> <field>` returning UTF-8 `str` or `.None`.	
+fn		redis.Client.hget	930	fn Client.hget(mut c: Client, key: str, field: str) -> Option<Vec<u8>> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`HGET <key> <field>` returning raw bytes or `.None`.	
+fn		redis.Client.hset	941	fn Client.hset(mut c: Client, key: str, field: str, value: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`HSET <key> <field> <value>` — returns number of newly added fields.	
+fn		redis.Client.hdel	953	fn Client.hdel(mut c: Client, key: str, field: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`HDEL <key> <field>`.	
+fn		redis.Client.hlen	964	fn Client.hlen(mut c: Client, key: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`HLEN <key>`.	
+fn		redis.Client.hgetall	974	fn Client.hgetall(mut c: Client, key: str) -> Vec<(str, str)> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`HGETALL <key>` — handles both RESP3 `Map` and RESP2 flat `Array`.	
+fn		redis.Client.hincrby	1010	fn Client.hincrby(mut c: Client, key: str, field: str, delta: i64) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`HINCRBY <key> <field> <delta>`.	
+fn		redis.Client.lpush	1027	fn Client.lpush(mut c: Client, key: str, values: [str]) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`LPUSH <key> <values...>`.	
+fn		redis.Client.rpush	1040	fn Client.rpush(mut c: Client, key: str, values: [str]) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`RPUSH <key> <values...>`.	
+fn		redis.Client.lpop	1053	fn Client.lpop(mut c: Client, key: str) -> Option<str> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`LPOP <key>`.	
+fn		redis.Client.rpop	1063	fn Client.rpop(mut c: Client, key: str) -> Option<str> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`RPOP <key>`.	
+fn		redis.Client.llen	1073	fn Client.llen(mut c: Client, key: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`LLEN <key>`.	
+fn		redis.Client.lrange	1083	fn Client.lrange(mut c: Client, key: str, start: i64, stop: i64) -> Vec<str> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`LRANGE <key> <start> <stop>`.	
+fn		redis.Client.sadd	1106	fn Client.sadd(mut c: Client, key: str, members: [str]) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SADD <key> <members...>`.	
+fn		redis.Client.srem	1119	fn Client.srem(mut c: Client, key: str, members: [str]) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SREM <key> <members...>`.	
+fn		redis.Client.sismember	1132	fn Client.sismember(mut c: Client, key: str, member: str) -> bool needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SISMEMBER <key> <member>`.	
+fn		redis.Client.scard	1143	fn Client.scard(mut c: Client, key: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SCARD <key>`.	
+fn		redis.Client.smembers	1153	fn Client.smembers(mut c: Client, key: str) -> Vec<str> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SMEMBERS <key>` — handles both RESP3 `Set` and RESP2 `Array`.	
+fn		redis.Client.zadd	1169	fn Client.zadd(mut c: Client, key: str, score: f64, member: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`ZADD <key> <score> <member>`.	
+fn		redis.Client.zscore	1182	fn Client.zscore(mut c: Client, key: str, member: str) -> Option<f64> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`ZSCORE <key> <member>`.	
+fn		redis.Client.zcard	1197	fn Client.zcard(mut c: Client, key: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`ZCARD <key>`.	
+fn		redis.Client.zrange_with_scores	1208	fn Client.zrange_with_scores(mut c: Client, key: str, start: i64, stop: i64) -> Vec<ScoredMember> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`ZRANGE <key> <start> <stop> WITHSCORES` — handles both RESP3 nested `[member, score]` pairs and RESP2 flat `[member, score, ...]` arrays.	
+fn		redis.Client.publish	1270	fn Client.publish(mut c: Client, channel: str, message: str) -> i64 needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`PUBLISH <channel> <message>` — returns number of receiving subscribers.	
+fn		redis.Client.subscribe	1284	fn Client.subscribe(mut c: Client, channels: [str]) -> Vec<Vec<Value>> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`SUBSCRIBE <channels...>` — sends the subscription request and reads one `"subscribe"` confirmation frame per channel straight from the wire (returned as push/array payloads), parking any interleaved non-confirmation frames in the FIFO push inbox (within `max_queued_pushes`) and failing closed…	
+fn		redis.Client.unsubscribe	1303	fn Client.unsubscribe(mut c: Client, channels: [str]) -> Vec<Vec<Value>> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`UNSUBSCRIBE <channels...>` — sends the unsubscribe request and reads one `"unsubscribe"` confirmation frame per named channel straight from the wire, parking any interleaved non-confirmation frames in the FIFO push inbox (within `max_queued_pushes`).	
+fn		redis.Client.multi	1314	fn Client.multi(mut c: Client) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`MULTI`.	
+fn		redis.Client.exec	1323	fn Client.exec(mut c: Client) -> Option<Vec<Value>> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`EXEC` — returns `.None` if aborted by a watched key, or `.Some(results)`.	
+fn		redis.Client.discard_tx	1337	fn Client.discard_tx(mut c: Client) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`DISCARD`.	
+fn		redis.Client.watch	1346	fn Client.watch(mut c: Client, keys: [str]) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`WATCH <keys...>`.	
+fn		redis.Client.unwatch	1358	fn Client.unwatch(mut c: Client) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`UNWATCH`.	
+fn		redis.Client.eval	1367	fn Client.eval(mut c: Client, script: str, keys: [str], args: [str]) -> Value needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	`EVAL <script> <keys.len()> <keys...> <args...>`.	
+> pkg/redis/config.blood
+namespace		redis	2	namespace redis	Connection configuration and `redis://` / `rediss://` URI parser.	
+enum		redis.TlsMode	10	enum TlsMode { Disable, Require, VerifyFull }	TLS policy for connecting to a Redis server.	pkg/redis/client_tests.blood:38
+variant		redis.TlsMode.Disable	11	TlsMode.Disable	One of the 3 values that `TlsMode` can be.	
+variant		redis.TlsMode.Require	12	TlsMode.Require	One of the 3 values that `TlsMode` can be.	pkg/redis/client_tests.blood:38
+variant		redis.TlsMode.VerifyFull	13	TlsMode.VerifyFull	One of the 3 values that `TlsMode` can be.	pkg/redis/client_tests.blood:38
+struct		redis.Config	18	struct Config { host: str = "127.0.0.1", port: u16 = 6379, username: str = "", password: str = "", db: u32 = 0, protocol: Protocol = .Resp3, client_name: str = "", tls: TlsMode = .Disable, connect_timeout_ms: u64 = 10_000, read_timeout_ms: u64 = 0, write_timeout_ms: u64 = 0, .. }	Parameters controlling a Redis client connection. `std.Show` always redacts `password` as `"<REDACTED>"`.	pkg/redis/client_tests.blood:41
+fn		redis.validate_config	95	fn validate_config(config: Config) fails { Error }	Validates a `Config` before dialing or negotiating with Redis.	pkg/redis/config_tests.blood:54
+fn		redis.Config.from_url	151	fn Config.from_url(url: str) -> Config fails { Error }	Parses a `redis://` or `rediss://` URI into a validated `Config`.	pkg/redis/config_tests.blood:5
+> pkg/redis/decoder.blood
+namespace		redis	3	namespace redis	Bounded, zero-rescan incremental RESP2/RESP3 state-machine decoder with single-pass fast paths for complete RESP2/RESP3 primitives and nested aggregates.	
+enum		redis.DecodeStep	7	enum DecodeStep { NeedMore, Complete(u64) }	Result of feeding a chunk into `Decoder.decode_tape`.	pkg/redis/decoder_cap_tests.blood:18
+variant		redis.DecodeStep.NeedMore	9	DecodeStep.NeedMore	More bytes are needed; caller's cursor has been advanced over every byte consumed so far. One of the 2 values that `DecodeStep` can be.	
+variant		redis.DecodeStep.Complete	11	DecodeStep.Complete(u64)	One complete RESP2/RESP3 frame was decoded into `tape`, rooted at `root`. One of the 2 values that `DecodeStep` can be.	
+struct		redis.Decoder	47	struct Decoder { .. }	Bounded incremental RESP2/RESP3 stream decoder.	pkg/redis/decoder_cap_tests.blood:15
+fn		redis.Decoder.new	69	fn Decoder.new() -> Decoder	Creates a `Decoder` with default bounded `Limits`.	pkg/redis/resp_tests.blood:143
+fn		redis.Decoder.with_limits	74	fn Decoder.with_limits(limits: Limits) -> Decoder	Creates a `Decoder` enforcing custom `Limits`.	pkg/redis/decoder_cap_tests.blood:15
+fn		redis.Decoder.limits	95	fn Decoder.limits(d: Decoder) -> Limits	Returns the active `Limits` enforced by `d`.	
+fn		redis.Decoder.reset	98	fn Decoder.reset(mut d: Decoder)	Resets any in-progress partial frame state while keeping allocated buffers for reuse.	
+fn		redis.Decoder.decode_tape	1456	fn Decoder.decode_tape(mut d: Decoder, input: [u8], mut pos: u64, mut tape: RespTape) -> DecodeStep fails { Error }	Feeds `input[pos..]` into `d`, advancing `pos` as bytes are consumed.	
+fn		redis.Decoder.decode_value	1686	fn Decoder.decode_value(mut d: Decoder, input: [u8], mut pos: u64) -> Option<Value> fails { Error }	Incrementally decodes the next owned `Value` from `input[pos..]`, advancing `pos`.	
+fn		redis.decode_one	1721	fn decode_one(input: [u8]) -> Option<(Value, u64)> fails { Error }	Decodes one complete RESP2/RESP3 `Value` from `input` using default `Limits`, returning `.Some((value, bytes_consumed))` or `.None` if `input` is incomplete.	pkg/redis/decoder_cap_tests.blood:286
+fn		redis.decode_one_with	1726	fn decode_one_with(input: [u8], limits: Limits) -> Option<(Value, u64)> fails { Error }	Decodes one complete RESP2/RESP3 `Value` from `input` under custom `Limits`.	pkg/redis/decoder_cap_tests.blood:6
+> pkg/redis/error.blood
+namespace		redis	2	namespace redis	Typed Redis server errors, RESP2/RESP3 protocol errors, and client error taxonomy.	
+enum		redis.ServerErrorKind	6	enum ServerErrorKind { Err, WrongType, NoAuth, WrongPass, NoPerm, Moved { slot: u16, addr: str }, Ask { slot: u16, addr: str }, ClusterDown, Loading, ReadOnly, Busy, Oom, NoScript, TryAgain, ExecAbort, CrossSlot, Custom(str) }	Classified Redis server error prefix (`ERR`, `WRONGTYPE`, `MOVED`, `ASK`, etc.).	
+variant		redis.ServerErrorKind.Err	7	ServerErrorKind.Err	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.WrongType	8	ServerErrorKind.WrongType	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.NoAuth	9	ServerErrorKind.NoAuth	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.WrongPass	10	ServerErrorKind.WrongPass	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.NoPerm	11	ServerErrorKind.NoPerm	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.Moved	12	ServerErrorKind.Moved { slot: u16, addr: str }	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.Ask	13	ServerErrorKind.Ask { slot: u16, addr: str }	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.ClusterDown	14	ServerErrorKind.ClusterDown	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.Loading	15	ServerErrorKind.Loading	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.ReadOnly	16	ServerErrorKind.ReadOnly	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.Busy	17	ServerErrorKind.Busy	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.Oom	18	ServerErrorKind.Oom	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.NoScript	19	ServerErrorKind.NoScript	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.TryAgain	20	ServerErrorKind.TryAgain	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.ExecAbort	21	ServerErrorKind.ExecAbort	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.CrossSlot	22	ServerErrorKind.CrossSlot	One of the 17 values that `ServerErrorKind` can be.	
+variant		redis.ServerErrorKind.Custom	23	ServerErrorKind.Custom(str)	One of the 17 values that `ServerErrorKind` can be.	
+struct		redis.ServerError	33	struct ServerError { raw: str }	Compact 24-byte structured error returned by a Redis server in a Simple Error (`-`) or Bulk Error (`!`) frame.	pkg/redis/cmd_empty_tests.blood:101
+fn		redis.ServerError.parse	77	fn ServerError.parse(raw: str) -> ServerError	Parses raw Redis error text (e.g. `"WRONGTYPE Operation against..."` or `"MOVED 3999 127.0.0.1:6381"`).	pkg/redis/pubsub_tests.blood:99
+fn		redis.ServerError.from_owned	83	fn ServerError.from_owned(move raw: str) -> ServerError	Constructs a `ServerError` taking ownership of `raw` without cloning.	pkg/redis/commands.blood:65
+fn		redis.ServerError.code	102	fn ServerError.code(e: ServerError) -> str	Returns the error prefix token (e.g. `"ERR"`, `"WRONGTYPE"`, `"MOVED"`).	
+fn		redis.ServerError.message	108	fn ServerError.message(e: ServerError) -> str	Returns the detail text following the error prefix token, or `""` when absent.	
+fn		redis.ServerError.kind	114	fn ServerError.kind(e: ServerError) -> ServerErrorKind	Returns the classified `ServerErrorKind` for `e`.	
+fn		redis.ServerError.is_wrong_type	152	fn ServerError.is_wrong_type(e: ServerError) -> bool	True when the server returned a `WRONGTYPE` error.	
+fn		redis.ServerError.is_auth	155	fn ServerError.is_auth(e: ServerError) -> bool	True when the server returned `NOAUTH`, `WRONGPASS`, or `NOPERM`.	
+fn		redis.ServerError.is_moved	160	fn ServerError.is_moved(e: ServerError) -> bool	True when the server returned a cluster `MOVED` redirection.	
+fn		redis.ServerError.is_ask	167	fn ServerError.is_ask(e: ServerError) -> bool	True when the server returned a cluster `ASK` redirection.	
+fn		redis.ServerError.is_noscript	174	fn ServerError.is_noscript(e: ServerError) -> bool	True when the server returned `NOSCRIPT`.	
+fn		redis.ServerError.is_loading	177	fn ServerError.is_loading(e: ServerError) -> bool	True when the server returned `LOADING`.	
+fn		redis.ServerError.is_readonly	180	fn ServerError.is_readonly(e: ServerError) -> bool	True when the server returned `READONLY`.	
+fn		redis.ServerError.is_try_again	183	fn ServerError.is_try_again(e: ServerError) -> bool	True when the server returned `TRYAGAIN`.	
+fn		redis.ServerError.is_cluster_down	186	fn ServerError.is_cluster_down(e: ServerError) -> bool	True when the server returned `CLUSTERDOWN`.	
+enum		redis.ProtocolError	190	enum ProtocolError { InvalidTypePrefix(u8), InvalidLineEnding, InvalidInteger, InvalidFloat, InvalidBoolean, InvalidBigNumber, InvalidLength, InvalidVerbatimFormat, InvalidUtf8, InvalidStreamChunk, UnexpectedStreamEnd, MaxDepthExceeded, MaxBulkLenExceeded, MaxAggregateLenExceeded, .. }	Wire-level RESP2/RESP3 framing or validation error.	
+variant		redis.ProtocolError.InvalidTypePrefix	191	ProtocolError.InvalidTypePrefix(u8)	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.InvalidLineEnding	192	ProtocolError.InvalidLineEnding	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.InvalidInteger	193	ProtocolError.InvalidInteger	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.InvalidFloat	194	ProtocolError.InvalidFloat	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.InvalidBoolean	195	ProtocolError.InvalidBoolean	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.InvalidBigNumber	196	ProtocolError.InvalidBigNumber	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.InvalidLength	197	ProtocolError.InvalidLength	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.InvalidVerbatimFormat	198	ProtocolError.InvalidVerbatimFormat	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.InvalidUtf8	199	ProtocolError.InvalidUtf8	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.InvalidStreamChunk	200	ProtocolError.InvalidStreamChunk	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.UnexpectedStreamEnd	201	ProtocolError.UnexpectedStreamEnd	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.MaxDepthExceeded	202	ProtocolError.MaxDepthExceeded	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.MaxBulkLenExceeded	203	ProtocolError.MaxBulkLenExceeded	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.MaxAggregateLenExceeded	204	ProtocolError.MaxAggregateLenExceeded	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.MaxFrameBytesExceeded	205	ProtocolError.MaxFrameBytesExceeded	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.MaxLineLenExceeded	206	ProtocolError.MaxLineLenExceeded	One of the 17 values that `ProtocolError` can be.	
+variant		redis.ProtocolError.UnexpectedEof	207	ProtocolError.UnexpectedEof	One of the 17 values that `ProtocolError` can be.	
+enum		redis.Error	212	enum Error { Config(str), Io(str), Timeout(str), Protocol(ProtocolError), Server(ServerError), Auth(str), Tls(str), TypeMismatch { expected: str, got: str }, Closed, BufferLimit(str), Unsupported(str) }	Uniform typed error returned by `pkg/redis` codec and client operations.	pkg/redis/client_tests.blood:42
+variant		redis.Error.Config	213	Error.Config(str)	One of the 11 values that `Error` can be.	pkg/redis/client.blood:529
+variant		redis.Error.Io	214	Error.Io(str)	One of the 11 values that `Error` can be.	pkg/redis/transport.blood:83
+variant		redis.Error.Timeout	215	Error.Timeout(str)	One of the 11 values that `Error` can be.	pkg/redis/transport.blood:147
+variant		redis.Error.Protocol	216	Error.Protocol(ProtocolError)	One of the 11 values that `Error` can be.	pkg/redis/decoder_cap_tests.blood:10
+variant		redis.Error.Server	217	Error.Server(ServerError)	One of the 11 values that `Error` can be.	pkg/redis/client.blood:494
+variant		redis.Error.Auth	218	Error.Auth(str)	One of the 11 values that `Error` can be.	
+variant		redis.Error.Tls	219	Error.Tls(str)	One of the 11 values that `Error` can be.	pkg/redis/client.blood:526
+variant		redis.Error.TypeMismatch	220	Error.TypeMismatch { expected: str, got: str }	One of the 11 values that `Error` can be.	pkg/redis/client.blood:496
+variant		redis.Error.Closed	221	Error.Closed	One of the 11 values that `Error` can be.	pkg/redis/client.blood:313
+variant		redis.Error.BufferLimit	222	Error.BufferLimit(str)	One of the 11 values that `Error` can be.	pkg/redis/pubsub.blood:156
+variant		redis.Error.Unsupported	223	Error.Unsupported(str)	One of the 11 values that `Error` can be.	pkg/redis/pipeline.blood:71
+> pkg/redis/pipeline.blood
+namespace		redis	4	namespace redis	Linear Redis command pipeline (`Pipeline`) that pre-encodes commands directly into a contiguous wire buffer (`std.bytes.Bytes`) and executes them in a single network round-trip with interleaved non-blocking flush to prevent TCP send/receive deadlocks on large batches.	
+struct		redis.Pipeline	17	linear struct Pipeline { .. }	Linear batch of pre-encoded Redis commands. Consume via `Client.exec_pipeline`, `Client.exec_pipeline_tape`, `Client.exec_pipeline_ok`, or drop via `Pipeline.discard`.	pkg/redis/client_tests.blood:224
+fn		redis.Pipeline.new	24	fn Pipeline.new() -> Pipeline	Creates an empty `Pipeline`.	pkg/redis/client_tests.blood:224
+fn		redis.Pipeline.with_capacity	29	fn Pipeline.with_capacity(byte_cap: u64) -> Pipeline	Creates an empty `Pipeline` with pre-reserved wire buffer capacity.	pkg/redis/client_tests.blood:565
+fn		redis.Pipeline.len	39	fn Pipeline.len(p: Pipeline) -> u64	Number of queued non-empty commands in `p`.	
+fn		redis.Pipeline.is_empty	47	fn Pipeline.is_empty(p: Pipeline) -> bool	True when `p` contains no queued commands and has not been poisoned by an invalid `Pipeline.cmd` or `Pipeline.cmd_strs` call.	
+fn		redis.Pipeline.wire_bytes	51	fn Pipeline.wire_bytes(p: Pipeline) -> u64	Encoded wire byte length currently buffered in `p`.	
+fn		redis.Pipeline.discard	54	fn Pipeline.discard(move p: Pipeline)	Discards an unexecuted `Pipeline` without touching any connection.	
+fn		redis.Pipeline.cmd	81	fn Pipeline.cmd(mut p: Pipeline, args: [Arg])	Queues an arbitrary command from `Arg` values.	
+fn		redis.Pipeline.cmd_strs	97	fn Pipeline.cmd_strs(mut p: Pipeline, args: [str])	Queues an arbitrary command from string slices.	
+fn		redis.Pipeline.ping	113	fn Pipeline.ping(mut p: Pipeline)	Queues `PING`.	
+fn		redis.Pipeline.get	120	fn Pipeline.get(mut p: Pipeline, key: str)	Queues `GET <key>`.	
+fn		redis.Pipeline.set	128	fn Pipeline.set(mut p: Pipeline, key: str, value: str)	Queues `SET <key> <value>`.	
+fn		redis.Pipeline.set_bytes	137	fn Pipeline.set_bytes(mut p: Pipeline, key: str, value: [u8])	Queues `SET <key> <value>` with binary bytes.	
+fn		redis.Pipeline.set_ex	145	fn Pipeline.set_ex(mut p: Pipeline, key: str, value: str, seconds: u64)	Queues `SET <key> <value> EX <seconds>`.	
+fn		redis.Pipeline.incr	154	fn Pipeline.incr(mut p: Pipeline, key: str)	Queues `INCR <key>`.	
+fn		redis.Pipeline.incr_by	162	fn Pipeline.incr_by(mut p: Pipeline, key: str, delta: i64)	Queues `INCRBY <key> <delta>`.	
+fn		redis.Pipeline.decr	170	fn Pipeline.decr(mut p: Pipeline, key: str)	Queues `DECR <key>`.	
+fn		redis.Pipeline.del	178	fn Pipeline.del(mut p: Pipeline, key: str)	Queues `DEL <key>`.	
+fn		redis.Pipeline.exists	186	fn Pipeline.exists(mut p: Pipeline, key: str)	Queues `EXISTS <key>`.	
+fn		redis.Pipeline.expire	194	fn Pipeline.expire(mut p: Pipeline, key: str, seconds: i64)	Queues `EXPIRE <key> <seconds>`.	
+fn		redis.Pipeline.ttl	202	fn Pipeline.ttl(mut p: Pipeline, key: str)	Queues `TTL <key>`.	
+fn		redis.Pipeline.hget	210	fn Pipeline.hget(mut p: Pipeline, key: str, field: str)	Queues `HGET <key> <field>`.	
+fn		redis.Pipeline.hset	219	fn Pipeline.hset(mut p: Pipeline, key: str, field: str, value: str)	Queues `HSET <key> <field> <value>`.	
+fn		redis.Pipeline.lpush	229	fn Pipeline.lpush(mut p: Pipeline, key: str, value: str)	Queues `LPUSH <key> <value>`.	
+fn		redis.Pipeline.rpush	238	fn Pipeline.rpush(mut p: Pipeline, key: str, value: str)	Queues `RPUSH <key> <value>`.	
+fn		redis.Pipeline.sadd	247	fn Pipeline.sadd(mut p: Pipeline, key: str, member: str)	Queues `SADD <key> <member>`.	
+fn		redis.Pipeline.zadd	256	fn Pipeline.zadd(mut p: Pipeline, key: str, score: f64, member: str)	Queues `ZADD <key> <score> <member>`.	
+fn		redis.Client.exec_pipeline	286	fn Client.exec_pipeline(mut c: Client, move p: Pipeline) -> Vec<Result<Value, ServerError>> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	Executes every command in `p` in one pipelined batch, returning one `Result<Value, ServerError>` per queued command in submission order.	
+fn		redis.Client.exec_pipeline_tape	352	fn Client.exec_pipeline_tape(mut c: Client, move p: Pipeline, mut tape: RespTape) -> Vec<u64> needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	Executes every command in `p` in one pipelined batch, decoding all replies directly into the reusable flat `RespTape` `tape` and returning the root node index of each reply in submission order.	
+fn		redis.Client.exec_pipeline_ok	423	fn Client.exec_pipeline_ok(mut c: Client, move p: Pipeline) needs { std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error }	Executes every command in `p` in one pipelined batch, draining all replies to keep the connection synchronized and failing with the first `Error.Server` if any slot returned an error.	
+> pkg/redis/pubsub.blood
+namespace		redis	3	namespace redis	Shared wire framing for Redis Pub/Sub subscription commands across `Client.cmd*`, `Client.subscribe`, `Client.unsubscribe`, and `Pipeline` rejection.	
+> pkg/redis/resp.blood
+namespace		redis	3	namespace redis	RESP2/RESP3 value model, bounded decoder limits, compact 16-byte flat tape (`RespTape`), and fast wire encoders.	
+enum		redis.Protocol	9	enum Protocol { Resp2, Resp3 }	Wire protocol version negotiated with the Redis server.	pkg/redis/pubsub_tests.blood:8
+variant		redis.Protocol.Resp2	10	Protocol.Resp2	One of the 2 values that `Protocol` can be.	pkg/redis/pubsub_tests.blood:60
+variant		redis.Protocol.Resp3	11	Protocol.Resp3	One of the 2 values that `Protocol` can be.	pkg/redis/pubsub_tests.blood:60
+struct		redis.Limits	16	struct Limits { max_depth: u64 = 64, max_bulk_len: u64 = 536_870_912, max_aggregate_len: u64 = 1_048_576, max_frame_bytes: u64 = 67_108_864, max_line_len: u64 = 65_536 }	Hard safety limits enforced by the incremental RESP2/RESP3 decoder before allocating.	pkg/redis/client_tests.blood:498
+fn		redis.Limits.default	30	fn Limits.default() -> Limits	Returns the default bounded `Limits`.	pkg/redis/decoder_cap_tests.blood:156
+struct		redis.VerbatimString	34	struct VerbatimString { .. }	Compact 24-byte RESP3 verbatim string storing validated `"<3-byte-fmt>:<data>"` wire bytes.	pkg/redis/resp_tests.blood:64
+fn		redis.VerbatimString.new	39	fn VerbatimString.new(format: str, data: [u8]) -> VerbatimString fails { Error }	Constructs a validated `VerbatimString` from a 3-byte UTF-8 `format` tag and payload `data`.	pkg/redis/resp_tests.blood:64
+fn		redis.VerbatimString.format	65	fn VerbatimString.format(v: VerbatimString) -> str	Returns the 3-byte format tag (e.g. `"txt"`, `"mkd"`).	
+fn		redis.VerbatimString.data	72	fn VerbatimString.data(v: VerbatimString) -> [u8]	Borrows the payload bytes following the 4-byte `"fmt:"` prefix.	
+fn		redis.VerbatimString.raw_bytes	79	fn VerbatimString.raw_bytes(v: VerbatimString) -> [u8]	Borrows the raw `"fmt:data"` wire bytes.	
+fn		redis.VerbatimString.to_data_vec	82	fn VerbatimString.to_data_vec(v: VerbatimString) -> Vec<u8>	Returns an owned copy of the payload bytes (without the `"fmt:"` prefix).	
+struct		redis.MapEntry	88	struct MapEntry { key: Value, value: Value }	Key-value pair in a RESP3 Map (`%`) or Attribute (`|`) (`64` bytes — one cache line).	pkg/redis/client_tests.blood:141
+struct		redis.AttributedValue	95	struct AttributedValue { attrs: Vec<MapEntry>, value: Value }	Payload behind `Value.Attributed`, stored out-of-line so `sizeof(Value)` stays `32` bytes.	pkg/redis/client_tests.blood:144
+enum		redis.Value	104	enum Value { Null, SimpleString(str), SimpleError(ServerError), Int(i64), Bulk(Vec<u8>), Array(Vec<Value>), Bool(bool), Double(f64), BigNumber(str), BulkError(ServerError), Verbatim(VerbatimString), Map(Vec<MapEntry>), Set(Vec<Value>), Push(Vec<Value>), .. }	Compact 32-byte owned RESP2/RESP3 value tree.	pkg/redis/client_tests.blood:132
+variant		redis.Value.Null	105	Value.Null	One of the 15 values that `Value` can be.	pkg/redis/resp_tests.blood:289
+variant		redis.Value.SimpleString	106	Value.SimpleString(str)	One of the 15 values that `Value` can be.	pkg/redis/resp_tests.blood:284
+variant		redis.Value.SimpleError	107	Value.SimpleError(ServerError)	One of the 15 values that `Value` can be.	
+variant		redis.Value.Int	108	Value.Int(i64)	One of the 15 values that `Value` can be.	pkg/redis/resp_tests.blood:282
+variant		redis.Value.Bulk	109	Value.Bulk(Vec<u8>)	One of the 15 values that `Value` can be.	pkg/redis/resp_tests.blood:283
+variant		redis.Value.Array	110	Value.Array(Vec<Value>)	One of the 15 values that `Value` can be.	
+variant		redis.Value.Bool	111	Value.Bool(bool)	One of the 15 values that `Value` can be.	pkg/redis/resp_tests.blood:286
+variant		redis.Value.Double	112	Value.Double(f64)	One of the 15 values that `Value` can be.	pkg/redis/resp_tests.blood:287
+variant		redis.Value.BigNumber	113	Value.BigNumber(str)	One of the 15 values that `Value` can be.	
+variant		redis.Value.BulkError	114	Value.BulkError(ServerError)	One of the 15 values that `Value` can be.	
+variant		redis.Value.Verbatim	115	Value.Verbatim(VerbatimString)	One of the 15 values that `Value` can be.	
+variant		redis.Value.Map	116	Value.Map(Vec<MapEntry>)	One of the 15 values that `Value` can be.	
+variant		redis.Value.Set	117	Value.Set(Vec<Value>)	One of the 15 values that `Value` can be.	
+variant		redis.Value.Push	118	Value.Push(Vec<Value>)	One of the 15 values that `Value` can be.	
+variant		redis.Value.Attributed	120	Value.Attributed(Vec<AttributedValue>)	RESP3 attribute map (`|`) attached to a single inner value (always length `1`). One of the 15 values that `Value` can be.	
+fn		redis.Value.attributed	124	fn Value.attributed(move attrs: Vec<MapEntry>, move value: Value) -> Value	Constructs a `Value.Attributed` wrapping `value` with attribute map `attrs`.	pkg/redis/decoder_cap_tests.blood:231
+fn		redis.Value.type_name	129	fn Value.type_name(v: Value) -> str	Short human-readable RESP type name for `v` (used in `Error.TypeMismatch`).	
+fn		redis.Value.is_null	150	fn Value.is_null(v: Value) -> bool	True when `v` is `Value.Null`.	
+fn		redis.Value.is_error	153	fn Value.is_error(v: Value) -> bool	True when `v` is a `SimpleError` or `BulkError`.	
+fn		redis.Value.unwrap_attributed	156	fn Value.unwrap_attributed(move v: Value) -> Value	Unwraps any outer `Value.Attributed` wrappers, returning the underlying value.	
+fn		redis.Value.check_error	170	fn Value.check_error(move v: Value) -> Value fails { Error }	Fails with `Error.Server` if `v` is a server error; otherwise returns the unwrapped value.	
+fn		redis.Value.into_str	180	fn Value.into_str(move v: Value) -> str fails { Error }	Extracts an owned `str` from a `SimpleString`, `Bulk`, `Verbatim`, or `BigNumber`.	
+fn		redis.Value.into_opt_str	200	fn Value.into_opt_str(move v: Value) -> Option<str> fails { Error }	Extracts `Option<str>` (`None` for `Value.Null`).	
+fn		redis.Value.into_bytes	209	fn Value.into_bytes(move v: Value) -> Vec<u8> fails { Error }	Extracts raw bytes from a `Bulk`, `SimpleString`, or `Verbatim`.	
+fn		redis.Value.into_opt_bytes	220	fn Value.into_opt_bytes(move v: Value) -> Option<Vec<u8>> fails { Error }	Extracts `Option<Vec<u8>>` (`None` for `Value.Null`).	
+fn		redis.Value.into_i64	229	fn Value.into_i64(move v: Value) -> i64 fails { Error }	Extracts an `i64` from an `Int`, or parses decimal text from a `Bulk` or `SimpleString`.	
+fn		redis.Value.into_f64	251	fn Value.into_f64(move v: Value) -> f64 fails { Error }	Extracts an `f64` from a `Double`, `Int`, or parses float text from a `Bulk` or `SimpleString`.	
+fn		redis.Value.into_bool	270	fn Value.into_bool(move v: Value) -> bool fails { Error }	Extracts a `bool` from a RESP3 `Bool`, integer (`0` = false, non-zero = true), or `"OK"`/`"1"`/`"0"`.	
+fn		redis.Value.into_array	285	fn Value.into_array(move v: Value) -> Vec<Value> fails { Error }	Extracts elements from an `Array`, `Set`, or `Push` (`Null` becomes an empty `Vec`).	
+fn		redis.Value.into_map	297	fn Value.into_map(move v: Value) -> Vec<MapEntry> fails { Error }	Extracts key-value pairs from a RESP3 `Map`, or a RESP2 even-length flat `Array`.	
+enum		redis.TapeKind	382	enum TapeKind { Null, SimpleString, SimpleError, Int, Bulk, Array, Bool, Double, BigNumber, BulkError, Verbatim, Map, Set, Push, Attribute }	Kind of a single node stored in a flat `RespTape`.	pkg/redis/commands.blood:39
+variant		redis.TapeKind.Null	383	TapeKind.Null	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.SimpleString	384	TapeKind.SimpleString	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.SimpleError	385	TapeKind.SimpleError	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.Int	386	TapeKind.Int	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.Bulk	387	TapeKind.Bulk	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.Array	388	TapeKind.Array	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.Bool	389	TapeKind.Bool	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.Double	390	TapeKind.Double	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.BigNumber	391	TapeKind.BigNumber	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.BulkError	392	TapeKind.BulkError	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.Verbatim	393	TapeKind.Verbatim	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.Map	394	TapeKind.Map	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.Set	395	TapeKind.Set	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.Push	396	TapeKind.Push	One of the 15 values that `TapeKind` can be.	
+variant		redis.TapeKind.Attribute	397	TapeKind.Attribute	One of the 15 values that `TapeKind` can be.	
+struct		redis.TapeNode	464	struct TapeNode { .. }	Compact 16-byte flat node inside a `RespTape` (4 nodes per 64-byte cache line).	
+fn		redis.TapeNode.kind	476	fn TapeNode.kind(n: TapeNode) -> TapeKind	Returns the `TapeKind` of `n`.	
+fn		redis.TapeNode.a	482	fn TapeNode.a(n: TapeNode) -> u64	Returns the element/pair count (for containers) or byte offset (for string/bulk nodes).	
+fn		redis.TapeNode.b	486	fn TapeNode.b(n: TapeNode) -> u64	Returns the next-sibling index (for containers) or byte length (for string/bulk nodes).	
+struct		redis.RespTape	493	struct RespTape { .. }	Reusable flat-arena RESP2/RESP3 decoded buffer.	pkg/redis/client_tests.blood:244
+fn		redis.RespTape.new	499	fn RespTape.new() -> RespTape	Creates an empty `RespTape`.	pkg/redis/client_tests.blood:244
+fn		redis.RespTape.with_capacity	504	fn RespTape.with_capacity(node_cap: u64, byte_cap: u64) -> RespTape	Creates an empty `RespTape` with pre-reserved node and byte slab capacities.	
+fn		redis.RespTape.clear	513	fn RespTape.clear(mut t: RespTape)	Clears all nodes and payload bytes while keeping allocated capacities for reuse.	
+fn		redis.RespTape.len	520	fn RespTape.len(t: RespTape) -> u64	Number of nodes currently stored in `t`.	
+fn		redis.RespTape.data_len	524	fn RespTape.data_len(t: RespTape) -> u64	Number of payload bytes currently stored in `t`.	
+fn		redis.RespTape.node	528	fn RespTape.node(t: RespTape, idx: u64) -> TapeNode	Returns the `TapeNode` at `idx`.	
+fn		redis.RespTape.bytes_of	532	fn RespTape.bytes_of(t: RespTape, idx: u64) -> [u8]	Borrows the raw payload bytes of a string/bulk/error/bignumber/verbatim node at `idx`.	
+fn		redis.RespTape.verbatim_format_bytes	546	fn RespTape.verbatim_format_bytes(t: RespTape, idx: u64) -> [u8]	Borrows the 3-byte format tag of a `Verbatim` node at `idx`.	
+fn		redis.RespTape.int_of	558	fn RespTape.int_of(t: RespTape, idx: u64) -> i64	Returns the `i64` payload of an `Int` node at `idx`.	
+fn		redis.RespTape.double_of	562	fn RespTape.double_of(t: RespTape, idx: u64) -> f64	Returns the `f64` payload of a `Double` node at `idx`.	
+fn		redis.RespTape.bool_of	566	fn RespTape.bool_of(t: RespTape, idx: u64) -> bool	Returns the `bool` payload of a `Bool` node at `idx`.	
+fn		redis.RespTape.next_sibling	578	fn RespTape.next_sibling(t: RespTape, idx: u64) -> u64	Returns the index immediately past the subtree rooted at `idx` in `O(1)`.	
+fn		redis.RespTape.str_of	589	fn RespTape.str_of(t: RespTape, idx: u64) -> str fails { Error }	Decodes a UTF-8 `str` copy of a string/bulk/error/bignumber/verbatim node at `idx`.	
+fn		redis.RespTape.to_value	597	fn RespTape.to_value(t: RespTape, idx: u64) -> Value fails { Error }	Materializes the subtree rooted at `idx` into an owned `Value`.	
+enum		redis.Arg	711	enum Arg { Str(str), Bytes(Vec<u8>), Int(i64), Uint(u64), Float(f64) }	Argument passed to generic `Client.cmd` / `Pipeline.cmd` calls.	pkg/redis/cmd_empty_tests.blood:41
+variant		redis.Arg.Str	712	Arg.Str(str)	One of the 5 values that `Arg` can be.	
+variant		redis.Arg.Bytes	713	Arg.Bytes(Vec<u8>)	One of the 5 values that `Arg` can be.	
+variant		redis.Arg.Int	714	Arg.Int(i64)	One of the 5 values that `Arg` can be.	
+variant		redis.Arg.Uint	715	Arg.Uint(u64)	One of the 5 values that `Arg` can be.	
+variant		redis.Arg.Float	716	Arg.Float(f64)	One of the 5 values that `Arg` can be.	
+fn		redis.encode_array_header	823	fn encode_array_header(mut out: std.bytes.Bytes, argc: u64)	Appends a RESP array header (`*<argc>\r\n`) to `out`.	pkg/redis/client.blood:554
+fn		redis.encode_bulk_bytes	835	fn encode_bulk_bytes(mut out: std.bytes.Bytes, data: [u8])	Appends a single RESP bulk string (`$<len>\r\n<bytes>\r\n`) to `out`.	pkg/redis/client.blood:555
+fn		redis.encode_bulk_str	845	fn encode_bulk_str(mut out: std.bytes.Bytes, s: str)	Appends a single RESP bulk string from a `str` to `out`.	pkg/redis/client.blood:560
+fn		redis.encode_bulk_i64	852	fn encode_bulk_i64(mut out: std.bytes.Bytes, n: i64)	Formats `n` as a RESP bulk string directly into `out` without heap allocation.	pkg/redis/commands.blood:817
+fn		redis.encode_bulk_u64	860	fn encode_bulk_u64(mut out: std.bytes.Bytes, n: u64)	Formats `n` as a RESP bulk string directly into `out` without heap allocation.	pkg/redis/client.blood:634
+fn		redis.encode_cmd1	943	fn encode_cmd1(mut out: std.bytes.Bytes, a0: [u8])	Encodes a 1-argument Redis command in a single `write_spare`.	
+fn		redis.encode_cmd2	953	fn encode_cmd2(mut out: std.bytes.Bytes, a0: [u8], a1: [u8])	Encodes a 2-argument Redis command (e.g. `GET key`, `INCR key`) in a single `write_spare`.	pkg/redis/client.blood:617
+fn		redis.encode_cmd3	965	fn encode_cmd3(mut out: std.bytes.Bytes, a0: [u8], a1: [u8], a2: [u8])	Encodes a 3-argument Redis command (e.g. `SET key val`, `HGET k f`) in a single `write_spare`.	pkg/redis/resp_tests.blood:242
+fn		redis.encode_cmd4	979	fn encode_cmd4(mut out: std.bytes.Bytes, a0: [u8], a1: [u8], a2: [u8], a3: [u8])	Encodes a 4-argument Redis command (e.g. `HSET k f v`, `SETEX k ttl v`) in a single `write_spare`.	pkg/redis/commands.blood:947
+fn		redis.encode_cmd_strs	995	fn encode_cmd_strs(mut out: std.bytes.Bytes, args: [str])	Encodes a Redis command from a slice of `str` arguments into `out`.	pkg/redis/commands.blood:410
+fn		redis.encode_cmd_args	1015	fn encode_cmd_args(mut out: std.bytes.Bytes, args: [Arg])	Encodes a Redis command from a slice of `Arg` values into `out`.	pkg/redis/resp_tests.blood:246
+fn		redis.encode_value	1105	fn encode_value(mut out: std.bytes.Bytes, val: Value, proto: Protocol) fails { Error }	Serializes any RESP2/RESP3 `Value` into `out` under `proto`.	pkg/redis/pubsub_tests.blood:17
+> pkg/redis/transport.blood
+namespace		redis	3	namespace redis	TCP (IPv4/IPv6) and optional TLS 1.3 byte-stream transport over `std.sys.{Net, Dns, Poll, Clock, Random}` and `pkg/tls/io`.	
+struct		redis.TcpTransport	14	linear struct TcpTransport { .. }	Linear wrapper around an open TCP socket descriptor.	pkg/redis/client.blood:734
+fn		redis.TcpTransport.new	19	fn TcpTransport.new(move fd: std.os.Fd) -> TcpTransport	Wraps an already-connected `std.os.Fd` as a `TcpTransport`.	pkg/redis/client.blood:734
+fn		redis.TcpTransport.close	29	fn TcpTransport.close(move t: TcpTransport) needs { std.sys.Net }	Closes the underlying socket descriptor, suppressing close-time errors.	

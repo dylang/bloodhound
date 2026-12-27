@@ -1,0 +1,61 @@
+> pkg/pool/keyed.blood
+namespace		pool	2	namespace pool	Generic, per-key bounded, linear-safe resource pool (`KeyedPool<K, T>`).	
+struct		pool.KeyedPool	26	struct KeyedPool<K, T> { u64>, T>>, .. }	A per-key bounded resource pool sharing a global live capacity (`config.max_size`), a per-key live capacity (`max_per_key`), and an optional cap on distinct active keys (`config.max_keys`).	pkg/pool/keyed_tests.blood:29
+fn		pool.KeyedPool.new	166	fn KeyedPool.new<K: Eq + Hash, T: ?Discard>(config: Config, max_per_key: u64) -> KeyedPool<K, T> fails { Error }	Creates a new empty `KeyedPool` with global/expiry/key-limit `config` and per-key cap `max_per_key`.	pkg/pool/keyed_tests.blood:30
+fn		pool.KeyedPool.id	197	fn KeyedPool.id<K, T: ?Discard>(p: KeyedPool<K, T>) -> u64	Returns the monotonic process-unique identifier of `p`.	
+fn		pool.KeyedPool.config	202	fn KeyedPool.config<K, T: ?Discard>(p: KeyedPool<K, T>) -> Config	Returns a copy of `p`'s configuration.	
+fn		pool.KeyedPool.max_per_key	207	fn KeyedPool.max_per_key<K, T: ?Discard>(p: KeyedPool<K, T>) -> u64	Returns the configured maximum number of live resources per key.	
+fn		pool.KeyedPool.is_closed	212	fn KeyedPool.is_closed<K, T: ?Discard>(p: KeyedPool<K, T>) -> bool	Returns `true` after `KeyedPool.close` has been called on `p`.	
+fn		pool.KeyedPool.key_count	217	fn KeyedPool.key_count<K, T: ?Discard>(p: KeyedPool<K, T>) -> u64	Returns the number of currently active (non-empty) key buckets in `p`.	
+fn		pool.KeyedPool.key_idle	222	fn KeyedPool.key_idle<K: Eq + Hash, T: ?Discard>(p: KeyedPool<K, T>, key: K) -> u64	Returns the number of idle resources currently pooled for `key` (`0` if absent).	
+fn		pool.KeyedPool.key_in_use	231	fn KeyedPool.key_in_use<K: Eq + Hash, T: ?Discard>(p: KeyedPool<K, T>, key: K) -> u64	Returns the number of checked-out resources currently in use for `key` (`0` if absent).	
+fn		pool.KeyedPool.retired_len	240	fn KeyedPool.retired_len<K, T: ?Discard>(p: KeyedPool<K, T>) -> u64	Returns the number of lazily expired resources waiting to be drained.	
+fn		pool.KeyedPool.acquire	252	fn KeyedPool.acquire<K: Eq + Hash + Clone, T: ?Discard>(mut p: KeyedPool<K, T>, key: K, now_ns: u64) -> KeyedAcquireOutcome<T> fails { Error }	Acquires a lease for `key` at timestamp `now_ns`.	
+fn		pool.KeyedPool.release	354	fn KeyedPool.release<K: Eq + Hash, T: ?Discard>(mut p: KeyedPool<K, T>, move ticket: KeyedTicket, move value: T, now_ns: u64) -> Option<T>	Returns `value` to `p` and consumes `ticket`.	
+fn		pool.KeyedPool.release_if_healthy	411	fn KeyedPool.release_if_healthy<K: Eq + Hash, T: ?Discard>(mut p: KeyedPool<K, T>, move ticket: KeyedTicket, move value: T, healthy: bool, now_ns: u64) -> Option<T>	Returns `value` to `p` only when `healthy` is `true`; otherwise discards `ticket` (counting `invalidated` and pruning an empty bucket) and returns `Option.Some(value)` for the caller to close. Traps if `ticket` was issued by a different pool.	
+fn		pool.KeyedPool.discard	428	fn KeyedPool.discard<K: Eq + Hash, T: ?Discard>(mut p: KeyedPool<K, T>, move ticket: KeyedTicket)	Releases the checked-out slot represented by `ticket` without returning a resource, incrementing `invalidated` and pruning the bucket if it is now empty. Safe after `close` (decrements global `in_use` without touching pruned slots). Traps if `ticket` was issued by a different pool.	
+fn		pool.KeyedPool.drain_retired	446	fn KeyedPool.drain_retired<K, T: ?Discard>(mut p: KeyedPool<K, T>) -> Vec<T>	Drains and returns any resources previously staged during lazy expiration in `KeyedPool.acquire`.	
+fn		pool.KeyedPool.evict_expired	452	fn KeyedPool.evict_expired<K: Eq + Hash, T: ?Discard>(mut p: KeyedPool<K, T>, now_ns: u64) -> Vec<T>	Evicts expired idle resources across all keys as of `now_ns`, prunes every bucket that becomes empty, and returns the evicted resources together with any lazily retired resources.	
+fn		pool.KeyedPool.close	466	fn KeyedPool.close<K, T: ?Discard>(mut p: KeyedPool<K, T>) -> Vec<T>	Marks `p` closed (idempotently), prunes all active key buckets, and returns every idle and retired resource for the caller to close.	
+fn		pool.KeyedPool.into_idle	487	fn KeyedPool.into_idle<K, T: ?Discard>(move p: KeyedPool<K, T>) -> Vec<T>	Consumes `p` and returns all remaining idle and retired resources so linear `KeyedPool<K, T>` instances can be destroyed cleanly once every lease has been returned. Traps if `p.total_in_use > 0`.	
+fn		pool.KeyedPool.stats	499	fn KeyedPool.stats<K, T: ?Discard>(p: KeyedPool<K, T>) -> Stats	Returns a snapshot of `p`'s global occupancy and cumulative counters.	
+> pkg/pool/pool.blood
+namespace		pool	2	namespace pool	Generic, bounded, linear-safe single-resource pool (`Pool<T>`).	
+struct		pool.Pool	15	struct Pool<T> { .. }	A bounded resource pool supporting discardable and linear (`?Discard`) resources.	pkg/pool/pool_tests.blood:41
+fn		pool.Pool.new	34	fn Pool.new<T: ?Discard>(config: Config) -> Pool<T> fails { Error }	Creates a new empty `Pool` after validating `config`.	pkg/pool/pool_tests.blood:42
+fn		pool.Pool.id	53	fn Pool.id<T: ?Discard>(p: Pool<T>) -> u64	Returns the monotonic process-unique identifier of `p`.	
+fn		pool.Pool.config	58	fn Pool.config<T: ?Discard>(p: Pool<T>) -> Config	Returns a copy of `p`'s configuration.	
+fn		pool.Pool.is_closed	63	fn Pool.is_closed<T: ?Discard>(p: Pool<T>) -> bool	Returns `true` after `Pool.close` has been called on `p`.	
+fn		pool.Pool.retired_len	69	fn Pool.retired_len<T: ?Discard>(p: Pool<T>) -> u64	Returns the number of lazily expired resources waiting to be drained via `Pool.evict_expired`, `Pool.drain_retired`, or `Pool.close`.	
+fn		pool.Pool.idle_deficit	75	fn Pool.idle_deficit<T: ?Discard>(p: Pool<T>) -> u64	Returns how many additional idle resources can currently be pre-warmed to reach `min_idle` without exceeding `max_size` (`0` when closed).	
+fn		pool.Pool.acquire	90	fn Pool.acquire<T: ?Discard>(mut p: Pool<T>, now_ns: u64) -> AcquireOutcome<T> fails { Error }	Acquires a lease from `p` at timestamp `now_ns`.	
+fn		pool.Pool.release	132	fn Pool.release<T: ?Discard>(mut p: Pool<T>, move ticket: LeaseTicket, move value: T, now_ns: u64) -> Option<T>	Returns `value` to `p` and consumes `ticket`.	
+fn		pool.Pool.release_if_healthy	160	fn Pool.release_if_healthy<T: ?Discard>(mut p: Pool<T>, move ticket: LeaseTicket, move value: T, healthy: bool, now_ns: u64) -> Option<T>	Returns `value` to `p` only when `healthy` is `true`; otherwise discards `ticket` (counting `invalidated`) and returns `Option.Some(value)` for the caller to close. Traps if `ticket` was issued by a different pool.	
+fn		pool.Pool.discard	177	fn Pool.discard<T: ?Discard>(mut p: Pool<T>, move ticket: LeaseTicket)	Releases the checked-out slot represented by `ticket` without returning a resource, incrementing `invalidated`. Use when constructing a resource after `AcquireOutcome.Create` fails or after closing an unhealthy resource. Traps if `ticket` was issued by a different pool.	
+fn		pool.Pool.drain_retired	186	fn Pool.drain_retired<T: ?Discard>(mut p: Pool<T>) -> Vec<T>	Drains and returns any resources previously staged during lazy expiration in `Pool.acquire`.	
+fn		pool.Pool.evict_expired	193	fn Pool.evict_expired<T: ?Discard>(mut p: Pool<T>, now_ns: u64) -> Vec<T>	Evicts all expired idle resources as of `now_ns` (respecting `min_idle` for `idle_ttl_ns`, never for `max_lifetime_ns`) and returns them together with any lazily retired resources for the caller to close.	
+fn		pool.Pool.close	214	fn Pool.close<T: ?Discard>(mut p: Pool<T>) -> Vec<T>	Marks `p` closed (idempotently) and returns all currently idle and retired resources for the caller to close.	
+fn		pool.Pool.into_idle	223	fn Pool.into_idle<T: ?Discard>(move p: Pool<T>) -> Vec<T>	Consumes `p` and returns all remaining idle and retired resources so linear `Pool<T>` instances can be destroyed cleanly once every lease has been returned. Traps if `in_use > 0`.	
+fn		pool.Pool.stats	232	fn Pool.stats<T: ?Discard>(p: Pool<T>) -> Stats	Returns a snapshot of `p`'s occupancy and cumulative counters.	
+> pkg/pool/types.blood
+namespace		pool	2	namespace pool	Shared configuration, statistics, error, ticket, and internal idle-entry helpers for `pool`.	
+struct		pool.Config	12	struct Config { max_size: u64, min_idle: u64 = 0, idle_ttl_ns: u64 = 0, max_lifetime_ns: u64 = 0, max_keys: u64 = 0 }	Configuration governing capacity, expiration, and key bounds for `Pool` and `KeyedPool`.	pkg/pool/keyed_tests.blood:29
+fn		pool.Config.validate	28	fn Config.validate(config: Config) fails { Error }	Validates `config`, failing with `Error.InvalidConfig` if `max_size == 0` or `min_idle > max_size`.	
+struct		pool.Stats	36	struct Stats { idle: u64, in_use: u64, max_size: u64, hits: u64, misses: u64, evicted_idle: u64, evicted_lifetime: u64, invalidated: u64, rejected_full: u64 }	Point-in-time occupancy and lifetime counters for a `Pool` or `KeyedPool`.	pkg/pool/keyed_tests.blood:341
+enum		pool.Error	59	enum Error { Full, Closed, InvalidConfig, KeyLimitReached }	Failures returned while constructing or acquiring from a `Pool` or `KeyedPool`.	pkg/pool/keyed_tests.blood:30
+variant		pool.Error.Full	61	Error.Full	The pool (or target key in a `KeyedPool`) has reached its live capacity. One of the 4 values that `Error` can be.	pkg/pool/keyed_tests.blood:133
+variant		pool.Error.Closed	63	Error.Closed	The pool has been closed and no longer accepts acquires. One of the 4 values that `Error` can be.	pkg/pool/keyed_tests.blood:270
+variant		pool.Error.InvalidConfig	65	Error.InvalidConfig	The supplied `Config` or `max_per_key` violates invariants. One of the 4 values that `Error` can be.	pkg/pool/keyed_tests.blood:83
+variant		pool.Error.KeyLimitReached	67	Error.KeyLimitReached	A `KeyedPool` already holds `max_keys` distinct active keys. One of the 4 values that `Error` can be.	pkg/pool/keyed_tests.blood:172
+struct		pool.LeaseTicket	75	linear struct LeaseTicket { .. }	Linear checkout token representing one checked-out slot in a specific `Pool`.	pkg/pool/pool_tests.blood:49
+fn		pool.LeaseTicket.pool_id	81	fn LeaseTicket.pool_id(ticket: LeaseTicket) -> u64	Returns the monotonic identifier of the `Pool` that issued `ticket`.	
+fn		pool.LeaseTicket.created_at_ns	86	fn LeaseTicket.created_at_ns(ticket: LeaseTicket) -> u64	Returns the creation timestamp (in nanoseconds) tracked for the leased resource.	
+struct		pool.KeyedTicket	108	linear struct KeyedTicket { .. }	Linear checkout token representing one checked-out slot for a key in a specific `KeyedPool`.	pkg/pool/keyed_tests.blood:45
+fn		pool.KeyedTicket.pool_id	116	fn KeyedTicket.pool_id(ticket: KeyedTicket) -> u64	Returns the monotonic identifier of the `KeyedPool` that issued `ticket`.	
+fn		pool.KeyedTicket.created_at_ns	121	fn KeyedTicket.created_at_ns(ticket: KeyedTicket) -> u64	Returns the creation timestamp (in nanoseconds) tracked for the leased resource.	
+enum		pool.AcquireOutcome	144	enum AcquireOutcome<T> { Reused { value: T, ticket: LeaseTicket }, Create { ticket: LeaseTicket } }	Result of calling `Pool.acquire`.	pkg/pool/pool_tests.blood:45
+variant		pool.AcquireOutcome.Reused	146	AcquireOutcome.Reused { value: T, ticket: LeaseTicket }	An idle resource was popped from the pool in LIFO order and leased under `ticket`. One of the 2 values that `AcquireOutcome` can be.	
+variant		pool.AcquireOutcome.Create	149	AcquireOutcome.Create { ticket: LeaseTicket }	A slot was reserved under `ticket`; the caller must create the resource or call `Pool.discard` if creation fails. One of the 2 values that `AcquireOutcome` can be.	
+enum		pool.KeyedAcquireOutcome	153	enum KeyedAcquireOutcome<T> { Reused { value: T, ticket: KeyedTicket }, Create { ticket: KeyedTicket } }	Result of calling `KeyedPool.acquire`.	pkg/pool/keyed_tests.blood:37
+variant		pool.KeyedAcquireOutcome.Reused	155	KeyedAcquireOutcome.Reused { value: T, ticket: KeyedTicket }	An idle resource for the requested key was popped in LIFO order and leased under `ticket`. One of the 2 values that `KeyedAcquireOutcome` can be.	
+variant		pool.KeyedAcquireOutcome.Create	158	KeyedAcquireOutcome.Create { ticket: KeyedTicket }	A slot was reserved under `ticket`; the caller must create the resource or call `KeyedPool.discard` if creation fails. One of the 2 values that `KeyedAcquireOutcome` can be.	

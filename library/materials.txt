@@ -1,0 +1,51 @@
+> pkg/materials/metals_coats.blood
+namespace		materials	6	namespace materials	Calibrated coated dielectrics, painted cast iron, and brushed conductor metals: `enamel_rolled_crimson`, `clearcoat_piano_black`, `cast_iron_painted`, `brass_brushed`, and `steel_brushed`.	
+> pkg/materials/mineral_organic.blood
+namespace		materials	7	namespace materials	Calibrated ceramic, marble, leather, clear soda-lime glass, powder snow, and matte rubber specs and seamless recipes: `stoneware_urn`, `marble_carrara`, `leather_oxblood`, `glass_clear`, `snow_powder`, and `rubber_matte`.	
+> pkg/materials/spec.blood
+namespace		materials	8	namespace materials	Pure, renderer-independent calibrated OpenPBR 1.0 material specifications and deterministic recipe dispatch.	
+struct		materials.Rgb	13	struct Rgb { r: f32, g: f32, b: f32 }	Linear Rec.709 RGB triplet. Kept self-contained so `pkg/materials` stays free of renderer or graphics-math dependencies.	pkg/materials/woods_stone.blood:210
+enum		materials.GrainTag	21	enum GrainTag { None, Standard, Knit, Tarnish, Enamel, Agate, Bark, WeavePlain, WeaveTwill, WeaveSatin, WeaveKilim }	Procedural micro-grain hint tag mapped onto a downstream renderer's grain mode.	
+variant		materials.GrainTag.None	22	GrainTag.None	One of the 11 values that `GrainTag` can be.	
+variant		materials.GrainTag.Standard	23	GrainTag.Standard	One of the 11 values that `GrainTag` can be.	
+variant		materials.GrainTag.Knit	24	GrainTag.Knit	One of the 11 values that `GrainTag` can be.	
+variant		materials.GrainTag.Tarnish	25	GrainTag.Tarnish	One of the 11 values that `GrainTag` can be.	
+variant		materials.GrainTag.Enamel	26	GrainTag.Enamel	One of the 11 values that `GrainTag` can be.	
+variant		materials.GrainTag.Agate	27	GrainTag.Agate	One of the 11 values that `GrainTag` can be.	
+variant		materials.GrainTag.Bark	28	GrainTag.Bark	One of the 11 values that `GrainTag` can be.	
+variant		materials.GrainTag.WeavePlain	29	GrainTag.WeavePlain	One of the 11 values that `GrainTag` can be.	
+variant		materials.GrainTag.WeaveTwill	30	GrainTag.WeaveTwill	One of the 11 values that `GrainTag` can be.	
+variant		materials.GrainTag.WeaveSatin	31	GrainTag.WeaveSatin	One of the 11 values that `GrainTag` can be.	
+variant		materials.GrainTag.WeaveKilim	32	GrainTag.WeaveKilim	One of the 11 values that `GrainTag` can be.	
+enum		materials.RecipeId	39	enum RecipeId { Flat, WoolKilim, TweedHerringbone, VelvetCrimson, LinenNatural, EnamelRolledCrimson, ClearcoatPianoBlack, CastIronPainted, BrassBrushed, SteelBrushed, OakQuartersawn, WalnutDark, TimberWeathered, TerrazzoWaxed, PlasterLime, StonewareUrn, MarbleCarrara, .. }	Closed identifier for every built-in procedural surface recipe. Using a plain enum instead of closures keeps `MatSpec` pure data with zero closure handles crossing package or cache boundaries.	
+variant		materials.RecipeId.Flat	40	RecipeId.Flat	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.WoolKilim	41	RecipeId.WoolKilim	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.TweedHerringbone	42	RecipeId.TweedHerringbone	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.VelvetCrimson	43	RecipeId.VelvetCrimson	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.LinenNatural	44	RecipeId.LinenNatural	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.EnamelRolledCrimson	45	RecipeId.EnamelRolledCrimson	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.ClearcoatPianoBlack	46	RecipeId.ClearcoatPianoBlack	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.CastIronPainted	47	RecipeId.CastIronPainted	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.BrassBrushed	48	RecipeId.BrassBrushed	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.SteelBrushed	49	RecipeId.SteelBrushed	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.OakQuartersawn	50	RecipeId.OakQuartersawn	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.WalnutDark	51	RecipeId.WalnutDark	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.TimberWeathered	52	RecipeId.TimberWeathered	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.TerrazzoWaxed	53	RecipeId.TerrazzoWaxed	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.PlasterLime	54	RecipeId.PlasterLime	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.StonewareUrn	55	RecipeId.StonewareUrn	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.MarbleCarrara	56	RecipeId.MarbleCarrara	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.LeatherOxblood	57	RecipeId.LeatherOxblood	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.SnowPowder	58	RecipeId.SnowPowder	One of the 20 values that `RecipeId` can be.	
+variant		materials.RecipeId.RubberMatte	59	RecipeId.RubberMatte	One of the 20 values that `RecipeId` can be.	
+struct		materials.MatSample	66	struct MatSample { color: Rgb, height_m: f32 = 0.0, roughness: f32 = 0.55, metallic: f32 = 0.0, ao: f32 = 1.0, coat_roughness: f32 = 1.0, coat_height_m: f32 = 0.0, fuzz: f32 = 0.0 }	Single evaluated surface texel in physical units. `color` is linear Rec.709 RGB; `height_m` and `coat_height_m` are in metres; `roughness`, `metallic`, `ao`, `coat_roughness`, and `fuzz` lie in `[0, 1]`.	pkg/materials/metals_coats.blood:117
+struct		materials.MatSpec	80	struct MatSpec { slug: str, label: str, family: str, albedo: Rgb = Rgb { r: 0.18, g: 0.18, b: 0.18 }, metallic: f32 = 0.0, roughness: f32 = 0.55, diffuse_roughness: f32 = 0.0, base_ior: f32 = 1.5, specular_weight: f32 = 1.0, specular_tint: Rgb = Rgb { r: 1.0, g: 1.0, b: 1.0 }, .. }	Complete physical description of one calibrated OpenPBR-aligned material. Lengths (`pitch_m`, `tile_x_m`, `tile_y_m`, `height_scale_m`, `subsurface_radius_m`) are SI metres; `sigma_a_inv_m` is inverse metres.	pkg/materials/materials_tests.blood:25
+fn		materials.MatSpec.is_physical	177	fn MatSpec.is_physical(s: MatSpec) -> bool	Returns `true` when `s` satisfies physical energy-conservation and range bounds: finite values, dielectric albedo in `[0.008, 0.88]`, conductor F0 in `[0.01, 1.0]`, transmissive tint in `[0.008, 1.0]`, unit-interval weights/roughnesses, `base_ior` and `coat_ior` in `[1, 3]`, and positive physical…	
+fn		materials.eval_recipe	205	fn eval_recipe(recipe: RecipeId, x_m: f32, y_m: f32, seed: u32) -> MatSample	Evaluates `recipe` at physical world-surface coordinates `(x_m, y_m)` (in metres) with deterministic `seed`. Every non-`Flat` recipe repeats seamlessly modulo its matching `MatSpec.(tile_x_m, tile_y_m)`.	pkg/materials/materials_tests.blood:71
+fn		materials.catalog	232	fn catalog() -> Vec<MatSpec>	Returns the full calibrated 20-material catalog in contact-sheet order (5×4: coats/metals, textiles, woods/stone, mineral/organic).	pkg/materials/materials_tests.blood:6
+fn		materials.find	262	fn find(slug: str) -> Option<MatSpec>	Looks up a calibrated material by its canonical `slug` without constructing unrelated specs.	pkg/materials/materials_tests.blood:17
+fn		materials.all_slugs	289	fn all_slugs() -> Vec<str>	Returns the ordered list of all canonical catalog slugs without constructing full specs.	pkg/materials/materials_tests.blood:8
+> pkg/materials/textiles.blood
+namespace		materials	6	namespace materials	Calibrated woven and pile textile specs and seamless procedural recipes: `wool_kilim`, `tweed_herringbone`, `velvet_crimson`, and `linen_natural`.	
+> pkg/materials/woods_stone.blood
+namespace		materials	6	namespace materials	Calibrated wood and architectural stone/plaster specs and seamless recipes: `oak_quartersawn`, `walnut_dark`, `timber_weathered`, `terrazzo_waxed`, and `plaster_lime`.	

@@ -1,0 +1,556 @@
+> pkg/tls/aead.blood
+namespace		tls	6	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+const		tls.GCM_MAX_LEN	10	const GCM_MAX_LEN: u64 = RECORD_MAX_CIPHER	Uniform AEAD input budget. The record layer separately checks the smaller post-decrypt TLSInnerPlaintext bound, including padding (§5.4).	pkg/tls/aes_soft_tests.blood:199
+struct		tls.AeadKey	24	struct AeadKey { .. }	A record-protection key: the algorithm, its inline `[u8; 32]` key bytes (zero heap allocation, AES-128 uses `key[0..16]` with trailing zeros), and an inline `std.crypto.AesGcmKey` (compact AES round keys plus GHASH `H = E_K(0^128)`), behind TLS's linear `WipeGuard` so keys cannot be silently…	pkg/tls/aead_tests.blood:63
+fn		tls.AeadKey.new	37	fn AeadKey.new(alg: AeadAlg, key: [u8]) -> AeadKey requires key.len == alg.key_len()		pkg/tls/aead_tests.blood:63
+fn		tls.AeadKey.alg	43	fn AeadKey.alg(k: AeadKey) -> AeadAlg		
+fn		tls.AeadKey.zeroize	64	fn AeadKey.zeroize(mut k: AeadKey)	Overwrites `k`'s inline key bytes, compact round keys and GHASH subkey with zeros directly in the caller's storage via volatile memset.	
+fn		tls.internal.disarm_aead_key	79	fn tls.internal.disarm_aead_key(move k: AeadKey)	Internal/harness-only: disarms `AeadKey`'s linear guard without zeroizing. External callers must call `AeadKey.wipe` instead.	pkg/tls/aead_tests.blood:278
+fn		tls.AeadKey.wipe	83	fn AeadKey.wipe(move k: AeadKey)	Zeroes `k` in place via `zeroize` before consuming its linear guard. Callers that borrowed the local or hold an `owns_buf` wrapper should zeroize before moving (see `Secret32.wipe`).	
+fn		tls.AeadKey.seal	203	fn AeadKey.seal(k: AeadKey, nonce: [u8; 12], aad: [u8], plain: [u8], mut out: std.bytes.Bytes) requires plain.len <= GCM_MAX_LEN	Appends the ciphertext, as long as `plain`, then the 16-byte tag (RFC 5116 §2.1).	
+fn		tls.AeadKey.open	211	fn AeadKey.open(k: AeadKey, nonce: [u8; 12], aad: [u8], sealed: [u8], mut out: std.bytes.Bytes) fails { BadTag }	`sealed` is ciphertext then tag (RFC 5116 §2.2). Appends the plaintext, or fails with `out` as it was: a wrong tag, a `sealed` under 16 bytes, or one over `AEAD_MAX_SEALED` (a `GCM_MAX_LEN` plaintext and its tag); the record layer holds a body to `RECORD_MAX_CIPHER`.	
+> pkg/tls/aes_gcm.blood
+namespace		tls	7	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.aes_gcm_seal	12	fn aes_gcm_seal(key: [u8], nonce: [u8; 12], aad: [u8], plain: [u8], mut out: std.bytes.Bytes)	AES-GCM (NIST SP 800-38D) seal under a one-shot 16- or 32-byte key (delegates to `std.crypto.aes_gcm_seal`, bounded by `GCM_MAX_LEN`).	pkg/tls/aead_tests.blood:10
+fn		tls.aes_gcm_open	24	fn aes_gcm_open(key: [u8], nonce: [u8; 12], aad: [u8], sealed: [u8], mut out: std.bytes.Bytes) fails { BadTag }	AES-GCM (NIST SP 800-38D) open under a one-shot 16- or 32-byte key (delegates to `std.crypto.aes_gcm_open`, bounded by `AEAD_MAX_SEALED`).	pkg/tls/aead_tests.blood:17
+> pkg/tls/bytes.blood
+namespace		tls	5	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.array32	50	fn array32(src: [u8]) -> [u8; 32] requires src.len == 32		pkg/tls/bytes_tests.blood:69
+> pkg/tls/ct.blood
+namespace		tls	6	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		tls.WipeGuard	23	linear struct WipeGuard { .. }	Linear token embedded in secret-bearing structs so the compiler rejects both implicit copies and silent drops without calling the owner's `wipe` routine.	pkg/tls/ecdsa_rcb_tests.blood:167
+fn		tls.WipeGuard.new	25	fn WipeGuard.new() -> WipeGuard		pkg/tls/ecdsa_rcb_tests.blood:167
+fn		tls.internal.disarm_wipe_guard	32	fn tls.internal.disarm_wipe_guard(move g: WipeGuard)	Internal/harness-only: disarms a linear `WipeGuard` without zeroizing its owning struct. External callers must call the owner's `wipe` method instead.	pkg/tls/aead.blood:73
+> pkg/tls/der.blood
+namespace		tls	17	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.der_context	60	fn der_context(n: u8, constructed: bool) -> u8 requires n <= 30	The identifier octet of context tag `[n]` (X.690 §8.14): constructed for an EXPLICIT tag and for an IMPLICIT one over a constructed type.	pkg/tls/der_tests.blood:323
+struct		tls.DerItem	66	struct DerItem { tag: u8, whole: std.bytes.Span, body: std.bytes.Span }	One value: its identifier octet, and where it and its contents sit in the buffer.	pkg/tls/der_tests.blood:794
+struct		tls.DerReader	76	struct DerReader { .. }	A cursor over the values in one range of a buffer, `depth` constructed values deep. Its offsets are in the buffer each call passes, which must hold the whole range.	pkg/tls/der_tests.blood:15
+fn		tls.DerReader.new	79	fn DerReader.new(src: [u8]) -> DerReader requires src.len <= 0xffffffff	A cursor over all of `src`, at depth 0.	pkg/tls/der_tests.blood:15
+fn		tls.DerReader.done	84	fn DerReader.done(r: DerReader) -> bool	Whether every byte of the range has been read.	
+fn		tls.DerReader.peek	88	fn DerReader.peek(r: DerReader, src: [u8]) -> Option<u8>	The identifier octet of the next value, or `None` at the end of the range or when `src` does not hold it: how an OPTIONAL or DEFAULT field is told from its successor.	
+fn		tls.DerReader.next	101	fn DerReader.next(mut r: DerReader, src: [u8]) -> DerItem fails { BadDer }	Reads the next value's header and steps over the whole value.	
+fn		tls.DerReader.expect	136	fn DerReader.expect(mut r: DerReader, src: [u8], tag: u8) -> DerItem fails { BadDer }	`next`, refusing any identifier but `tag`.	
+fn		tls.DerReader.enter	150	fn DerReader.enter(r: DerReader, item: DerItem) -> DerReader fails { BadDer }	A cursor over the contents of `item`, one level deeper than `r`. Refused: a primitive `item` (bit 0x20 of its identifier clear), contents outside `item.whole`, a value outside `r`'s range, and a depth past `DER_MAX_DEPTH`.	
+fn		tls.DerReader.over	163	fn DerReader.over(r: DerReader, body: std.bytes.Span) -> DerReader fails { BadDer }	A cursor over `body`, one level deeper than `r`: how the DER inside a primitive string is read, an extension's value in its OCTET STRING or an RSA key in its BIT STRING (RFC 5280 §4.1). Refused, at the first byte of `body`, past `DER_MAX_DEPTH` or a `body` outside `r`'s range.	
+fn		tls.DerReader.finish	173	fn DerReader.finish(r: DerReader) fails { BadDer }	Fails unless the range is spent, at the first byte not read: a constructed value holds nothing its grammar does not name.	
+fn		tls.der_bool	196	fn der_bool(src: [u8], item: DerItem) -> bool fails { BadDer }	BOOLEAN (§11.1): one octet, 0xff for true and 0x00 for false, nothing else.	pkg/tls/der_tests.blood:65
+fn		tls.der_int	210	fn der_int(src: [u8], item: DerItem) -> std.bytes.Span fails { BadDer }	Canonical two's-complement INTEGER (§8.3), negative values permitted (for legacy trust anchor serial numbers, RFC 5280 §4.1.2.2 note). Refused: empty contents, and a leading 0x00 or 0xff byte that the next byte's sign bit already carries (§8.3.2).	pkg/tls/der_tests.blood:182
+fn		tls.der_uint	225	fn der_uint(src: [u8], item: DerItem) -> std.bytes.Span fails { BadDer }	INTEGER (§8.3) that must not be negative, as every peer certificate integer must be. Refused: empty contents, a set top bit (negative), and a leading 0x00 the value does not need. Answers the magnitude with the sign octet dropped; zero is its one 0x00.	pkg/tls/der_tests.blood:78
+fn		tls.der_u64	237	fn der_u64(src: [u8], item: DerItem) -> u64 fails { BadDer }	`der_uint` for a value that must fit 64 bits.	pkg/tls/der_tests.blood:91
+struct		tls.DerBits	245	struct DerBits { bytes: std.bytes.Span, unused: u8 }	A BIT STRING's bytes and how many low bits of the last are unused.	pkg/tls/server_config.blood:200
+fn		tls.der_bits	249	fn der_bits(src: [u8], item: DerItem) -> DerBits fails { BadDer }	BIT STRING (§8.6, §11.2). Refused: empty contents, an unused count over 7, a count other than 0 with no bytes, and unused bits that are not zero.	pkg/tls/der_tests.blood:104
+fn		tls.der_oid	267	fn der_oid(src: [u8], item: DerItem) -> std.bytes.Span fails { BadDer }	OBJECT IDENTIFIER (§8.19), answered as its contents, which is how one OID is compared with another. Refused: empty contents, contents over `DER_MAX_OID_LEN`, a subidentifier with a leading 0x80, and a last octet with its continuation bit set.	pkg/tls/der_tests.blood:118
+fn		tls.der_null	283	fn der_null(src: [u8], item: DerItem) fails { BadDer }	NULL (§8.8): no contents.	pkg/tls/der_tests.blood:131
+fn		tls.der_time	294	fn der_time(src: [u8], item: DerItem) -> i64 fails { BadDer }	UTCTime or GeneralizedTime as RFC 5280 §4.1.2.5 writes them, in Unix seconds, told apart by `item.tag`: exactly `YYMMDDHHMMSSZ` under `DER_UTC_TIME` (13 bytes; YY >= 50 is 19YY, else 20YY) or `YYYYMMDDHHMMSSZ` under `DER_GENERALIZED_TIME` (15 bytes).	pkg/tls/der_tests.blood:147
+> pkg/tls/ecdsa.blood
+namespace		tls	17	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+enum		tls.Curve	20	enum Curve { P256, P384 }		pkg/tls/ecdsa_tests.blood:4
+variant		tls.Curve.P256	20	Curve.P256	One of the 2 values that `Curve` can be.	pkg/tls/ecdsa_tests.blood:47
+variant		tls.Curve.P384	20	Curve.P384	One of the 2 values that `Curve` can be.	pkg/tls/ecdsa_tests.blood:48
+fn		tls.Curve.len	23	fn Curve.len(c: Curve) -> u64	Bytes of a field element, and of a scalar.	
+fn		tls.ec_point_valid	33	fn ec_point_valid(curve: Curve, point: [u8]) -> bool	Whether `point` is the uncompressed encoding 0x04 || X || Y (SEC 1 §2.3.3) of a point on `curve`: the right length, X and Y below the field prime, and y^2 = x^3 - 3x + b. A compressed or hybrid encoding and the point at infinity are not.	pkg/tls/ecdsa_tests.blood:16
+fn		tls.ecdsa_verify	44	fn ecdsa_verify(curve: Curve, point: [u8], digest: [u8], sig: [u8]) fails { BadSignature }	ECDSA verification (FIPS 186-5 §6.4.2) of `sig` over a message whose hash is `digest`, under the uncompressed public key `point`. `digest` may be any length: its leftmost `curve.len()` bytes are the integer e (§6.4.2 step 3).	pkg/tls/ecdsa_tests.blood:9
+fn		tls.p256_scalar_valid	55	fn p256_scalar_valid(d: [u8; 32]) -> bool	Whether `d` is a P-256 private scalar: 1 <= d < n. The handshake draws 32 bytes and draws again on false, which happens once in 2^32. The scalar is read into a number that is wiped before the answer is returned.	pkg/tls/ecdsa_tests.blood:404
+fn		tls.p384_scalar_valid	64	fn p384_scalar_valid(d: [u8; 48]) -> bool	Whether `d` is a P-384 private scalar: 1 <= d < n.	pkg/tls/rsa_p384_sign_tests.blood:916
+fn		tls.p256_public_into	74	fn p256_public_into(d: [u8; 32], mut out: [u8]) requires out.len == 65	Writes the 65-byte uncompressed public point d·G into `out` for a `d` that `p256_scalar_valid` accepts.	pkg/tls/x509_write_tests.blood:48
+fn		tls.p256_public	89	fn p256_public(d: [u8; 32], mut out: std.bytes.Bytes)	Appends the 65-byte uncompressed public point d·G for a `d` that `p256_scalar_valid` accepts.	pkg/tls/ecdsa_tests.blood:21
+fn		tls.p384_public_into	97	fn p384_public_into(d: [u8; 48], mut out: [u8]) requires out.len == 97	Writes the 97-byte uncompressed public point d·G into `out` for a `d` that `p384_scalar_valid` accepts.	pkg/tls/server_config.blood:372
+fn		tls.p384_public	114	fn p384_public(d: [u8; 48], mut out: std.bytes.Bytes)	Appends the 97-byte uncompressed public point d·G for a `d` that `p384_scalar_valid` accepts.	pkg/tls/ecdsa_tests.blood:59
+fn		tls.p256_shared	148	fn p256_shared(d: [u8; 32], peer: [u8]) -> Secret32 fails { BadKeyShare }	Computes ECDH (SEC 1 §3.3.1; RFC 8446 §7.4.2), the x-coordinate of d·Q, and returns it. Handshake paths call `p256_shared_into` directly to write into a caller-owned slot without returning a `Secret32` through `fails`. `peer` is an uncompressed point (`0x04`, then X and Y).	pkg/tls/ecdsa_tests.blood:29
+fn		tls.p384_shared_into	165	fn p384_shared_into(d: [u8; 48], peer: [u8], mut out: Secret48) fails { BadKeyShare }	ECDH (SEC 1 §3.3.1; RFC 8446 §7.4.2) on P-384 for a `d` accepted by `p384_scalar_valid` (traps otherwise): the x-coordinate of d·Q written directly into `out`. `peer` is refused unless `ec_point_valid(Curve.P384, peer)` (RFC 8446 §4.2.8.2), wiping `out` on error.	pkg/tls/ecdsa_tests.blood:105
+fn		tls.p384_shared	189	fn p384_shared(d: [u8; 48], peer: [u8]) -> Secret48 fails { BadKeyShare }	Computes ECDH (SEC 1 §3.3.1; RFC 8446 §7.4.2) on P-384 for a `d` accepted by `p384_scalar_valid` (traps otherwise), the x-coordinate of d·Q, and returns it. Callers with a reusable slot may call `p384_shared_into` directly without returning a `Secret48` through `fails`.	pkg/tls/ecdsa_tests.blood:62
+> pkg/tls/handshake/client.blood
+namespace		tls	7	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.TlsHandshake.step	264	fn TlsHandshake.step(move hs: TlsHandshake, mut rx: std.bytes.Bytes, mut tx: std.bytes.Bytes) -> Progress fails { Error }	Takes the handshake even when it fails. After every call, also a failed one, send what's in `tx`: it can hold the client's last message or an alert.	
+fn		tls.TlsHandshake.abort	315	fn TlsHandshake.abort(move hs: TlsHandshake) -> Phase	Ends a handshake that will not finish and returns the phase it awaited (the `at` of the `Error.Truncated` a caller raises).	
+enum		tls.UpdateRequest	408	enum UpdateRequest { NotRequested, Requested }	RFC 8446 §4.6.3: only an initiating update can ask the peer to reciprocate.	
+variant		tls.UpdateRequest.NotRequested	408	UpdateRequest.NotRequested	One of the 2 values that `UpdateRequest` can be.	
+variant		tls.UpdateRequest.Requested	408	UpdateRequest.Requested	One of the 2 values that `UpdateRequest` can be.	
+fn		tls.Session.update_keys	466	fn Session.update_keys(mut s: Session, request: UpdateRequest, mut tx: std.bytes.Bytes) -> Result<(), Error>	Explicit rotation for either role. This appends one record. A requested reciprocal update is asynchronous: `open` changes the read key only when the peer's update authenticates.	
+fn		tls.Session.is_alive	571	fn Session.is_alive(s: Session) -> bool	False after the first fatal error retired the traffic keys.	
+fn		tls.Session.peer_closed	576	fn Session.peer_closed(s: Session) -> bool	True once the peer's `close_notify` alert has been consumed by `Session.open`.	
+fn		tls.Session.mark_failed	585	fn Session.mark_failed(mut s: Session)	Ends a session the transport failed under, in place: for a peer that vanished mid-stream, so a stream cannot stay alive and writable behind a cut (`Truncated`).	
+fn		tls.Session.seal	662	fn Session.seal(mut s: Session, plain: [u8], mut tx: std.bytes.Bytes) -> Result<(), Error> requires tx.cap() - tx.len() >= sealed_len(plain.len)	Appends `plain` as application_data records (§5.1), a new record every `RECORD_MAX_PLAIN` bytes; an empty `plain` appends nothing.	
+fn		tls.Session.seal_pair	671	fn Session.seal_pair(mut s: Session, head: [u8], body: [u8], mut tx: std.bytes.Bytes) -> Result<(), Error> requires tx.cap() - tx.len() >= sealed_len(head.len + body.len)	Coalesces `head` and `body` across `RECORD_MAX_PLAIN` application_data records without allocating or copying plaintext into intermediate buffers, hoisting AES bit-plane and GHASH expansion once across all records of the call.	
+fn		tls.Session.seal_empty	691	fn Session.seal_empty(mut s: Session, mut tx: std.bytes.Bytes) -> Result<(), Error>	Appends one legal empty application-data record, or the same dead-session error as `seal`. Like `seal`, the empty record behind a queued KeyUpdate ends its standing answer. Unlike `seal`, it does not start the idle count again: it carries no application data.	
+fn		tls.Session.open	743	fn Session.open(mut s: Session, mut rx: std.bytes.Bytes, mut plain: std.bytes.Bytes, mut tx: std.bytes.Bytes) -> Opened fails { Error }	Takes at most one record from the front of `rx`, the caller's receive buffer, and says what it was. Application data is appended to `plain`; anything the client must send in answer is appended to `tx`, which the caller writes out after each call.	
+fn		tls.Session.close_notify	777	fn Session.close_notify(move s: Session, mut tx: std.bytes.Bytes)	Ends the session cleanly: appends a `close_notify` alert (§6.1) to `tx`, one protected record holding level 1 (warning) and description 0, so the peer can tell an end from a cut. A session that failed appends nothing: its fatal alert was its last record.	
+fn		tls.Session.close_notify_in_place	788	fn Session.close_notify_in_place(mut s: Session, mut tx: std.bytes.Bytes)	Appends a `close_notify` alert (§6.1) to `tx` when the session is still alive, then retires both directions' keys, IVs, traffic secrets and inbox in place without consuming `s`.	
+fn		tls.Session.abort	797	fn Session.abort(move s: Session)	Ends the session with nothing sent: for a transport that is already gone.	
+> pkg/tls/handshake/server.blood
+namespace		tls	6	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.TlsServer.from_config	41	fn TlsServer.from_config(move cfg: ServerConfig) -> TlsServer fails { ServerConfigError }	Validates every identity, fallback and ALPN name before any handshake can encode them.	pkg/http/h2_socket_tls_edge_tests.blood:95
+fn		tls.TlsServer.handshake	57	fn TlsServer.handshake(s: TlsServer, seed: [u8; 32]) -> ServerHandshake	Starts waiting for ClientHello. The caller supplies 32 fresh cryptographic random bytes.	
+fn		tls.TlsServer.close	62	fn TlsServer.close(move s: TlsServer)	Releases a listener handle and wipes its long-term private keys once the last handle drops.	
+fn		tls.ServerHandshake.abort	95	fn ServerHandshake.abort(move hs: ServerHandshake) -> Phase	Ends an incomplete server handshake and reports what it awaited for Error.Truncated. Every state is wiped in this call's own slot before its linear guards are disarmed: the ClientHello wait's seed and inbox, and the Finished wait's secrets, read record key, transcript and inbox.	
+fn		tls.ServerHandshake.step	542	fn ServerHandshake.step(move hs: ServerHandshake, mut rx: std.bytes.Bytes, mut tx: std.bytes.Bytes) -> ServerProgress fails { Error }	Advances a server as far as the bytes in rx permit. A failed step consumes the handshake and appends its alert, plaintext before ServerHello and under the application write key afterwards.	
+> pkg/tls/handshake/server_wire.blood
+namespace		tls	6	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+> pkg/tls/handshake/wire.blood
+namespace		tls	7	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+> pkg/tls/handshake.blood
+namespace		tls	9	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		tls.KeySchedule	584	struct KeySchedule { .. }	The key schedule of RFC 8446 §7.1 without a PSK: one secret, moving from Early to Handshake to Master, in the first `hash.len()` bytes (`Sha256` or `Sha384`).	pkg/tls/handshake_tests.blood:175
+fn		tls.KeySchedule.zeroize	590	fn KeySchedule.zeroize(mut ks: KeySchedule)	Zeroes the schedule's secret in place. The schedule still holds its linear guard: end it with `KeySchedule.wipe`.	
+fn		tls.KeySchedule.wipe	603	fn KeySchedule.wipe(move ks: KeySchedule)	Wipes the schedule's secret in place before consuming its linear guard. Callers that borrowed the local or hold an `owns_buf` wrapper should call `ks.zeroize()` on the slot they hold before moving it here (see `Secret32.wipe`).	
+fn		tls.KeySchedule.early	615	fn KeySchedule.early(hash: HashAlg) -> KeySchedule requires hash.len() <= 48	Early Secret = HKDF-Extract(salt 0, IKM `hash.len()` zero bytes): no PSK is ever offered.	pkg/tls/handshake_tests.blood:175
+fn		tls.KeySchedule.enter_handshake	659	fn KeySchedule.enter_handshake(mut ks: KeySchedule, move shared: Secret32)	Handshake Secret = HKDF-Extract(Derive-Secret(Early Secret, "derived", Transcript-Hash("")), shared). The (EC)DHE secret is wiped here, the one place it is used.	
+fn		tls.KeySchedule.enter_master	666	fn KeySchedule.enter_master(mut ks: KeySchedule)	Master Secret = HKDF-Extract(Derive-Secret(Handshake Secret, "derived", Transcript-Hash("")), `hash.len()` zero bytes).	
+fn		tls.KeySchedule.derive	676	fn KeySchedule.derive(ks: KeySchedule, label: str, transcript_hash: [u8], mut out: [u8]) requires transcript_hash.len == ks.hash.len() && out.len == ks.hash.len()	Derive-Secret(current secret, `label`, Messages), `transcript_hash` being Transcript-Hash(Messages): from the Handshake Secret, `c hs traffic` and `s hs traffic` over ClientHello..ServerHello; from the Master Secret, `c ap traffic` and `s ap traffic` over ClientHello..server Finished.	
+fn		tls.Client.from_shared	823	fn Client.from_shared(move server_name: ServerName, move roots: std.sync.Shared<TrustStore>, move alpn: Vec<str>, move sig_schemes: Vec<SigScheme>) -> Client	Builds a reusable client around an existing shared trust store and one origin's connection settings. The client consumes this handle as its own reference; other handles stay valid.	pkg/http/h1/fetch.blood:988
+fn		tls.Client.from_config	833	fn Client.from_config(move config: ClientConfig) -> Client	Takes ownership of a reusable client configuration without cloning its trust store.	pkg/tls/handshake_tests.blood:136
+fn		tls.Client.handshake	840	fn Client.handshake(c: Client, seed: [u8; 32], now: std.time.Timestamp) -> TlsHandshake	Starts a handshake that shares this client's trust store. The client remains usable for more handshakes and must eventually be closed, independently of the handshakes it started.	
+fn		tls.Client.close	845	fn Client.close(move c: Client)	Releases this client's reference to its trust store. In-flight handshakes retain their own.	
+fn		tls.TlsHandshake.client	852	fn TlsHandshake.client(move cfg: ClientConfig, seed: [u8; 32], now: std.time.Timestamp) -> TlsHandshake	Starts one client handshake, consuming `cfg` without cloning its trust store. Use `Client` to start multiple handshakes with the same configuration.	pkg/tls/handshake_client_cursor_tests.blood:10
+> pkg/tls/hkdf.blood
+namespace		tls	7	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.hkdf_extract	12	fn hkdf_extract(alg: HashAlg, salt: [u8], ikm: [u8], mut prk: [u8]) requires prk.len == alg.len()	HKDF-Extract (RFC 5869 §2.2): PRK = HMAC-Hash(salt, IKM). An empty `salt` stands for `alg.len()` zero bytes (delegates to `std.crypto.hkdf_sha*_extract_into`).	pkg/tls/handshake_tests.blood:2408
+fn		tls.hkdf_expand	28	fn hkdf_expand(alg: HashAlg, prk: [u8], info: [u8], mut okm: [u8]) requires okm.len <= 255 * alg.len()	HKDF-Expand (RFC 5869 §2.3): fills `okm`, whose length is L, with T(1) || T(2) || .., T(i) = HMAC-Hash(PRK, T(i-1) || info || i) (delegates to `std.crypto.hkdf_sha*_expand_into`).	pkg/tls/hkdf_tests.blood:13
+fn		tls.hkdf_expand_label	60	fn hkdf_expand_label(alg: HashAlg, secret: [u8], label: str, context: [u8], mut out: [u8]) requires label.len >= 1 && label.len <= 249 && context.len <= 255 && out.len <= 255 * alg.len()	HKDF-Expand-Label(Secret, Label, Context, Length) (RFC 8446 §7.1), Length being `out.len`: HKDF-Expand(Secret, HkdfLabel, Length) with HkdfLabel = uint16 Length || opaque<7..255> "tls13 " + Label || opaque<0..255> Context, each opaque led by its one-byte length.	pkg/tls/hkdf_tests.blood:41
+fn		tls.derive_secret	79	fn derive_secret(alg: HashAlg, secret: [u8], label: str, transcript_hash: [u8], mut out: [u8]) requires transcript_hash.len == alg.len() && out.len == alg.len()	Derive-Secret(Secret, Label, Messages) (RFC 8446 §7.1) with Transcript-Hash(Messages) already taken: HKDF-Expand-Label(Secret, Label, transcript_hash, Hash.length).	pkg/tls/handshake_tests.blood:2410
+> pkg/tls/io/stream.blood
+namespace		tls.io	6	namespace tls.io	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		tls.io.Handshake	20	struct Handshake { .. }		pkg/tls/io/stream_tests.blood:80
+struct		tls.io.Stream	26	struct Stream { .. }		pkg/tls/io/l1_tlsio_fast_tests.blood:75
+enum		tls.io.HandshakeError	34	enum HandshakeError { Timeout, Io, Protocol }		pkg/tls/io/stream_tests.blood:80
+variant		tls.io.HandshakeError.Timeout	34	HandshakeError.Timeout	One of the 3 values that `HandshakeError` can be.	pkg/tls/io/stream_tests.blood:489
+variant		tls.io.HandshakeError.Io	34	HandshakeError.Io	One of the 3 values that `HandshakeError` can be.	pkg/tls/io/stream_tests.blood:85
+variant		tls.io.HandshakeError.Protocol	34	HandshakeError.Protocol	One of the 3 values that `HandshakeError` can be.	pkg/tls/io/stream_tests.blood:807
+enum		tls.io.Drive	36	enum Drive { Waiting { hs: Handshake }, Open { stream: Stream } }		pkg/tls/io/stream_tests.blood:80
+variant		tls.io.Drive.Waiting	37	Drive.Waiting { hs: Handshake }	One of the 2 values that `Drive` can be.	pkg/tls/io/stream_tests.blood:82
+variant		tls.io.Drive.Open	38	Drive.Open { stream: Stream }	One of the 2 values that `Drive` can be.	pkg/tls/io/stream_tests.blood:83
+fn		tls.io.Handshake.server_manual	69	fn Handshake.server_manual(server: tls.TlsServer, move fd: std.os.Fd, seed: [u8; 32]) -> Handshake	For callers enforcing their own deadline with Handshake.advance.	pkg/tls/io/stream_tests.blood:184
+fn		tls.io.Handshake.client_manual	75	fn Handshake.client_manual(move cfg: tls.ClientConfig, move fd: std.os.Fd, seed: [u8; 32], now: std.time.Timestamp) -> Handshake	One-shot constructor consuming `cfg`. Use `from_client_manual` to reuse a `tls.Client`. The timestamp is for certificate validation, independent of the caller's deadline.	pkg/tls/io/stream_tests.blood:680
+fn		tls.io.Handshake.from_client_manual	81	fn Handshake.from_client_manual(client: tls.Client, move fd: std.os.Fd, seed: [u8; 32], now: std.time.Timestamp) -> Handshake	Borrows a reusable client configuration, sharing its trust store with the new handshake. The caller keeps the client and can start more handshakes before or after closing this one.	pkg/tls/io/stream_tests.blood:182
+fn		tls.io.Handshake.server	85	fn Handshake.server(server: tls.TlsServer, move fd: std.os.Fd, seed: [u8; 32], now_ms: u64, timeout_ms: u64) -> Handshake		pkg/tls/io/stream_tests.blood:470
+fn		tls.io.Handshake.client	92	fn Handshake.client(move cfg: tls.ClientConfig, move fd: std.os.Fd, seed: [u8; 32], now: std.time.Timestamp, now_ms: u64, timeout_ms: u64) -> Handshake	One-shot constructor consuming `cfg`. Use `from_client` to reuse a `tls.Client`.	
+fn		tls.io.Handshake.from_client	99	fn Handshake.from_client(client: tls.Client, move fd: std.os.Fd, seed: [u8; 32], now: std.time.Timestamp, now_ms: u64, timeout_ms: u64) -> Handshake	Deadline-enforcing counterpart to `from_client_manual`; borrows rather than consumes `client`.	
+fn		tls.io.Handshake.borrow_fd	105	fn Handshake.borrow_fd(h: Handshake) -> std.os.BorrowedFd from { h }		
+fn		tls.io.Stream.borrow_fd	106	fn Stream.borrow_fd(s: Stream) -> std.os.BorrowedFd from { s }		
+fn		tls.io.Handshake.wants_write	110	fn Handshake.wants_write(h: Handshake) -> bool from { h }	Whether the handshake still has ciphertext to flush before it can read: a caller watching the socket asks for writable readiness exactly while this is true, and for readable readiness after.	
+fn		tls.io.Handshake.pending_write	113	fn Handshake.pending_write(h: Handshake) -> u64	Number of unsent ciphertext bytes buffered for this handshake.	
+fn		tls.io.Handshake.buffered_read	116	fn Handshake.buffered_read(h: Handshake) -> u64	Number of unread ciphertext bytes buffered for this handshake.	
+fn		tls.io.Stream.from_session	121	fn Stream.from_session(move wire: Wire, move session: tls.Session, alpn: Option<str>) -> Stream	Wraps an already-established TLS session and its buffered socket. The stream inherits `is_alive()` and `peer_closed()` from `session`; when `session.peer_closed()` is already true, any trailing buffered receive bytes are discarded (RFC 8446 §6.1).	pkg/tls/io/stream_tests.blood:1432
+fn		tls.io.Stream.alpn	127	fn Stream.alpn(s: Stream) -> Option<str>	Negotiated ALPN protocol for the lifetime of this stream, or `None` if omitted.	
+fn		tls.io.Stream.is_alive	130	fn Stream.is_alive(s: Stream) -> bool	True while the underlying TLS session has not failed closed.	
+fn		tls.io.Stream.peer_closed	133	fn Stream.peer_closed(s: Stream) -> bool	True once the peer's `close_notify` alert has been received.	
+fn		tls.io.Stream.wants_write	136	fn Stream.wants_write(s: Stream) -> bool from { s }	True while ciphertext remains to flush, even after a write accepted all plaintext.	
+fn		tls.io.Stream.pending_write	139	fn Stream.pending_write(s: Stream) -> u64	Number of unsent ciphertext bytes buffered for this stream.	
+fn		tls.io.Stream.sent_bytes	143	fn Stream.sent_bytes(s: Stream) -> u64	Cumulative ciphertext bytes written since the last full drain (matches `Wire.sent_bytes`; may exceed the underlying transmit buffer length after compaction).	
+fn		tls.io.Stream.buffered_read	146	fn Stream.buffered_read(s: Stream) -> u64	Number of unread ciphertext bytes buffered for this stream.	
+fn		tls.io.Stream.needs_recv	149	fn Stream.needs_recv(s: Stream) -> bool	True when no complete TLS record (or invalid header) is already buffered in the receive buffer.	
+fn		tls.io.Stream.readable	152	fn Stream.readable(s: Stream) -> u64 needs { std.sys.Net } fails { std.sys.IoError }	Reports bytes immediately readable from the underlying socket.	
+fn		tls.io.Handshake.close	158	fn Handshake.close(move hs: Handshake) needs { std.sys.Net }	Aborts an incomplete handshake and closes its socket. Safe for either role and for a peer that never sent anything.	
+fn		tls.io.Handshake.drive	167	fn Handshake.drive(move state: Handshake, now_ms: u64) -> Drive needs { std.sys.Net } fails { HandshakeError }	A missing (manual) or expired deadline closes the socket and fails with Timeout. EAGAIN returns the waiting state; EOF before establishment is an I/O failure. A TLS refusal is Protocol. Flush any alert best-effort before closing.	
+fn		tls.io.Handshake.advance	186	fn Handshake.advance(move state: Handshake) -> Drive needs { std.sys.Net } fails { tls.Error }	Drive under an external deadline, retaining the exact TLS failure and peer ALPN.	
+fn		tls.io.Stream.read	276	fn Stream.read(move s: Stream, mut plain: std.bytes.Bytes) -> (Stream, Flow) needs { std.sys.Net }	Opens records until one yields application data, the peer closes, or the socket has nothing more to give. At most one non-empty application-data record is delivered per call: records already buffered behind it stay in `rx` for the next call.	
+fn		tls.io.Stream.read_buffered	285	fn Stream.read_buffered(move s: Stream, mut plain: std.bytes.Bytes) -> (Stream, Flow) needs { std.sys.Net }	Opens only records already buffered in `wire.rx`, never reading the socket. Returns `Flow.Moved` when a buffered record delivered plaintext, `Flow.Blocked` when a complete record must still arrive, and `Flow.Failed` after a failed drain or a rejected record.	
+fn		tls.io.Stream.write	350	fn Stream.write(move s: Stream, plain: [u8]) -> (Stream, Flow) needs { std.sys.Net }	Accepts plaintext only when earlier ciphertext has drained. Receiving the peer's close_notify closes only its write side (RFC 8446 §6.1), so the local side keeps writing until it sends its own close_notify. Once close_notify is queued, no further application record can be written.	
+fn		tls.io.Stream.write_pair	356	fn Stream.write_pair(move s: Stream, head: [u8], body: [u8]) -> (Stream, Flow) needs { std.sys.Net }	Coalesces `head` and `body` into consecutive TLS records under one `wire.tx.reserve` and flushes them in a single `wire.drain()` `send`, preserving backpressure and error semantics.	
+fn		tls.io.Stream.flush	385	fn Stream.flush(mut s: Stream) -> Flush needs { std.sys.Net }	Drains ciphertext this stream queued without reading the socket. A send failure fails the session closed and drops buffered ciphertext, so its plaintext can never be sealed twice.	
+struct		tls.io.Closing	393	struct Closing { .. }	Linear owner of a socket whose TLS session is already wiped and `close_notify` queued, kept open on backpressure so the caller can poll for writability and call `Closing.finish`.	pkg/http/h1/outbound_reactor.blood:263
+enum		tls.io.Shutdown	399	enum Shutdown { Done, Pending { closing: Closing }, Failed { error: tls.Error } }	Outcome of initiating or driving a graceful TLS write shutdown. Linear via `Pending { closing }` so a pending descriptor cannot be dropped silently; call `Shutdown.close` for best-effort close.	pkg/http/tls/native_tls_live_tests.blood:338
+variant		tls.io.Shutdown.Done	400	Shutdown.Done	One of the 3 values that `Shutdown` can be.	pkg/http/tls/native_tls_live_tests.blood:340
+variant		tls.io.Shutdown.Pending	401	Shutdown.Pending { closing: Closing }	One of the 3 values that `Shutdown` can be.	pkg/http/tls/native_tls_live_tests.blood:342
+variant		tls.io.Shutdown.Failed	402	Shutdown.Failed { error: tls.Error }	One of the 3 values that `Shutdown` can be.	pkg/http/tls/native_tls_live_tests.blood:341
+fn		tls.io.Closing.borrow	406	fn Closing.borrow(c: Closing) -> std.os.BorrowedFd from { c }	Borrows the socket for a poller while draining the queued `close_notify`.	
+fn		tls.io.Closing.wants_write	409	fn Closing.wants_write(c: Closing) -> bool	True while the transmit buffer still holds unsent `close_notify` bytes.	
+fn		tls.io.Closing.close	412	fn Closing.close(move c: Closing) needs { std.sys.Net }	Discards any remaining queued ciphertext and closes the socket without retrying.	
+fn		tls.io.Closing.finish	423	fn Closing.finish(move c: Closing) -> Shutdown needs { std.sys.Net }		
+fn		tls.io.Shutdown.close	445	fn Shutdown.close(move s: Shutdown) -> Flush needs { std.sys.Net }	Closes any pending `Closing` handle and flattens the outcome into a `Flush`.	
+fn		tls.io.Stream.close_notify	474	fn Stream.close_notify(move s: Stream) -> Wire	Queues `close_notify` when the session is alive, wipes and aborts the session, clears unread receive bytes, and returns the underlying `Wire` without shutting down or closing the socket.	
+fn		tls.io.Stream.shutdown_write	481	fn Stream.shutdown_write(move s: Stream) -> Shutdown needs { std.sys.Net }		
+fn		tls.io.Stream.into_fd	493	fn Stream.into_fd(move s: Stream) -> std.os.Fd	Aborts the session, wipes buffered bytes, and returns the underlying socket without closing it.	
+fn		tls.io.Stream.close	502	fn Stream.close(move s: Stream) needs { std.sys.Net }	Aborts the session and closes the descriptor. It deliberately does not synthesize close_notify; callers that need a clean TLS close call shutdown_write first.	
+> pkg/tls/io/wire.blood
+namespace		tls.io	6	namespace tls.io	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+enum		tls.io.Flow	9	enum Flow { Moved { n: u64 }, Blocked, Ended, Failed { error: tls.Error } }		pkg/tls/io/l1_tlsio_fast_tests.blood:98
+variant		tls.io.Flow.Moved	9	Flow.Moved { n: u64 }	One of the 4 values that `Flow` can be.	pkg/tls/io/l1_tlsio_fast_tests.blood:98
+variant		tls.io.Flow.Blocked	9	Flow.Blocked	One of the 4 values that `Flow` can be.	pkg/tls/io/l1_tlsio_fast_tests.blood:144
+variant		tls.io.Flow.Ended	9	Flow.Ended	One of the 4 values that `Flow` can be.	pkg/tls/io/stream_tests.blood:425
+variant		tls.io.Flow.Failed	9	Flow.Failed { error: tls.Error }	One of the 4 values that `Flow` can be.	pkg/tls/io/l1_tlsio_fast_tests.blood:168
+enum		tls.io.Flush	12	enum Flush { Done, Pending, Failed { error: tls.Error } }		pkg/tls/io/l1_tlsio_fast_tests.blood:150
+variant		tls.io.Flush.Done	12	Flush.Done	One of the 3 values that `Flush` can be.	pkg/tls/io/l1_tlsio_fast_tests.blood:153
+variant		tls.io.Flush.Pending	12	Flush.Pending	One of the 3 values that `Flush` can be.	pkg/tls/io/l1_tlsio_fast_tests.blood:150
+variant		tls.io.Flush.Failed	12	Flush.Failed { error: tls.Error }	One of the 3 values that `Flush` can be.	pkg/tls/io/stream_tests.blood:427
+struct		tls.io.Wire	19	struct Wire { .. }		pkg/tls/io/stream_tests.blood:115
+fn		tls.io.Wire.new	27	fn Wire.new(move fd: std.os.Fd) -> Wire		pkg/tls/io/stream_tests.blood:368
+fn		tls.io.Wire.borrow	32	fn Wire.borrow(w: Wire) -> std.os.BorrowedFd from { w }	Borrows the socket for a poller. The `Wire` owner remains responsible for closing it.	
+fn		tls.io.Wire.wants_write	35	fn Wire.wants_write(w: Wire) -> bool	True while the transmit buffer holds unsent bytes.	
+fn		tls.io.Wire.pending_write	38	fn Wire.pending_write(w: Wire) -> u64	Number of unsent bytes remaining in the transmit buffer.	
+fn		tls.io.Wire.sent_bytes	41	fn Wire.sent_bytes(w: Wire) -> u64	Cumulative bytes written since the last full drain (may exceed `tx.len()` after compaction).	
+fn		tls.io.Wire.buffered_read	44	fn Wire.buffered_read(w: Wire) -> u64	Number of unread bytes currently buffered in the receive buffer.	
+fn		tls.io.Wire.queue_write	47	fn Wire.queue_write(mut w: Wire, bytes: [u8])	Appends `bytes` to the transmit buffer without disturbing an in-progress partial send.	
+fn		tls.io.Wire.queue_read	50	fn Wire.queue_read(mut w: Wire, bytes: [u8])	Appends `bytes` to the receive buffer ahead of parsing or handshake stepping.	
+fn		tls.io.Wire.take_read	53	fn Wire.take_read(mut w: Wire, mut dst: std.bytes.Bytes)	Appends all buffered receive bytes into `dst` and clears the receive buffer.	
+fn		tls.io.Wire.clear_read	59	fn Wire.clear_read(mut w: Wire)	Discards all buffered receive bytes.	
+fn		tls.io.Wire.step_client_handshake	62	fn Wire.step_client_handshake(mut w: Wire, move hs: tls.TlsHandshake) -> tls.Progress fails { tls.Error }	Steps a sans-I/O client handshake directly against this wire's receive and transmit buffers.	
+fn		tls.io.Wire.readable	67	fn Wire.readable(w: Wire) -> u64 needs { std.sys.Net } fails { std.sys.IoError }	Reports bytes immediately readable from the underlying socket.	
+fn		tls.io.Wire.half_close	74	fn Wire.half_close(w: Wire) needs { std.sys.Net } fails { std.sys.IoError }	Performs a bare TCP write-side FIN without sending a TLS `close_notify` alert; calling it on a TLS-wrapped socket yields truncation on the peer. Use `Stream.shutdown_write` for a clean TLS close.	
+fn		tls.io.Wire.drain	121	fn Wire.drain(mut w: Wire) -> Result<bool, tls.Error> needs { std.sys.Net }	Drains queued bytes, preserving the socket error. False means wait for writable readiness.	
+fn		tls.io.Wire.flush	125	fn Wire.flush(mut w: Wire) -> Flush needs { std.sys.Net }		
+fn		tls.io.Wire.needs_recv	133	fn Wire.needs_recv(w: Wire) -> bool	A complete record or an invalid header can already be handled by TLS.	
+fn		tls.io.Wire.receive	144	fn Wire.receive(mut w: Wire) -> Flow needs { std.sys.Net }	Read ciphertext once. TLS decides whether TCP EOF follows a close_notify.	
+fn		tls.io.Wire.into_fd	155	fn Wire.into_fd(move w: Wire) -> std.os.Fd	Zeroizes buffered bytes and releases ownership of the underlying socket without closing it.	
+fn		tls.io.Wire.close	162	fn Wire.close(move w: Wire) needs { std.sys.Net }		
+> pkg/tls/mont.blood
+namespace		tls	10	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+> pkg/tls/p256.blood
+namespace		tls	31	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+> pkg/tls/record.blood
+namespace		tls	9	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+const		tls.RECORD_HEADER_LEN	12	const RECORD_HEADER_LEN: u64 = 5	ContentType, legacy_record_version and a 16-bit length (§5.1).	pkg/tls/handshake_client_cursor_tests.blood:108
+const		tls.RECORD_MAX_CIPHER	16	const RECORD_MAX_CIPHER: u64 = RECORD_MAX_PLAIN + 256	2^14 + 256: the most a protected record's body may be (§5.2).	pkg/tls/record_tests.blood:172
+enum		tls.Frame	38	enum Frame { Partial, Whole { kind: RecordKind, len: u64 } }	What the front of a receive buffer holds.	pkg/tls/handshake_client_cursor_tests.blood:106
+variant		tls.Frame.Partial	40	Frame.Partial	Not yet one whole record: read more. One of the 2 values that `Frame` can be.	pkg/tls/handshake_client_cursor_tests.blood:106
+variant		tls.Frame.Whole	42	Frame.Whole { kind: RecordKind, len: u64 }	A whole record of outer type `kind`: `len` body bytes after the 5-byte header. One of the 2 values that `Frame` can be.	pkg/tls/handshake_client_cursor_tests.blood:107
+fn		tls.record_frame	51	fn record_frame(rx: [u8]) -> Frame fails { RuleBroken }	Reads the record header at the front of `rx` (§5.1) and says whether its body has arrived.	pkg/tls/handshake_client_cursor_tests.blood:105
+struct		tls.HalfConn	63	struct HalfConn { .. }	One direction of a connection under one traffic secret (§7.3): its key, its IV, and the number of its next record (§5.3).	pkg/tls/handshake_client_cursor_tests.blood:101
+fn		tls.HalfConn.from_secret	68	fn HalfConn.from_secret(suite: CipherSuite, secret: [u8]) -> HalfConn requires secret.len == suite.hash().len()	The keys a traffic secret stands for (§7.3), at sequence number 0: key = HKDF-Expand-Label(secret, "key", "", key_length) and iv = HKDF-Expand-Label(secret, "iv", "", 12), under the suite's hash.	pkg/tls/handshake_server_cursor_tests.blood:19
+fn		tls.HalfConn.rekey	75	fn HalfConn.rekey(mut h: HalfConn, suite: CipherSuite, secret: [u8]) requires secret.len == suite.hash().len() && suite.aead() == h.key.alg()	First installation and all key updates use the same labels and reset the nonce (§7.3).	
+fn		tls.HalfConn.retire	88	fn HalfConn.retire(mut h: HalfConn)	Wipes `h`'s key and IV directly in place via volatile memset and exhausts its sequence number (§5.3).	
+fn		tls.internal.disarm_half_conn	103	fn tls.internal.disarm_half_conn(move h: HalfConn)	Internal/harness-only: disarms `HalfConn`'s linear key guard without retiring. External callers must call `HalfConn.wipe` instead.	pkg/tls/record_tests.blood:419
+fn		tls.HalfConn.wipe	108	fn HalfConn.wipe(move h: HalfConn)	Retires `h` in place (`retire`: wipes key and IV and exhausts the sequence number to 2^64 - 1) before consuming its linear key guard. Callers that borrowed the local or hold an `owns_buf` wrapper should call `retire(mut h)` before moving (see `Secret32.wipe`).	
+fn		tls.HalfConn.seq	113	fn HalfConn.seq(h: HalfConn) -> u64		
+fn		tls.HalfConn.is_spent	116	fn HalfConn.is_spent(h: HalfConn) -> bool	Whether this key has reached its soft record threshold for rotation (§5.5).	
+fn		tls.HalfConn.nonce	121	fn HalfConn.nonce(h: HalfConn) -> [u8; 12]	The nonce of the next record (§5.3): the sequence number as 8 big-endian bytes, left-padded with zeros to 12, XOR the IV.	
+fn		tls.HalfConn.seal	209	fn HalfConn.seal(mut h: HalfConn, kind: RecordKind, content: [u8], mut out: std.bytes.Bytes) requires content.len <= RECORD_MAX_PLAIN && rec_seal_allowed(kind, content.len > 0)	Appends one protected record carrying `content` as `kind` (§5.2) and advances the sequence number: the header 0x17 0x03 0x03 and the length of what follows, then the AEAD of TLSInnerPlaintext = `content` || `kind.code()` with no padding, under `nonce()`, the header as additional data.	
+fn		tls.HalfConn.open	223	fn HalfConn.open(mut h: HalfConn, record: [u8], mut plain: std.bytes.Bytes) -> RecordKind fails { RuleBroken }	Opens `record`, exactly one record as `record_frame` measured it (header and body), appends its content to `plain`, answers the content's real type and advances the sequence number (§5.2). On any failure `plain` and the sequence number are as they were.	
+fn		tls.push_plain_record	348	fn push_plain_record(kind: RecordKind, version: u16, body: [u8], mut out: std.bytes.Bytes) requires body.len >= 1	Appends `body` as unprotected records of type `kind` (§5.1), a new record every `RECORD_MAX_PLAIN` bytes, each with legacy_record_version `version`: 0x0301 for the first ClientHello, which is what middleboxes expect, and 0x0303 for everything else.	pkg/tls/handshake_client_cursor_tests.blood:131
+fn		tls.handshake_ready	374	fn handshake_ready(inbox: [u8]) -> Option<u64> fails { RuleBroken }	The length, its 4-byte header included, of the handshake message at the front of `inbox` (§4: type, then a 24-bit length), or `None` until it has all arrived. `inbox` is the handshake content of the records so far, in order: a message may span records and a record may hold several (§5.1).	pkg/tls/handshake_server_tests.blood:1362
+fn		tls.sealed_len	387	fn sealed_len(n: u64) -> u64	The most `Session.seal` appends for `n` bytes of plaintext: the plaintext, `RECORD_OVERHEAD` for each record of up to `RECORD_MAX_PLAIN`, and a `KEY_UPDATE_RECORD_LEN` for each KeyUpdate that can fall due.	pkg/tls/handshake_server_tests.blood:168
+> pkg/tls/rsa.blood
+namespace		tls	9	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.rsa_key_ok	24	fn rsa_key_ok(n: [u8], e: [u8]) -> bool	Whether (n, e) is a peer key this package verifies with: both without a leading zero byte, `n` odd and `RSA_MIN_BITS..=RSA_MAX_BITS` bits, `e` odd and 65537 <= e < 2^33. The bounds are what keeps a hostile certificate from buying seconds of CPU (CVE-2023-29409).	pkg/tls/rsa_tests.blood:28
+fn		tls.rsa_modpow	202	fn rsa_modpow(base: [u8], e: [u8], n: [u8], mut out: std.bytes.Bytes) requires base.len == n.len	Appends base^e mod n as `n.len` big-endian bytes, for a key `rsa_key_ok` accepts and a `base` of `n.len` bytes below `n`. Variable-time in `base` (public-key operations only); signing paths validating unverified output use `rsa_ct_pub_modpow_into` instead.	pkg/tls/rsa_p384_sign_tests.blood:1730
+fn		tls.rsa_pkcs1_verify	216	fn rsa_pkcs1_verify(n: [u8], e: [u8], hash: HashAlg, digest: [u8], sig: [u8]) fails { BadSignature } requires digest.len == hash.len()	RSASSA-PKCS1-v1_5 verification (RFC 8017 §8.2.2) of `sig` over a message whose `hash` digest is `digest`. The expected encoding EM = 0x00 0x01 FF..FF 0x00 DigestInfo (§9.2) is built and compared whole; the decrypted block is never parsed, so no padding variant is accepted (Bleichenbacher 2006).	pkg/tls/rsa_tests.blood:20
+fn		tls.rsa_pss_verify	243	fn rsa_pss_verify(n: [u8], e: [u8], hash: HashAlg, digest: [u8], sig: [u8]) fails { BadSignature } requires digest.len == hash.len()	RSASSA-PSS verification (RFC 8017 §8.1.2, §9.1.2) with MGF1 over `hash` and a salt as long as the digest, the only parameters TLS 1.3 allows (RFC 8446 §4.2.3).	pkg/tls/rsa_p384_sign_tests.blood:963
+> pkg/tls/rsa_sign.blood
+namespace		tls	5	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.rsa_private_valid	558	fn rsa_private_valid(n: [u8], e: [u8], d: [u8], p: [u8], q: [u8], dp: [u8], dq: [u8], q_inv: [u8]) -> bool	Validates every RSA private component and CRT relation on load.	
+fn		tls.rsa_pss_salt	958	fn rsa_pss_salt(seed: [u8; 32], hash: HashAlg, digest: [u8]) -> Vec<u8>	Deterministic PSS salt derived from the handshake seed and digest.	
+fn		tls.rsa_pss_sign	1025	fn rsa_pss_sign(key: ServerKey, hash: HashAlg, digest: [u8], salt: [u8]) -> Vec<u8> fails { BadSignature } requires digest.len == hash.len() && salt.len == hash.len()	RSASSA-PSS-SIGN (RFC 8017 §8.1.1) with explicit deterministic salt; the CRT blinding seed is a SHA-256 digest of the private key, `salt` and `digest`.	pkg/tls/rsa_p384_sign_tests.blood:954
+fn		tls.rsa_pss_sign_message	1051	fn rsa_pss_sign_message(key: ServerKey, hash: HashAlg, msg: [u8], seed: [u8; 32]) -> Vec<u8> fails { BadSignature }	Hashes `msg` with `hash` and signs it with a seed-derived deterministic PSS salt.	pkg/tls/rsa_p384_sign_tests.blood:1460
+fn		tls.ServerKey.rsa_pss_sign	1055	fn ServerKey.rsa_pss_sign(k: ServerKey, hash: HashAlg, digest: [u8], salt: [u8]) -> Vec<u8> fails { BadSignature } requires digest.len == hash.len() && salt.len == hash.len()		
+> pkg/tls/server_config.blood
+namespace		tls	6	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.cfg_chain_pem	46	fn cfg_chain_pem(pem: [u8]) -> Vec<Vec<u8>> fails { ServerConfigError }	Every nonblank line outside a block belongs to its boundary; unlike trust-store loading, an unknown label or broken certificate is never skipped.	pkg/tls/rsa_p384_sign_tests.blood:811
+fn		tls.ServerKey.from_pem	386	fn ServerKey.from_pem(pem: [u8]) -> ServerKey fails { ServerConfigError }		pkg/tls/rsa_p384_sign_tests.blood:813
+fn		tls.cfg_validate_chain	442	fn cfg_validate_chain(chain: Vec<Vec<u8>>) fails { ServerConfigError }	Checks a leaf-first chain's grammar, links and encoded flight size.	pkg/tls/server_config_tests.blood:107
+fn		tls.ServerIdentity.from_pem	446	fn ServerIdentity.from_pem(chain_pem: [u8], key_pem: [u8], move names: Vec<str>) -> ServerIdentity fails { ServerConfigError }		pkg/tls/rsa_p384_sign_tests.blood:887
+> pkg/tls/sha2.blood
+namespace		tls	9	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		tls.Sha2	18	struct Sha2 { .. }	A running digest holding each SHA-2 state directly as a struct field (never inside a `@derive(Copy)` enum), so `update`, `zeroize`, and `finish_into_wipe` mutate and wipe the caller's storage directly in place via `Inout` with zero temporary copies.	pkg/tls/rsa_p384_sign_tests.blood:827
+fn		tls.Sha2.new	28	fn Sha2.new(alg: HashAlg) -> Sha2	The initial hash value of `alg` (§5.3.3 for SHA-256, §5.3.4 for SHA-384, §5.3.5 for SHA-512).	pkg/tls/rsa_p384_sign_tests.blood:827
+fn		tls.Sha2.alg	39	fn Sha2.alg(h: Sha2) -> HashAlg		
+fn		tls.Sha2.update	43	fn Sha2.update(mut h: Sha2, data: [u8])	Absorbs `data`, any length, directly into `h`'s active field (§6.2.2, §6.4.2).	
+fn		tls.Sha2.fork	53	fn Sha2.fork(h: Sha2) -> Sha2	Copies a running SHA-2 state explicitly; the caller must consume both.	
+fn		tls.Sha2.zeroize	59	fn Sha2.zeroize(mut h: Sha2)	Wipes `h`'s active chaining state and partial block directly in the caller's storage (`Inout`).	
+fn		tls.Sha2.is_wiped	69	fn Sha2.is_wiped(h: Sha2) -> bool	Whether `h`'s active chaining state has been wiped in place.	
+fn		tls.Sha2.finish_into_wipe	79	fn Sha2.finish_into_wipe(mut h: Sha2, mut out: [u8]) requires out.len >= h.alg.len()	Finishes `h` into `out` and wipes `h`'s active state directly in the caller's storage (`Inout`).	
+fn		tls.internal.disarm_sha2	97	fn tls.internal.disarm_sha2(move h: Sha2)	Internal/harness-only: disarms `Sha2`'s linear guard without zeroizing. External callers must call `Sha2.wipe` instead.	pkg/tls/sha2_tests.blood:507
+fn		tls.Sha2.wipe	102	fn Sha2.wipe(move h: Sha2)	Zeroes `h` in place via `zeroize` before consuming its linear `WipeGuard`. Callers that borrowed the local or hold an `owns_buf` wrapper should zeroize before moving (see `Secret32.wipe`).	
+fn		tls.Sha2.finish_into	109	fn Sha2.finish_into(h: Sha2, mut out: [u8]) requires out.len == h.alg.len()	Writes the digest of everything absorbed so far to `out`, leaving `h` usable.	
+fn		tls.hash_into	119	fn hash_into(alg: HashAlg, data: [u8], mut out: [u8]) requires out.len == alg.len()	The digest of `data` under `alg`, in one call, padded in place before wiping stack state.	pkg/tls/handshake_server_tests.blood:645
+struct		tls.Hmac	130	struct Hmac { .. }	A running HMAC (RFC 2104 §2) holding each `std.crypto.HmacSha*` state inline behind TLS's linear `WipeGuard` (mirroring `Sha2`), so updates and wipes mutate the caller's storage in place and states cannot be silently dropped or implicitly copied.	pkg/tls/sha2_tests.blood:52
+fn		tls.Hmac.new	139	fn Hmac.new(alg: HashAlg, key: [u8]) -> Hmac	Starts a running HMAC-`alg` keyed with `key` (delegating to `std.crypto.HmacSha*`).	pkg/tls/sha2_tests.blood:52
+fn		tls.Hmac.alg	166	fn Hmac.alg(m: Hmac) -> HashAlg		
+fn		tls.Hmac.update	169	fn Hmac.update(mut m: Hmac, data: [u8])		
+fn		tls.Hmac.finish_into	180	fn Hmac.finish_into(m: Hmac, mut out: [u8]) requires out.len == m.alg().len()	Writes the MAC of everything absorbed so far to `out`, leaving `m` usable and wiping its temporary forked inner and outer states.	
+fn		tls.Hmac.zeroize	190	fn Hmac.zeroize(mut m: Hmac)	Wipes both key-derived states of `m`'s active algorithm directly in the caller's storage.	
+fn		tls.Hmac.is_wiped	200	fn Hmac.is_wiped(m: Hmac) -> bool	Whether `m`'s active key-derived states have been wiped in place.	
+fn		tls.internal.disarm_hmac	218	fn tls.internal.disarm_hmac(move m: Hmac)	Internal/harness-only: disarms `Hmac`'s linear guard without zeroizing. External callers must call `Hmac.wipe` instead.	pkg/tls/sha2_tests.blood:57
+fn		tls.Hmac.wipe	223	fn Hmac.wipe(move m: Hmac)	Zeroes `m` in place via `zeroize` before consuming its linear `WipeGuard`. Callers that borrowed the local or hold an `owns_buf` wrapper should zeroize before moving (see `Secret32.wipe`).	
+fn		tls.Hmac.finish_into_wipe	231	fn Hmac.finish_into_wipe(mut m: Hmac, mut out: [u8]) requires out.len >= m.alg().len()	Commit a final MAC and wipe both key-derived hash states in place. As for Sha2, a caller may use a maximum-size buffer: only the first `alg.len()` bytes receive the MAC.	
+fn		tls.hmac_into	241	fn hmac_into(alg: HashAlg, key: [u8], data: [u8], mut out: [u8]) requires out.len == alg.len()	HMAC-`alg`(key, data), in one call (delegating to `std.crypto.hmac_sha*_into`).	pkg/tls/sha2_tests.blood:50
+> pkg/tls/sign.blood
+namespace		tls	6	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		tls.SignNonce	8	linear struct SignNonce { .. }		
+fn		tls.ecdsa_p256_sign	116	fn ecdsa_p256_sign(d: [u8; 32], digest: [u8]) -> Vec<u8>	Signs `digest` with P-256 private scalar `d`, returning strict DER. The nonce is RFC 6979. Computes r = (kG)x mod n and s by Montgomery-multiplying k^-1*R mod n with the ordinary numerator (e + rd) mod n; every temporary scalar and coordinate is wiped. A zero r or s follows RFC 6979's retry update.	pkg/tls/sign_tests.blood:6
+fn		tls.ecdsa_p384_sign	180	fn ecdsa_p384_sign(d: [u8; 48], digest: [u8]) -> Vec<u8>	Signs `digest` with P-384 private scalar `d`, returning strict DER. The nonce is RFC 6979 using the hash matching `digest.len` (SHA-384 for 48 B, SHA-512 for 64 B, SHA-256 otherwise).	pkg/tls/rsa_p384_sign_tests.blood:923
+> pkg/tls/trust.blood
+namespace		tls	7	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.TrustStore.new	61	fn TrustStore.new() -> TrustStore	A store that trusts nothing.	pkg/tls/handshake_tests.blood:11
+fn		tls.TrustStore.len	63	fn TrustStore.len(t: TrustStore) -> u64		
+fn		tls.TrustStore.skipped	67	fn TrustStore.skipped(t: TrustStore) -> u64	How many `CERTIFICATE` blocks `TrustStore.from_pem` skipped because `Cert.parse_anchor` refused them (for example a v1 certificate, a 1024-bit RSA key, or an MD5 self-signature).	
+fn		tls.TrustStore.fingerprint	74	fn TrustStore.fingerprint(t: TrustStore) -> [u8; 32]	Precomputed SHA-256 chain digest over the ordered, length-prefixed DER anchors in `t` (maintained incrementally by `insert_der`), folded with the sorted deny set when it is not empty (`insert_denied_der`), so connection pools can ensure a cached TLS socket is only reused for requests using the same…	
+fn		tls.TrustStore.insert_denied_der	111	fn TrustStore.insert_denied_der(mut t: TrustStore, der: [u8])	Marks the certificate `der` as distrusted by the OS: `verify_server_chain` refuses it as the leaf, as an intermediate, and as an anchor, even one added with `insert_der`.	
+fn		tls.TrustStore.is_denied	128	fn TrustStore.is_denied(t: TrustStore, der: [u8]) -> bool	Whether the OS distrusts the certificate `der` (`insert_denied_der`), matching by `TBSCertificate` when the strict DER `Certificate` outer-envelope TLV framing holds (without decoding inner contents) and by exact bytes when that outer framing check fails.	
+fn		tls.TrustStore.insert_der	147	fn TrustStore.insert_der(mut t: TrustStore, der: [u8]) fails { CertRejected }	Adds the certificate `der` as an anchor, refusing what `Cert.parse_anchor` refuses: everything `Cert.parse` refuses, and no more, but for a SHA-1 signature, which only a trust anchor's own signature names and RFC 5280 §6.1 never verifies.	
+fn		tls.TrustStore.from_pem	160	fn TrustStore.from_pem(pem: [u8]) -> TrustStore fails { Error }	The anchors in a PEM bundle (RFC 7468 §2): every `-----BEGIN CERTIFICATE-----` block, in order. Text outside blocks, and blocks with any other label, are skipped.	pkg/tls/rsa_p384_sign_tests.blood:821
+fn		tls.TrustStore.from_source	312	fn TrustStore.from_source(src: std.sys.RootSource) -> TrustStore fails { Error }	A store from raw roots: a PEM bundle read as `TrustStore.from_pem` does, or DER certificates read as `trust_store_from_ders` does, with every certificate in `denied` added to the deny set (`insert_denied_der`) so OS distrust reaches leaves and intermediates, not only roots.	pkg/tls/trust_tests.blood:185
+fn		tls.TrustStore.system	327	fn TrustStore.system() -> TrustStore needs { std.sys.TlsRoots } fails { Error }	The system's anchors and the certificates the OS distrusts, loaded through the capability-checked `std.sys.TlsRoots` service: OS-agnostic and deterministically fakeable on every target (including Windows) via `std.sys.TlsRoots.Empty` and `std.sys.TlsRoots.Test`.	pkg/tls/trust_tests.blood:98
+> pkg/tls/types.blood
+namespace		tls	8	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+enum		tls.HashAlg	13	enum HashAlg { Sha256, Sha384, Sha512 }	The SHA-2 a suite runs its transcript and key schedule on (RFC 8446 §B.4), and a signature its digest.	pkg/tls/handshake_tests.blood:175
+variant		tls.HashAlg.Sha256	13	HashAlg.Sha256	One of the 3 values that `HashAlg` can be.	pkg/tls/handshake_tests.blood:175
+variant		tls.HashAlg.Sha384	13	HashAlg.Sha384	One of the 3 values that `HashAlg` can be.	pkg/tls/handshake_tests.blood:202
+variant		tls.HashAlg.Sha512	13	HashAlg.Sha512	One of the 3 values that `HashAlg` can be.	pkg/tls/hkdf_tests.blood:162
+fn		tls.HashAlg.len	16	fn HashAlg.len(h: HashAlg) -> u64	Digest bytes (FIPS 180-4 §1).	
+fn		tls.HashAlg.block_len	25	fn HashAlg.block_len(h: HashAlg) -> u64	Message block bytes, which HMAC pads its key to (RFC 2104 §2).	
+const		tls.HASH_MAX_LEN	34	const HASH_MAX_LEN: u64 = 64	The longest digest: the size of a buffer that holds any suite's secret.	pkg/tls/types_tests.blood:36
+enum		tls.AeadAlg	38	enum AeadAlg { Aes128Gcm, Aes256Gcm, ChaCha20Poly1305 }	A suite's record protection (RFC 8446 §5.2). Each takes a 12-byte nonce and adds a 16-byte tag.	pkg/tls/aead_tests.blood:55
+variant		tls.AeadAlg.Aes128Gcm	38	AeadAlg.Aes128Gcm	One of the 3 values that `AeadAlg` can be.	pkg/tls/aead_tests.blood:180
+variant		tls.AeadAlg.Aes256Gcm	38	AeadAlg.Aes256Gcm	One of the 3 values that `AeadAlg` can be.	pkg/tls/aead_tests.blood:183
+variant		tls.AeadAlg.ChaCha20Poly1305	38	AeadAlg.ChaCha20Poly1305	One of the 3 values that `AeadAlg` can be.	pkg/tls/aead_tests.blood:186
+fn		tls.AeadAlg.key_len	40	fn AeadAlg.key_len(a: AeadAlg) -> u64		
+const		tls.AEAD_NONCE_LEN	48	const AEAD_NONCE_LEN: u64 = 12		pkg/tls/types_tests.blood:28
+const		tls.AEAD_TAG_LEN	49	const AEAD_TAG_LEN: u64 = 16		pkg/tls/aes_gcm_tests.blood:104
+enum		tls.CipherSuite	53	enum CipherSuite { Aes128GcmSha256, Aes256GcmSha384, ChaCha20Poly1305Sha256 }	Every ClientHello offers the three RFC 8446 §B.4 suites, including mandatory AES-128-GCM (§9.1).	pkg/tls/handshake_client_cursor_tests.blood:19
+variant		tls.CipherSuite.Aes128GcmSha256	53	CipherSuite.Aes128GcmSha256	One of the 3 values that `CipherSuite` can be.	pkg/tls/handshake_server_tests.blood:205
+variant		tls.CipherSuite.Aes256GcmSha384	53	CipherSuite.Aes256GcmSha384	One of the 3 values that `CipherSuite` can be.	pkg/tls/handshake_tests.blood:323
+variant		tls.CipherSuite.ChaCha20Poly1305Sha256	53	CipherSuite.ChaCha20Poly1305Sha256	One of the 3 values that `CipherSuite` can be.	pkg/tls/handshake_client_cursor_tests.blood:19
+const		tls.SUITES	56	const SUITES: [CipherSuite; 3]	The suites in the order ClientHello offers them.	pkg/tls/handshake_server_tests.blood:225
+fn		tls.CipherSuite.code	58	fn CipherSuite.code(s: CipherSuite) -> u16		
+fn		tls.CipherSuite.hash	66	fn CipherSuite.hash(s: CipherSuite) -> HashAlg		
+fn		tls.CipherSuite.aead	74	fn CipherSuite.aead(s: CipherSuite) -> AeadAlg		
+fn		tls.CipherSuite.from_code	82	fn CipherSuite.from_code(code: u16) -> Option<CipherSuite>		pkg/tls/types_tests.blood:10
+enum		tls.Group	92	enum Group { X25519, Secp256r1, Secp384r1 }	A key-exchange group (RFC 8446 §4.2.7). `X25519MLKEM768` (0x11ec) joins here with its module: nothing may assume a share is at most 65 bytes (its is 1,216). `Secp384r1` is exposed for standalone `p384_shared` / `BadKeyShare` and is not yet listed in `GROUPS` or negotiated by the handshake.	pkg/tls/ecdsa_tests.blood:43
+variant		tls.Group.X25519	92	Group.X25519	One of the 3 values that `Group` can be.	pkg/tls/handshake_client_cursor_tests.blood:20
+variant		tls.Group.Secp256r1	92	Group.Secp256r1	One of the 3 values that `Group` can be.	pkg/tls/ecdsa_tests.blood:43
+variant		tls.Group.Secp384r1	92	Group.Secp384r1	One of the 3 values that `Group` can be.	pkg/tls/ecdsa_tests.blood:82
+const		tls.GROUPS	96	const GROUPS: [Group; 2] = [Group.X25519, Group.Secp256r1]	The groups in the order `supported_groups` lists them. ClientHello carries a share for the first only; a server that wants another says so with HelloRetryRequest (§4.1.4).	pkg/tls/handshake_server_tests.blood:226
+fn		tls.Group.code	98	fn Group.code(g: Group) -> u16		
+fn		tls.Group.share_len	107	fn Group.share_len(g: Group) -> u64	Bytes of a KeyShareEntry's `key_exchange` (§4.2.8.2): a u-coordinate, or an uncompressed point.	
+fn		tls.Group.from_code	116	fn Group.from_code(code: u16) -> Option<Group>	Decodes a wire code point for an offered group in `GROUPS` (so `0x0018` stays `.None`).	pkg/tls/types_tests.blood:48
+enum		tls.SigAlg	124	enum SigAlg { RsaPkcs1 { hash: HashAlg }, RsaPss { hash: HashAlg }, Ecdsa { hash: HashAlg }, Ed25519, RsaPkcs1Sha1, EcdsaSha1 }	How a signature was made: its padding or curve family, and its digest (RFC 5280 §4.1.1.2, RFC 8446 §4.2.3).	pkg/tls/sign_tests.blood:39
+variant		tls.SigAlg.RsaPkcs1	126	SigAlg.RsaPkcs1 { hash: HashAlg }	RSASSA-PKCS1-v1_5 (RFC 8017 §8.2): certificates only, never a handshake. One of the 6 values that `SigAlg` can be.	pkg/tls/types_tests.blood:95
+variant		tls.SigAlg.RsaPss	128	SigAlg.RsaPss { hash: HashAlg }	RSASSA-PSS (RFC 8017 §8.1) with MGF1 over `hash` and a salt as long as the digest. One of the 6 values that `SigAlg` can be.	pkg/tls/types_tests.blood:87
+variant		tls.SigAlg.Ecdsa	130	SigAlg.Ecdsa { hash: HashAlg }	ECDSA (FIPS 186-5 §6) over the key's own curve. One of the 6 values that `SigAlg` can be.	pkg/tls/sign_tests.blood:39
+variant		tls.SigAlg.Ed25519	132	SigAlg.Ed25519	Ed25519 (RFC 8032 §5.1), which hashes for itself. One of the 6 values that `SigAlg` can be.	pkg/tls/types_tests.blood:86
+variant		tls.SigAlg.RsaPkcs1Sha1	136	SigAlg.RsaPkcs1Sha1	sha1WithRSAEncryption (RFC 3279 §2). Only a trust anchor's own signature names one, and RFC 5280 §6.1 never verifies that, so no path uses it: a leaf or an intermediate signed with it is refused where it is parsed. One of the 6 values that `SigAlg` can be.	pkg/tls/x509/verify.blood:33
+variant		tls.SigAlg.EcdsaSha1	138	SigAlg.EcdsaSha1	ecdsa-with-SHA1 (RFC 3279 §2), a trust anchor's own signature alone, as `RsaPkcs1Sha1`. One of the 6 values that `SigAlg` can be.	pkg/tls/x509/verify.blood:36
+enum		tls.SigScheme	145	enum SigScheme { EcdsaP256Sha256, EcdsaP384Sha384, Ed25519, RsaPssRsaeSha256, RsaPssRsaeSha384, RsaPssRsaeSha512, RsaPssPssSha256, RsaPssPssSha384, RsaPssPssSha512 }	A signature scheme CertificateVerify may use (RFC 8446 §4.2.3, §4.4.3). RSASSA-PKCS1-v1_5 and SHA-1 are not variants, so a handshake signature made with one has no value to be checked under: `from_code` answers `None` and the handshake refuses it (`Rule.BadSignatureScheme`).	pkg/tls/handshake_client_cursor_tests.blood:21
+variant		tls.SigScheme.EcdsaP256Sha256	146	SigScheme.EcdsaP256Sha256	One of the 9 values that `SigScheme` can be.	pkg/tls/handshake_tests.blood:263
+variant		tls.SigScheme.EcdsaP384Sha384	147	SigScheme.EcdsaP384Sha384	One of the 9 values that `SigScheme` can be.	pkg/tls/handshake_tests.blood:323
+variant		tls.SigScheme.Ed25519	148	SigScheme.Ed25519	One of the 9 values that `SigScheme` can be.	pkg/tls/handshake_client_cursor_tests.blood:32
+variant		tls.SigScheme.RsaPssRsaeSha256	149	SigScheme.RsaPssRsaeSha256	One of the 9 values that `SigScheme` can be.	pkg/tls/handshake_client_cursor_tests.blood:21
+variant		tls.SigScheme.RsaPssRsaeSha384	150	SigScheme.RsaPssRsaeSha384	One of the 9 values that `SigScheme` can be.	pkg/tls/rsa_p384_sign_tests.blood:822
+variant		tls.SigScheme.RsaPssRsaeSha512	151	SigScheme.RsaPssRsaeSha512	One of the 9 values that `SigScheme` can be.	pkg/tls/rsa_p384_sign_tests.blood:1034
+variant		tls.SigScheme.RsaPssPssSha256	152	SigScheme.RsaPssPssSha256	One of the 9 values that `SigScheme` can be.	pkg/tls/server_config_tests.blood:797
+variant		tls.SigScheme.RsaPssPssSha384	153	SigScheme.RsaPssPssSha384	One of the 9 values that `SigScheme` can be.	pkg/tls/types_tests.blood:65
+variant		tls.SigScheme.RsaPssPssSha512	154	SigScheme.RsaPssPssSha512	One of the 9 values that `SigScheme` can be.	pkg/tls/types_tests.blood:66
+const		tls.SIG_SCHEMES	158	const SIG_SCHEMES: [SigScheme; 9]	The schemes in the order `signature_algorithms` offers them.	pkg/tls/types_tests.blood:67
+const		tls.SIG_CERT_ONLY	166	const SIG_CERT_ONLY: [u16; 3] = [0x0401, 0x0501, 0x0601]	`rsa_pkcs1_sha256`, `_sha384`, `_sha512`: offered after `SIG_SCHEMES` because a certificate may still be signed with them (RFC 8446 §4.2.3), never accepted in CertificateVerify.	pkg/tls/types_tests.blood:71
+fn		tls.SigScheme.code	168	fn SigScheme.code(s: SigScheme) -> u16		
+fn		tls.SigScheme.from_code	182	fn SigScheme.from_code(code: u16) -> Option<SigScheme>		pkg/tls/types_tests.blood:69
+fn		tls.SigScheme.alg	188	fn SigScheme.alg(s: SigScheme) -> SigAlg	The signature a scheme stands for.	
+fn		tls.SigScheme.takes	205	fn SigScheme.takes(s: SigScheme, key: PublicKey) -> bool	Whether a key of this kind may sign under the scheme (RFC 8446 §4.2.3): an ECDSA scheme names its curve, `rsa_pss_rsae_*` takes an `rsaEncryption` key and `rsa_pss_pss_*` an `id-RSASSA-PSS` one.	
+enum		tls.RsaForm	222	enum RsaForm { Rsae, Pss, PssFixed { hash: HashAlg } }	Which OID an RSA key was published under: `rsaEncryption`, unrestricted `id-RSASSA-PSS`, or `id-RSASSA-PSS` parameterized to one hash (RFC 4055 §1.2, §3.1).	pkg/tls/handshake_tests.blood:2450
+variant		tls.RsaForm.Rsae	222	RsaForm.Rsae	One of the 3 values that `RsaForm` can be.	pkg/tls/handshake_tests.blood:2450
+variant		tls.RsaForm.Pss	222	RsaForm.Pss	One of the 3 values that `RsaForm` can be.	pkg/tls/rsa_p384_sign_tests.blood:814
+variant		tls.RsaForm.PssFixed	222	RsaForm.PssFixed { hash: HashAlg }	One of the 3 values that `RsaForm` can be.	pkg/tls/types_tests.blood:105
+enum		tls.PublicKey	226	enum PublicKey { Rsa { n: std.bytes.Span, e: std.bytes.Span, form: RsaForm }, P256 { point: std.bytes.Span }, P384 { point: std.bytes.Span }, Ed25519 { key: std.bytes.Span } }	A subject public key (RFC 5280 §4.1.2.7), each part a range of the DER it was read from.	pkg/tls/handshake_tests.blood:2350
+variant		tls.PublicKey.Rsa	228	PublicKey.Rsa { n: std.bytes.Span, e: std.bytes.Span, form: RsaForm }	Modulus and public exponent as big-endian magnitudes with no leading zero byte. One of the 4 values that `PublicKey` can be.	pkg/tls/handshake_tests.blood:2450
+variant		tls.PublicKey.P256	230	PublicKey.P256 { point: std.bytes.Span }	`id-ecPublicKey` on secp256r1: the 65-byte uncompressed point (SEC 1 §2.3.3). One of the 4 values that `PublicKey` can be.	pkg/tls/handshake_tests.blood:2444
+variant		tls.PublicKey.P384	232	PublicKey.P384 { point: std.bytes.Span }	`id-ecPublicKey` on secp384r1: the 97-byte uncompressed point. One of the 4 values that `PublicKey` can be.	pkg/tls/handshake_tests.blood:2447
+variant		tls.PublicKey.Ed25519	234	PublicKey.Ed25519 { key: std.bytes.Span }	`id-Ed25519`: the 32-byte key (RFC 8410 §4). One of the 4 values that `PublicKey` can be.	pkg/tls/handshake_tests.blood:2350
+enum		tls.Alert	240	enum Alert { CloseNotify, UnexpectedMessage, BadRecordMac, RecordOverflow, BadCertificate, UnsupportedCertificate, CertificateExpired, IllegalParameter, UnknownCa, DecodeError, DecryptError, ProtocolVersion, InternalError, HandshakeFailure, InsufficientSecurity, .. }	RFC 8446 §6: the alerts this implementation sends. A peer's alert is kept as the byte it sent (`Error.Alert`), since a peer may send any.	pkg/tls/handshake_server_tests.blood:415
+variant		tls.Alert.CloseNotify	241	Alert.CloseNotify	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:135
+variant		tls.Alert.UnexpectedMessage	242	Alert.UnexpectedMessage	One of the 20 values that `Alert` can be.	pkg/tls/handshake_server_tests.blood:510
+variant		tls.Alert.BadRecordMac	243	Alert.BadRecordMac	One of the 20 values that `Alert` can be.	pkg/tls/handshake_tests.blood:2186
+variant		tls.Alert.RecordOverflow	244	Alert.RecordOverflow	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:138
+variant		tls.Alert.BadCertificate	245	Alert.BadCertificate	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:139
+variant		tls.Alert.UnsupportedCertificate	246	Alert.UnsupportedCertificate	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:140
+variant		tls.Alert.CertificateExpired	247	Alert.CertificateExpired	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:141
+variant		tls.Alert.IllegalParameter	248	Alert.IllegalParameter	One of the 20 values that `Alert` can be.	pkg/tls/handshake_server_tests.blood:835
+variant		tls.Alert.UnknownCa	249	Alert.UnknownCa	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:143
+variant		tls.Alert.DecodeError	250	Alert.DecodeError	One of the 20 values that `Alert` can be.	pkg/tls/handshake_server_tests.blood:415
+variant		tls.Alert.DecryptError	251	Alert.DecryptError	One of the 20 values that `Alert` can be.	pkg/tls/handshake_server_tests.blood:505
+variant		tls.Alert.ProtocolVersion	252	Alert.ProtocolVersion	One of the 20 values that `Alert` can be.	pkg/tls/handshake_server_tests.blood:1265
+variant		tls.Alert.InternalError	253	Alert.InternalError	One of the 20 values that `Alert` can be.	pkg/tls/handshake_tests.blood:2108
+variant		tls.Alert.HandshakeFailure	254	Alert.HandshakeFailure	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:148
+variant		tls.Alert.InsufficientSecurity	255	Alert.InsufficientSecurity	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:149
+variant		tls.Alert.CertificateRequired	256	Alert.CertificateRequired	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:151
+variant		tls.Alert.UnrecognizedName	257	Alert.UnrecognizedName	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:150
+variant		tls.Alert.NoApplicationProtocol	258	Alert.NoApplicationProtocol	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:152
+variant		tls.Alert.MissingExtension	259	Alert.MissingExtension	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:153
+variant		tls.Alert.UnsupportedExtension	260	Alert.UnsupportedExtension	One of the 20 values that `Alert` can be.	pkg/tls/types_tests.blood:154
+fn		tls.Alert.code	263	fn Alert.code(a: Alert) -> u8		
+enum		tls.Phase	295	enum Phase { ClientHello, ServerHello, EncryptedExtensions, Certificate, CertificateVerify, Finished, Connected }	What the connection was waiting for when it failed.	pkg/tls/handshake_client_cursor_tests.blood:52
+variant		tls.Phase.ClientHello	295	Phase.ClientHello	One of the 7 values that `Phase` can be.	pkg/tls/handshake_server_cursor_tests.blood:110
+variant		tls.Phase.ServerHello	295	Phase.ServerHello	One of the 7 values that `Phase` can be.	pkg/tls/handshake_client_cursor_tests.blood:364
+variant		tls.Phase.EncryptedExtensions	295	Phase.EncryptedExtensions	One of the 7 values that `Phase` can be.	pkg/tls/handshake_client_cursor_tests.blood:284
+variant		tls.Phase.Certificate	295	Phase.Certificate	One of the 7 values that `Phase` can be.	pkg/tls/handshake_client_cursor_tests.blood:438
+variant		tls.Phase.CertificateVerify	295	Phase.CertificateVerify	One of the 7 values that `Phase` can be.	pkg/tls/handshake_client_cursor_tests.blood:454
+variant		tls.Phase.Finished	295	Phase.Finished	One of the 7 values that `Phase` can be.	pkg/tls/handshake_server_cursor_tests.blood:125
+variant		tls.Phase.Connected	295	Phase.Connected	One of the 7 values that `Phase` can be.	pkg/tls/handshake_client_cursor_tests.blood:52
+enum		tls.Rule	299	enum Rule { BadRecord, RecordOverflow, BadRecordMac, SeqOverflow, UnexpectedMessage, KeyBoundary, Decode, IllegalParameter, VersionDowngrade, UnsupportedExtension, MissingExtension, UnrecognizedName, NoApplicationProtocol, NoCommonSuite, NoCommonSignature, NoCommonGroup, .. }	A rule of RFC 8446 the peer broke. `Rule.alert` is the alert it is refused with (§6.2).	pkg/tls/handshake_client_cursor_tests.blood:106
+variant		tls.Rule.BadRecord	302	Rule.BadRecord	§5.1, §5.4: a record that is not TLS 1.3's: an unknown content type, an empty handshake or alert fragment, or a protected record whose cleartext is all zeros. One of the 26 values that `Rule` can be.	pkg/tls/handshake_client_cursor_tests.blood:106
+variant		tls.Rule.RecordOverflow	304	Rule.RecordOverflow	§5.1, §5.2: a fragment over 2^14 bytes, or a protected record over 2^14 + 256. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:528
+variant		tls.Rule.BadRecordMac	306	Rule.BadRecordMac	§5.2: the AEAD refused the record. One of the 26 values that `Rule` can be.	pkg/tls/handshake_client_cursor_tests.blood:421
+variant		tls.Rule.SeqOverflow	308	Rule.SeqOverflow	§5.3, §5.5: the record sequence number would wrap or reached the per-key read limit. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:1050
+variant		tls.Rule.UnexpectedMessage	310	Rule.UnexpectedMessage	§4: a handshake message this state does not take. One of the 26 values that `Rule` can be.	pkg/tls/handshake_client_cursor_tests.blood:364
+variant		tls.Rule.KeyBoundary	312	Rule.KeyBoundary	§5.1: a handshake message that straddles a key change. One of the 26 values that `Rule` can be.	pkg/tls/handshake_server_tests.blood:597
+variant		tls.Rule.Decode	314	Rule.Decode	§6.2: a message that does not parse: a length that overruns, bytes left over. One of the 26 values that `Rule` can be.	pkg/tls/handshake_server_tests.blood:410
+variant		tls.Rule.IllegalParameter	320	Rule.IllegalParameter	§6.2: a field that parses and is not allowed: a suite or group never offered, a session id that is not the echo, a compression method, an ALPN protocol never offered, a HelloRetryRequest that changes nothing (§4.1.4), the `DOWNGRD` sentinel in a ServerHello's random (§4.1.3), a… One of the 26 values that `Rule` can be.	pkg/tls/handshake_server_tests.blood:336
+variant		tls.Rule.VersionDowngrade	323	Rule.VersionDowngrade	§D.1: the server selected no version with supported_versions, which is TLS 1.2 or below, never spoken here. One of the 26 values that `Rule` can be.	pkg/tls/handshake_server_tests.blood:320
+variant		tls.Rule.UnsupportedExtension	325	Rule.UnsupportedExtension	§4.2: an extension never asked for, or in a message it may not appear in. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:516
+variant		tls.Rule.MissingExtension	327	Rule.MissingExtension	§9.2: a mandatory extension is absent. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:509
+variant		tls.Rule.UnrecognizedName	329	Rule.UnrecognizedName	RFC 6066 §3: no configured identity matches the requested name or fallback. One of the 26 values that `Rule` can be.	pkg/tls/server_config_tests.blood:148
+variant		tls.Rule.NoApplicationProtocol	331	Rule.NoApplicationProtocol	RFC 7301 §3.2: ALPN was offered and no protocol overlaps. One of the 26 values that `Rule` can be.	pkg/tls/server_config_tests.blood:197
+variant		tls.Rule.NoCommonSuite	333	Rule.NoCommonSuite	§4.2.1, §4.2.3, §4.2.7: no suite, signature scheme or group both peers support. One of the 26 values that `Rule` can be.	pkg/tls/handshake_server_tests.blood:333
+variant		tls.Rule.NoCommonSignature	334	Rule.NoCommonSignature	One of the 26 values that `Rule` can be.	pkg/tls/rsa_p384_sign_tests.blood:1202
+variant		tls.Rule.NoCommonGroup	335	Rule.NoCommonGroup	One of the 26 values that `Rule` can be.	pkg/tls/types_tests.blood:182
+variant		tls.Rule.SecondHelloRetry	337	Rule.SecondHelloRetry	§4.1.4: a second HelloRetryRequest. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:648
+variant		tls.Rule.BadKeyShare	340	Rule.BadKeyShare	§4.2.8: a key share of the wrong length, off its curve, at infinity, or whose X25519 result is all zero. One of the 26 values that `Rule` can be.	pkg/tls/handshake_server_tests.blood:913
+variant		tls.Rule.UnsupportedPsk	342	Rule.UnsupportedPsk	§4.2.11: a pre-shared key or early data selected; neither is ever offered. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:517
+variant		tls.Rule.BadSignatureScheme	345	Rule.BadSignatureScheme	§4.4.3: CertificateVerify under a scheme that was not offered, may not sign a handshake, or does not fit the leaf's key. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:598
+variant		tls.Rule.BadCertificateVerify	347	Rule.BadCertificateVerify	§4.4.3: the CertificateVerify signature does not verify. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:596
+variant		tls.Rule.BadFinished	349	Rule.BadFinished	§4.4.4: Finished does not match the transcript. One of the 26 values that `Rule` can be.	pkg/tls/handshake_server_tests.blood:476
+variant		tls.Rule.ChainTooLarge	351	Rule.ChainTooLarge	The Certificate message is over 64 KiB, which is refused before anything in it is parsed. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:592
+variant		tls.Rule.Renegotiation	353	Rule.Renegotiation	§4.1.2, §4.6.2: renegotiation or post-handshake authentication, neither of which exists here. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:1066
+variant		tls.Rule.BadChangeCipherSpec	355	Rule.BadChangeCipherSpec	§5: a `change_cipher_spec` that is not the single byte 0x01, or one outside the handshake. One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:585
+variant		tls.Rule.InternalError	357	Rule.InternalError	§6.2: an internal failure unrelated to the peer (such as an RSA-CRT signing fault check). One of the 26 values that `Rule` can be.	pkg/tls/handshake_tests.blood:2453
+fn		tls.Rule.alert	360	fn Rule.alert(r: Rule) -> Alert		
+enum		tls.CertError	391	enum CertError { BadEncoding, NotVersion3, UnsupportedKey, UnsupportedSignature, BadSignature, NotYetValid, Expired, UnknownIssuer, NotCa, CaAsLeaf, PathLenExceeded, ChainTooDeep, KeyUsage, ExtendedKeyUsage, UnknownCriticalExtension, NameMismatch, NameConstraints, .. }	Why a certificate path was refused (RFC 5280 §6, in the webpki profile: SAN only, never CN).	pkg/tls/handshake_tests.blood:624
+variant		tls.CertError.BadEncoding	393	CertError.BadEncoding	Not canonical DER, or not the grammar of RFC 5280 §4.1. One of the 19 values that `CertError` can be.	pkg/tls/handshake_tests.blood:1869
+variant		tls.CertError.NotVersion3	395	CertError.NotVersion3	Not an X.509 v3 certificate. One of the 19 values that `CertError` can be.	pkg/tls/types_tests.blood:198
+variant		tls.CertError.UnsupportedKey	398	CertError.UnsupportedKey	A key this package does not verify with: an unknown algorithm or curve, a point off its curve, an RSA modulus outside 2048..=8192 bits, an RSA exponent that is even or under 65537. One of the 19 values that `CertError` can be.	pkg/tls/types_tests.blood:199
+variant		tls.CertError.UnsupportedSignature	401	CertError.UnsupportedSignature	A signature algorithm this package does not verify, one that does not fit the issuer's key, or one whose two copies in the certificate disagree. One of the 19 values that `CertError` can be.	pkg/tls/trust_tests.blood:49
+variant		tls.CertError.BadSignature	403	CertError.BadSignature	The issuer's key does not verify the signature. One of the 19 values that `CertError` can be.	pkg/tls/types_tests.blood:203
+variant		tls.CertError.NotYetValid	405	CertError.NotYetValid	`now` is before notBefore. One of the 19 values that `CertError` can be.	pkg/tls/handshake_tests.blood:627
+variant		tls.CertError.Expired	407	CertError.Expired	`now` is after notAfter. One of the 19 values that `CertError` can be.	pkg/tls/handshake_tests.blood:626
+variant		tls.CertError.UnknownIssuer	409	CertError.UnknownIssuer	No path reaches a trust anchor. One of the 19 values that `CertError` can be.	pkg/tls/handshake_tests.blood:624
+variant		tls.CertError.NotCa	411	CertError.NotCa	An issuer whose basicConstraints does not say `cA`. One of the 19 values that `CertError` can be.	pkg/tls/trust_tests.blood:257
+variant		tls.CertError.CaAsLeaf	413	CertError.CaAsLeaf	The leaf says `cA`. One of the 19 values that `CertError` can be.	pkg/tls/server_config_tests.blood:121
+variant		tls.CertError.PathLenExceeded	416	CertError.PathLenExceeded	More intermediates under an issuer or trust anchor than its pathLenConstraint allows, self-issued ones not counted (RFC 5280 §6.1.2(k), §6.1.4(l)). One of the 19 values that `CertError` can be.	pkg/tls/server_config_tests.blood:478
+variant		tls.CertError.ChainTooDeep	418	CertError.ChainTooDeep	More than 8 certificates below the anchor, the leaf included. One of the 19 values that `CertError` can be.	pkg/tls/server_config_tests.blood:468
+variant		tls.CertError.KeyUsage	421	CertError.KeyUsage	keyUsage is present and lacks keyCertSign (an issuer), or lacks digitalSignature or asserts keyCertSign (the leaf, which does not say cA: RFC 5280 §4.2.1.3). One of the 19 values that `CertError` can be.	pkg/tls/types_tests.blood:208
+variant		tls.CertError.ExtendedKeyUsage	423	CertError.ExtendedKeyUsage	extKeyUsage is present and does not name serverAuth. One of the 19 values that `CertError` can be.	pkg/tls/types_tests.blood:209
+variant		tls.CertError.UnknownCriticalExtension	425	CertError.UnknownCriticalExtension	A critical extension this package does not process (RFC 5280 §4.2). One of the 19 values that `CertError` can be.	pkg/tls/types_tests.blood:201
+variant		tls.CertError.NameMismatch	427	CertError.NameMismatch	No subjectAltName covers the name the client asked for. One of the 19 values that `CertError` can be.	pkg/tls/handshake_tests.blood:630
+variant		tls.CertError.NameConstraints	430	CertError.NameConstraints	A name the path's nameConstraints exclude or do not permit, or one of a constrained form this package does not compare. One of the 19 values that `CertError` can be.	pkg/tls/types_tests.blood:211
+variant		tls.CertError.ConstraintBudget	432	CertError.ConstraintBudget	More than 1,024 name-against-subtree comparisons (CVE-2023-0464, CVE-2024-0567). One of the 19 values that `CertError` can be.	pkg/tls/types_tests.blood:212
+variant		tls.CertError.SignatureBudget	434	CertError.SignatureBudget	More than `X509_SIGNATURE_BUDGET` (32) signature checks while searching for a path. One of the 19 values that `CertError` can be.	pkg/tls/types_tests.blood:213
+fn		tls.CertError.alert	437	fn CertError.alert(e: CertError) -> Alert		
+enum		tls.Error	463	enum Error { Cert { fault: CertError, depth: u8 }, Alert { code: u8, at: Phase }, Protocol { rule: Rule, at: Phase }, Truncated { at: Phase }, Io { fault: std.sys.IoError } }	Everything a connection can fail with. A closed set: a caller matches every case.	pkg/tls/handshake_client_cursor_tests.blood:47
+variant		tls.Error.Cert	465	Error.Cert { fault: CertError, depth: u8 }	The peer's certificate path was refused at `depth` certificates above the leaf. One of the 5 values that `Error` can be.	pkg/tls/handshake_tests.blood:624
+variant		tls.Error.Alert	467	Error.Alert { code: u8, at: Phase }	The peer sent a fatal alert. One of the 5 values that `Error` can be.	pkg/tls/handshake_client_cursor_tests.blood:396
+variant		tls.Error.Protocol	469	Error.Protocol { rule: Rule, at: Phase }	The peer broke a rule of the protocol. One of the 5 values that `Error` can be.	pkg/tls/handshake_client_cursor_tests.blood:364
+variant		tls.Error.Truncated	473	Error.Truncated { at: Phase }	The transport ended with no `close_notify`: the stream may have been cut (RFC 8446 §6.1). The engine never sees the transport, so the caller that does raises this, with `TlsHandshake.abort()` naming the phase or `Phase.Connected` for a session. One of the 5 values that `Error` can be.	pkg/tls/handshake_client_cursor_tests.blood:52
+variant		tls.Error.Io	474	Error.Io { fault: std.sys.IoError }	One of the 5 values that `Error` can be.	pkg/tls/trust_tests.blood:14
+fn		tls.Error.alert	478	fn Error.alert(e: Error) -> Option<Alert>	The alert a failure is answered with, or `None` when there is nobody to tell.	
+struct		tls.BadTag	492	struct BadTag {}	The failures the layers under the handshake raise. Each is the payload of one `Error` case without the `Phase`, which only the handshake knows and adds. An AEAD refused a ciphertext: the tag did not match, and nothing was written.	pkg/tls/aead_tests.blood:15
+struct		tls.BadKeyShare	496	struct BadKeyShare { group: Group }	A peer's key share was refused (`Rule.BadKeyShare`).	pkg/tls/ecdsa_tests.blood:33
+struct		tls.BadSignature	500	struct BadSignature {}	A signature does not verify under the key it was checked with.	pkg/tls/ecdsa_tests.blood:11
+struct		tls.BadDer	504	struct BadDer { at: u64 }	DER that is not canonical, at byte `at` of the buffer it was read from.	pkg/tls/der_tests.blood:19
+struct		tls.CertRejected	508	struct CertRejected { fault: CertError, depth: u8 }	A certificate path was refused, `depth` certificates above the leaf.	pkg/tls/handshake_tests.blood:17
+struct		tls.RuleBroken	512	struct RuleBroken { rule: Rule }	The record layer met a broken rule.	pkg/tls/handshake_client_cursor_tests.blood:94
+struct		tls.BadServerName	516	struct BadServerName {}	A host that is neither a DNS name nor an IP literal.	pkg/tls/trust_tests.blood:239
+enum		tls.RecordKind	520	enum RecordKind { ChangeCipherSpec, Alert, Handshake, ApplicationData }	RFC 8446 §5.1 ContentType.	pkg/tls/handshake_client_cursor_tests.blood:109
+variant		tls.RecordKind.ChangeCipherSpec	520	RecordKind.ChangeCipherSpec	One of the 4 values that `RecordKind` can be.	pkg/tls/handshake_server_tests.blood:1006
+variant		tls.RecordKind.Alert	520	RecordKind.Alert	One of the 4 values that `RecordKind` can be.	pkg/tls/handshake_client_cursor_tests.blood:473
+variant		tls.RecordKind.Handshake	520	RecordKind.Handshake	One of the 4 values that `RecordKind` can be.	pkg/tls/handshake_client_cursor_tests.blood:109
+variant		tls.RecordKind.ApplicationData	520	RecordKind.ApplicationData	One of the 4 values that `RecordKind` can be.	pkg/tls/handshake_client_cursor_tests.blood:111
+fn		tls.RecordKind.code	522	fn RecordKind.code(k: RecordKind) -> u8		
+fn		tls.RecordKind.from_code	532	fn RecordKind.from_code(code: u8) -> Option<RecordKind>		pkg/tls/types_tests.blood:235
+enum		tls.ServerName	544	enum ServerName { Dns { name: str }, Ip4 { addr: u32 }, Ip6 { hi: u64, lo: u64 } }	Who the client means to reach (RFC 9525 §3). Built by `ServerName.parse` (x509.blood).	pkg/tls/handshake_server_tests.blood:750
+variant		tls.ServerName.Dns	547	ServerName.Dns { name: str }	A DNS name in lowercase ASCII (A-labels), no trailing dot: sent as SNI (RFC 6066 §3) and matched against `dNSName` subject alternative names. One of the 3 values that `ServerName` can be.	pkg/tls/handshake_server_tests.blood:750
+variant		tls.ServerName.Ip4	549	ServerName.Ip4 { addr: u32 }	An IPv4 literal, big-endian: never sent as SNI, matched against a 4-byte `iPAddress`. One of the 3 values that `ServerName` can be.	pkg/tls/handshake_server_tests.blood:1391
+variant		tls.ServerName.Ip6	551	ServerName.Ip6 { hi: u64, lo: u64 }	An IPv6 literal as its two big-endian halves, matched against a 16-byte `iPAddress`. One of the 3 values that `ServerName` can be.	pkg/tls/handshake_tests.blood:122
+enum		tls.ServerKeyKind	560	enum ServerKeyKind { Ed25519, P256, P384, Rsa }	A server signing key, linear and never implicitly cloned. Its fields are `priv` so callers cannot inspect raw key bytes or forge an unvalidated key, and `WipeGuard` forces `wipe` (or, internally/in harnesses, `zeroize` + `tls.internal.disarm_server_key`) on every path.	pkg/tls/rsa_p384_sign_tests.blood:1245
+variant		tls.ServerKeyKind.Ed25519	560	ServerKeyKind.Ed25519	One of the 4 values that `ServerKeyKind` can be.	pkg/tls/types_tests.blood:289
+variant		tls.ServerKeyKind.P256	560	ServerKeyKind.P256	One of the 4 values that `ServerKeyKind` can be.	pkg/tls/types_tests.blood:296
+variant		tls.ServerKeyKind.P384	560	ServerKeyKind.P384	One of the 4 values that `ServerKeyKind` can be.	pkg/tls/types_tests.blood:361
+variant		tls.ServerKeyKind.Rsa	560	ServerKeyKind.Rsa	One of the 4 values that `ServerKeyKind` can be.	pkg/tls/rsa_p384_sign_tests.blood:1245
+struct		tls.ServerKey	562	struct ServerKey { .. }		pkg/tls/handshake_server_tests.blood:18
+fn		tls.ServerKey.ed25519	568	fn ServerKey.ed25519(seed: [u8; 32]) -> ServerKey		pkg/tls/handshake_server_tests.blood:18
+fn		tls.ServerKey.p256	570	fn ServerKey.p256(scalar: [u8; 32]) -> ServerKey fails { ServerConfigError }		pkg/tls/handshake_server_tests.blood:27
+fn		tls.ServerKey.p384	575	fn ServerKey.p384(scalar: [u8; 48]) -> ServerKey fails { ServerConfigError }		pkg/tls/types_tests.blood:352
+fn		tls.ServerKey.rsa	587	fn ServerKey.rsa(n: [u8], e: [u8], d: [u8], p: [u8], q: [u8], dp: [u8], dq: [u8], q_inv: [u8]) -> ServerKey fails { ServerConfigError }	Builds an RSA private key from its two-prime CRT components after validating every size and congruence. The components live concatenated in `secret`, which `wipe` zeroes in one pass.	pkg/tls/server_config.blood:283
+fn		tls.ServerKey.kind	608	fn ServerKey.kind(k: ServerKey) -> ServerKeyKind		
+fn		tls.ServerKey.duplicate	610	fn ServerKey.duplicate(k: ServerKey) -> ServerKey		
+fn		tls.ServerKey.zeroize	613	fn ServerKey.zeroize(mut k: ServerKey)	Zeroes `k`'s private key buffer in place while keeping its linear `WipeGuard` armed.	
+fn		tls.internal.disarm_server_key	624	fn tls.internal.disarm_server_key(move k: ServerKey)	Internal/harness-only: disarms `ServerKey`'s linear guard without zeroizing. External callers must call `ServerKey.wipe` instead.	pkg/tls/types_tests.blood:292
+fn		tls.ServerKey.wipe	627	fn ServerKey.wipe(move k: ServerKey)	Zeroes `k`'s private key buffer in place before consuming its linear `WipeGuard`.	
+fn		tls.ServerKey.into_p256_secret	634	fn ServerKey.into_p256_secret(move k: ServerKey) -> Secret32 fails { ServerConfigError }	Consumes a P-256 `ServerKey`, returning its validated 32-byte scalar inside a linear `Secret32` and wiping `k`'s backing buffer on every path (including failure).	
+fn		tls.ServerKey.scheme	647	fn ServerKey.scheme(k: ServerKey) -> SigScheme		
+fn		tls.ServerKey.matches	656	fn ServerKey.matches(k: ServerKey, key: PublicKey, key_src: [u8]) -> bool		
+fn		tls.ServerKey.sign	704	fn ServerKey.sign(k: ServerKey, msg: [u8]) -> Vec<u8> fails { BadSignature }	Signs `msg` using `k`'s default scheme. Ed25519 and ECDSA are deterministic (RFC 8032 / RFC 6979); for RSA, derives a deterministic key-bound 32-byte salt PRK from `k`'s private key material via HKDF-Extract rather than using an all-zero seed.	
+fn		tls.ServerKey.sign_seeded	713	fn ServerKey.sign_seeded(k: ServerKey, msg: [u8], seed: [u8; 32]) -> Vec<u8> fails { BadSignature }		
+fn		tls.ServerKey.sign_scheme	789	fn ServerKey.sign_scheme(k: ServerKey, scheme: SigScheme, msg: [u8], seed: [u8; 32]) -> Vec<u8> fails { BadSignature }		
+struct		tls.ServerIdentity	792	struct ServerIdentity { chain: Vec<Vec<u8>>, key: ServerKey, names: Vec<str> = [] }		pkg/tls/handshake_server_tests.blood:18
+struct		tls.ServerConfig	799	struct ServerConfig { identities: Vec<ServerIdentity>, fallback: Option<u64> = .None, alpn: Vec<str> = [], suites: Vec<CipherSuite> = [], groups: Vec<Group> = [] }		pkg/tls/handshake_server_tests.blood:17
+enum		tls.ServerConfigError	812	enum ServerConfigError { EmptyChain, ChainTooLarge, BadPem, EncryptedKey, UnsupportedKey, KeyMismatch, BadChain { fault: CertError, depth: u8 }, BadFallback, BadName }		pkg/tls/handshake_server_cursor_tests.blood:31
+variant		tls.ServerConfigError.EmptyChain	813	ServerConfigError.EmptyChain	One of the 9 values that `ServerConfigError` can be.	pkg/tls/handshake/server.blood:16
+variant		tls.ServerConfigError.ChainTooLarge	814	ServerConfigError.ChainTooLarge	One of the 9 values that `ServerConfigError` can be.	pkg/tls/server_config_tests.blood:112
+variant		tls.ServerConfigError.BadPem	815	ServerConfigError.BadPem	One of the 9 values that `ServerConfigError` can be.	pkg/tls/server_config_tests.blood:101
+variant		tls.ServerConfigError.EncryptedKey	816	ServerConfigError.EncryptedKey	One of the 9 values that `ServerConfigError` can be.	pkg/tls/rsa_p384_sign_tests.blood:909
+variant		tls.ServerConfigError.UnsupportedKey	817	ServerConfigError.UnsupportedKey	One of the 9 values that `ServerConfigError` can be.	pkg/tls/rsa_p384_sign_tests.blood:804
+variant		tls.ServerConfigError.KeyMismatch	818	ServerConfigError.KeyMismatch	One of the 9 values that `ServerConfigError` can be.	pkg/tls/rsa_p384_sign_tests.blood:817
+variant		tls.ServerConfigError.BadChain	819	ServerConfigError.BadChain { fault: CertError, depth: u8 }	One of the 9 values that `ServerConfigError` can be.	pkg/tls/server_config_tests.blood:121
+variant		tls.ServerConfigError.BadFallback	820	ServerConfigError.BadFallback	One of the 9 values that `ServerConfigError` can be.	pkg/tls/handshake/server.blood:24
+variant		tls.ServerConfigError.BadName	821	ServerConfigError.BadName	One of the 9 values that `ServerConfigError` can be.	pkg/tls/server_config_tests.blood:265
+fn		tls.ServerIdentity.wipe	825	fn ServerIdentity.wipe(move id: ServerIdentity)	Wipes and consumes this identity's linear private key.	
+fn		tls.ServerConfig.wipe	831	fn ServerConfig.wipe(move cfg: ServerConfig)	Wipes and consumes every identity's linear private key in `cfg`.	
+struct		tls.TlsServer	882	linear struct TlsServer { .. }	A listener-owned configuration, shared across in-flight handshakes without cloning its keys.	pkg/tls/handshake_server_cursor_tests.blood:32
+struct		tls.ServerHandshake	885	linear struct ServerHandshake { .. }	A server handshake in progress (RFC 8446 §A.2).	pkg/tls/handshake_server_cursor_tests.blood:17
+enum		tls.ServerProgress	931	enum ServerProgress { NeedMore { hs: ServerHandshake }, Established { session: Session, peer: ServerPeer } }	What one server step left the caller holding.	pkg/tls/handshake_server_cursor_tests.blood:40
+variant		tls.ServerProgress.NeedMore	932	ServerProgress.NeedMore { hs: ServerHandshake }	One of the 2 values that `ServerProgress` can be.	pkg/tls/handshake_server_cursor_tests.blood:40
+variant		tls.ServerProgress.Established	933	ServerProgress.Established { session: Session, peer: ServerPeer }	One of the 2 values that `ServerProgress` can be.	pkg/tls/handshake_server_cursor_tests.blood:41
+struct		tls.ServerPeer	938	struct ServerPeer { suite: CipherSuite, group: Group, alpn: Option<str> }	What an accepted ClientHello established. Servers validate no client certificate here.	pkg/tls/handshake/server.blood:503
+struct		tls.ClientConfig	945	struct ClientConfig { server_name: ServerName, roots: TrustStore, alpn: Vec<str> = [], sig_schemes: Vec<SigScheme> = [] }	What a client asks of one connection.	pkg/tls/handshake_server_tests.blood:750
+struct		tls.Client	968	linear struct Client { .. }	A reusable client configuration. Each handshake shares its trust store instead of copying every anchor. Close the client when no more handshakes are needed; in-flight handshakes keep the roots alive until they finish or abort.	pkg/tls/handshake_tests.blood:136
+struct		tls.TrustAnchor	971	struct TrustAnchor { der: Vec<u8>, cert: Cert }	A certificate the verifier trusts outright (RFC 5280 §6.1.1 d): its name and key end a path.	pkg/tls/trust.blood:137
+struct		tls.TrustStore	983	struct TrustStore { .. }	The anchors a path may end at, how many `CERTIFICATE` blocks `TrustStore.from_pem` skipped because `Cert.parse_anchor` refused them, the precomputed SHA-256 chain digest over the accepted anchors in insertion order, the sorted tagged SHA-256 deny keys (`TBSCertificate` when strict DER `Certificate`…	pkg/tls/handshake_tests.blood:11
+struct		tls.PeerInfo	987	struct PeerInfo { suite: CipherSuite, group: Group, scheme: SigScheme, alpn: Option<str>, chain_len: u8, not_after: i64 }	What a finished handshake proved.	pkg/tls/handshake_client_cursor_tests.blood:17
+struct		tls.Secret32	1001	linear struct Secret32 { .. }	32 secret bytes: an (EC)DHE shared secret on its way into the key schedule. Linear, so it is wiped by the one thing that consumes it and cannot be copied, printed or packed on the way.	pkg/tls/handshake_tests.blood:177
+fn		tls.Secret32.from_array	1007	fn Secret32.from_array(bytes: [u8; 32]) -> Secret32		pkg/tls/handshake_tests.blood:177
+fn		tls.Secret32.expose	1010	fn Secret32.expose(s: Secret32) -> [u8; 32]	The bytes, for the primitive that must compute on them. The copy is the caller's to wipe.	
+fn		tls.Secret32.zeroize	1013	fn Secret32.zeroize(mut s: Secret32)	Zeroes the 32-byte secret array in place.	
+fn		tls.Secret32.wipe	1028	fn Secret32.wipe(move s: Secret32)	Zeroes `s` in place before disarming the linear handle.	
+struct		tls.Secret48	1035	linear struct Secret48 { .. }	48 secret bytes: a P-384 ECDH shared secret. Linear, so it is wiped by the one thing that consumes it and cannot be copied, printed or packed on the way.	pkg/tls/ecdsa_tests.blood:103
+fn		tls.Secret48.from_array	1041	fn Secret48.from_array(bytes: [u8; 48]) -> Secret48		pkg/tls/ecdsa_tests.blood:103
+fn		tls.Secret48.expose	1044	fn Secret48.expose(s: Secret48) -> [u8; 48]	The bytes, for the primitive that must compute on them. The copy is the caller's to wipe.	
+fn		tls.Secret48.zeroize	1047	fn Secret48.zeroize(mut s: Secret48)	Zeroes the 48-byte secret array in place.	
+fn		tls.Secret48.wipe	1053	fn Secret48.wipe(move s: Secret48)	Zeroes `s` in place before disarming the linear handle (see `Secret32.wipe` for the compiler boundary on zeroizing in place before moving after a borrow).	
+struct		tls.Session	1065	struct Session { .. }	An established connection: `seal` and `open` exist only on this, which only a finished handshake makes. The linear guard sits beside plain state, so `seal` and `open` change the state in place with no heap allocation.	pkg/tls/handshake_client_cursor_tests.blood:57
+struct		tls.TlsHandshake	1069	linear struct TlsHandshake { .. }	A handshake in progress: it ends in `step` answering `Established`, in a failed `step`, or in `abort`. Linear, so dropping or copying one is refused.	pkg/tls/handshake_client_cursor_tests.blood:9
+enum		tls.Progress	1091	enum Progress { NeedMore { hs: TlsHandshake }, Established { session: Session, peer: PeerInfo } }	What one `TlsHandshake.step` left the caller holding. Structurally linear via `TlsHandshake` and `Session`, so external callers can match variants without breaking linear sealing.	pkg/tls/handshake_client_cursor_tests.blood:47
+variant		tls.Progress.NeedMore	1093	Progress.NeedMore { hs: TlsHandshake }	Send what `step` appended to `tx`, read more into `rx`, and step again. One of the 2 values that `Progress` can be.	pkg/tls/handshake_client_cursor_tests.blood:49
+variant		tls.Progress.Established	1095	Progress.Established { session: Session, peer: PeerInfo }	Finished both ways and the peer's certificate path verified. One of the 2 values that `Progress` can be.	pkg/tls/handshake_client_cursor_tests.blood:50
+enum		tls.Opened	1100	enum Opened { NeedMore, Data, Handled, PeerClosed }	What one `Session.open` did with the front of its receive buffer.	pkg/tls/handshake_client_cursor_tests.blood:236
+variant		tls.Opened.NeedMore	1102	Opened.NeedMore	No whole record has arrived: read more. One of the 4 values that `Opened` can be.	pkg/tls/handshake_tests.blood:269
+variant		tls.Opened.Data	1105	Opened.Data	One record of application data was appended to `plain` (possibly none of it: an empty record is legal, §5.1). One of the 4 values that `Opened` can be.	pkg/tls/handshake_client_cursor_tests.blood:238
+variant		tls.Opened.Handled	1108	Opened.Handled	A record was absorbed and nothing came out: a NewSessionTicket dropped, a KeyUpdate applied, part of a message that spans records, `user_canceled` at warning level. One of the 4 values that `Opened` can be.	pkg/tls/handshake_client_cursor_tests.blood:236
+variant		tls.Opened.PeerClosed	1110	Opened.PeerClosed	The peer's `close_notify`: nothing follows. Answer with `close_notify`. One of the 4 values that `Opened` can be.	pkg/tls/handshake_tests.blood:277
+> pkg/tls/x509/name.blood
+namespace		tls	6	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.ServerName.parse	560	fn ServerName.parse(host: str) -> ServerName fails { BadServerName }	Reads a host as the name to verify (RFC 9525 §6.1): an IPv4 dotted quad (four decimal octets, no leading zeros), an IPv6 literal (RFC 4291 §2.2, with or without `[` `]`), or a DNS name, lowercased, one trailing dot dropped, each label 1 to 63 bytes of letters, digits, `-` and `_`, 253 bytes at…	pkg/http/client_cancel_tests.blood:335
+fn		tls.looks_like_ipv4	566	fn looks_like_ipv4(host: [u8]) -> bool	Whether `host` has the shape of IPv4 numbers-and-dots notation: one to four nonempty components, with at most one trailing dot. Each component is decimal digits or `0x`/`0X` followed by hex digits, possibly none (some resolvers read bare `0x` as zero).	pkg/tls/x509_tests.blood:465
+fn		tls.dns_name_matches	683	fn dns_name_matches(pattern: [u8], host: [u8]) -> bool	Whether the dNSName `pattern` from a certificate covers the lowercase host `host` (RFC 9525 §6.3). Compared without regard to ASCII case.	pkg/tls/x509_tests.blood:64
+> pkg/tls/x509/verify.blood
+namespace		tls	6	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		tls.verify_signature	245	fn verify_signature(alg: SigAlg, key: PublicKey, key_src: [u8], msg: [u8], sig: [u8]) fails { BadSignature }	Verifies `sig` over `msg` under `key`, whose ranges are ranges of `key_src`: hashes `msg` with the algorithm's digest and calls `rsa_pkcs1_verify`, `rsa_pss_verify`, `ecdsa_verify` or `std.crypto.ed25519_verify`.	pkg/tls/sign_tests.blood:39
+struct		tls.Verified	340	struct Verified { leaf: Cert, chain_len: u8 }	A server path that verified: its leaf, parsed, and how many certificates the path holds below its anchor.	pkg/tls/x509_tests.blood:10
+fn		tls.verify_server_chain	431	fn verify_server_chain(roots: TrustStore, src: [u8], certs: Vec<std.bytes.Span>, name: ServerName, now: std.time.Timestamp) -> Verified fails { CertRejected }	Validates a server's certificate path (RFC 5280 §6.1) for `name` at `now` against `roots`. `certs` are ranges of `src`, each one certificate, the leaf first as Certificate sent them (RFC 8446 §4.4.2); the rest are candidates in any order, and extras are ignored.	pkg/tls/trust_tests.blood:90
+> pkg/tls/x509/write.blood
+namespace		tls	7	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		tls.CertValidity	11	struct CertValidity { not_before: std.time.Timestamp, not_after: std.time.Timestamp }	Inclusive certificate validity boundaries. The encoder uses whole seconds.	pkg/http/h2_socket_tls_edge_tests.blood:17
+struct		tls.CertAuthority	13	struct CertAuthority { common_name: str, key: [u8; 32], serial: [u8; 16], validity: CertValidity }	Caller-supplied inputs for a self-signed local authority.	pkg/http/h2_socket_tls_edge_tests.blood:25
+fn		tls.CertAuthority.wipe	15	fn CertAuthority.wipe(mut a: CertAuthority)		
+enum		tls.CertWriteError	20	enum CertWriteError { EmptyName, InvalidValidity, LongName, InvalidNameEncoding, NameNul, InvalidSerial, BadKey, BadHost, BadCa { fault: CertError }, CaKeyMismatch }		pkg/http/h2_socket_tls_edge_tests.blood:24
+variant		tls.CertWriteError.EmptyName	21	CertWriteError.EmptyName	One of the 10 values that `CertWriteError` can be.	pkg/tls/x509_write_tests.blood:187
+variant		tls.CertWriteError.InvalidValidity	22	CertWriteError.InvalidValidity	One of the 10 values that `CertWriteError` can be.	pkg/tls/x509_write_tests.blood:208
+variant		tls.CertWriteError.LongName	23	CertWriteError.LongName	One of the 10 values that `CertWriteError` can be.	
+variant		tls.CertWriteError.InvalidNameEncoding	24	CertWriteError.InvalidNameEncoding	One of the 10 values that `CertWriteError` can be.	
+variant		tls.CertWriteError.NameNul	25	CertWriteError.NameNul	One of the 10 values that `CertWriteError` can be.	
+variant		tls.CertWriteError.InvalidSerial	26	CertWriteError.InvalidSerial	One of the 10 values that `CertWriteError` can be.	pkg/tls/x509_write_tests.blood:191
+variant		tls.CertWriteError.BadKey	27	CertWriteError.BadKey	One of the 10 values that `CertWriteError` can be.	pkg/tls/x509_write_tests.blood:195
+variant		tls.CertWriteError.BadHost	28	CertWriteError.BadHost	One of the 10 values that `CertWriteError` can be.	pkg/tls/x509_write_tests.blood:200
+variant		tls.CertWriteError.BadCa	29	CertWriteError.BadCa { fault: CertError }	One of the 10 values that `CertWriteError` can be.	pkg/tls/x509_write_tests.blood:166
+variant		tls.CertWriteError.CaKeyMismatch	30	CertWriteError.CaKeyMismatch	One of the 10 values that `CertWriteError` can be.	pkg/tls/x509_write_tests.blood:204
+fn		tls.cert_ca_p256	299	fn cert_ca_p256(move authority: CertAuthority) -> Vec<u8> fails { CertWriteError }	Issue a self-signed P-256 CA with SKI, critical CA constraints and keyCertSign usage. Serials must be unique within this issuer; the internal key copy is wiped on every return path.	pkg/http/h2_socket_tls_edge_tests.blood:25
+fn		tls.cert_leaf_p256	325	fn cert_leaf_p256(host: str, validity: CertValidity, ca_der: [u8], ca_key: [u8; 32], leaf_key: [u8; 32], serial: [u8; 16]) -> Vec<u8> fails { CertWriteError }	Issue a server leaf whose issuer and signature come from `ca_der`/`ca_key`. Its subject is empty and its one critical SAN is the normalized DNS name or binary IP literal from `host`. The CA must pass strict peer parsing, have a nonempty subject and permit certificate signing.	pkg/http/h2_socket_tls_edge_tests.blood:87
+fn		tls.p256_pkcs8	356	fn p256_pkcs8(key: [u8; 32]) -> Vec<u8> fails { CertWriteError }	Unencrypted RFC 5958 PrivateKeyInfo for a P-256 scalar, including its RFC 5915 public key. The fixed 138-byte layout is written into one allocation so no intermediate holds the scalar.	pkg/tls/x509_write_tests.blood:108
+fn		tls.cert_pem	394	fn cert_pem(der: [u8]) -> Vec<u8>		pkg/http/h2_socket_tls_edge_tests.blood:89
+fn		tls.p256_pkcs8_pem	396	fn p256_pkcs8_pem(key: [u8; 32]) -> Vec<u8> fails { CertWriteError }		pkg/http/h2_socket_tls_edge_tests.blood:92
+> pkg/tls/x509.blood
+namespace		tls	8	namespace tls	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		tls.KeyUsage	12	struct KeyUsage { digital_signature: bool, key_cert_sign: bool }	keyUsage (RFC 5280 §4.2.1.3), the two bits a path reads.	pkg/tls/x509_tests.blood:333
+struct		tls.Eku	19	struct Eku { server_auth: bool, client_auth: bool, any_eku: bool = false }	extKeyUsage (§4.2.1.12), the purposes a path reads. For leaves and intermediates, `any_eku` (`anyExtendedKeyUsage`) does not stand in for `server_auth`, as in OpenSSL and rustls-webpki; on a trust anchor with an EKU extension present, either `server_auth` or `any_eku` permits server authentication.	pkg/tls/x509_tests.blood:335
+struct		tls.Cert	23	struct Cert { tbs: std.bytes.Span, sig_alg: SigAlg, signature: std.bytes.Span, issuer: std.bytes.Span, subject: std.bytes.Span, not_before: i64, not_after: i64, spki: std.bytes.Span, key: PublicKey, ca: bool, path_len: Option<u8>, key_usage: Option<KeyUsage>, eku: Option<Eku>, .. }	One parsed certificate (§4.1): ranges of its DER, and the decoded fields the path rules read.	pkg/tls/rsa_p384_sign_tests.blood:812
+fn		tls.Cert.parse	73	fn Cert.parse(der: [u8]) -> Cert fails { CertRejected }	Parses one certificate, `der` being exactly its bytes. Every failure is at depth 0; a caller that knows the depth restates it. A SHA-1 signature is refused (`UnsupportedSignature`): `Cert.parse_anchor` is the one reader that takes one.	pkg/tls/rsa_p384_sign_tests.blood:812
+fn		tls.Cert.parse_anchor	82	fn Cert.parse_anchor(der: [u8]) -> Cert fails { CertRejected }	Parses one certificate as a trust anchor (RFC 5280 §6.1.1 d): what `Cert.parse` takes, plus legacy trust-store accommodations permitted by RFC 5280 that never apply to peer certificates: a SHA-1 self-signature (§6.1 never verifies an anchor's own signature), a zero or negative canonical DER…	pkg/tls/x509_tests.blood:714

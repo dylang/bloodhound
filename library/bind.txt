@@ -1,0 +1,51 @@
+> std/bind/pack.blood
+namespace		bind	8	namespace bind	Compact, canonical, strictly positional binary codec for image-pinned or caller-enveloped blobs (caches, intra-process handoffs, and lockstep frames).	
+struct		bind.Reader	13	struct Reader { at: u64, depth: u64, .. }	A cursor belongs to one message. Discard it after Malformed. Depth counts open records and containers; budget is shared by all arguments of a call.	std/bind/bind_tests.blood:22
+fn		bind.reader_with_budget	24	fn reader_with_budget(at: u64, budget: u64, empty_budget: u64) -> Reader	Use explicit work limits for a trusted frame. Every message starts outside any record; each read checks its offset against the supplied byte slice.	std/bind/bind_tests.blood:60
+fn		bind.remaining_budget	29	fn remaining_budget(r: Reader) -> u64		std/bind/pack_tests.blood:345
+const		bind.MAX_PACK_BYTES	32	const MAX_PACK_BYTES: u64 = 16_777_216	Default maximum message length accepted by `bind.reader` (16 MiB).	std/bind/pack_tests.blood:661
+struct		bind.TooLarge	37	struct TooLarge { len: u64, limit: u64 }	The error `bind.reader` and `bind.reader_with_limit` fail with when a slice exceeds the permitted byte length, distinct from `Malformed`.	skills/blood/examples/idioms.blood:154
+fn		bind.reader_with_limit	44	fn reader_with_limit(bytes: [u8], limit: u64) -> Reader fails { TooLarge }	Count actual bytes, never a length prefix. Refuses slices longer than `limit` with `TooLarge { len, limit }`, clamping the scaled work budget on overflow.	std/bind/pack_tests.blood:653
+fn		bind.reader	52	fn reader(bytes: [u8]) -> Reader fails { TooLarge }	Count actual bytes, never a length prefix. Refuses slices past `MAX_PACK_BYTES` (16 MiB) with `TooLarge`.	skills/blood/examples/idioms.blood:148
+fn		bind.finished	57	fn finished(bytes: [u8], r: Reader) fails { Malformed }	Refuses a message with bytes left after its last argument.	skills/blood/examples/idioms.blood:150
+fn		bind.expect_header	64	fn expect_header(bytes: [u8], mut r: Reader, magic: [u8], version: u8) fails { Malformed }	Verifies and consumes a fixed `magic` prefix followed by a single `version` byte at `r`. On truncation, magic mismatch, or version mismatch, fails with `Malformed` at the first offending offset without advancing `r`.	std/bind/pack_tests.blood:712
+fn		bind.enter	76	fn enter(mut r: Reader) fails { Malformed }	Opens a record of cost 1 (`enter_record`).	std/bind/pack_tests.blood:346
+fn		bind.enter_record	84	fn enter_record(mut r: Reader, cost: u64) fails { Malformed }	A recursive enum match can use three layers per source level (enum, variants, fields). Leave room under the seed interpreter's 256 call frames for the wrapper, scalar readers and the error path; the same limit applies in native code.	std/bind/pack_tests.blood:337
+fn		bind.leave	91	fn leave(mut r: Reader)		std/bind/pack_tests.blood:343
+fn		bind.charge	96	fn charge(mut r: Reader, n: u64) fails { Malformed }		std/bind/pack_tests.blood:810
+fn		bind.byte	125	fn byte(bytes: [u8], mut r: Reader) -> u8 fails { Malformed }		std/bind/bind_tests.blood:567
+trait		bind.Pack	135	trait Pack	Positional bytes for a value: `pack` appends `x` to `out`, `unpack` reads one back from `bytes` at `r` and refuses anything `pack` would not have written (README has the format). A trait: types that have it provide `pack` and `unpack`.	skills/blood/examples/idioms.blood:74
+op		bind.Pack.pack	136	fn pack(x: Self, mut out: buf<u8>)	Part of the `Pack` trait.	std/bind/bind_tests.blood:375
+op		bind.Pack.unpack	137	fn unpack(bytes: [u8], mut r: Reader) -> Self from {} fails { Malformed }	Part of the `Pack` trait.	skills/blood/examples/idioms.blood:149
+fn		bind.pack_u8_buf	273	fn pack_u8_buf(x: buf<u8>, mut out: buf<u8>)	Bulk byte-buffer wire helpers used by derived `Pack` impls for `buf<u8>` and `Vec<u8>` fields.	std/bind/pack_tests.blood:804
+fn		bind.unpack_u8_buf	278	fn unpack_u8_buf(bytes: [u8], mut r: Reader) -> buf<u8> fails { Malformed }		std/bind/pack_tests.blood:375
+fn		bind.pack_u8_vec	294	fn pack_u8_vec(x: Vec<u8>, mut out: buf<u8>)		
+fn		bind.unpack_u8_vec	295	fn unpack_u8_vec(bytes: [u8], mut r: Reader) -> Vec<u8> fails { Malformed }		std/bind/pack_tests.blood:570
+fn		bind.open_vec_header	301	fn open_vec_header<T>(bytes: [u8], mut r: Reader) -> u64 fails { Malformed }	Opens a packed list frame, decodes its element count, and charges the same word-scaled item budget as `open_vec_buf` without allocating or reserving storage. On success the caller owns the open frame and must defer `leave` until all items are read or skipped; on failure the frame is left closed.	std/bind/pack_tests.blood:864
+fn		bind.open_vec_buf	312	fn open_vec_buf<T>(bytes: [u8], mut r: Reader, mut out_count: u64) -> buf<T> fails { Malformed }	Ordinary and refined lists share the same allocation and work limits. On success the caller owns the open frame and must defer `leave` until all items are read.	std/bind/pack_tests.blood:854
+fn		bind.charge_empty_item	326	fn charge_empty_item(mut r: Reader, start: u64, before: u64) fails { Malformed }	An item that consumed no wire bytes pays its work plus one from the empty-item limit.	std/bind/pack_derive.blood:173
+fn		bind.open_tagged	480	fn open_tagged(bytes: [u8], mut r: Reader) -> u8 fails { Malformed }	Open an Option or Result frame and read its tag (0 or 1). On success the caller must defer `leave` until the payload has been read.	std/bind/pack_tests.blood:791
+> std/bind/pack_derive.blood
+namespace		bind.derive	1	namespace bind.derive		
+fn		bind.derive.vec_from_buf	5	fn vec_from_buf<T>(move b: buf<T>) -> Vec<T>		
+fn		bind.derive.field_cost	330	fn field_cost(s: std.meta.Schema, fields: Vec<std.meta.Field>, spell: str, path: Vec<u64>) -> u64 fails { std.meta.Refused }		std/bind/bind_tests.blood:151
+fn		bind.derive.bind.derive_pack	734	fn bind.derive_pack(s: std.meta.Schema) -> std.meta.DerivePlan	The `bind.Pack` deriver: the impl, or the refusal naming the field it stopped at.	
+> std/bind/scalars.blood
+namespace		bind	1	namespace bind		
+fn		bind.unsigned	25	fn unsigned(bytes: [u8], mut r: Reader, max: u64) -> u64 fails { Malformed }	A varint at most `max`, refusing a larger one at its first byte.	std/bind/pack_tests.blood:329
+const		bind.MAX_VARINT_U64_BYTES	52	const MAX_VARINT_U64_BYTES: u64 = 10	Maximum encoded byte length of a `u64` or `i64` in `bind`'s LEB128 varint format (`10`).	std/bind/scalars_tests.blood:91
+fn		bind.varint_len	58	fn varint_len(x: u64) -> u64	Encoded byte length (`1..=10`) of `x` as `bind`'s unsigned LEB128 varint (matching `u64.pack`). `0` encodes as one byte (`1`).	std/bind/scalars_tests.blood:16
+fn		bind.put_u64_varint	68	fn put_u64_varint(mut dst: [u8], at: u64, x: u64) -> u64 requires at <= dst.len && dst.len - at >= varint_len(x)	Encode `x` as `bind`'s canonical unsigned LEB128 varint (matching `u64.pack`) directly into `dst` starting at `at` without allocating, returning the number of bytes written (`1..=10`).	std/bind/scalars_tests.blood:58
+enum		bind.VarintStatus	85	enum VarintStatus { Ok { value: u64, next: u64 }, Truncated, Overflow }	Outcome of decoding one unsigned LEB128 varint from a byte slice via `read_uleb128`.	std/bind/scalars_tests.blood:167
+variant		bind.VarintStatus.Ok	87	VarintStatus.Ok { value: u64, next: u64 }	Decoded `value` ending before offset `next` (`1..=10` bytes consumed). One of the 3 values that `VarintStatus` can be.	
+variant		bind.VarintStatus.Truncated	89	VarintStatus.Truncated	Reached the end of the slice before seeing a terminating byte (high bit `0`). One of the 3 values that `VarintStatus` can be.	
+variant		bind.VarintStatus.Overflow	91	VarintStatus.Overflow	Exceeded 64 bits (tenth byte was `> 1`, including any tenth-byte continuation bit). One of the 3 values that `VarintStatus` can be.	
+fn		bind.read_uleb128	126	fn read_uleb128(bytes: [u8], at: u64) -> VarintStatus	Decode one unsigned LEB128 varint from `bytes` starting at `at` without allocating.	std/bind/scalars_tests.blood:168
+fn		bind.svarint_len	138	fn svarint_len(x: i64) -> u64	Encoded byte length (`1..=10`) of `x` as `bind`'s zigzag-encoded signed varint (matching `i64.pack`).	std/bind/scalars_tests.blood:47
+fn		bind.zigzag	144	fn zigzag(x: i64) -> u64	A signed number as the unsigned varint value that keeps small magnitudes short.	pkg/proto/writer.blood:310
+fn		bind.unzigzag	148	fn unzigzag(n: u64) -> i64		
+fn		bind.signed	152	fn signed(bytes: [u8], mut r: Reader, max_bits: u64) -> i64 fails { Malformed }	A zigzag varint whose unsigned value is at most `max_bits` (the largest zigzag value of the width).	
+fn		bind.put_le	178	fn put_le(mut out: buf<u8>, bits: u64, width: u64) requires width <= 8	Append the low `width` bytes of `bits` least significant first, for widths in `0..=8`.	
+fn		bind.get_le	185	fn get_le(bytes: [u8], mut r: Reader, width: u64) -> u64 fails { Malformed }	Read `width` bytes least significant first, refusing widths above 8 at the starting offset.	std/bind/pack_tests.blood:220
+> std/bind/tuples.blood
+namespace		bind	1	namespace bind		

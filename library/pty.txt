@@ -1,0 +1,107 @@
+> pkg/pty/pty.blood
+namespace		pty	8	namespace pty	Cross-platform native pseudo-terminal handles (`namespace pty`).	
+struct		pty.WinSize	12	struct WinSize { rows: u16, cols: u16, xpixel: u16 = 0u16, ypixel: u16 = 0u16 }	Terminal dimensions in character cells and optional pixel dimensions.	pkg/pty/pty_tests.blood:136
+fn		pty.WinSize.new	20	fn WinSize.new(rows: u16, cols: u16) -> WinSize	Creates a `WinSize` with the given character-cell dimensions and zero pixel dimensions.	pkg/pty/pty_tests.blood:137
+struct		pty.ProcessId	26	struct ProcessId { .. }	Sealed OS process identifier for a spawned PTY child.	pkg/pty/pty_tests.blood:152
+fn		pty.ProcessId.raw	31	fn ProcessId.raw(id: ProcessId) -> u32	Returns the underlying OS process ID.	pkg/pty/pty_tests.blood:154
+enum		pty.WaitHandle	43	enum WaitHandle { PosixFd(i32), WindowsPipe(u64) }	Platform-native handle borrowed from an open `Pty`; never close it directly.	pkg/pty/pty_tests.blood:146
+variant		pty.WaitHandle.PosixFd	45	WaitHandle.PosixFd(i32)	Pollable POSIX PTY master file descriptor for read readiness. One of the 2 values that `WaitHandle` can be.	
+variant		pty.WaitHandle.WindowsPipe	47	WaitHandle.WindowsPipe(u64)	Raw synchronous anonymous ConPTY output pipe `HANDLE` for `PeekNamedPipe` (NOT waitable with `WaitForSingleObject`). One of the 2 values that `WaitHandle` can be.	
+fn		pty.WaitHandle.as_raw_fd	51	fn WaitHandle.as_raw_fd(h: WaitHandle) -> Option<i32>	Returns the POSIX master descriptor when this handle is `WaitHandle.PosixFd`.	
+fn		pty.WaitHandle.as_windows_handle	59	fn WaitHandle.as_windows_handle(h: WaitHandle) -> Option<u64>	Returns the Win32 `HANDLE` word when this handle is `WaitHandle.WindowsPipe`.	
+enum		pty.Signal	74	enum Signal { Hangup, Interrupt, Quit, Terminate, Kill }	Portable termination or job-control signal delivered to a `Pty` child.	pkg/pty/win_conpty.blood:89
+variant		pty.Signal.Hangup	75	Signal.Hangup	One of the 5 values that `Signal` can be.	
+variant		pty.Signal.Interrupt	76	Signal.Interrupt	One of the 5 values that `Signal` can be.	
+variant		pty.Signal.Quit	77	Signal.Quit	One of the 5 values that `Signal` can be.	
+variant		pty.Signal.Terminate	78	Signal.Terminate	One of the 5 values that `Signal` can be.	
+variant		pty.Signal.Kill	79	Signal.Kill	One of the 5 values that `Signal` can be.	
+enum		pty.ExitStatus	85	enum ExitStatus { Exited(u32), Signaled(u32), Unknown }	Outcome of a terminated `Pty` child, distinguishing normal exit codes (e.g. `Exited(137)`) from signal termination (e.g. `Signaled(9)`).	pkg/pty/pty_tests.blood:102
+variant		pty.ExitStatus.Exited	86	ExitStatus.Exited(u32)	One of the 3 values that `ExitStatus` can be.	pkg/ui/terminal/transport_tests.blood:342
+variant		pty.ExitStatus.Signaled	87	ExitStatus.Signaled(u32)	One of the 3 values that `ExitStatus` can be.	apps/bterm/main_tests.blood:248
+variant		pty.ExitStatus.Unknown	88	ExitStatus.Unknown	One of the 3 values that `ExitStatus` can be.	pkg/pty/pty_tests.blood:1090
+fn		pty.ExitStatus.is_success	92	fn ExitStatus.is_success(s: ExitStatus) -> bool	Returns `true` strictly when the child exited normally with code `0`.	
+fn		pty.ExitStatus.code	100	fn ExitStatus.code(s: ExitStatus) -> Option<u32>	Returns the exit code when the child exited normally, or `None` if signaled or unknown.	
+fn		pty.ExitStatus.signal	108	fn ExitStatus.signal(s: ExitStatus) -> Option<u32>	Returns the terminating signal number when the child ended by signal, or `None` otherwise.	
+enum		pty.LineMode	121	enum LineMode { CanonicalEcho, CanonicalNoEcho, RawEcho, RawNoEcho, Unknown }	Line-discipline canonical and echo state observed on a `Pty`.	pkg/ui/terminal/transport_tests.blood:311
+variant		pty.LineMode.CanonicalEcho	123	LineMode.CanonicalEcho	Canonical line buffering and echo are both enabled (`ICANON` and `ECHO` set). One of the 5 values that `LineMode` can be.	pkg/ui/terminal/transport_tests.blood:311
+variant		pty.LineMode.CanonicalNoEcho	125	LineMode.CanonicalNoEcho	Canonical line buffering is enabled and echo is disabled (`ICANON` set, `ECHO` clear). One of the 5 values that `LineMode` can be.	
+variant		pty.LineMode.RawEcho	127	LineMode.RawEcho	Non-canonical input with echo enabled (`ICANON` clear, `ECHO` set). One of the 5 values that `LineMode` can be.	
+variant		pty.LineMode.RawNoEcho	129	LineMode.RawNoEcho	Non-canonical input with echo disabled (`ICANON` and `ECHO` clear). One of the 5 values that `LineMode` can be.	
+variant		pty.LineMode.Unknown	131	LineMode.Unknown	Line mode cannot be determined (EOF/reaped, `tcgetattr` error, Windows ConPTY, or Wasm). One of the 5 values that `LineMode` can be.	pkg/ui/terminal/transport_tests.blood:339
+fn		pty.LineMode.is_password_prompt	136	fn LineMode.is_password_prompt(m: LineMode) -> bool	Returns `true` strictly when the slave is in canonical no-echo mode (`ICANON` on, `ECHO` off), matching conventional password prompts without flagging raw TUIs or shell line editors.	
+enum		pty.EchoState	142	enum EchoState { Enabled, Disabled, Unknown }	Line-discipline echo state observed on a `Pty`, derived from `LineMode`.	pkg/ui/terminal/transport_tests.blood:313
+variant		pty.EchoState.Enabled	144	EchoState.Enabled	Echo is enabled (`ECHO` set in the slave termios `c_lflag`). One of the 3 values that `EchoState` can be.	pkg/ui/terminal/transport_tests.blood:313
+variant		pty.EchoState.Disabled	146	EchoState.Disabled	Echo is disabled (`ECHO` clear, e.g. password prompt or raw mode). One of the 3 values that `EchoState` can be.	
+variant		pty.EchoState.Unknown	148	EchoState.Unknown	Echo state cannot be determined (EOF/reaped, `tcgetattr` error, Windows ConPTY, or Wasm). One of the 3 values that `EchoState` can be.	pkg/ui/terminal/transport_tests.blood:340
+enum		pty.EnvPolicy	153	enum EnvPolicy { Inherit, Overlay { set: Vec<(str, str)> = [], unset: Vec<str> = [] }, Clear(Vec<(str, str)>) }	Environment construction policy for a spawned `Pty` child.	pkg/pty/pty_tests.blood:142
+variant		pty.EnvPolicy.Inherit	155	EnvPolicy.Inherit	Inherit the parent process environment unchanged. One of the 3 values that `EnvPolicy` can be.	pkg/pty/pty_tests.blood:142
+variant		pty.EnvPolicy.Overlay	158	EnvPolicy.Overlay { set: Vec<(str, str)> = [], unset: Vec<str> = [] }	Inherit the parent environment, remove any keys listed in `unset`, and apply `set` `(key, value)` pairs (later duplicates win; when a key appears in both, `set` wins). One of the 3 values that `EnvPolicy` can be.	
+variant		pty.EnvPolicy.Clear	160	EnvPolicy.Clear(Vec<(str, str)>)	Start from an empty environment containing only the supplied `(key, value)` pairs. One of the 3 values that `EnvPolicy` can be.	
+struct		pty.SpawnOptions	164	struct SpawnOptions { cwd: str = "", env: EnvPolicy = EnvPolicy.Inherit, size: WinSize = WinSize { rows: 24u16, cols: 80u16, xpixel: 0u16, ypixel: 0u16 }, raw_win_args: Option<str> = .None }	Configuration for `Pty.spawn`.	pkg/pty/pty_tests.blood:9
+fn		pty.SpawnOptions.new	177	fn SpawnOptions.new(size: WinSize) -> SpawnOptions	Creates `SpawnOptions` with inherited working directory and environment at `size`.	pkg/pty/pty_tests.blood:143
+service		pty.PtySys	190	extern service PtySys	Lets Blood call 47 functions written in C: `spawn`, `resize`, `line_mode`, `signal`, `try_wait` and 42 more. Code that calls them says `needs { PtySys }`.	pkg/pty/pty_tests.blood:5
+op		pty.PtySys.spawn	192	fn spawn(argv: [u8], cwd: [u8], env: [u8], unset: [u8], clear_env: i32, size_cells: u32, size_pixels: u32, mut out_fd: i32, mut out_pid: i32) -> i32	Calls the C function `blood_pty_spawn`.	
+op		pty.PtySys.resize	204	fn resize(fd: i32, size_cells: u32, size_pixels: u32) -> i32	Calls the C function `blood_pty_resize`.	
+op		pty.PtySys.line_mode	206	fn line_mode(fd: i32) -> i32	Calls the C function `blood_pty_line_mode`.	pkg/pty/pty_tests.blood:923
+op		pty.PtySys.signal	208	fn signal(pid: i32, sig_tag: i32, mut out_exited: i32, mut out_kind: i32, mut out_val: u32) -> i32	Calls the C function `blood_pty_signal`.	pkg/pty/pty_tests.blood:808
+op		pty.PtySys.try_wait	216	fn try_wait(pid: i32, mut out_kind: i32, mut out_val: u32) -> i32	Calls the C function `blood_pty_try_wait`.	
+op		pty.PtySys.reap	218	fn reap(pid: i32, force: i32, grace_ms: i32, mut out_kind: i32, mut out_val: u32) -> i32	Calls the C function `blood_pty_reap`.	
+op		pty.PtySys.test_pgrp_set_probe	220	fn test_pgrp_set_probe() -> i32	Calls the C function `blood_pty_test_pgrp_set_probe`.	pkg/pty/pty_tests.blood:1016
+op		pty.PtySys.win_get_last_error	226	fn win_get_last_error() -> u32	Windows ConPTY ops (`kernel32.dll`), infallible (`GetLastError` translates on failure). LLVM parameter/return shapes match `std.rt.WinKernelSys`, `std.WinProcSys`, `std.rt.WinRtSys`, and `C_RT_SIGS` so single-shard Windows builds never hit conflicting declarations. Calls the C function `GetLastError`.	pkg/pty/win_conpty.blood:507
+op		pty.PtySys.win_set_last_error	228	fn win_set_last_error(code: u32)	Calls the C function `SetLastError`.	pkg/pty/win_conpty.blood:802
+op		pty.PtySys.win_get_current_process_id	230	fn win_get_current_process_id() -> u32	Calls the C function `GetCurrentProcessId`.	pkg/pty/win_conpty.blood:641
+op		pty.PtySys.win_get_tick_count64	232	fn win_get_tick_count64() -> u64	Calls the C function `GetTickCount64`.	pkg/pty/win_conpty.blood:1005
+op		pty.PtySys.win_close_handle	234	fn win_close_handle(handle: u64) -> i32	Calls the C function `CloseHandle`.	pkg/pty/win_conpty.blood:499
+op		pty.PtySys.win_set_handle_information	236	fn win_set_handle_information(handle: u64, mask: u32, flags: u32) -> i32	Calls the C function `SetHandleInformation`.	pkg/pty/win_conpty.blood:785
+op		pty.PtySys.win_wait_for_single_object	238	fn win_wait_for_single_object(handle: u64, timeout_ms: u32) -> u32	Calls the C function `WaitForSingleObject`.	pkg/pty/win_conpty.blood:746
+op		pty.PtySys.win_sleep	240	fn win_sleep(ms: u32)	Calls the C function `Sleep`.	pkg/pty/win_conpty.blood:1125
+op		pty.PtySys.win_create_event_w	242	fn win_create_event_w(sec: Option<WinPtr>, manual_reset: i32, initial_state: i32, name: Option<WinPtr>) -> u64	Calls the C function `CreateEventW`.	pkg/pty/win_conpty.blood:779
+op		pty.PtySys.win_reset_event	244	fn win_reset_event(h_event: u64) -> i32	Calls the C function `ResetEvent`.	pkg/pty/win_conpty.blood:1215
+op		pty.PtySys.win_create_pipe	246	fn win_create_pipe(mut read_pipe: u64, mut write_pipe: u64, attrs: Option<WinPtr>, size: u32) -> i32	Calls the C function `CreatePipe`.	pkg/pty/win_conpty.blood:774
+op		pty.PtySys.win_create_named_pipe_w	248	fn win_create_named_pipe_w(@ptr name: [u16], open_mode: u32, pipe_mode: u32, max_instances: u32, out_buf_size: u32, in_buf_size: u32, default_timeout: u32, sec_attrs: Option<WinPtr>) -> u64	Calls the C function `CreateNamedPipeW`.	pkg/pty/win_conpty.blood:645
+op		pty.PtySys.win_create_file_w	259	fn win_create_file_w(@ptr path: [u16], desired_access: u32, share_mode: u32, sec_attrs: Option<WinPtr>, creation_disp: u32, flags_and_attrs: u32, template_file: u64) -> u64	Calls the C function `CreateFileW`.	pkg/pty/win_conpty.blood:663
+op		pty.PtySys.win_create_pseudo_console	269	fn win_create_pseudo_console(size: u32, h_input: u64, h_output: u64, flags: u32, mut h_pc: u64) -> i32	Calls the C function `CreatePseudoConsole`.	pkg/pty/win_conpty.blood:790
+op		pty.PtySys.win_resize_pseudo_console	271	fn win_resize_pseudo_console(h_pc: u64, size: u32) -> i32	Calls the C function `ResizePseudoConsole`.	pkg/pty/win_conpty.blood:1351
+op		pty.PtySys.win_close_pseudo_console	273	fn win_close_pseudo_console(h_pc: u64)	Calls the C function `ClosePseudoConsole`.	pkg/pty/win_conpty.blood:762
+op		pty.PtySys.win_init_attr_list	275	fn win_init_attr_list(list_ptr: Option<WinPtr>, count: u32, flags: u32, mut size: u64) -> i32	Calls the C function `InitializeProcThreadAttributeList`.	pkg/pty/win_conpty.blood:803
+op		pty.PtySys.win_update_attr	277	fn win_update_attr(list_ptr: Option<WinPtr>, flags: u32, attr: u64, val_ptr: Option<WinPtr>, cb_size: u64, prev: Option<WinPtr>, ret_size: Option<WinPtr>) -> i32	Calls the C function `UpdateProcThreadAttribute`.	pkg/pty/win_conpty.blood:820
+op		pty.PtySys.win_delete_attr_list	287	fn win_delete_attr_list(list_ptr: Option<WinPtr>)	Calls the C function `DeleteProcThreadAttributeList`.	pkg/pty/win_conpty.blood:752
+op		pty.PtySys.win_create_job_object_w	289	fn win_create_job_object_w(attrs: Option<WinPtr>, name: Option<WinPtr>) -> u64	Calls the C function `CreateJobObjectW`.	pkg/pty/win_conpty.blood:833
+op		pty.PtySys.win_set_information_job_object	291	fn win_set_information_job_object(h_job: u64, info_class: u32, @ptr info: [u64], info_len: u32) -> i32	Calls the C function `SetInformationJobObject`.	pkg/pty/win_conpty.blood:841
+op		pty.PtySys.win_assign_process_to_job_object	293	fn win_assign_process_to_job_object(h_job: u64, h_process: u64) -> i32	Calls the C function `AssignProcessToJobObject`.	pkg/pty/win_conpty.blood:881
+op		pty.PtySys.win_terminate_job_object	295	fn win_terminate_job_object(h_job: u64, exit_code: u32) -> i32	Calls the C function `TerminateJobObject`.	pkg/pty/win_conpty.blood:1362
+op		pty.PtySys.win_create_process_w	297	fn win_create_process_w(@ptr app_name: Option<[u16]>, @ptr mut cmd_line: [u16], proc_attrs: Option<WinPtr>, thread_attrs: Option<WinPtr>, inherit_handles: i32, creation_flags: u32, @ptr env_block: Option<[u16]>, @ptr cur_dir: Option<[u16]>, @ptr startup_info: [u64], mut proc_info: WinProcessInfo) -> i32	Calls the C function `CreateProcessW`.	pkg/pty/win_conpty.blood:859
+op		pty.PtySys.win_get_file_attributes_w	310	fn win_get_file_attributes_w(@ptr path: [u16]) -> u32	Calls the C function `GetFileAttributesW`.	pkg/pty/win_conpty.blood:582
+op		pty.PtySys.win_resume_thread	312	fn win_resume_thread(h_thread: u64) -> u32	Calls the C function `ResumeThread`.	pkg/pty/win_conpty.blood:884
+op		pty.PtySys.win_get_exit_code_process	314	fn win_get_exit_code_process(h_process: u64, mut exit_code: u32) -> i32	Calls the C function `GetExitCodeProcess`.	pkg/pty/win_conpty.blood:1425
+op		pty.PtySys.win_terminate_process	316	fn win_terminate_process(h_process: Option<WinPtr>, exit_code: u32) -> i32	Calls the C function `TerminateProcess`.	pkg/pty/win_conpty.blood:745
+op		pty.PtySys.win_read_file	318	fn win_read_file(handle: Option<WinPtr>, @ptr mut buf: [u8], to_read: u32, mut bytes_read: Option<WinU32Out>, overlapped: Option<WinPtr>) -> i32	Calls the C function `ReadFile`.	pkg/pty/win_conpty.blood:934
+op		pty.PtySys.win_write_file	326	fn win_write_file(handle: Option<WinPtr>, @ptr buf: [u8], to_write: u32, mut bytes_written: Option<WinU32Out>, @ptr mut overlapped: [u64]) -> i32	Calls the C function `WriteFile`.	pkg/pty/win_conpty.blood:1222
+op		pty.PtySys.win_get_overlapped_result	334	fn win_get_overlapped_result(h_file: u64, @ptr mut overlapped: [u64], mut transferred: u32, wait: i32) -> i32	Calls the C function `GetOverlappedResult`.	pkg/pty/win_conpty.blood:1170
+op		pty.PtySys.win_cancel_io_ex	341	fn win_cancel_io_ex(h_file: u64, @ptr mut overlapped: [u64]) -> i32	Calls the C function `CancelIoEx`.	pkg/pty/win_conpty.blood:1165
+op		pty.PtySys.win_peek_named_pipe	346	fn win_peek_named_pipe(h_pipe: u64, buf: Option<WinPtr>, buf_size: u32, bytes_read: Option<WinPtr>, mut total_avail: u32, bytes_left: Option<WinPtr>) -> i32	Calls the C function `PeekNamedPipe`.	pkg/pty/win_conpty.blood:969
+op		pty.PtySys.win_get_process_heap	355	fn win_get_process_heap() -> u64	Calls the C function `GetProcessHeap`.	pkg/pty/win_conpty.blood:807
+op		pty.PtySys.win_heap_alloc	357	fn win_heap_alloc(h_heap: u64, flags: u32, bytes: u64) -> Option<WinPtr> = "HeapAlloc"	Calls the C function `win_heap_alloc`.	pkg/pty/win_conpty.blood:811
+op		pty.PtySys.win_heap_free	359	fn win_heap_free(h_heap: u64, flags: u32, mem: Option<WinPtr>) -> i32	Calls the C function `HeapFree`.	pkg/pty/win_conpty.blood:755
+op		pty.PtySys.win_get_environment_strings_w	361	fn win_get_environment_strings_w() -> Option<WinPtr> = "GetEnvironmentStringsW"	Calls the C function `win_get_environment_strings_w`.	pkg/pty/win_conpty.blood:515
+op		pty.PtySys.win_free_environment_strings_w	363	fn win_free_environment_strings_w(block: Option<WinPtr>) -> i32	Calls the C function `FreeEnvironmentStringsW`.	pkg/pty/win_conpty.blood:520
+op		pty.PtySys.win_lstrlen_w	365	fn win_lstrlen_w(s: Option<WinPtr>) -> i32	Calls the C function `lstrlenW`.	pkg/pty/win_conpty.blood:525
+op		pty.PtySys.win_wide_to_utf8	367	fn win_wide_to_utf8(code_page: u32, flags: u32, wide_str: Option<WinPtr>, cch_wide: i32, @ptr mut mb_str: Option<[u8]>, cb_mb: i32, default_char: Option<WinPtr>, used_default: Option<WinPtr>) -> i32	Calls the C function `WideCharToMultiByte`.	pkg/pty/win_conpty.blood:527
+struct		pty.Pty	399	struct Pty { .. }	Owned handle to a spawned child attached to a pseudo-terminal. Consume via `Pty.close(move p)` or `Pty.kill_and_close(move p)`.	pkg/pty/pty_tests.blood:5
+fn		pty.Pty.spawn	579	fn Pty.spawn(program: str, args: [str], options: SpawnOptions) -> Pty needs { PtySys } fails { std.sys.IoError }	Spawns `program` attached to a fresh pseudo-terminal configured by `options`.	pkg/pty/pty_tests.blood:11
+fn		pty.Pty.read_some	655	fn Pty.read_some(mut p: Pty, mut into: std.bytes.Bytes) -> u64 needs { PtySys, std.os.Libc } fails { std.sys.IoError }	Appends one read from the PTY into `into`, retrying `EINTR` and returning the byte count.	
+fn		pty.Pty.read_within	681	fn Pty.read_within(mut p: Pty, mut into: std.bytes.Bytes, timeout: std.time.Duration) -> u64 needs { PtySys, std.os.Libc } fails { std.sys.IoError }	Like `Pty.read_some`, waiting at most `timeout` for readable bytes or hangup. Non-positive durations poll once. Fails `IoKind.TimedOut` on timeout without modifying `into`; returns `0` on EOF and marks `Pty.is_eof` true.	
+fn		pty.Pty.write_some	747	fn Pty.write_some(mut p: Pty, bytes: [u8]) -> u64 needs { PtySys, std.os.Libc } fails { std.sys.IoError }	Performs one write attempt of `bytes` to the PTY input, returning the exact byte count accepted (`0` when `bytes` is empty).	
+fn		pty.Pty.write_all	773	fn Pty.write_all(mut p: Pty, bytes: [u8]) needs { PtySys, std.os.Libc } fails { std.sys.IoError }	Writes every byte of `bytes` to the PTY input, retrying partial writes and `EINTR`.	
+fn		pty.Pty.resize	802	fn Pty.resize(p: Pty, size: WinSize) needs { PtySys } fails { std.sys.IoError }	Updates the PTY window size (`TIOCSWINSZ` on POSIX, `ResizePseudoConsole` on Windows).	
+fn		pty.Pty.signal	831	fn Pty.signal(mut p: Pty, sig: Signal) needs { PtySys } fails { std.sys.IoError }	Delivers `sig` to the running child without closing the PTY.	pkg/pty/pty_tests.blood:538
+fn		pty.Pty.try_wait	871	fn Pty.try_wait(mut p: Pty) -> Option<ExitStatus> needs { PtySys }	Checks without blocking whether the child has exited.	
+fn		pty.Pty.is_eof	904	fn Pty.is_eof(p: Pty) -> bool	Returns `true` once `read_some` or `read_within` has observed end of file.	
+fn		pty.Pty.line_mode	913	fn Pty.line_mode(p: Pty) -> LineMode needs { PtySys }	Queries the current line-discipline canonical and echo mode of `p`.	
+fn		pty.Pty.echo_state	939	fn Pty.echo_state(p: Pty) -> EchoState needs { PtySys }	Queries the current line-discipline echo state of `p`, derived from `Pty.line_mode`.	
+fn		pty.Pty.wait_handle	951	fn Pty.wait_handle(p: Pty) -> WaitHandle	Returns the borrowed platform-native handle (`PosixFd` on POSIX, pollable for read readiness; `WindowsPipe` on Windows, a raw synchronous anonymous ConPTY output pipe handle for `PeekNamedPipe`, NOT waitable with `WaitForSingleObject`). Remains owned by `p` until `close` or `kill_and_close`.	
+fn		pty.Pty.process_id	959	fn Pty.process_id(p: Pty) -> ProcessId	Returns the sealed OS process ID of the spawned child.	
+fn		pty.Pty.close	1064	fn Pty.close(move p: Pty) -> ExitStatus needs { PtySys, std.os.Libc }	Closes the PTY gracefully and returns the child's `ExitStatus`.	pkg/pty/pty_tests.blood:489
+fn		pty.Pty.kill_and_close	1086	fn Pty.kill_and_close(move p: Pty) -> ExitStatus needs { PtySys, std.os.Libc }	Force-terminates the child (if still running), closes the PTY, and returns its `ExitStatus`.	pkg/pty/pty_tests.blood:6
+> pkg/pty/win_conpty.blood
+namespace		pty	26	namespace pty	Pure-Blood Windows ConPTY backend for `pkg/pty` (`std.os.target() is .Windows`).	

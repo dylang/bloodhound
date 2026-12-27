@@ -1,0 +1,311 @@
+> pkg/pg/codec.blood
+namespace		pg	2	namespace pg	Text-format PostgreSQL value codecs shared with higher-level adapters.	
+fn		pg.encode_bool	5	fn encode_bool(v: bool) -> str	Encodes a boolean in PostgreSQL text format (`"t"` or `"f"`).	pkg/pg/prop_tests.blood:961
+fn		pg.decode_bool	8	fn decode_bool(s: str) -> bool fails { Error }	Decodes a PostgreSQL text-format boolean (`"t"` or `"f"`).	pkg/pg/prop_tests.blood:961
+fn		pg.decode_i16	15	fn decode_i16(s: str) -> i16 fails { Error }	Decodes a PostgreSQL text-format 16-bit signed integer.	pkg/pg/prop_tests.blood:965
+fn		pg.decode_i32	23	fn decode_i32(s: str) -> i32 fails { Error }	Decodes a PostgreSQL text-format 32-bit signed integer.	pkg/pg/prop_tests.blood:968
+fn		pg.decode_i64	31	fn decode_i64(s: str) -> i64 fails { Error }	Decodes a PostgreSQL text-format 64-bit signed integer.	pkg/pg/prop_tests.blood:971
+fn		pg.decode_f32	39	fn decode_f32(s: str) -> f32 fails { Error }	Decodes a PostgreSQL text-format 32-bit float (including `NaN`, `Infinity`, `-Infinity`).	pkg/pg/prop_tests.blood:943
+fn		pg.decode_f64	46	fn decode_f64(s: str) -> f64 fails { Error }	Decodes a PostgreSQL text-format 64-bit float (including `NaN`, `Infinity`, `-Infinity`).	pkg/pg/prop_tests.blood:946
+fn		pg.encode_bytea_hex	53	fn encode_bytea_hex(data: [u8]) -> str	Encodes `data` in PostgreSQL hex `bytea` format (`\x` followed by lowercase hex digits).	pkg/pg/prop_tests.blood:1015
+fn		pg.decode_bytea_hex	60	fn decode_bytea_hex(s: str) -> Vec<u8> fails { Error }	Decodes PostgreSQL hex `bytea` text (`\x...`). Rejects missing prefix, odd length, or non-hex.	pkg/pg/prop_tests.blood:1018
+fn		pg.decode_bytea_text	81	fn decode_bytea_text(s: str) -> Vec<u8> fails { Error }	Decodes PostgreSQL text-format `bytea` in either hex (`\x...`) or legacy octal/text format.	pkg/pg/prop_tests.blood:1019
+fn		pg.encode_text_array	198	fn encode_text_array(items: [Option<str>]) -> str	Encodes a slice of nullable strings as a 1-D PostgreSQL `text[]` literal.	pkg/pg/prop_tests.blood:1133
+fn		pg.decode_text_array	300	fn decode_text_array(s: str) -> Vec<Option<str>> fails { Error }	Decodes a 1-D PostgreSQL `text[]` literal, distinguishing unquoted `NULL` from quoted `"NULL"`. Accepts optional explicit 1-D dimension bounds (`[lb:ub]=` or `[n]=`), validating the element count and discarding the lower bound.	pkg/pg/prop_tests.blood:1134
+fn		pg.encode_int_array	455	fn encode_int_array(items: [i64]) -> str	Encodes a slice of signed 64-bit integers as a 1-D PostgreSQL integer array literal.	pkg/pg/prop_tests.blood:1142
+fn		pg.decode_int_array	483	fn decode_int_array(s: str) -> Vec<i64> fails { Error }	Decodes a 1-D PostgreSQL integer array literal (`{1,-2,3}`), rejecting `NULL` elements. Accepts optional explicit 1-D dimension bounds (`[lb:ub]=` or `[n]=`), validating the element count and discarding the lower bound.	pkg/pg/prop_tests.blood:1143
+> pkg/pg/config.blood
+namespace		pg	2	namespace pg	Connection configuration and PostgreSQL URI (`postgres://` / `postgresql://`) parsing.	
+enum		pg.SslMode	12	enum SslMode { Disable, Prefer, Require, VerifyFull }	TLS negotiation policy for opening a PostgreSQL connection.	pkg/pg/conn_tests.blood:1086
+variant		pg.SslMode.Disable	13	SslMode.Disable	One of the 4 values that `SslMode` can be.	
+variant		pg.SslMode.Prefer	14	SslMode.Prefer	One of the 4 values that `SslMode` can be.	
+variant		pg.SslMode.Require	15	SslMode.Require	One of the 4 values that `SslMode` can be.	pkg/pg/conn_tests.blood:1087
+variant		pg.SslMode.VerifyFull	16	SslMode.VerifyFull	One of the 4 values that `SslMode` can be.	pkg/pg/conn_tests.blood:1086
+enum		pg.PrepareMode	21	enum PrepareMode { Auto, None }	Prepared-statement caching policy for extended-query calls.	pkg/sql/pg/sql_pg_tests.blood:2802
+variant		pg.PrepareMode.Auto	22	PrepareMode.Auto	One of the 2 values that `PrepareMode` can be.	
+variant		pg.PrepareMode.None	23	PrepareMode.None	One of the 2 values that `PrepareMode` can be.	
+struct		pg.Config	28	struct Config { host: str, port: u16 = 5432u16, user: str, password: str = "", database: str, sslmode: SslMode = .Prefer, application_name: str = "", options: str = "", connect_timeout_ms: u64 = 10_000u64, max_cached_stmts: u64 = 128u64, max_queued_notifications: u64 = 1024u64, .. }	Parameters controlling a PostgreSQL client connection. `std.Show` always redacts `password` as `"<REDACTED>"`.	pkg/pg/conn_tests.blood:132
+fn		pg.validate_config	135	fn validate_config(config: Config) fails { Error }	Validates a `Config` before dialing or sending a `StartupMessage`.	pkg/pg/scram_config_tests.blood:390
+fn		pg.Config.from_url	189	fn Config.from_url(url: str) -> Config fails { Error }	Parses a `postgres://` or `postgresql://` connection URI into a validated `Config`.	pkg/pg/scram_config_tests.blood:96
+> pkg/pg/conn/io.blood
+namespace		pg	2	namespace pg	Identifier/literal quoting, cache-key helpers, buffered flush/read framing, and deadline I/O.	
+fn		pg.quote_ident	49	fn quote_ident(ident: str) -> str fails { Error }	Quotes and validates a PostgreSQL identifier (for `LISTEN`, `UNLISTEN`, `NOTIFY`, `SAVEPOINT`). Rejects empty identifiers, embedded NUL bytes, and ASCII control characters, wrapping the result in double quotes with any embedded `"` doubled.	pkg/pg/conn_tests.blood:1162
+fn		pg.quote_literal	104	fn quote_literal(s: str) -> str fails { Error }	Quotes a PostgreSQL string literal (rejecting embedded NUL bytes). Uses `E'...'` with doubled backslashes when `\` is present so quoting stays safe regardless of `standard_conforming_strings`, and plain `'...'` otherwise; embedded `'` is always doubled.	pkg/pg/conn_tests.blood:1167
+> pkg/pg/conn/startup_exec.blood
+namespace		pg	2	namespace pg	Startup/SCRAM/SSL handshake and extended-query prepared-statement lookup and execution.	
+> pkg/pg/conn.blood
+namespace		pg	4	namespace pg	Buffered PostgreSQL v3.0 client connection with optional TLS 1.3 (`SSLRequest`), startup auth, framing synchronization, bounded async queues, `LISTEN`/`NOTIFY`, and collision-checked implicit prepared-statement caching.	
+fn		pg.Param.text	11	fn Param.text(s: str) -> Param	Constructs a text-encoded `Param` with `UNSPECIFIED` OID.	pkg/pg/conn_tests.blood:485
+fn		pg.Param.null	16	fn Param.null() -> Param	Constructs a `NULL` `Param` with `UNSPECIFIED` OID.	pkg/pg/conn_tests.blood:410
+fn		pg.Param.ext	21	fn Param.ext(oid: u32, binary: bool, move bytes: Option<Vec<u8>>) -> Param	Constructs a `Param` with an explicit type OID, format flag, and raw payload bytes.	pkg/pg/conn_tests.blood:410
+struct		pg.QueryResult	27	struct QueryResult { fields: Vec<FieldDesc>, rows: Vec<Vec<Option<Vec<u8>>>>, rows_affected: i64, command_tag: str }	Single result set returned by `Conn.simple_query`, `Conn.query`, or `PipelineResult.Query`.	pkg/pg/conn_tests.blood:366
+struct		pg.Conn	287	linear struct Conn { CachedStmt>, .. }	Live PostgreSQL v3.0 connection. Linear: callers must release it with `Conn.close`.	pkg/pg/conn_tests.blood:143
+fn		pg.Conn.tx_status	311	fn Conn.tx_status(c: Conn) -> TxStatus	Current transaction status reported by the server's latest `ReadyForQuery`.	
+fn		pg.Conn.is_closed	314	fn Conn.is_closed(c: Conn) -> bool	True once the connection hit an unrecoverable I/O or protocol framing failure.	
+fn		pg.Conn.is_tls	317	fn Conn.is_tls(c: Conn) -> bool	True when the connection was upgraded to TLS 1.3 via `SSLRequest`.	
+fn		pg.Conn.server_param	320	fn Conn.server_param(c: Conn, name: str) -> Option<str>	Looks up a server runtime parameter received via `ParameterStatus` (such as `server_version`).	
+fn		pg.Conn.backend_pid	325	fn Conn.backend_pid(c: Conn) -> u32	Backend process ID reported by `BackendKeyData` (`0` if not received).	
+fn		pg.Conn.cached_stmt_count	328	fn Conn.cached_stmt_count(c: Conn) -> u64	Number of prepared statements currently retained in the connection cache.	
+fn		pg.Conn.dropped_notices	331	fn Conn.dropped_notices(c: Conn) -> u64	Number of `NoticeResponse` entries dropped because the queue count or byte limit was reached.	
+fn		pg.Conn.dropped_notifications	334	fn Conn.dropped_notifications(c: Conn) -> u64	Number of `NotificationResponse` entries dropped because the queue count or byte limit was reached.	
+fn		pg.Conn.dropped_params	337	fn Conn.dropped_params(c: Conn) -> u64	Number of `ParameterStatus` entries dropped because the server parameter count or byte limit was reached.	
+fn		pg.Conn.clear_stmt_cache	341	fn Conn.clear_stmt_cache(mut c: Conn)	Clears all cached prepared statements and queues server-side `Close` frames to be flushed on the next extended-query batch outside a failed transaction.	
+fn		pg.Conn.drain_notices	372	fn Conn.drain_notices(mut c: Conn) -> Vec<ServerError>	Returns and clears all queued `NoticeResponse` messages in FIFO order.	
+fn		pg.Conn.drain_notifications	381	fn Conn.drain_notifications(mut c: Conn) -> Vec<Notification>	Returns and clears all queued `NotificationResponse` messages in FIFO order.	
+fn		pg.Conn.listen	390	fn Conn.listen(mut c: Conn, channel: str) needs { std.sys.Net, std.sys.Poll } fails { Error }	Subscribes this session to `channel` via `LISTEN "channel"`.	
+fn		pg.Conn.unlisten	396	fn Conn.unlisten(mut c: Conn, channel: str) needs { std.sys.Net, std.sys.Poll } fails { Error }	Unsubscribes this session from `channel` via `UNLISTEN "channel"`.	
+fn		pg.Conn.unlisten_all	402	fn Conn.unlisten_all(mut c: Conn) needs { std.sys.Net, std.sys.Poll } fails { Error }	Unsubscribes this session from all channels via `UNLISTEN *`.	
+fn		pg.Conn.notify	407	fn Conn.notify(mut c: Conn, channel: str, payload: str) needs { std.sys.Net, std.sys.Poll } fails { Error }	Sends a notification on `channel` with `payload` via `NOTIFY "channel", 'payload'`.	
+fn		pg.Conn.check_idle	437	fn Conn.check_idle(mut c: Conn) -> bool needs { std.sys.Net, std.sys.Poll }	Performs a bounded, best-effort non-blocking liveness check on an idle connection without sending a query.	
+fn		pg.Conn.poll_notification	494	fn Conn.poll_notification(mut c: Conn) -> Option<Notification> needs { std.sys.Net, std.sys.Poll } fails { Error }	Returns the next pending notification without blocking when no complete frame is available.	
+fn		pg.connect	541	fn connect(config: Config) -> Conn needs { std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots } fails { Error }	Dials a PostgreSQL server using `config`, performs `SSLRequest` / TLS 1.3 upgrade according to `config.sslmode` (loading system trust roots on demand via `std.sys.TlsRoots`), and completes the startup and authentication handshake.	pkg/sql/pg/pool.blood:396
+fn		pg.connect_with_roots	550	fn connect_with_roots(config: Config, move roots: tls.TrustStore) -> Conn needs { std.sys.Net, std.sys.Dns, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error }	Dials a PostgreSQL server using `config` and an explicit `tls.TrustStore` (no `std.sys.TlsRoots`).	pkg/sql/pg/pool.blood:393
+fn		pg.connect_with_stream	561	fn connect_with_stream(config: Config, move stream: TcpTransport) -> Conn needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random, std.sys.TlsRoots } fails { Error }	Runs `SSLRequest` negotiation (loading `tls.TrustStore.system()` only when the server replies `'S'`) and the PostgreSQL startup handshake over an already-open `TcpTransport`. Always closes `stream` on error so the underlying descriptor cannot leak.	pkg/pg/conn_tests.blood:169
+fn		pg.connect_with_stream_roots	594	fn connect_with_stream_roots(config: Config, move stream: TcpTransport, move roots: tls.TrustStore) -> Conn needs { std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Random } fails { Error }	Runs `SSLRequest` negotiation using an explicit `tls.TrustStore` and the PostgreSQL startup handshake over an already-open `TcpTransport`. Always closes `stream` on error.	pkg/pg/conn_tests.blood:1042
+fn		pg.Conn.close	609	fn Conn.close(move c: Conn) needs { std.sys.Net, std.sys.Poll }	Sends `Terminate` (`'X'`) when the connection is still healthy and closes the transport.	
+fn		pg.Conn.simple_query	620	fn Conn.simple_query(mut c: Conn, sql: str) -> Vec<QueryResult> needs { std.sys.Net, std.sys.Poll } fails { Error }	Executes one or more SQL statements via the simple query protocol (`'Q'`). Always drains messages until `ReadyForQuery` so framing remains synchronized after errors.	
+fn		pg.Conn.exec	678	fn Conn.exec(mut c: Conn, sql: str, params: [Param], stmt_id: u64, prepare: PrepareMode) -> i64 needs { std.sys.Net, std.sys.Poll } fails { Error }	Executes a parameterized statement via the extended query protocol and returns `rows_affected`.	
+fn		pg.Conn.query	687	fn Conn.query(mut c: Conn, sql: str, params: [Param], stmt_id: u64, prepare: PrepareMode) -> QueryResult needs { std.sys.Net, std.sys.Poll } fails { Error }	Executes a parameterized query via the extended query protocol and returns its `QueryResult`.	
+> pkg/pg/copy.blood
+namespace		pg	2	namespace pg	PostgreSQL `COPY OUT` and `COPY IN` streaming sub-protocol helpers.	
+fn		pg.Conn.copy_out	120	fn Conn.copy_out(mut c: Conn, sql: str, on_chunk: |[u8]| -> () from { on_chunk } fails E) -> u64 needs { std.sys.Net, std.sys.Poll } fails { Error, E }	Streams a `COPY ... TO STDOUT` statement, invoking `on_chunk` for each `CopyData` payload. Returns the row count parsed from `CommandComplete` (`0` if absent).	
+fn		pg.Conn.copy_out_chunks	152	fn Conn.copy_out_chunks(mut c: Conn, sql: str) -> Vec<Vec<u8>> needs { std.sys.Net, std.sys.Poll } fails { Error }	Executes a `COPY ... TO STDOUT` statement and returns all `CopyData` chunks collected in memory.	
+struct		pg.CopyIn	189	linear struct CopyIn { .. }	Linear push-style handle for an active `COPY ... FROM STDIN` stream. Owns `Conn` so callers cannot interleave queries mid-COPY; consume via `CopyIn.finish` or `CopyIn.abort` to reclaim the `Conn`.	pkg/pg/copy_pipeline_tests.blood:229
+enum		pg.CopyInOpen	195	enum CopyInOpen { Opened { writer: CopyIn }, Failed { conn: Conn, error: Error } }	Outcome of `CopyIn.open`, always returning the linear `Conn` on error.	pkg/pg/copy_pipeline_tests.blood:230
+variant		pg.CopyInOpen.Opened	196	CopyInOpen.Opened { writer: CopyIn }	One of the 2 values that `CopyInOpen` can be.	pkg/pg/copy_pipeline_tests.blood:230
+variant		pg.CopyInOpen.Failed	197	CopyInOpen.Failed { conn: Conn, error: Error }	One of the 2 values that `CopyInOpen` can be.	pkg/pg/copy_pipeline_tests.blood:259
+fn		pg.CopyIn.open	201	fn CopyIn.open(move c: Conn, sql: str) -> CopyInOpen needs { std.sys.Net, std.sys.Poll }	Starts a `COPY ... FROM STDIN` session, taking ownership of `c` into a `CopyIn` handle.	pkg/pg/copy_pipeline_tests.blood:229
+fn		pg.CopyIn.write	213	fn CopyIn.write(mut w: CopyIn, data: [u8]) needs { std.sys.Net, std.sys.Poll } fails { Error }	Writes `data` as one or more `CopyData` (`'d'`) frames to the active `COPY IN` stream.	
+fn		pg.CopyIn.finish	225	fn CopyIn.finish(move w: CopyIn) -> (Conn, Result<u64, Error>) needs { std.sys.Net, std.sys.Poll }	Finishes `w` by sending `CopyDone` (`'c'`) and draining to `ReadyForQuery`, returning `Conn`.	
+fn		pg.CopyIn.abort	240	fn CopyIn.abort(move w: CopyIn, reason: str) -> Conn needs { std.sys.Net, std.sys.Poll }	Aborts `w` by sending `CopyFail` (`'f'`) (unless an I/O error already closed the connection) and draining to `ReadyForQuery`, returning `Conn`.	
+fn		pg.Conn.copy_in	257	fn Conn.copy_in(mut c: Conn, sql: str, next_chunk: |mut Vec<u8>| -> bool from { next_chunk } fails E) -> u64 needs { std.sys.Net, std.sys.Poll } fails { Error, E }	Runs a streaming `COPY ... FROM STDIN` statement without buffering the whole payload.	
+fn		pg.Conn.copy_in_chunks	291	fn Conn.copy_in_chunks(mut c: Conn, sql: str, chunks: [Vec<u8>]) -> u64 needs { std.sys.Net, std.sys.Poll } fails { Error }	Runs a `COPY ... FROM STDIN` statement by sending each slice in `chunks` as `CopyData`, then `CopyDone`, returning the row count from `CommandComplete`.	
+> pkg/pg/error.blood
+namespace		pg	2	namespace pg	Structured PostgreSQL server diagnostics and client error taxonomy.	
+struct		pg.ServerError	6	struct ServerError { severity: str = "", code: str = "", message: str = "", detail: str = "", hint: str = "", position: u32 = 0u32, schema: str = "", table: str = "", column: str = "", constraint: str = "" }	Fields decoded from a PostgreSQL `ErrorResponse` (`'E'`) or `NoticeResponse` (`'N'`).	pkg/pg/conn_tests.blood:374
+fn		pg.ServerError.is_unique	20	fn ServerError.is_unique(e: ServerError) -> bool	True when the SQLSTATE is `23505` (`unique_violation`).	
+fn		pg.ServerError.is_foreign_key	23	fn ServerError.is_foreign_key(e: ServerError) -> bool	True when the SQLSTATE is `23503` (`foreign_key_violation`).	
+fn		pg.ServerError.is_not_null	26	fn ServerError.is_not_null(e: ServerError) -> bool	True when the SQLSTATE is `23502` (`not_null_violation`).	
+fn		pg.ServerError.is_check	29	fn ServerError.is_check(e: ServerError) -> bool	True when the SQLSTATE is `23514` (`check_violation`).	
+fn		pg.ServerError.is_serialization_failure	32	fn ServerError.is_serialization_failure(e: ServerError) -> bool	True when the SQLSTATE is `40001` (`serialization_failure`).	
+fn		pg.ServerError.is_deadlock	35	fn ServerError.is_deadlock(e: ServerError) -> bool	True when the SQLSTATE is `40P01` (`deadlock_detected`).	
+fn		pg.ServerError.is_invalid_password	38	fn ServerError.is_invalid_password(e: ServerError) -> bool	True when the SQLSTATE is `28P01` (`invalid_password`).	
+enum		pg.Error	42	enum Error { Config(str), Io(str), Protocol(str), Auth(str), Tls(str), Server(ServerError), Codec(str), Closed, Unsupported(str) }	Uniform error type returned by `pkg/pg` operations.	pkg/pg/conn_tests.blood:117
+variant		pg.Error.Config	43	Error.Config(str)	One of the 9 values that `Error` can be.	pkg/pg/conn_tests.blood:1909
+variant		pg.Error.Io	44	Error.Io(str)	One of the 9 values that `Error` can be.	pkg/pg/conn_tests.blood:2407
+variant		pg.Error.Protocol	45	Error.Protocol(str)	One of the 9 values that `Error` can be.	pkg/pg/scram_config_tests.blood:150
+variant		pg.Error.Auth	46	Error.Auth(str)	One of the 9 values that `Error` can be.	pkg/pg/scram_config_tests.blood:150
+variant		pg.Error.Tls	47	Error.Tls(str)	One of the 9 values that `Error` can be.	pkg/pg/conn_tests.blood:2390
+variant		pg.Error.Server	48	Error.Server(ServerError)	One of the 9 values that `Error` can be.	pkg/pg/scram_config_tests.blood:150
+variant		pg.Error.Codec	49	Error.Codec(str)	One of the 9 values that `Error` can be.	pkg/pg/scram_config_tests.blood:150
+variant		pg.Error.Closed	50	Error.Closed	One of the 9 values that `Error` can be.	pkg/pg/conn_tests.blood:1294
+variant		pg.Error.Unsupported	51	Error.Unsupported(str)	One of the 9 values that `Error` can be.	pkg/pg/scram_config_tests.blood:150
+> pkg/pg/oid.blood
+namespace		pg	2	namespace pg	Built-in PostgreSQL type OID constants used by wire framing and adapters.	
+const		pg.UNSPECIFIED	4	const UNSPECIFIED: u32 = 0u32		pkg/pg/prop_tests.blood:1118
+const		pg.BOOL	5	const BOOL: u32 = 16u32		pkg/sql/pg/sql_pg_tests.blood:1281
+const		pg.BYTEA	6	const BYTEA: u32 = 17u32		pkg/pg/prop_tests.blood:448
+const		pg.CHAR	7	const CHAR: u32 = 18u32		
+const		pg.INT8	8	const INT8: u32 = 20u32		pkg/sql/pg/sql_pg_tests.blood:318
+const		pg.INT2	9	const INT2: u32 = 21u32		pkg/sql/pg/sql_pg_tests.blood:1385
+const		pg.INT4	10	const INT4: u32 = 23u32		pkg/pg/conn_tests.blood:357
+const		pg.TEXT	11	const TEXT: u32 = 25u32		pkg/pg/conn_tests.blood:441
+const		pg.OID	12	const OID: u32 = 26u32		pkg/sql/pg/convert.blood:312
+const		pg.JSON	13	const JSON: u32 = 114u32		
+const		pg.FLOAT4	14	const FLOAT4: u32 = 700u32		pkg/sql/pg/sql_pg_tests.blood:1388
+const		pg.FLOAT8	15	const FLOAT8: u32 = 701u32		pkg/sql/pg/sql_pg_tests.blood:1389
+const		pg.BOOL_ARRAY	16	const BOOL_ARRAY: u32 = 1000u32		
+const		pg.BYTEA_ARRAY	17	const BYTEA_ARRAY: u32 = 1001u32		
+const		pg.INT2_ARRAY	18	const INT2_ARRAY: u32 = 1005u32		
+const		pg.INT4_ARRAY	19	const INT4_ARRAY: u32 = 1007u32		
+const		pg.TEXT_ARRAY	20	const TEXT_ARRAY: u32 = 1009u32		pkg/pg/types.blood:673
+const		pg.VARCHAR_ARRAY	21	const VARCHAR_ARRAY: u32 = 1015u32		
+const		pg.INT8_ARRAY	22	const INT8_ARRAY: u32 = 1016u32		pkg/pg/types.blood:638
+const		pg.FLOAT4_ARRAY	23	const FLOAT4_ARRAY: u32 = 1021u32		
+const		pg.FLOAT8_ARRAY	24	const FLOAT8_ARRAY: u32 = 1022u32		
+const		pg.VARCHAR	25	const VARCHAR: u32 = 1043u32		pkg/sql/pg/sql_pg_tests.blood:1390
+const		pg.DATE	26	const DATE: u32 = 1082u32		pkg/pg/types_tests.blood:65
+const		pg.TIME	27	const TIME: u32 = 1083u32		
+const		pg.TIMESTAMP	28	const TIMESTAMP: u32 = 1114u32		
+const		pg.TIMESTAMPTZ	29	const TIMESTAMPTZ: u32 = 1184u32		pkg/pg/types_tests.blood:124
+const		pg.INTERVAL	30	const INTERVAL: u32 = 1186u32		
+const		pg.NUMERIC	31	const NUMERIC: u32 = 1700u32		pkg/pg/types_tests.blood:161
+const		pg.UUID	32	const UUID: u32 = 2950u32		pkg/pg/types_tests.blood:40
+const		pg.UUID_ARRAY	33	const UUID_ARRAY: u32 = 2951u32		
+const		pg.JSONB	34	const JSONB: u32 = 3802u32		pkg/pg/types_tests.blood:11
+const		pg.JSONB_ARRAY	35	const JSONB_ARRAY: u32 = 3807u32		
+const		pg.INT4RANGE	36	const INT4RANGE: u32 = 3904u32		
+const		pg.NUMRANGE	37	const NUMRANGE: u32 = 3906u32		
+const		pg.TSRANGE	38	const TSRANGE: u32 = 3908u32		
+const		pg.TSTZRANGE	39	const TSTZRANGE: u32 = 3910u32		
+const		pg.DATERANGE	40	const DATERANGE: u32 = 3912u32		
+const		pg.INT8RANGE	41	const INT8RANGE: u32 = 3926u32		
+> pkg/pg/pipeline.blood
+namespace		pg	4	namespace pg	Extended-protocol pipelining: batches multiple `Parse`/`Bind`/`Describe`/`Execute` operations behind a single `Sync` (`'S'`) and interleaved flush, with PostgreSQL pipeline error recovery and statement-cache coherence.	
+struct		pg.Pipeline	16	linear struct Pipeline { .. }	Linear batch of extended-protocol operations executed in one network round-trip. Consume via `Conn.run_pipeline` or drop via `Pipeline.discard`.	pkg/pg/copy_pipeline_tests.blood:303
+enum		pg.PipelineResult	22	enum PipelineResult { Exec { rows_affected: i64 }, Query(QueryResult), Error(ServerError), Aborted }	Per-operation outcome returned by `Conn.run_pipeline` in submission order.	pkg/pg/copy_pipeline_tests.blood:309
+variant		pg.PipelineResult.Exec	23	PipelineResult.Exec { rows_affected: i64 }	One of the 4 values that `PipelineResult` can be.	
+variant		pg.PipelineResult.Query	24	PipelineResult.Query(QueryResult)	One of the 4 values that `PipelineResult` can be.	
+variant		pg.PipelineResult.Error	25	PipelineResult.Error(ServerError)	One of the 4 values that `PipelineResult` can be.	
+variant		pg.PipelineResult.Aborted	26	PipelineResult.Aborted	One of the 4 values that `PipelineResult` can be.	
+fn		pg.Pipeline.new	30	fn Pipeline.new() -> Pipeline	Creates an empty `Pipeline`.	pkg/pg/copy_pipeline_tests.blood:303
+fn		pg.Pipeline.len	33	fn Pipeline.len(p: Pipeline) -> u64	Number of queued operations in `p`.	
+fn		pg.Pipeline.is_empty	36	fn Pipeline.is_empty(p: Pipeline) -> bool	True when `p` contains no queued operations.	
+fn		pg.Pipeline.add_exec	39	fn Pipeline.add_exec(mut p: Pipeline, sql: str, move params: Vec<Param>)	Appends an unnamed statement execution (`stmt_id = 0`, `PrepareMode.None`).	
+fn		pg.Pipeline.add_query	44	fn Pipeline.add_query(mut p: Pipeline, sql: str, move params: Vec<Param>)	Appends an unnamed query (`stmt_id = 0`, `PrepareMode.None`).	
+fn		pg.Pipeline.add_exec_stmt	49	fn Pipeline.add_exec_stmt(mut p: Pipeline, sql: str, move params: Vec<Param>, stmt_id: u64, prepare: PrepareMode)	Appends a statement execution participating in `Conn`'s prepared-statement cache.	
+fn		pg.Pipeline.add_query_stmt	54	fn Pipeline.add_query_stmt(mut p: Pipeline, sql: str, move params: Vec<Param>, stmt_id: u64, prepare: PrepareMode)	Appends a query participating in `Conn`'s prepared-statement cache.	
+fn		pg.Pipeline.discard	64	fn Pipeline.discard(move p: Pipeline)	Discards an unexecuted `Pipeline` without touching any connection.	
+fn		pg.Conn.run_pipeline	439	fn Conn.run_pipeline(mut c: Conn, move p: Pipeline) -> Vec<PipelineResult> needs { std.sys.Net, std.sys.Poll } fails { Error }	Executes all operations in `p` in a single batch terminated by one `Sync` (`'S'`), interleaving non-blocking reads into `rx` (bounded by `Config.max_pipeline_rx_bytes`) while writing to avoid send/receive buffer deadlocks on large batches.	
+> pkg/pg/scram.blood
+namespace		pg	2	namespace pg	Pure-Blood RFC 5802 / RFC 7677 `SCRAM-SHA-256` client state machine.	
+const		pg.SCRAM_MAX_ITERATIONS	5	const SCRAM_MAX_ITERATIONS: u32 = 1_000_000u32	Upper bound on server-requested PBKDF2 iterations (guards against CPU exhaustion).	pkg/pg/scram_config_tests.blood:78
+struct		pg.ScramClient	77	struct ScramClient { .. }	Stateful client handshake for `SCRAM-SHA-256` (RFC 5802 / RFC 7677). Usernames and passwords are sent and hashed as UTF-8 bytes without RFC 4013 SASLprep (NFKC) normalization until `std` provides NFKC.	pkg/pg/scram_config_tests.blood:6
+fn		pg.ScramClient.client_first	86	fn ScramClient.client_first(nonce: str) -> (ScramClient, str) fails { Error }	Begins a `SCRAM-SHA-256` exchange with an empty SASL authorization/username (`n,,n=,r=<nonce>`), matching PostgreSQL's convention of using the `StartupMessage` user instead.	pkg/pg/scram_config_tests.blood:14
+fn		pg.ScramClient.client_first_with_user	91	fn ScramClient.client_first_with_user(user: str, nonce: str) -> (ScramClient, str) fails { Error }	Begins a `SCRAM-SHA-256` exchange with an explicit SASL username (`n,,n=<escaped>,r=<nonce>`).	pkg/pg/scram_config_tests.blood:6
+fn		pg.ScramClient.handle_server_first	124	fn ScramClient.handle_server_first(mut sc: ScramClient, password: str, msg: str) -> str fails { Error }	Processes a `server-first-message` (`r=...,s=...,i=...`), verifies that the server nonce strictly extends `client_nonce`, validates the base64 salt and iteration count, stores the expected `ServerSignature`, and returns the `client-final-message`.	
+fn		pg.ScramClient.verify_server_final	210	fn ScramClient.verify_server_final(mut sc: ScramClient, msg: str) fails { Error }	Verifies a `server-final-message` (`v=<base64>`) against the expected `ServerSignature` using constant-time comparison (`std.crypto.ct_eq`).	
+> pkg/pg/transport.blood
+namespace		pg	7	namespace pg	TCP and TLS 1.3 byte-stream transports over `std.sys.Net`, `std.sys.Dns`, `std.sys.Poll`, `std.sys.Clock`, and `pkg/tls/io`.	
+struct		pg.TcpTransport	13	linear struct TcpTransport { .. }	Linear wrapper around an open TCP socket descriptor.	pkg/pg/conn_tests.blood:169
+fn		pg.TcpTransport.new	18	fn TcpTransport.new(move fd: std.os.Fd) -> TcpTransport	Wraps an already-connected `std.os.Fd` as a `TcpTransport`.	pkg/pg/conn_tests.blood:169
+fn		pg.TcpTransport.write_all	69	fn TcpTransport.write_all(t: TcpTransport, data: [u8]) needs { std.sys.Net } fails { Error }	Writes every byte of `data` to the socket (`std.sys.Net.send` retries `EINTR` internally).	
+fn		pg.TcpTransport.read_some	80	fn TcpTransport.read_some(t: TcpTransport, mut dst: std.bytes.Bytes, max_bytes: u64) -> u64 needs { std.sys.Net } fails { Error }	Reads up to `max_bytes` from the socket onto the end of `dst`, retrying `EINTR`. Returns `0` on clean peer EOF.	
+fn		pg.TcpTransport.close	99	fn TcpTransport.close(move t: TcpTransport) needs { std.sys.Net }	Closes the underlying socket descriptor, suppressing close-time errors.	
+fn		pg.dial_tcp	969	fn dial_tcp(host: str, port: u16, timeout_ms: u64) -> TcpTransport needs { std.sys.Net, std.sys.Dns, std.sys.Clock } fails { Error }	Dials `host:port` over IPv4 TCP (resolving hostnames through `std.sys.Dns`), sharing a single monotonic `timeout_ms` deadline across all resolved addresses (`0` = no timeout).	pkg/pg/conn_tests.blood:588
+> pkg/pg/tx.blood
+namespace		pg	2	namespace pg	Scoped PostgreSQL transaction and savepoint helpers with automatic rollback on failure.	
+enum		pg.Isolation	6	enum Isolation { ReadUncommitted, ReadCommitted, RepeatableRead, Serializable }	PostgreSQL transaction isolation level.	
+variant		pg.Isolation.ReadUncommitted	7	Isolation.ReadUncommitted	One of the 4 values that `Isolation` can be.	
+variant		pg.Isolation.ReadCommitted	8	Isolation.ReadCommitted	One of the 4 values that `Isolation` can be.	
+variant		pg.Isolation.RepeatableRead	9	Isolation.RepeatableRead	One of the 4 values that `Isolation` can be.	
+variant		pg.Isolation.Serializable	10	Isolation.Serializable	One of the 4 values that `Isolation` can be.	
+struct		pg.TxOptions	15	struct TxOptions { isolation: Isolation = .ReadCommitted, read_only: bool = false, deferrable: bool = false }	Options controlling `Conn.tx_with` (`BEGIN ISOLATION LEVEL ...`).	pkg/pg/conn_tests.blood:1242
+fn		pg.format_begin_sql	22	fn format_begin_sql(options: TxOptions) -> str	Formats the PostgreSQL `BEGIN` statement for `options`.	pkg/pg/conn_tests.blood:1242
+fn		pg.Conn.tx	110	fn Conn.tx<T>(mut c: Conn, body: |mut Conn| -> T from { body } fails E) -> T needs { std.sys.Net, std.sys.Poll } fails { Error, E }	Runs `body` inside `BEGIN` ... `COMMIT`. Requires `Conn.tx_status()` to be `Idle` on entry. Rejects false-success commits (such as a failed transaction block or a `COMMIT` whose `CommandComplete` tag is not `"COMMIT"`).	
+fn		pg.Conn.tx_with	133	fn Conn.tx_with<T>(mut c: Conn, options: TxOptions, body: |mut Conn| -> T from { body } fails E) -> T needs { std.sys.Net, std.sys.Poll } fails { Error, E }	Runs `body` inside a transaction started with `format_begin_sql(options)`. Requires `Conn.tx_status()` to be `Idle` on entry. Verifies `COMMIT` actually committed; rolls back on error (marking `c` closed if rollback fails or leaves the connection non-`Idle`) while preserving the original error `E`.	
+fn		pg.Conn.savepoint	158	fn Conn.savepoint<T>(mut c: Conn, name: str, body: |mut Conn| -> T from { body } fails E) -> T needs { std.sys.Net, std.sys.Poll } fails { Error, E }	Runs `body` inside a named `SAVEPOINT` (validated and quoted via `quote_ident`).	
+> pkg/pg/types.blood
+namespace		pg	2	namespace pg	Rich PostgreSQL value types and text/wire codecs built on `codec.blood` and `oid.blood`.	
+struct		pg.Jsonb	15	struct Jsonb { .. }	Validated PostgreSQL `jsonb` value holding RFC 8259 JSON text (no raw NUL bytes).	pkg/pg/prop_tests.blood:1036
+fn		pg.Jsonb.parse	35	fn Jsonb.parse(s: str) -> Jsonb fails { Error }	Validates RFC 8259 JSON syntax (rejecting trailing tokens and embedded NUL bytes) into `Jsonb`.	pkg/pg/prop_tests.blood:1036
+fn		pg.Jsonb.from_binary	41	fn Jsonb.from_binary(data: [u8]) -> Jsonb fails { Error }	Decodes a PostgreSQL binary-format `jsonb` payload (leading version byte `1` + UTF-8 JSON).	pkg/pg/prop_tests.blood:1038
+fn		pg.Jsonb.to_text	53	fn Jsonb.to_text(j: Jsonb) -> str	Returns the text-format JSON representation.	
+fn		pg.Jsonb.to_binary	56	fn Jsonb.to_binary(j: Jsonb) -> Vec<u8>	Encodes `j` in PostgreSQL binary `jsonb` format (version byte `1` followed by UTF-8 JSON).	
+fn		pg.Jsonb.to_param	64	fn Jsonb.to_param(j: Jsonb) -> Param	Encodes `j` as a text-format `Param` tagged with `pg.JSONB`.	
+struct		pg.Uuid	70	struct Uuid { bytes: [u8; 16] }	128-bit PostgreSQL `uuid` stored in network byte order.	pkg/pg/prop_tests.blood:1029
+fn		pg.Uuid.nil	75	fn Uuid.nil() -> Uuid	The all-zero nil UUID (`00000000-0000-0000-0000-000000000000`).	pkg/pg/types_tests.blood:31
+fn		pg.Uuid.from_bytes	78	fn Uuid.from_bytes(bytes: [u8; 16]) -> Uuid	Wraps a 16-byte big-endian UUID array.	pkg/pg/prop_tests.blood:1029
+fn		pg.Uuid.parse	88	fn Uuid.parse(s: str) -> Uuid fails { Error }	Parses a UUID from either canonical hyphenated form (`8-4-4-4-12`) or 32 contiguous hex digits, accepting uppercase or lowercase hex. Rejects braces, misplaced hyphens, and wrong lengths.	pkg/pg/prop_tests.blood:1032
+fn		pg.Uuid.push_text	122	fn Uuid.push_text(u: Uuid, mut out: str)	Appends the canonical hyphenated lowercase UUID string to `out`.	
+fn		pg.Uuid.to_text	127	fn Uuid.to_text(u: Uuid) -> str	Formats `u` as canonical lowercase `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`.	
+fn		pg.Uuid.to_param	136	fn Uuid.to_param(u: Uuid) -> Param	Encodes `u` as a text-format `Param` tagged with `pg.UUID`.	
+struct		pg.Date	185	struct Date { days: i32 }	PostgreSQL `date` represented as signed days since `1970-01-01`.	pkg/pg/prop_tests.blood:1045
+fn		pg.Date.from_days	194	fn Date.from_days(days: i32) -> Date	Wraps a signed Unix epoch day count as `Date`.	pkg/pg/types_tests.blood:285
+fn		pg.Date.from_ymd	200	fn Date.from_ymd(year: i32, month: u8, day: u8) -> Date fails { Error }	Builds a validated `Date` from `(year, month, day)` for calendar years `1..=9999` (the strict 4-digit `YYYY-MM-DD` range accepted by `Date.parse`), rejecting invalid months/days.	pkg/pg/prop_tests.blood:1045
+fn		pg.Date.parse	213	fn Date.parse(s: str) -> Date fails { Error }	Parses a strict `YYYY-MM-DD` PostgreSQL date with calendar validation (including leap years).	pkg/pg/prop_tests.blood:1047
+fn		pg.Date.to_std	223	fn Date.to_std(d: Date) -> std.time.Date	Converts `d` to a `std.time.Date`.	
+fn		pg.Date.to_text	231	fn Date.to_text(d: Date) -> str	Formats `d` as ISO 8601 via `std.time.format_date` (`YYYY-MM-DD` for `1..=9999`; `0000-MM-DD`, `-YYYY-MM-DD`, or `YYYYY-MM-DD` outside that range — values outside `1..=9999` do not round-trip through `Date.parse`; use `Date.to_param` for PostgreSQL BC wire formatting).	
+fn		pg.Date.to_param	272	fn Date.to_param(d: Date) -> Param	Encodes `d` as a text-format `Param` tagged with `pg.DATE` (`YYYY-MM-DD`, with a ` BC` suffix for astronomical years `<= 0`, no year zero).	
+struct		pg.Timestamptz	283	struct Timestamptz { micros: i64 }	PostgreSQL `timestamptz` stored as microseconds since `1970-01-01T00:00:00Z`.	pkg/pg/prop_tests.blood:1053
+fn		pg.Timestamptz.from_micros	288	fn Timestamptz.from_micros(micros: i64) -> Timestamptz	Wraps a signed Unix epoch microsecond count as `Timestamptz`.	pkg/pg/prop_tests.blood:1053
+fn		pg.Timestamptz.from_timestamp	292	fn Timestamptz.from_timestamp(ts: std.time.Timestamp) -> Timestamptz	Converts a `std.time.Timestamp` (nanoseconds) into `Timestamptz` using floor division toward negative infinity so sub-microsecond timestamps truncate consistently.	pkg/pg/types_tests.blood:117
+fn		pg.Timestamptz.to_timestamp	298	fn Timestamptz.to_timestamp(t: Timestamptz) -> std.time.Timestamp fails { Error }	Converts `t` into a `std.time.Timestamp` (nanoseconds), failing if out of `i64` ns range (roughly years 1677..2262).	
+fn		pg.Timestamptz.parse	308	fn Timestamptz.parse(s: str) -> Timestamptz fails { Error }	Parses RFC 3339 or PostgreSQL text-format `timestamptz` (`YYYY-MM-DD[ Tt]HH:MM:SS[.frac](Z|±HH[:MM[:SS`)`). Requires an explicit timezone suffix and rejects malformed dates, times, overflow, or a converted UTC year outside `0001..=9999`.	pkg/pg/prop_tests.blood:1054
+fn		pg.Timestamptz.push_text	441	fn Timestamptz.push_text(t: Timestamptz, mut out: str)	Appends `t` formatted as RFC 3339 UTC (`YYYY-MM-DDTHH:MM:SS[.frac]Z`, trimming trailing zeros).	
+fn		pg.Timestamptz.to_text	452	fn Timestamptz.to_text(t: Timestamptz) -> str	Formats `t` as RFC 3339 UTC (`YYYY-MM-DDTHH:MM:SS[.frac]Z`).	
+fn		pg.Timestamptz.to_param	464	fn Timestamptz.to_param(t: Timestamptz) -> Param	Encodes `t` as a text-format `Param` tagged with `pg.TIMESTAMPTZ` (`YYYY-MM-DDTHH:MM:SS[.frac]Z`, or `YYYY-MM-DD HH:MM:SS[.frac]+00 BC` for astronomical years `<= 0`).	
+struct		pg.Numeric	483	struct Numeric { .. }	Exact PostgreSQL `numeric` value stored as a validated canonical decimal string (no `f64` rounding; preserves fractional scale, normalizes sign, leading zeros, `NaN`, and `Infinity`).	pkg/pg/prop_tests.blood:1079
+fn		pg.Numeric.parse	489	fn Numeric.parse(s: str) -> Numeric fails { Error }	Parses and validates a PostgreSQL `numeric` literal (`[+-]?digits[.digits]`, `NaN`, `[+-]?Infinity`). Rejects empty strings, whitespace, multiple dots, exponents, and non-digit characters.	pkg/pg/prop_tests.blood:1079
+fn		pg.Numeric.is_nan	575	fn Numeric.is_nan(n: Numeric) -> bool	True when `n` is `NaN`.	
+fn		pg.Numeric.is_infinite	578	fn Numeric.is_infinite(n: Numeric) -> bool	True when `n` is `Infinity` or `-Infinity`.	
+fn		pg.Numeric.to_text	581	fn Numeric.to_text(n: Numeric) -> str	Returns the canonical decimal string representation.	
+fn		pg.Numeric.to_param	588	fn Numeric.to_param(n: Numeric) -> Param	Encodes `n` as a text-format `Param` tagged with `pg.NUMERIC`.	
+struct		pg.Bytea	594	struct Bytea { bytes: Vec<u8> }	Owned PostgreSQL `bytea` byte buffer with hex-format (`\x...`) text encoding.	pkg/pg/prop_tests.blood:1020
+fn		pg.Bytea.new	599	fn Bytea.new(move bytes: Vec<u8>) -> Bytea	Wraps an owned `Vec<u8>` as `Bytea`.	pkg/pg/types_tests.blood:174
+fn		pg.Bytea.from_slice	602	fn Bytea.from_slice(data: [u8]) -> Bytea	Copies a byte slice into an owned `Bytea`.	pkg/pg/prop_tests.blood:1023
+fn		pg.Bytea.parse	605	fn Bytea.parse(s: str) -> Bytea fails { Error }	Decodes a PostgreSQL text-format `bytea` literal (hex `\x...` or legacy octal/text format).	pkg/pg/prop_tests.blood:1020
+fn		pg.Bytea.to_text	610	fn Bytea.to_text(b: Bytea) -> str	Encodes `b` in PostgreSQL hex `bytea` format (`\x...`).	
+fn		pg.Bytea.to_param	613	fn Bytea.to_param(b: Bytea) -> Param	Encodes `b` as a text-format `Param` tagged with `pg.BYTEA`.	
+struct		pg.IntArray	619	struct IntArray { items: Vec<i64> }	Non-nullable 1-D PostgreSQL `bigint[]` (`int8[]`) array wrapper.	pkg/pg/prop_tests.blood:1144
+fn		pg.IntArray.new	624	fn IntArray.new(move items: Vec<i64>) -> IntArray	Wraps `Vec<i64>` as `IntArray`.	pkg/pg/prop_tests.blood:1144
+fn		pg.IntArray.parse	629	fn IntArray.parse(s: str) -> IntArray fails { Error }	Decodes a 1-D PostgreSQL integer array literal (`{1,-2,3}`), rejecting `NULL` and malformed elements. Accepts optional explicit 1-D dimension bounds (`[lb:ub]=` or `[n]=`), validating the element count and discarding the lower bound.	pkg/pg/prop_tests.blood:1145
+fn		pg.IntArray.to_text	634	fn IntArray.to_text(a: IntArray) -> str	Encodes `a` as a 1-D PostgreSQL integer array literal.	
+fn		pg.IntArray.to_param	637	fn IntArray.to_param(a: IntArray) -> Param	Encodes `a` as a text-format `Param` tagged with `pg.INT8_ARRAY`.	
+struct		pg.TextArray	643	struct TextArray { items: Vec<str> }	Non-nullable 1-D PostgreSQL `text[]` array wrapper (reusing `codec.blood` quoting/parsing).	pkg/pg/prop_tests.blood:1135
+fn		pg.TextArray.new	648	fn TextArray.new(move items: Vec<str>) -> TextArray	Wraps `Vec<str>` as `TextArray`.	pkg/pg/prop_tests.blood:1135
+fn		pg.TextArray.parse	654	fn TextArray.parse(s: str) -> TextArray fails { Error }	Decodes a 1-D PostgreSQL `text[]` literal, rejecting unquoted `NULL` elements while preserving quoted `"NULL"` and escaped commas/braces/quotes/backslashes. Accepts optional explicit 1-D dimension bounds (`[lb:ub]=` or `[n]=`), validating the element count and discarding the lower bound.	pkg/pg/prop_tests.blood:1136
+fn		pg.TextArray.to_text	667	fn TextArray.to_text(a: TextArray) -> str	Encodes `a` as a 1-D PostgreSQL `text[]` literal, quoting `NULL`, empty strings, and delimiters.	
+fn		pg.TextArray.to_param	672	fn TextArray.to_param(a: TextArray) -> Param	Encodes `a` as a text-format `Param` tagged with `pg.TEXT_ARRAY`.	
+enum		pg.Bound	678	enum Bound<T> { Unbounded, Inclusive(T), Exclusive(T) }	One endpoint of a PostgreSQL range value.	pkg/pg/prop_tests.blood:520
+variant		pg.Bound.Unbounded	679	Bound.Unbounded	One of the 3 values that `Bound` can be.	
+variant		pg.Bound.Inclusive	680	Bound.Inclusive(T)	One of the 3 values that `Bound` can be.	
+variant		pg.Bound.Exclusive	681	Bound.Exclusive(T)	One of the 3 values that `Bound` can be.	
+enum		pg.Range	686	enum Range<T> { Empty, Bounded { lower: Bound<T>, upper: Bound<T> } }	PostgreSQL range value (`empty` or `[lower,upper)`).	pkg/pg/prop_tests.blood:1148
+variant		pg.Range.Empty	687	Range.Empty	One of the 2 values that `Range` can be.	
+variant		pg.Range.Bounded	688	Range.Bounded { lower: Bound<T>, upper: Bound<T> }	One of the 2 values that `Range` can be.	
+fn		pg.decode_range_raw	805	fn decode_range_raw(s: str) -> Range<str> fails { Error }	Decodes a PostgreSQL range literal (`empty` or `[a,b)`) into raw unescaped bound strings. Unquoted empty bounds become `Bound.Unbounded`; quoted `""` becomes a bounded empty string.	pkg/pg/prop_tests.blood:1153
+fn		pg.encode_range_raw	910	fn encode_range_raw(r: Range<str>) -> str	Encodes a `Range<str>` into PostgreSQL range text syntax (`empty` or `[a,b)`). Unbounded endpoints use `(` / `)` per PostgreSQL canonical output.	pkg/pg/prop_tests.blood:1153
+fn		pg.decode_range	961	fn decode_range<T>(s: str, parse_elem: |str| -> T from {} fails E) -> Range<T> fails { Error, E }	Decodes a PostgreSQL range literal into `Range<T>` using `parse_elem` for each present bound.	pkg/pg/prop_tests.blood:1161
+fn		pg.encode_range	1002	fn encode_range<T>(r: Range<T>, fmt_elem: |T| -> str from {}) -> str	Encodes a `Range<T>` into PostgreSQL range text syntax using `fmt_elem` for each present bound.	pkg/pg/prop_tests.blood:1160
+> pkg/pg/wire.blood
+namespace		pg	2	namespace pg	Pure, bounds-checked PostgreSQL v3.0 frontend/backend wire framing codec.	
+const		pg.PROTOCOL_V3	5	const PROTOCOL_V3: u32 = 0x0003_0000u32	PostgreSQL protocol version 3.0 (`196608`).	pkg/pg/prop_tests.blood:307
+const		pg.SSL_REQUEST_CODE	8	const SSL_REQUEST_CODE: u32 = 80_877_103u32	PostgreSQL `SSLRequest` magic code (`(1234 << 16) | 5679`).	
+const		pg.MAX_MESSAGE_LEN	11	const MAX_MESSAGE_LEN: u64 = 67_108_864u64	Maximum accepted or emitted frame length (64 MiB, inclusive of the 4-byte length word).	pkg/pg/prop_tests.blood:537
+enum		pg.TxStatus	20	enum TxStatus { Idle, InTx, Failed }	Backend transaction status reported in `ReadyForQuery` (`'Z'`).	pkg/pg/conn/io.blood:395
+variant		pg.TxStatus.Idle	21	TxStatus.Idle	One of the 3 values that `TxStatus` can be.	
+variant		pg.TxStatus.InTx	22	TxStatus.InTx	One of the 3 values that `TxStatus` can be.	
+variant		pg.TxStatus.Failed	23	TxStatus.Failed	One of the 3 values that `TxStatus` can be.	
+struct		pg.FieldDesc	28	struct FieldDesc { name: str, table_oid: u32, col_attr: i16, type_oid: u32, type_size: i16, type_mod: i32, format: u16 }	Column metadata reported in `RowDescription` (`'T'`).	pkg/pg/conn_tests.blood:2619
+struct		pg.Notification	40	struct Notification { pid: u32, channel: str, payload: str }	Asynchronous notification payload delivered by `NotificationResponse` (`'A'`).	pkg/pg/conn_tests.blood:377
+struct		pg.Param	48	struct Param { oid: u32, binary: bool, bytes: Option<Vec<u8>> }	Bound parameter for extended-query calls (`Conn.exec` / `Conn.query`).	pkg/pg/conn_tests.blood:410
+enum		pg.BackendMsg	56	enum BackendMsg { AuthOk, AuthCleartext, AuthMd5 { salt: [u8; 4] }, AuthSasl { mechanisms: Vec<str> }, AuthSaslContinue { data: Vec<u8> }, AuthSaslFinal { data: Vec<u8> }, AuthUnknown(u32), ParameterStatus { name: str, value: str }, BackendKeyData { pid: u32, secret_key: u32 }, .. }	Decoded PostgreSQL v3.0 backend message.	pkg/pg/prop_tests.blood:411
+variant		pg.BackendMsg.AuthOk	57	BackendMsg.AuthOk	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.AuthCleartext	58	BackendMsg.AuthCleartext	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.AuthMd5	59	BackendMsg.AuthMd5 { salt: [u8; 4] }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.AuthSasl	60	BackendMsg.AuthSasl { mechanisms: Vec<str> }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.AuthSaslContinue	61	BackendMsg.AuthSaslContinue { data: Vec<u8> }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.AuthSaslFinal	62	BackendMsg.AuthSaslFinal { data: Vec<u8> }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.AuthUnknown	63	BackendMsg.AuthUnknown(u32)	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.ParameterStatus	64	BackendMsg.ParameterStatus { name: str, value: str }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.BackendKeyData	65	BackendMsg.BackendKeyData { pid: u32, secret_key: u32 }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.ReadyForQuery	66	BackendMsg.ReadyForQuery { status: TxStatus }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.RowDescription	67	BackendMsg.RowDescription { fields: Vec<FieldDesc> }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.DataRow	68	BackendMsg.DataRow { values: Vec<Option<Vec<u8>>> }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.CommandComplete	69	BackendMsg.CommandComplete { tag: str }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.EmptyQueryResponse	70	BackendMsg.EmptyQueryResponse	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.ParseComplete	71	BackendMsg.ParseComplete	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.BindComplete	72	BackendMsg.BindComplete	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.NoData	73	BackendMsg.NoData	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.CloseComplete	74	BackendMsg.CloseComplete	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.PortalSuspended	75	BackendMsg.PortalSuspended	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.ErrorResponse	76	BackendMsg.ErrorResponse(ServerError)	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.NoticeResponse	77	BackendMsg.NoticeResponse(ServerError)	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.NotificationResponse	78	BackendMsg.NotificationResponse { pid: u32, channel: str, payload: str }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.CopyInResponse	79	BackendMsg.CopyInResponse { format: u8, col_formats: Vec<u16> }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.CopyOutResponse	80	BackendMsg.CopyOutResponse { format: u8, col_formats: Vec<u16> }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.CopyData	81	BackendMsg.CopyData { data: Vec<u8> }	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.CopyDone	82	BackendMsg.CopyDone	One of the 27 values that `BackendMsg` can be.	
+variant		pg.BackendMsg.Unknown	83	BackendMsg.Unknown { tag: u8 }	One of the 27 values that `BackendMsg` can be.	
+struct		pg.StartupParams	196	struct StartupParams { user: str, database: str = "", application_name: str = "", options: str = "" }	Parameters encoded into a PostgreSQL v3.0 `StartupMessage`. Empty `database`, `application_name`, and `options` fields are omitted from the wire frame.	pkg/pg/prop_tests.blood:231
+fn		pg.encode_startup	206	fn encode_startup(params: StartupParams, mut out: Vec<u8>) fails { Error }	Encodes a PostgreSQL v3.0 `StartupMessage` (no leading tag byte). Sets `user`, optional `database`, optional `application_name`, optional `options`, and `client_encoding = UTF8`.	pkg/pg/prop_tests.blood:231
+fn		pg.encode_ssl_request	249	fn encode_ssl_request(mut out: Vec<u8>)	Encodes the 8-byte PostgreSQL `SSLRequest` message.	pkg/pg/wire_tests.blood:12
+fn		pg.encode_password	255	fn encode_password(password: str, mut out: Vec<u8>) fails { Error }	Encodes a cleartext `PasswordMessage` (`'p'`).	pkg/pg/prop_tests.blood:250
+fn		pg.encode_sasl_initial_response	264	fn encode_sasl_initial_response(mechanism: str, data: [u8], mut out: Vec<u8>) fails { Error }	Encodes a `SASLInitialResponse` (`'p'`).	pkg/pg/prop_tests.blood:252
+fn		pg.encode_sasl_response	275	fn encode_sasl_response(data: [u8], mut out: Vec<u8>) fails { Error }	Encodes a `SASLResponse` (`'p'`).	pkg/pg/prop_tests.blood:359
+fn		pg.encode_query	281	fn encode_query(sql: str, mut out: Vec<u8>) fails { Error }	Encodes a simple `Query` (`'Q'`).	pkg/pg/prop_tests.blood:228
+fn		pg.encode_parse	288	fn encode_parse(stmt_name: str, sql: str, param_oids: [u32], mut out: Vec<u8>) fails { Error }	Encodes an extended-protocol `Parse` (`'P'`).	pkg/pg/prop_tests.blood:254
+fn		pg.encode_bind	335	fn encode_bind(portal: str, stmt_name: str, param_formats: [u16], params: [Option<[u8]>], result_formats: [u16], mut out: Vec<u8>) fails { Error }	Encodes an extended-protocol `Bind` (`'B'`), writing `-1` (`0xffffffff`) for `None` parameters.	pkg/pg/prop_tests.blood:260
+fn		pg.encode_bind_params	367	fn encode_bind_params(portal: str, stmt_name: str, params: [Param], mut out: Vec<u8>) fails { Error }	Encodes `Bind` (`'B'`) directly from `[Param]` without copying parameter payloads first.	pkg/pg/prop_tests.blood:265
+fn		pg.encode_describe	404	fn encode_describe(kind: u8, name: str, mut out: Vec<u8>) fails { Error }	Encodes `Describe` (`'D'`). `kind` must be `'S'` (statement) or `'P'` (portal).	pkg/pg/prop_tests.blood:269
+fn		pg.encode_execute	414	fn encode_execute(portal: str, max_rows: u32, mut out: Vec<u8>) fails { Error }	Encodes `Execute` (`'E'`). `max_rows == 0` fetches all remaining rows. Rejects `max_rows > 2147483647` because PostgreSQL encodes the row limit as signed `Int32`.	pkg/pg/prop_tests.blood:271
+fn		pg.encode_close	426	fn encode_close(kind: u8, name: str, mut out: Vec<u8>) fails { Error }	Encodes `Close` (`'C'`). `kind` must be `'S'` (statement) or `'P'` (portal).	pkg/pg/prop_tests.blood:273
+fn		pg.encode_sync	435	fn encode_sync(mut out: Vec<u8>)	Encodes `Sync` (`'S'`).	pkg/pg/wire_tests.blood:80
+fn		pg.encode_flush	441	fn encode_flush(mut out: Vec<u8>)	Encodes `Flush` (`'H'`).	pkg/pg/wire_tests.blood:81
+fn		pg.encode_copy_data	447	fn encode_copy_data(data: [u8], mut out: Vec<u8>) fails { Error }	Encodes `CopyData` (`'d'`).	pkg/pg/prop_tests.blood:409
+fn		pg.encode_copy_done	453	fn encode_copy_done(mut out: Vec<u8>)	Encodes `CopyDone` (`'c'`).	pkg/pg/prop_tests.blood:415
+fn		pg.encode_copy_fail	459	fn encode_copy_fail(msg: str, mut out: Vec<u8>) fails { Error }	Encodes `CopyFail` (`'f'`).	pkg/pg/prop_tests.blood:275
+fn		pg.encode_terminate	466	fn encode_terminate(mut out: Vec<u8>)	Encodes `Terminate` (`'X'`).	pkg/pg/wire_tests.blood:85
+fn		pg.decode_backend	598	fn decode_backend(tag: u8, body: [u8]) -> BackendMsg fails { Error }	Decodes a single PostgreSQL v3.0 backend message given its 1-byte `tag` and `body` (excluding the 5-byte tag + length header).	pkg/pg/prop_tests.blood:145
+fn		pg.parse_command_tag_rows	768	fn parse_command_tag_rows(tag: str) -> i64	Extracts the affected/returned row count from a PostgreSQL `CommandComplete` tag (`INSERT oid rows`, `UPDATE rows`, `DELETE rows`, `SELECT rows`, `MOVE rows`, `FETCH rows`, `COPY rows`, `MERGE rows`), returning `0` for DDL and other commands without a row count.	pkg/pg/prop_tests.blood:560

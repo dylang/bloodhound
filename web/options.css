@@ -1,0 +1,120 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f2328, #f0f0f0);
+  --muted: light-dark(#59636e, #a0a0a0);
+  --paper: light-dark(#fff, #0c0c0c);
+  --line: light-dark(#d1d9e0, #2e2e2e);
+  --blood: light-dark(#b3001b, #ff4d5e);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font: 15px/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+h1 { margin: 0; font-size: 24px; }
+h2 { margin: 0; font-size: 17px; }
+
+section {
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.note { display: block; margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+.setting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 32px;
+  cursor: pointer;
+}
+
+[role="switch"] {
+  appearance: none;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: light-dark(#818b98, #5a5a5a);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+[role="switch"]::before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 3px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.15s;
+}
+
+[role="switch"]:checked { background: #c8102e; }
+[role="switch"]:checked::before { translate: 20px; }
+
+:focus-visible { outline: 2px solid var(--blood); outline-offset: 2px; }
+
+form { display: flex; gap: 8px; margin-top: 16px; }
+
+input[type="text"], button {
+  padding: 7px 12px;
+  border: 1px solid light-dark(#818b98, #6b6b6b);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+input[type="text"] { flex: 1; min-width: 0; }
+button { cursor: pointer; }
+button:hover { border-color: var(--blood); color: var(--blood); }
+
+#message { margin: 8px 0; min-height: 1.5em; font-size: 14px; }
+
+ul { margin: 0; padding: 0; list-style: none; }
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+li button { padding: 3px 10px; font-size: 14px; }
+li .note { margin: 0; }
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 24px;
+  color: var(--muted);
+}
+
+a { color: var(--blood); }
+
+@media (prefers-reduced-motion: reduce) {
+  [role="switch"], [role="switch"]::before { transition: none; }
+}

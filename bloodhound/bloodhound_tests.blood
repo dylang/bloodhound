@@ -1,0 +1,167 @@
+namespace bloodhound
+
+// For ASCII sources, where UTF-16 offsets equal byte offsets.
+fn painted(source: str, color: Color) -> Vec<str> {
+    let out: Vec<str> = []
+    for patch in patches(source) {
+        if patch.color == color { out.push(source[patch.start.to_u64()..patch.end.to_u64()].clone()) }
+    }
+    out
+}
+
+test "Blood code gets GitHub's colors" {
+    let source = "@derive(Copy)\npub fn area(w: u64) -> u64 { w * 2 } // square"
+    assert painted(source, .Attribute).contains("@derive")
+    assert painted(source, .Keyword).contains("fn")
+    assert painted(source, .Entity).contains("area")
+    assert painted(source, .Type).contains("u64")
+    assert painted(source, .Number).contains("2")
+    assert painted(source, .Comment).contains("// square")
+}
+
+test "a string that spans lines stays a string" {
+    let found = painted("let s = \"\"\"one\nfn two\n\"\"\"\nfn f() {}", .Str)
+    assert found.contains("fn two")
+    assert !found.contains("fn")
+}
+
+test "offsets count UTF-16 units" {
+    // é is one unit and 🩸 is two.
+    let found = patches("// é🩸\nfn")
+    assert found.len() == 2
+    assert found[0] == Patch { start: 0, end: 6, color: .Comment, tip: .None }
+    assert found[1] == Patch { start: 7, end: 9, color: .Keyword, tip: tip_index("fn") }
+}
+
+test "every color's index is its place in COLORS" {
+    for i in 0..COLORS.len() { assert COLORS[i].index().to_u64() == i }
+}
+
+test "only pages that show one Blood file count" {
+    assert is_file_path("/cyriltovena/bloodshot/blob/main/chrome.blood")
+    assert is_file_path("/o/r/blame/feature/x/src/a.blood")
+    assert !is_file_path("/o/r/blob/main/README.md")
+    assert !is_file_path("/o/r/tree/main/a.blood")
+    assert !is_file_path("/o/r/blob/a.blood")
+}
+
+// The word each tipped patch of `source` is explained by.
+fn explained(source: str) -> Vec<str> {
+    [TIPS[tip.to_u64()].word.clone() for patch in patches(source) if patch.tip is .Some(tip)]
+}
+
+test "keywords and attributes have tips, and other uses of those words don't" {
+    assert explained("@inline pub fn f() {}") == ["@inline", "pub", "fn"]
+    assert explained("// pub fn\nlet s = \"fn\"") == ["let"]
+}
+
+test "a dotted attribute uses its package's tip, and an unknown one still has a tip" {
+    assert explained("@http.get(path: \"/\")") == ["@http"]
+    assert explained("@surprise fn f() {}") == ["@", "fn"]
+}
+
+const WIDTH: u64 = 200
+const HEIGHT: u64 = 160
+
+fn scene(age: f32, closing: f32) -> Scene {
+    Scene {
+        word_x: 80.0, word_y: 26.0, word_w: 30.0, word_h: 16.0,
+        pool_x: 26.0, pool_y: 54.0, pool_w: 148.0, pool_h: 42.0,
+        age, closing, clock: age + closing,
+        pointer_x: 0.0, pointer_y: 0.0, stir: 0.0, scale: 1.0, seed: 3.0,
+    }
+}
+
+// How opaque one pixel of a frame is, from 0 to 255.
+fn alpha(scene: Scene, x: u64, y: u64) -> u32 {
+    let out = Vec.filled(WIDTH * HEIGHT, 7u32)
+    pour(scene, WIDTH, mut out)
+    out[y * WIDTH + x] >> 24
+}
+
+test "blood fills the pool while a tip is open and is gone once it closes" {
+    assert alpha(scene(0.0, 0.0), 40, 75) == 0
+    assert alpha(scene(2000.0, 0.0), 40, 75) == 255
+    assert alpha(scene(2000.0, 0.0), 2, 2) == 0
+    assert alpha(scene(2000.0, DRAIN_MS), 40, 75) == 0
+}
+
+// How much blood there is below the pool, where only falling drops reach.
+fn fallen(closing: f32) -> u64 {
+    let out = Vec.filled(WIDTH * HEIGHT, 7u32)
+    pour(scene(2000.0, closing), WIDTH, mut out)
+    let total: u64 = 0
+    for i in WIDTH * (HEIGHT - 16)..out.len() { total += (out[i] >> 24).to_u64() }
+    total
+}
+
+// How many pixels between two rows of the pool have opened up partway through closing.
+fn holes(from: u64, to: u64) -> u64 {
+    let full = Vec.filled(WIDTH * HEIGHT, 7u32)
+    pour(scene(2000.0, 0.0), WIDTH, mut full)
+    let broken = Vec.filled(WIDTH * HEIGHT, 7u32)
+    pour(scene(2000.0, 130.0), WIDTH, mut broken)
+    let count: u64 = 0
+    for i in WIDTH * from..WIDTH * to {
+        if full[i] >> 24 == 255 && broken[i] >> 24 < 128 { count += 1 }
+    }
+    count
+}
+
+test "a closing pool breaks up at the top and bottom together" {
+    let top = holes(54, 75)
+    let bottom = holes(75, 96)
+    assert top > 200
+    assert bottom > 200
+    assert top < bottom * 2
+    assert bottom < top * 2
+}
+
+test "a closing tip falls as drops and leaves nothing behind" {
+    assert fallen(0.0) == 0
+    assert fallen(400.0) > 0
+    assert fallen(DRAIN_MS) == 0
+}
+
+// How green the light is just above a word, where its print glows most, from 0 to 255.
+fn lamplight(shown: f32, lamp_x: f32) -> u32 {
+    let lamp = Lamp { x: lamp_x, y: 80.0, reach: REACH, power: 1.0, glow: 1.0, age: 1000.0, clock: 0.0, dark: 1.0, scale: 1.0 }
+    let out = Vec.filled(WIDTH * HEIGHT, 7u32)
+    shine(lamp, [Print { x: 80.0, y: 72.0, w: 30.0, h: 16.0, shown, seed: 3.0 }], WIDTH, mut out)
+    (out[70 * WIDTH + 95] >> 8) & 255
+}
+
+test "the lamp brings up a print, but only within reach" {
+    assert lamplight(1.0, 95.0) > lamplight(0.0, 95.0) + 40
+    assert lamplight(1.0, -200.0) == 0
+}
+
+// How strongly the beam lights a pixel, from 0 to 255.
+fn beam(power: f32, x: u64, y: u64) -> u32 {
+    let out = Vec.filled(WIDTH * HEIGHT, 7u32)
+    focus(Spot { x: 60.0, y: 60.0, w: 30.0, h: 16.0, power, clock: 0.0, dark: 1.0, scale: 1.0 }, WIDTH, mut out)
+    out[y * WIDTH + x] >> 24
+}
+
+test "the beam is strongest on its word and off without power" {
+    assert beam(1.0, 75, 68) > beam(1.0, 75, 95) + 60
+    assert beam(1.0, 2, 2) == 0
+    assert beam(0.0, 75, 68) == 0
+}
+
+test "a domain can be typed on its own or as a page's address" {
+    assert domain_in("git.example.com") == .Some("git.example.com")
+    assert domain_in("  HTTPS://Git.Example.com:8443/o/r?tab=1#top ") == .Some("git.example.com")
+    assert domain_in("*.example.com") == .Some("*.example.com")
+    for typed in ["", "github", "*", "*.com", "https://", "a..com", "a b.com", "me@a.com", "-a.com", "a.*.com", "é.com"] {
+        assert domain_in(typed) == .None
+    }
+}
+
+test "every ghe.com domain is built in, and lookalikes aren't" {
+    assert covers(GITHUB.hosts, "github.com")
+    assert covers(GITHUB.hosts, "acme.ghe.com")
+    assert covers(GITHUB.hosts, "*.ghe.com")
+    assert !covers(GITHUB.hosts, "acmeghe.com")
+    assert !covers(GITHUB.hosts, "gist.github.com")
+}

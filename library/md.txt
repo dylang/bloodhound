@@ -1,0 +1,140 @@
+> pkg/md/autolink.blood
+namespace		md	1	namespace md		
+enum		md.AutoKind	6	enum AutoKind { Uri, Email, Address, Www }	Email and Www need a scheme added; Address keeps the explicit mailto: or xmpp: prefix and has no generic URL path to extend.	pkg/md/inline.blood:44
+variant		md.AutoKind.Uri	7	AutoKind.Uri	One of the 4 values that `AutoKind` can be.	
+variant		md.AutoKind.Email	8	AutoKind.Email	One of the 4 values that `AutoKind` can be.	
+variant		md.AutoKind.Address	9	AutoKind.Address	One of the 4 values that `AutoKind` can be.	
+variant		md.AutoKind.Www	10	AutoKind.Www	One of the 4 values that `AutoKind` can be.	
+fn		md.is_angle_autolink	132	fn is_angle_autolink(inner: [u8]) -> bool	True when `inner` (the bytes between `<` and `>`) is a valid CommonMark §6.5 URI or email autolink body. Matches `EventStream` and `parse_events` under `CommonMark` and `Gfm` (`Document` flavor additionally rejects empty-target `http://`, `https://`, and `mailto:`).	pkg/md/md_tests.blood:1512
+> pkg/md/block.blood
+namespace		md	1	namespace md		
+enum		md.Fit	5	enum Fit { Tight, Loose }	Whether a list is tight (item paragraphs written inline) or loose (each in a `<p>`).	pkg/md/scan.blood:7
+variant		md.Fit.Tight	6	Fit.Tight	One of the 2 values that `Fit` can be.	
+variant		md.Fit.Loose	7	Fit.Loose	One of the 2 values that `Fit` can be.	
+enum		md.Align	12	enum Align { None, Left, Right, Center }	A pipe table column's alignment, from its delimiter cell.	pkg/md/render_ansi.blood:874
+variant		md.Align.None	13	Align.None	One of the 4 values that `Align` can be.	pkg/md/render_ansi.blood:980
+variant		md.Align.Left	14	Align.Left	One of the 4 values that `Align` can be.	pkg/md/render_ansi.blood:980
+variant		md.Align.Right	15	Align.Right	One of the 4 values that `Align` can be.	pkg/md/render_ansi.blood:978
+variant		md.Align.Center	16	Align.Center	One of the 4 values that `Align` can be.	pkg/md/render_ansi.blood:979
+struct		md.Span	21	struct Span { start: u64, end: u64 }	Half-open byte span `[start, end)` into a batch or table text slice.	pkg/md/block_tests.blood:271
+fn		md.Span.len	28	fn Span.len(span: Span) -> u64	Byte length of `span` (0 when `span.start >= span.end`).	
+fn		md.Span.is_empty	34	fn Span.is_empty(span: Span) -> bool	True when `span` covers zero bytes.	
+fn		md.Span.slice	40	fn Span.slice(span: Span, data: [u8]) -> [u8]	Borrow `data[span.start..span.end]`, returning an empty slice if `span` is out of bounds.	
+enum		md.TaskState	46	enum TaskState { None, Unchecked, Checked }	Optional GFM task list checkbox marker on a list item (`[ ]` or `[x]`).	pkg/md/render_ansi_tests.blood:791
+variant		md.TaskState.None	47	TaskState.None	One of the 3 values that `TaskState` can be.	
+variant		md.TaskState.Unchecked	48	TaskState.Unchecked	One of the 3 values that `TaskState` can be.	
+variant		md.TaskState.Checked	49	TaskState.Checked	One of the 3 values that `TaskState` can be.	
+enum		md.ListKind	80	enum ListKind { Bullet, Ordered { start: u64 } }	Whether a list marker starts an unordered bullet list or an ordered list with a start number. For subsequent items in an ordered list, `start` carries that item's incremented ordinal.	pkg/md/render_html.blood:960
+variant		md.ListKind.Bullet	81	ListKind.Bullet	One of the 2 values that `ListKind` can be.	
+variant		md.ListKind.Ordered	82	ListKind.Ordered { start: u64 }	One of the 2 values that `ListKind` can be.	
+struct		md.TableColumn	90	struct TableColumn { cell: Span, align: Align }	The header is parsed once. `cell` indexes the enclosing table's `text` slice; the matching delimiter supplies its alignment. Pass `cell.slice(table_text)` to `Inlines.parse_cell` so escaped `\|` markers are unescaped before inline parsing.	pkg/md/render_ansi.blood:894
+struct		md.TableLayout	97	struct TableLayout { start: u64, end: u64, body: u64 }	Column slice bounds and body offset for a `Block.Table` event.	pkg/md/scan.blood:37
+struct		md.Inlines	107	struct Inlines { .. }	Reusable inline and table scratch buffers plus accumulated link reference definitions.	pkg/md/md_tests.blood:637
+fn		md.split_table_row	429	fn split_table_row(row: [u8], mut out: Vec<Span>)	Split one pipe-table row line into trimmed cell spans indexing `row`, clearing `out` first.	pkg/md/md_tests.blood:753
+> pkg/md/entity.blood
+namespace		md	6	namespace md	CommonMark §2.5 character reference decoding.	
+> pkg/md/flank.blood
+namespace		md	1	namespace md		
+> pkg/md/inline/delims_links.blood
+namespace		md	2	namespace md	Inline scanning helpers, `DelimBuckets`/`DStack`, `TextRun`, link targets, and delimiter resolution.	
+> pkg/md/inline/emit.blood
+namespace		md	2	namespace md	Plain/code-span emission, `TagWriter`, and HTML/ANSI/event delimiter tag emission.	
+> pkg/md/inline.blood
+namespace		md	1	namespace md		
+enum		md.Tag	5	enum Tag { Em, Strong, Del }	What a matched delimiter pair wraps.	pkg/md/inline/delims_links.blood:148
+variant		md.Tag.Em	6	Tag.Em	One of the 3 values that `Tag` can be.	pkg/md/inline/delims_links.blood:150
+variant		md.Tag.Strong	7	Tag.Strong	One of the 3 values that `Tag` can be.	pkg/md/inline/delims_links.blood:151
+variant		md.Tag.Del	8	Tag.Del	One of the 3 values that `Tag` can be.	pkg/md/inline/delims_links.blood:152
+enum		md.BreakKind	24	enum BreakKind { Soft, Hard }	Whether an inline line break is soft (`\n`) or hard (`<br>\n`).	pkg/md/inline/delims_links.blood:377
+variant		md.BreakKind.Soft	25	BreakKind.Soft	One of the 2 values that `BreakKind` can be.	
+variant		md.BreakKind.Hard	26	BreakKind.Hard	One of the 2 values that `BreakKind` can be.	
+enum		md.Inline	40	enum Inline { Text { text: [u8] }, Code { text: [u8] }, Html { text: [u8] }, Autolink { kind: AutoKind, text: [u8], safe: bool }, Open { tag: Tag }, Close { tag: Tag }, Link { dest: [u8], title: Option<[u8]>, safe: bool }, EndLink, EndImage, Break { kind: BreakKind }, .. }	One parsed inline event emitted by `Inlines.parse`.	pkg/md/inline/emit.blood:172
+variant		md.Inline.Text	41	Inline.Text { text: [u8] }	One of the 11 values that `Inline` can be.	
+variant		md.Inline.Code	42	Inline.Code { text: [u8] }	One of the 11 values that `Inline` can be.	
+variant		md.Inline.Html	43	Inline.Html { text: [u8] }	One of the 11 values that `Inline` can be.	
+variant		md.Inline.Autolink	44	Inline.Autolink { kind: AutoKind, text: [u8], safe: bool }	One of the 11 values that `Inline` can be.	
+variant		md.Inline.Open	45	Inline.Open { tag: Tag }	One of the 11 values that `Inline` can be.	
+variant		md.Inline.Close	46	Inline.Close { tag: Tag }	One of the 11 values that `Inline` can be.	
+variant		md.Inline.Link	47	Inline.Link { dest: [u8], title: Option<[u8]>, safe: bool }	One of the 11 values that `Inline` can be.	
+variant		md.Inline.EndLink	48	Inline.EndLink	One of the 11 values that `Inline` can be.	
+variant		md.Inline.Image	49	Inline.Image { dest: [u8], title: Option<[u8]>, safe: bool }	One of the 11 values that `Inline` can be.	
+variant		md.Inline.EndImage	50	Inline.EndImage	One of the 11 values that `Inline` can be.	
+variant		md.Inline.Break	51	Inline.Break { kind: BreakKind }	One of the 11 values that `Inline` can be.	
+fn		md.Inlines.parse	491	fn Inlines.parse(mut sc: Inlines, text: [u8], emit: Inline -> ())	Parse inline Markdown inside `text` using the document's `Flavor` and accumulated link reference definitions, invoking `emit` for each inline event in order.	
+fn		md.Inlines.parse_cell	498	fn Inlines.parse_cell(mut sc: Inlines, cell: [u8], emit: Inline -> ())	Parse inline Markdown inside a pipe-table header or body `cell`, unescaping `\|` sequences first (including inside backtick code spans) to match GFM table rules and the built-in HTML and ANSI renderers.	
+> pkg/md/md.blood
+namespace		md	2	namespace md	Markdown block and inline events shared by HTML and terminal output.	
+enum		md.EscapeStop	212	enum md.EscapeStop { Inline, Html }	Which byte class ends a run of plain text: the eleven Markdown inline specials, or the six bytes HTML escapes (`\x00`, `&`, `<`, `>`, `"`, `'`).	
+variant		md.EscapeStop.Inline	213	md.EscapeStop.Inline	One of the 2 values that `md.EscapeStop` can be.	
+variant		md.EscapeStop.Html	214	md.EscapeStop.Html	One of the 2 values that `md.EscapeStop` can be.	
+enum		md.Flavor	414	enum Flavor { Document, CommonMark, Gfm }	Document uses bmd's HTML5 style (slugs and compact void tags). CommonMark and Gfm use the respective reference HTML conventions, including URL quoting.	pkg/md/md_tests.blood:770
+variant		md.Flavor.Document	415	Flavor.Document	One of the 3 values that `Flavor` can be.	
+variant		md.Flavor.CommonMark	416	Flavor.CommonMark	One of the 3 values that `Flavor` can be.	
+variant		md.Flavor.Gfm	417	Flavor.Gfm	One of the 3 values that `Flavor` can be.	
+struct		md.Options	421	struct Options { flavor: Flavor = .Document, unsafe_html: bool = false, heading_ids: bool = true }		pkg/md/block_tests.blood:41
+fn		md.Options.plain	427	fn Options.plain() -> Options		pkg/md/block_tests.blood:264
+fn		md.Options.commonmark	432	fn Options.commonmark() -> Options	Both dialects keep the safe URL policy and escape HTML unless explicitly trusted.	pkg/md/block_tests.blood:292
+fn		md.Options.gfm	436	fn Options.gfm() -> Options		pkg/md/block_tests.blood:293
+struct		md.Out	445	struct Out { .. }	Reuse growable storage across output batches without zero-filling spare capacity.	pkg/md/gfm_tests.blood:152
+fn		md.Out.new	449	fn Out.new(cap: u64) -> Out		pkg/md/gfm_tests.blood:152
+fn		md.Out.raw	469	fn Out.raw(mut o: Out, s: str)		
+fn		md.Out.num	539	fn Out.num(mut o: Out, n: u64)		
+fn		md.Out.finish	543	fn Out.finish(move o: Out) -> str		
+fn		md.Out.view_of	555	fn Out.view_of(o: Out) -> [u8]	Borrow a batch directly for a byte sink, then reuse its storage.	
+fn		md.Out.clear	560	fn Out.clear(mut o: Out)		
+> pkg/md/raw.blood
+namespace		md	1	namespace md		
+> pkg/md/reference.blood
+namespace		md	1	namespace md		
+> pkg/md/render_ansi.blood
+namespace		md	1	namespace md		
+> pkg/md/render_html.blood
+namespace		md	1	namespace md		
+> pkg/md/scan.blood
+namespace		md	1	namespace md		
+enum		md.ItemPosition	6	enum ItemPosition { First { fit: Fit }, Next }	A list starts with its first item. Its tightness is decided once, on that event, and every direct paragraph remembers the same index.	
+variant		md.ItemPosition.First	7	ItemPosition.First { fit: Fit }	One of the 2 values that `ItemPosition` can be.	
+variant		md.ItemPosition.Next	8	ItemPosition.Next	One of the 2 values that `ItemPosition` can be.	
+enum		md.Block	25	enum Block { Quote { count: u64 }, EndQuote { count: u64 }, EndList { kind: ListKind, count: u64 }, Item { kind: ListKind, position: ItemPosition, task: TaskState }, EndItem, Heading { level: u64, text: Span }, Para { text: Span, parent: Option<u64> }, Rule, .. }	One block-level event in a drained `Batch`.	pkg/md/render_ansi.blood:1072
+variant		md.Block.Quote	26	Block.Quote { count: u64 }	One of the 11 values that `Block` can be.	
+variant		md.Block.EndQuote	27	Block.EndQuote { count: u64 }	One of the 11 values that `Block` can be.	
+variant		md.Block.EndList	29	Block.EndList { kind: ListKind, count: u64 }	Closes the final list item of each closed list without emitting `Block.EndItem`. One of the 11 values that `Block` can be.	
+variant		md.Block.Item	30	Block.Item { kind: ListKind, position: ItemPosition, task: TaskState }	One of the 11 values that `Block` can be.	
+variant		md.Block.EndItem	31	Block.EndItem	One of the 11 values that `Block` can be.	
+variant		md.Block.Heading	32	Block.Heading { level: u64, text: Span }	One of the 11 values that `Block` can be.	
+variant		md.Block.Para	33	Block.Para { text: Span, parent: Option<u64> }	One of the 11 values that `Block` can be.	
+variant		md.Block.Rule	34	Block.Rule	One of the 11 values that `Block` can be.	
+variant		md.Block.Code	35	Block.Code { info: Span, text: Span }	One of the 11 values that `Block` can be.	
+variant		md.Block.Raw	36	Block.Raw { text: Span }	One of the 11 values that `Block` can be.	
+variant		md.Block.Table	37	Block.Table { text: Span, layout: TableLayout }	One of the 11 values that `Block` can be.	
+fn		md.is_tight_para	42	fn is_tight_para(events: [Block], at: u64) -> bool	True when `events[at]` is a `Block.Para` directly inside a tight list.	pkg/md/md_tests.blood:711
+> pkg/md/stream.blood
+namespace		md	1	namespace md		
+struct		md.Batch	21	struct Batch { events: [Block], text: [u8], columns: [TableColumn], sources: [Span], .. }	One drained batch of completed top-level block events delivered by `EventStream`.	pkg/md/md_tests.blood:680
+fn		md.Batch.source_span	40	fn Batch.source_span(batch: Batch, span: Span) -> Span	Map a normalized half-open `Span` indexing `batch.text` back to its covering half-open byte range in the original input stream (accounting for prior drained batches, stripped UTF-8 BOM, container prefixes, indentation, partial tab expansions, and normalized line endings).	
+struct		md.Renderer	65	struct Renderer { .. }		pkg/md/block_tests.blood:360
+fn		md.Renderer.html	81	fn Renderer.html(opts: Options) -> Renderer		pkg/md/gfm_tests.blood:151
+fn		md.Renderer.ansi	85	fn Renderer.ansi(width: u64, flavor: Flavor) -> Renderer		pkg/md/block_tests.blood:360
+fn		md.Renderer.feed	680	fn Renderer.feed(mut r: Renderer, chunk: [u8], mut out: Out)	Append a UTF-8 byte chunk. A split line (even a split scalar) is joined before it reaches the parser. CR closes the line now; absorb a following LF even if it is the first byte of the next chunk.	
+struct		md.Bookmark	706	struct Bookmark { .. }	The parser state at the beginning of a replayable byte range. The index pass and replay share the reference book but not unfinished line state.	pkg/md/md_tests.blood:1542
+fn		md.begin_index	718	fn begin_index(mut r: Renderer) -> Bookmark	Begin indexing definitions without emitting bytes. The bookmark is empty at document start; a stream can also switch to indexing at a chunk boundary.	pkg/md/md_tests.blood:452
+fn		md.rewind	733	fn rewind(mut r: Renderer, move point: Bookmark)	Finish indexing. The next bytes fed should replay the bookmarked suffix. `point` must have been created by a `Renderer` (or `EventStream`) with matching offset tracking.	pkg/md/md_tests.blood:455
+fn		md.Renderer.deferred_bytes	752	fn Renderer.deferred_bytes(r: Renderer) -> u64	Live content waiting on a later definition (excluding spare capacity). Count metadata too: a document consisting of rules after a link has many events but almost no text. A pipe can spool once this gets large.	
+fn		md.Renderer.reset	823	fn Renderer.reset(mut r: Renderer)	Reset the renderer to its initial state for a new document with the same output settings and flavor, clearing buffered blocks, partial lines, reference definitions, heading slugs, ANSI pending state, and source-offset tracking while keeping allocated scratch capacity for reuse.	
+fn		md.Renderer.finish_into	838	fn Renderer.finish_into(mut r: Renderer, mut out: Out)	Flush the final unterminated line and all open containers.	
+struct		md.EventStream	847	struct EventStream { .. }	Streaming Markdown parser that delivers completed block batches directly to a caller callback, reusing the same block scanner, deferral rules, and reference book as HTML and ANSI.	pkg/md/md_tests.blood:773
+fn		md.EventStream.new	852	fn EventStream.new(flavor: Flavor) -> EventStream	Start a streaming event parser for the given Markdown `flavor`.	pkg/md/md_tests.blood:773
+fn		md.EventStream.reset	859	fn EventStream.reset(mut s: EventStream)	Reset the stream to its initial state for a new document with the same flavor, clearing buffered blocks, partial lines, deferred batches, reference definitions, and byte offsets while keeping allocated scratch capacity for reuse.	
+fn		md.EventStream.feed	867	fn EventStream.feed(mut s: EventStream, chunk: [u8], on_batch: (Batch, mut Inlines) -> ())	Append a validated UTF-8 byte chunk (arbitrary splits, including inside a UTF-8 scalar or between CR and LF). Invokes `on_batch` for each complete top-level block batch ready to emit.	
+fn		md.EventStream.finish	889	fn EventStream.finish(mut s: EventStream, on_batch: (Batch, mut Inlines) -> ())	Flush any final unterminated line, open containers, and deferred batches at EOF. Subsequent calls after the stream is drained emit nothing.	
+fn		md.EventStream.deferred_bytes	897	fn EventStream.deferred_bytes(s: EventStream) -> u64	Live content waiting on a possible later link reference definition (excluding spare capacity).	
+fn		md.EventStream.begin_index	902	fn EventStream.begin_index(mut s: EventStream) -> Bookmark	Begin indexing link definitions without invoking `on_batch`; pair with `EventStream.rewind`.	
+fn		md.EventStream.rewind	908	fn EventStream.rewind(mut s: EventStream, move point: Bookmark)	Finish indexing and restore `point` so the caller can replay the bookmarked suffix. `point` must come from an `EventStream.begin_index` call (not `md.begin_index` on a `Renderer`).	
+fn		md.parse_events	913	fn parse_events(src: str, flavor: Flavor, on_batch: (Batch, mut Inlines) -> ())	Parse a complete UTF-8 Markdown document and deliver every drained block batch in order.	pkg/md/gfm_tests.blood:133
+struct		md.HtmlStream	920	struct HtmlStream { .. }	Convenience string interface. Slugs and references are document scoped.	pkg/md/block_tests.blood:264
+fn		md.HtmlStream.new	924	fn HtmlStream.new(opts: Options) -> HtmlStream		pkg/md/block_tests.blood:264
+fn		md.HtmlStream.render	928	fn HtmlStream.render(mut s: HtmlStream, src: str) -> str		
+fn		md.HtmlStream.finish	934	fn HtmlStream.finish(mut s: HtmlStream) -> str		
+fn		md.to_html	1023	fn to_html(src: str) -> str	A safe HTML5 fragment with deduplicated heading ids.	pkg/md/block_tests.blood:4
+fn		md.to_html_with	1027	fn to_html_with(src: str, opts: Options) -> str		pkg/md/block_tests.blood:41
+fn		md.to_ansi	1032	fn to_ansi(src: str, width: u64) -> str	ANSI text for a terminal `width` columns wide (0 means 80).	pkg/md/block_tests.blood:8
