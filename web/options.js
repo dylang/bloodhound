@@ -42,7 +42,7 @@
     });
     for (const domain of await readDomains()) {
       const row = makeRow(domain, makeButton("Remove", domain, () => remove(domain)));
-      // Permission can also be taken away in Chrome's own settings.
+      // Permission can also be taken away in the browser's own settings.
       if (!(await chrome.permissions.contains(originsOf(domain)))) {
         row.lastChild.before(makeButton("Allow", domain, () => add(domain)));
       }
@@ -51,7 +51,7 @@
     find("domains").replaceChildren(...rows);
   }
 
-  // Chrome only shows its question straight after a click, so ask before anything else.
+  // Browsers only show their question straight after a click, so ask before anything else.
   async function add(domain) {
     if (!(await chrome.permissions.request(originsOf(domain)))) {
       say(`Bloodhound needs permission to run on ${domain}.`);

@@ -1,0 +1,4 @@
+# With this file, Vercel doesn't read .gitignore, which leaves out public/.
+/*
+!/public
+!/vercel.json

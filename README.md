@@ -2,14 +2,14 @@
 
 # bloodhound
 
-A Chrome extension that highlights [Blood](https://github.com/anomalyco/blood) code on GitHub and explains its keywords, functions, types and libraries. It covers `.blood` files, their blame pages, code search results, and `blood` code blocks in READMEs, issues and comments. It runs on github.com and ghe.com, and you can add other GitHub Enterprise domains.
+A Chrome and Firefox extension that highlights [Blood](https://github.com/anomalyco/blood) code on GitHub and explains its keywords, functions, types and libraries. It covers `.blood` files, their blame pages, code search results, and `blood` code blocks in READMEs, issues and comments. It runs on github.com and ghe.com, and you can add other GitHub Enterprise domains.
 
 ## Use
 
 - Click the blood drop in the bottom right corner to switch between the look of code on [blood-lang.org](https://blood-lang.org), which is the default, and GitHub's colors, with tooltips like GitHub's own. The extension remembers your choice for each domain. The drop only appears on pages with highlighted Blood code.
 - Move the pointer over code to shine a blacklight on it. Words that have an explanation show up as glowing fingerprints.
 - Point at one of those words to see what it does, with a link to the Blood docs. Functions, types and services show their signature, their doc comment if they have one, and a link to the line that defines them. Names from Blood's own library also link to code that uses them and to their package's guide, where there is one. The word you're pointing at stays lit while its tooltip is open. Press Escape to dismiss it.
-- Click the extension's toolbar button to open its options. There you can turn the Blood theme on or off for every site, and add domains for the extension to run on. Chrome asks for permission for each domain you add.
+- Click the extension's toolbar button to open its options. There you can turn the Blood theme on or off for every site, and add domains for the extension to run on. Your browser asks for permission for each domain you add.
 
 Names are looked up in the file you're reading, the rest of its repository, Blood's standard library and Blood's own packages. In search results, only the file each result comes from and Blood's own names are looked up. In code blocks, repository names aren't looked up. Methods called on a value (`x.len()`), enum variants written as `.Name`, struct fields and names with several possible definitions aren't explained.
 
@@ -27,13 +27,34 @@ This copy doesn't update itself. To update it, replace the files in the folder w
 
 ## Build
 
-You need Chrome 128 or later, Blood 0.0.24 and `wasm-ld` (`brew install lld`).
+You need Blood 0.0.24, and `clang` and `wasm-ld` from LLVM. On Ubuntu 24.04:
 
 ```sh
+sudo apt install -y ca-certificates clang curl git libc6-dev lld
+curl -fsSLO https://github.com/anomalyco/blood/raw/v0.0.24/tools/install/install.sh
+sh install.sh --version 0.0.24
+export PATH="$HOME/.blood/bin:$PATH"
+```
+
+On a Mac, replace the first line with `xcode-select --install` and `brew install lld`.
+
+Then build both versions. The first command is only needed once:
+
+```sh
+blood pkg fetch
 ./build.sh
 ```
 
-In Chrome, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `dist` folder. After a rebuild, press the extension's reload button and refresh the GitHub page.
+- **Chrome 128 or later**: open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `dist` folder. After a rebuild, press the extension's reload button and refresh the GitHub page.
+- **Firefox 153 or later**: open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `dist-firefox/manifest.json`. Firefox removes it when you quit.
+
+The two builds differ only in `manifest.json` and in the font's address in `colors.css`.
+
+The add-on in the Firefox store is built on Ubuntu 24.04, whose `wasm-ld` is version 18. Other versions work, but `bloodhound.wasm` comes out slightly different. To get exactly the same files, use the steps above on Ubuntu 24.04, or Docker on any system:
+
+```sh
+docker build --file store/firefox.Dockerfile --output dist-firefox .
+```
 
 ## How it works
 
@@ -52,10 +73,11 @@ In Chrome, open `chrome://extensions`, turn on **Developer mode**, choose **Load
 
 ```sh
 bun store.ts publish   # Chrome Web Store
+bun store.ts firefox   # Firefox Add-ons
 bun store.ts release   # GitHub
 ```
 
-Both test and build the extension first. The first uploads it and submits it for review. The second tags the commit and puts the zip in a GitHub release. [store/README.md](store/README.md) covers the setup, the first upload and the listing.
+All three test and build the extension first. The first uploads it and submits it for review. The second makes the two zips to upload to Mozilla by hand. The third tags the commit and puts the Chrome zip in a GitHub release. [store/README.md](store/README.md) covers the setup, the first upload and the listing.
 
 ## Web site
 
@@ -64,7 +86,7 @@ Both test and build the extension first. The first uploads it and submits it for
 ./build-site.sh
 ```
 
-This writes the site to `public/`. To see it, open `public/index.html`. Commit that folder: Vercel can't run Blood, so `vercel.json` tells it to serve `public/` as it is. It's online at https://bloodhound-investigator.vercel.app. To update it, run `npx vercel deploy --prod`.
+This writes the site to `public/`. To see it, open `public/index.html`. It's online at https://bloodhound-investigator.vercel.app. To update it, build it and run `npx vercel deploy --prod`. Vercel can't run Blood, so this uploads the `public/` you built, and `vercel.json` says to serve it as it is.
 
 The Chrome Web Store link and the share image's address are the constants `STORE` and `SHARE` in `site/page.blood`. If you edit `site/investigate/`, update the line numbers and search results in `site/index.html`.
 
@@ -75,5 +97,15 @@ To build in another GitHub Enterprise domain, so nobody has to add it in the opt
 To add or change a tooltip, edit `TIPS` in `bloodhound/tips.blood` (and its size, if you add one).
 
 Run the tests with `blood test`.
+
+## Security
+
+[SECURITY.md](SECURITY.md) says how to report a vulnerability. GitHub runs [Blood Scanner](https://github.com/hashgraph-online/blood-scanner) on each pull request and each push to `main`.
+
+There's no C code here. The `ffi` lines in `bloodhound/package.blood` and `mist/package.blood` list the functions that the browser calls in the WebAssembly, and Blood won't export them without that. The WebAssembly isn't in the repository, so build it from source as above.
+
+## License
+
+[MIT](LICENSE). The text in `library/` comes from [Blood](https://github.com/anomalyco/blood) and keeps [its MIT license](library/LICENSE.txt). The fonts are under the Open Font License: [OpenMono](assets/fonts/OpenMono-OFL.txt), [Bowlby One](site/web/fonts/BowlbyOne-OFL.txt).
 
 Created in [T3 Code](https://t3.codes).

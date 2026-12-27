@@ -1,5 +1,7 @@
 .blood/
 dist/
+dist-firefox/
+public/
 bloodhound-*.zip
 .vercel
 .env*

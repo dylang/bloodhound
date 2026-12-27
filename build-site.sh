@@ -1,6 +1,5 @@
 #!/bin/sh
-# Builds the web site into public/, which is committed because Vercel can't run Blood. Run
-# ./build.sh first: the site uses the extension's WebAssembly.
+# Builds the web site into public/. Run ./build.sh first: the site uses the extension's WebAssembly.
 set -eu
 cd "$(dirname "$0")"
 rm -rf public

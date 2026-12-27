@@ -43,12 +43,16 @@
       }),
     );
 
+  // Firefox keeps an extension's memory apart from the page's, and a canvas can only read the page's.
+  const ownedByPage = (pixels) =>
+    typeof cloneInto === "function" ? cloneInto(pixels.slice(), window) : pixels;
+
   // Draws one frame and passes it on as an ImageData, valid only during the call.
   const render = (width, height, use, draw) =>
     withBuffer(width * height * 4, (out) => {
       draw(out, width * height);
       const pixels = new Uint8ClampedArray(wasm.memory.buffer, out, width * height * 4);
-      use(new ImageData(pixels, width, height));
+      use(new ImageData(ownedByPage(pixels), width, height));
     });
 
   const withFloats = (values, use) =>
@@ -181,6 +185,8 @@
   let theme = themeIn(saved);
   // The ranges on show, one Highlight per color.
   let colors = [];
+  // Their names. Extensions can't loop over `CSS.highlights` in Firefox.
+  let highlighted = [];
   // The words that have a tip: one list for the file and one for each block, in reading order.
   let groups = [];
   let targets = [];
@@ -188,10 +194,13 @@
   let named = new Map();
 
   function applyTheme() {
-    for (const name of [...CSS.highlights.keys()]) {
-      if (/^bloodhound-(github|blood)-/.test(name)) CSS.highlights.delete(name);
-    }
-    colors.forEach((ranges, i) => CSS.highlights.set(`bloodhound-${theme}-${i}`, ranges));
+    for (const name of highlighted) CSS.highlights.delete(name);
+    highlighted = [];
+    colors.forEach((ranges, i) => {
+      const name = `bloodhound-${theme}-${i}`;
+      CSS.highlights.set(name, ranges);
+      highlighted.push(name);
+    });
     const page = document.documentElement;
     page.toggleAttribute("data-bloodhound-file", shown.some((piece) => piece.file));
     if (shown.length > 0) page.dataset.bloodhound = theme;

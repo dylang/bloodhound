@@ -1,4 +1,4 @@
-// Runs Bloodhound on the domains added in the options. Chrome forgets these when the extension
+// Runs Bloodhound on the domains added in the options. Browsers forget these when the extension
 // updates, so they are registered again then.
 const ID = "added-domains";
 
@@ -12,8 +12,11 @@ async function register() {
   const old = await chrome.scripting.getRegisteredContentScripts({ ids: [ID] });
   if (old.length > 0) await chrome.scripting.unregisterContentScripts({ ids: [ID] });
   if (matches.length === 0) return;
+  // Firefox lists the files by their full addresses, but only registers relative ones.
+  const base = chrome.runtime.getURL("");
+  const relative = (files) => files.map((file) => file.replace(base, ""));
   const { js, css } = chrome.runtime.getManifest().content_scripts[0];
-  await chrome.scripting.registerContentScripts([{ id: ID, matches, js, css }]);
+  await chrome.scripting.registerContentScripts([{ id: ID, matches, js: relative(js), css: relative(css) }]);
 }
 
 let last = Promise.resolve();

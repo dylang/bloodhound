@@ -1,4 +1,4 @@
-// Puts the extension in the Chrome Web Store and in GitHub releases. `bun store.ts` lists the commands, and
+// Puts the extension in the Chrome Web Store and in GitHub releases, and packs it for Firefox. `bun store.ts` lists the commands, and
 // store/README.md has the setup, which includes a first upload by hand.
 import { $ } from "bun";
 import { createSign } from "node:crypto";
@@ -93,15 +93,39 @@ async function writeVersion(version: string) {
   await Bun.write(file(MANIFEST_SOURCE), source.replace(VERSION, `$1${version}$3`));
 }
 
+const packed = (name: string) => console.log(`Packed ${name}, ${(file(name).size / 1e6).toFixed(1)} MB.`);
+
+async function zipFolder(folder: string, name: string) {
+  await $`rm -f ${name}`;
+  await $`zip -qrX ${import.meta.dir}/${name} . -x ${"*.DS_Store"}`.cwd(folder);
+  packed(name);
+}
+
 async function pack(): Promise<string> {
   await $`blood test`;
   await $`./build.sh`;
-  const { version } = await file("dist/manifest.json").json();
-  const name = `bloodhound-${version}.zip`;
-  await $`rm -f ${name}`;
-  await $`zip -qrX ../${name} . -x ${"*.DS_Store"}`.cwd(`${import.meta.dir}/dist`);
-  console.log(`Packed ${name}, ${(file(name).size / 1e6).toFixed(1)} MB.`);
+  const name = `bloodhound-${await readVersion()}.zip`;
+  await zipFolder(`${import.meta.dir}/dist`, name);
   return name;
+}
+
+// Mozilla's reviewers build the add-on from the source zip and compare, so build it from that zip too.
+async function packFirefox() {
+  await $`blood test`;
+  const version = await readVersion();
+  const source = `bloodhound-firefox-source-${version}.zip`;
+  const files = (await $`git ls-files --cached --others --exclude-standard`.text()).trim().split("\n");
+  const wanted = files.filter((path) => !/^(public|site\/web)\/|^store\/.*\.png$/.test(path));
+  await $`rm -f ${source}`;
+  await $`zip -qX ${source} ${wanted}`;
+  packed(source);
+
+  const folder = (await $`mktemp -d`.text()).trim();
+  await $`unzip -q ${source} -d ${folder}/source`;
+  await $`docker build --quiet --file store/firefox.Dockerfile --output ../addon .`.cwd(`${folder}/source`);
+  await $`npx --yes web-ext@10 lint --source-dir ${folder}/addon`;
+  await zipFolder(`${folder}/addon`, `bloodhound-firefox-${version}.zip`);
+  await $`rm -r ${folder}`;
 }
 
 function describe(status: Status) {
@@ -168,11 +192,13 @@ const [command, ...flags] = process.argv.slice(2);
 const unknown = flags.filter((flag) => !(command === "publish" && flag === "--replace"));
 if (unknown.length) stop(`Unknown option: ${unknown.join(" ")}`);
 if (command === "pack") await pack();
+else if (command === "firefox") await packFirefox();
 else if (command === "status") describe(await (await openStore()).status());
 else if (command === "release") await release();
 else if (command === "publish") await publish(flags.includes("--replace"));
 else {
-  stop(`bun store.ts pack       test, build and zip the extension
+  stop(`bun store.ts pack       test, build and zip the extension for Chrome
+bun store.ts firefox    do that for Firefox, and zip the source for Mozilla's reviewers
 bun store.ts publish    do that, upload it and submit it for review
                         --replace  take back a version that's still being reviewed
 bun store.ts release    test, build and zip it, and put the zip in a tagged GitHub release

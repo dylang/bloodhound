@@ -101,3 +101,47 @@ Anyone with the key can publish as you, so never commit it.
 **Data usage**: the extension reads website content to highlight it, but doesn't collect it or send it to the developer. Read the form's wording and decide which boxes apply. Then certify the three statements.
 
 **Privacy policy URL**: https://bloodhound-investigator.vercel.app/privacy.html
+
+# Firefox Add-ons
+
+```sh
+bun store.ts firefox
+```
+
+This needs Docker. It tests the add-on, builds it and makes two zips:
+
+- `bloodhound-firefox-VERSION.zip` is the add-on.
+- `bloodhound-firefox-source-VERSION.zip` is the source. Mozilla asks for it because part of the add-on is compiled, and its reviewers build it again to check that they get the same files. The script builds the add-on from this zip, on the system they use.
+
+Mozilla won't take the same version twice, so raise `version` in `pack/pack.blood` for each upload.
+
+## The first upload
+
+1. Sign in to the [Developer Hub](https://addons.mozilla.org/developers/addon/submit/distribution) and choose **On this site**.
+2. Upload the add-on zip, and select only **Firefox**, not Android.
+3. When it asks whether you use tools that generate or combine code, answer **Yes** and upload the source zip.
+4. Fill in the listing from the section below, and submit.
+
+For later versions, open the add-on in the Developer Hub and choose **Upload New Version**.
+
+The add-on's ID, `bloodhound@dylang`, is in `pack/pack.blood`. It can't change after the first upload.
+
+## Firefox listing
+
+- **Name**: Bloodhound
+- **Summary**: Highlights and explains Blood code on GitHub.
+- **Description**: the same as the Chrome listing's
+- **Category**: Web Development
+- **License**: MIT License
+- **Homepage**: https://bloodhound-investigator.vercel.app
+- **Support site**: https://github.com/dylang/bloodhound/issues
+- **Privacy policy**: https://bloodhound-investigator.vercel.app/privacy.html
+- **Screenshots**: the five numbered PNG files in this folder
+
+**Notes to reviewer**
+
+> No account is needed. To try it, open https://github.com/anomalyco/blood/blob/dev/apps/bfd/size.blood and move the pointer over the code.
+>
+> bloodhound.wasm, manifest.json and colors.css are generated. The source zip has everything needed to build them. README.md has the steps under "Build". On Ubuntu 24.04, or with the Docker command there, the result is identical to the uploaded files, on both ARM and Intel. The .js, .html and overlay.css files are hand-written and copied as they are.
+>
+> Bloodhound collects nothing. To find where a name is defined, it requests other files of the repository being viewed, from github.com or raw.githubusercontent.com. Access to other sites is optional, for people who add a GitHub Enterprise domain in the options.
