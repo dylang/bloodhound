@@ -1,4 +1,4 @@
-// Puts the extension in the Chrome Web Store. `bun store.ts` lists the commands, and
+// Puts the extension in the Chrome Web Store and in GitHub releases. `bun store.ts` lists the commands, and
 // store/README.md has the setup, which includes a first upload by hand.
 import { $ } from "bun";
 import { createSign } from "node:crypto";
@@ -6,6 +6,7 @@ import { homedir } from "node:os";
 
 const API = "https://chromewebstore.googleapis.com";
 const SCOPE = "https://www.googleapis.com/auth/chromewebstore";
+const REPO = "github.com/dylang/bloodhound";
 const MANIFEST_SOURCE = "pack/pack.blood";
 const VERSION = /(\n\s*version: ")(\d+(?:\.\d+)*)(")/;
 
@@ -145,15 +146,35 @@ async function publish(replace: boolean) {
   console.log(`Submitted ${await readVersion()}: ${state.toLowerCase().replaceAll("_", " ")}.`);
 }
 
+async function release() {
+  if (await $`git status --porcelain`.text()) stop("Commit your changes first, so the tag matches the zip.");
+  await $`git fetch -q --tags origin`;
+  const commit = (await $`git rev-parse HEAD`.text()).trim();
+  if (!(await $`git branch -r --contains ${commit}`.text()).trim()) stop("Push this commit first.");
+  const tag = `v${await readVersion()}`;
+  if (await $`git tag --list ${tag}`.text()) stop(`${tag} is already released. Raise the version in ${MANIFEST_SOURCE}.`);
+
+  const zip = await pack();
+  // The web site links to this name in the latest release, so it can't have the version in it.
+  const folder = (await $`mktemp -d`.text()).trim();
+  await $`cp ${zip} ${folder}/bloodhound.zip`;
+  const notes = `To install it, unzip \`bloodhound.zip\`, open \`chrome://extensions\`, turn on **Developer mode**, choose **Load unpacked** and pick the folder. It needs Chrome 128 or later.\n\nTo update a copy you installed this way, replace the files in its folder and press its reload button in \`chrome://extensions\`.`;
+  await $`gh release create ${tag} ${folder}/bloodhound.zip --repo ${REPO} --target ${commit} --title ${`Bloodhound ${tag.slice(1)}`} --notes ${notes} --generate-notes`;
+  await $`rm -r ${folder}`;
+  await $`git fetch -q --tags origin`;
+}
+
 const [command, ...flags] = process.argv.slice(2);
 const unknown = flags.filter((flag) => !(command === "publish" && flag === "--replace"));
 if (unknown.length) stop(`Unknown option: ${unknown.join(" ")}`);
 if (command === "pack") await pack();
 else if (command === "status") describe(await (await openStore()).status());
+else if (command === "release") await release();
 else if (command === "publish") await publish(flags.includes("--replace"));
 else {
   stop(`bun store.ts pack       test, build and zip the extension
 bun store.ts publish    do that, upload it and submit it for review
                         --replace  take back a version that's still being reviewed
+bun store.ts release    test, build and zip it, and put the zip in a tagged GitHub release
 bun store.ts status     show which versions are published and submitted`);
 }

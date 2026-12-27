@@ -1,9 +1,10 @@
 namespace site
 
 /// Where each button on the page goes.
-// Placeholder: the extension isn't in the Chrome Web Store yet.
-const STORE: str = "https://chromewebstore.google.com/"
 const REPO: str = "https://github.com/dylang/bloodhound"
+// Until the Chrome Web Store has the extension, "Add to Chrome" explains how to install this. The
+// link only opens by itself when scripts are off.
+const RELEASE: str = "https://github.com/dylang/bloodhound/releases/latest"
 // Social sites need the whole address, so change this if the site moves.
 const SHARE: str = "https://bloodhound-investigator.vercel.app/share.png"
 
@@ -41,7 +42,7 @@ priv fn inks() -> str {
 pub fn fill(slot: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let parts = slot.split("|")
     match parts[0] {
-        "store" => STORE.clone(),
+        "release" => RELEASE.clone(),
         "repo" => REPO.clone(),
         "share" => SHARE.clone(),
         "inks" => inks(),

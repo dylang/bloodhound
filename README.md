@@ -17,6 +17,16 @@ If your system is set to reduce motion, tooltips open and close without the anim
 
 ## Install
 
+Google is reviewing the extension for the Chrome Web Store. Until it's there, install it yourself in Chrome 128 or later:
+
+1. Download [bloodhound.zip](https://github.com/dylang/bloodhound/releases/latest/download/bloodhound.zip) and unzip it. Keep the folder, because Chrome runs the extension from it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and pick the folder.
+
+This copy doesn't update itself. To update it, replace the files in the folder with a newer release and press the extension's reload button.
+
+## Build
+
 You need Chrome 128 or later, Blood 0.0.24 and `wasm-ld` (`brew install lld`).
 
 ```sh
@@ -38,13 +48,14 @@ In Chrome, open `chrome://extensions`, turn on **Developer mode**, choose **Load
 - `library/` lists the names in Blood's standard library and packages, and where to see each one used, so those need no requests. `./library.sh v0.0.24` rebuilds it for a Blood release.
 - `assets/fonts/` holds OpenMono Kinky, the font blood-lang.org uses for code, under the [Open Font License](assets/fonts/OpenMono-OFL.txt).
 
-## Chrome Web Store
+## Release
 
 ```sh
-bun store.ts publish
+bun store.ts publish   # Chrome Web Store
+bun store.ts release   # GitHub
 ```
 
-This tests and builds the extension, uploads it and submits it for review. [store/README.md](store/README.md) covers the setup, the first upload and the listing.
+Both test and build the extension first. The first uploads it and submits it for review. The second tags the commit and puts the zip in a GitHub release. [store/README.md](store/README.md) covers the setup, the first upload and the listing.
 
 ## Web site
 

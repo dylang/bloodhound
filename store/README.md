@@ -10,6 +10,16 @@ If the store already has the version in `pack/pack.blood`, the script raises the
 
 Google reviews every version, including private ones. It says most reviews take a few days, and some take a few weeks. To replace a version that's still being reviewed, add `--replace`. You can do that up to six times a day.
 
+## GitHub releases
+
+```sh
+bun store.ts release
+```
+
+This tests and builds the extension, tags the commit with the version and puts `bloodhound.zip` in a GitHub release. Commit and push first. It needs the `gh` command, signed in to github.com.
+
+The web site's **Add to Chrome** buttons explain how to install the latest release. Once the extension is in the store, link them to its listing instead: change `RELEASE` in `site/page.blood`, and remove `data-install` and the `install` dialog from `site/index.html`.
+
 ## The first upload
 
 Google's API can't create an extension, so do this once by hand.
@@ -46,7 +56,9 @@ Anyone with the key can publish as you, so never commit it.
 - **Category**: Developer Tools
 - **Language**: English
 - **Homepage URL**: https://bloodhound-investigator.vercel.app
-- **Screenshots**: the PNG files in this folder
+- **Screenshots**: the five numbered PNG files in this folder
+- **Small promo tile**: `promo-small-440x280.png`
+- **Marquee promo tile**: `promo-marquee-1400x560.png`
 
 **Description**
 

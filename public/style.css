@@ -993,6 +993,82 @@ footer .buttons {
   font-size: 14px;
 }
 
+.install {
+  width: min(620px, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #5a1522;
+  border-top: 5px solid var(--blood);
+  border-radius: 14px;
+  background: #160c0e;
+  color: var(--bone);
+}
+.install[open] {
+  animation: serve 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.install::backdrop {
+  background: #0a0a0acc;
+}
+@keyframes serve {
+  from {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+.sheet {
+  position: relative;
+  padding: 34px 36px 30px;
+}
+.sheet h2 {
+  margin: 0 44px 16px 0;
+  font-size: clamp(26px, 5vw, 36px);
+}
+.sheet .button {
+  margin: 22px 0 24px;
+}
+.sheet ol {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 22px;
+  padding-left: 1.7em;
+}
+.sheet li::marker {
+  color: #ff5c70;
+}
+.sheet code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #35161c;
+  font: inherit;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ash);
+  font: 28px/1 var(--mono);
+  cursor: pointer;
+}
+.close:hover {
+  background: #35161c;
+  color: #fff;
+}
+@media (max-width: 700px) {
+  .sheet {
+    padding: 26px 22px 24px;
+  }
+}
+
 .policy {
   width: min(680px, var(--page));
   margin-inline: auto;
