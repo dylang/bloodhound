@@ -17,13 +17,23 @@ If your system is set to reduce motion, tooltips open and close without the anim
 
 ## Install
 
-Google is reviewing the extension for the Chrome Web Store. Until it's there, install it yourself in Chrome 128 or later:
+The extension isn't in the Chrome or Firefox store yet. Until it is, install it from the [latest release](https://github.com/dylang/bloodhound/releases/latest).
 
-1. Download [bloodhound.zip](https://github.com/dylang/bloodhound/releases/latest/download/bloodhound.zip) and unzip it. Keep the folder, because Chrome runs the extension from it.
+**Chrome 128 or later**
+
+1. Download `bloodhound-chrome-VERSION.zip` and unzip it. Keep the folder, because Chrome runs the extension from it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Choose **Load unpacked** and pick the folder.
 
 This copy doesn't update itself. To update it, replace the files in the folder with a newer release and press the extension's reload button.
+
+**Firefox 153 or later**
+
+1. Download `bloodhound-firefox-VERSION.zip` and keep it zipped.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Choose **Load Temporary Add-on** and pick the zip.
+
+Firefox removes it when you quit, because Mozilla hasn't signed it yet.
 
 ## Build
 
@@ -77,7 +87,7 @@ bun store.ts firefox   # Firefox Add-ons
 bun store.ts release   # GitHub
 ```
 
-All three test and build the extension first. The first uploads it and submits it for review. The second makes the two zips to upload to Mozilla by hand. The third tags the commit and puts the Chrome zip in a GitHub release. [store/README.md](store/README.md) covers the setup, the first upload and the listing.
+All three test and build the extension first. The first uploads it and submits it for review. The second makes the two zips to upload to Mozilla by hand. The third tags the commit and puts the zips for both browsers in a GitHub release. [store/README.md](store/README.md) covers the setup, the first upload and the listing.
 
 ## Web site
 
@@ -88,7 +98,7 @@ All three test and build the extension first. The first uploads it and submits i
 
 This writes the site to `public/`. To see it, open `public/index.html`. It's online at https://bloodhound-investigator.vercel.app. To update it, build it and run `npx vercel deploy --prod`. Vercel can't run Blood, so this uploads the `public/` you built, and `vercel.json` says to serve it as it is.
 
-The Chrome Web Store link and the share image's address are the constants `STORE` and `SHARE` in `site/page.blood`. If you edit `site/investigate/`, update the line numbers and search results in `site/index.html`.
+The download links have the version in `pack/pack.blood`, so run `bun store.ts release` for that version before you deploy. The addresses of the releases and the share image are the constants `RELEASES` and `SHARE` in `site/page.blood`. If you edit `site/investigate/`, update the line numbers and search results in `site/index.html`.
 
 ## Change it
 

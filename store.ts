@@ -8,7 +8,7 @@ const API = "https://chromewebstore.googleapis.com";
 const SCOPE = "https://www.googleapis.com/auth/chromewebstore";
 const REPO = "github.com/dylang/bloodhound";
 const MANIFEST_SOURCE = "pack/pack.blood";
-const VERSION = /(\n\s*version: ")(\d+(?:\.\d+)*)(")/;
+const VERSION = /(\npub const VERSION: str = ")(\d+(?:\.\d+)*)(")/;
 
 type Revision = { state: string; distributionChannels?: { crxVersion: string; deployPercentage?: number }[] };
 type Status = {
@@ -104,13 +104,13 @@ async function zipFolder(folder: string, name: string) {
 async function pack(): Promise<string> {
   await $`blood test`;
   await $`./build.sh`;
-  const name = `bloodhound-${await readVersion()}.zip`;
+  const name = `bloodhound-chrome-${await readVersion()}.zip`;
   await zipFolder(`${import.meta.dir}/dist`, name);
   return name;
 }
 
 // Mozilla's reviewers build the add-on from the source zip and compare, so build it from that zip too.
-async function packFirefox() {
+async function packFirefox(): Promise<string> {
   await $`blood test`;
   const version = await readVersion();
   const source = `bloodhound-firefox-source-${version}.zip`;
@@ -124,8 +124,10 @@ async function packFirefox() {
   await $`unzip -q ${source} -d ${folder}/source`;
   await $`docker build --quiet --file store/firefox.Dockerfile --output ../addon .`.cwd(`${folder}/source`);
   await $`npx --yes web-ext@10 lint --source-dir ${folder}/addon`;
-  await zipFolder(`${folder}/addon`, `bloodhound-firefox-${version}.zip`);
+  const name = `bloodhound-firefox-${version}.zip`;
+  await zipFolder(`${folder}/addon`, name);
   await $`rm -r ${folder}`;
+  return name;
 }
 
 function describe(status: Status) {
@@ -178,14 +180,12 @@ async function release() {
   const tag = `v${await readVersion()}`;
   if (await $`git tag --list ${tag}`.text()) stop(`${tag} is already released. Raise the version in ${MANIFEST_SOURCE}.`);
 
-  const zip = await pack();
-  // The web site links to this name in the latest release, so it can't have the version in it.
-  const folder = (await $`mktemp -d`.text()).trim();
-  await $`cp ${zip} ${folder}/bloodhound.zip`;
-  const notes = `To install it, unzip \`bloodhound.zip\`, open \`chrome://extensions\`, turn on **Developer mode**, choose **Load unpacked** and pick the folder. It needs Chrome 128 or later.\n\nTo update a copy you installed this way, replace the files in its folder and press its reload button in \`chrome://extensions\`.`;
-  await $`gh release create ${tag} ${folder}/bloodhound.zip --repo ${REPO} --target ${commit} --title ${`Bloodhound ${tag.slice(1)}`} --notes ${notes} --generate-notes`;
-  await $`rm -r ${folder}`;
+  // The web site links to these names. `download` in site/page.blood has to match them.
+  const zips = [await pack(), await packFirefox()];
+  const notes = `**Chrome 128 or later**: unzip \`${zips[0]}\`, open \`chrome://extensions\`, turn on **Developer mode**, choose **Load unpacked** and pick the folder. To update a copy you installed this way, replace the files in its folder and press its reload button in \`chrome://extensions\`.\n\n**Firefox 153 or later**: keep \`${zips[1]}\` zipped, open \`about:debugging#/runtime/this-firefox\`, choose **Load Temporary Add-on** and pick the zip. Firefox removes it when you quit.`;
+  await $`gh release create ${tag} ${zips} --repo ${REPO} --target ${commit} --title ${`Bloodhound ${tag.slice(1)}`} --notes ${notes} --generate-notes`;
   await $`git fetch -q --tags origin`;
+  console.log("Now update the web site, which links to this version once it's built again. README.md says how.");
 }
 
 const [command, ...flags] = process.argv.slice(2);
@@ -201,6 +201,6 @@ else {
 bun store.ts firefox    do that for Firefox, and zip the source for Mozilla's reviewers
 bun store.ts publish    do that, upload it and submit it for review
                         --replace  take back a version that's still being reviewed
-bun store.ts release    test, build and zip it, and put the zip in a tagged GitHub release
+bun store.ts release    test, build and zip both, and put them in a tagged GitHub release
 bun store.ts status     show which versions are published and submitted`);
 }

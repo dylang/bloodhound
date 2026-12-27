@@ -210,16 +210,23 @@ header nav {
   padding: 28px 0 42px;
 }
 .pitch p {
+  max-width: 480px;
   font-size: clamp(19px, 2vw, 25px);
   line-height: 1.4;
   text-wrap: balance;
+}
+/* Room for the buttons in one row, where they don't reach the dog. */
+@media (min-width: 1000px) {
+  .pitch {
+    max-width: 660px;
+  }
 }
 .buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
 }
-/* The buttons lean toward the pointer. One drips and splatters, the other gets tracked across. */
+/* The buttons lean toward the pointer. The red ones drip and splatter, the other gets tracked across. */
 .button {
   --x: 50%;
   --y: 50%;
@@ -1043,6 +1050,7 @@ footer .buttons {
   border-radius: 5px;
   background: #35161c;
   font: inherit;
+  overflow-wrap: anywhere;
   user-select: all;
   -webkit-user-select: all;
 }

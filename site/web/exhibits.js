@@ -198,7 +198,7 @@ for (const letter of letters) {
   });
 }
 
-/* The buttons lean toward the pointer. Clicking one splatters blood, and the other gets a paw print. */
+/* The buttons lean toward the pointer. Clicking a red one splatters blood, and the other gets a paw print. */
 
 function spatter(x, y, paw) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -248,16 +248,15 @@ function spatter(x, y, paw) {
   setTimeout(() => svg.remove(), 1150);
 }
 
-const install = $(".install");
 for (const button of $$("[data-install]")) {
   button.addEventListener("click", (event) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    install.showModal();
+    $(`#install-${button.dataset.install}`).showModal();
   });
 }
 // The sheet covers the whole dialog, so a click on the dialog itself is outside it.
-install.addEventListener("click", (event) => event.target === install && install.close());
+for (const install of $$(".install")) install.addEventListener("click", (event) => event.target === install && install.close());
 
 for (const button of $$(".button")) {
   button.addEventListener("pointermove", (event) => {
