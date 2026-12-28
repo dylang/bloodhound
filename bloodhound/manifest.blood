@@ -1,0 +1,347 @@
+namespace bloodhound
+
+/// What a word means in one part of a `package.blood` or `workspace.blood`.
+pub struct Fact {
+    /// The value that a field belongs to, the kind of choice that a `.Name` is, or `""`.
+    pub owner: str
+    pub name: str
+    pub signature: str
+    /// Backquotes mark code.
+    pub about: str
+    pub guide: Guide
+}
+
+pub const FACTS: [Fact; 86] = [
+    // What a manifest is made of.
+    Fact { owner: "", name: "Package", signature: "Package { .. }", about: "What this folder's code is called, what it may do, and which packages it uses. Only `name` is required.", guide: .Manifest },
+    Fact { owner: "", name: "Workspace", signature: "Workspace { .. }", about: "Groups packages that are developed together, so one `blood check` or `blood test` covers them all.", guide: .Workspace },
+    Fact { owner: "", name: "Dep", signature: "Dep { .. }", about: "One package this one uses: its name, where it comes from, and what it's allowed to do.", guide: .Manifest },
+    Fact { owner: "", name: "Grant", signature: "Grant { .. }", about: "Approves what a dependency of a dependency asked for. It adds no package, and only counts in the root manifest.", guide: .Manifest },
+    Fact { owner: "", name: "Ffi", signature: "Ffi { .. }", about: "Declares this package's links to code outside Blood: the names it may import or export, and what to compile and link.", guide: .Builds },
+    Fact { owner: "", name: "Link", signature: "Link { .. }", about: "What to compile and link for one system.", guide: .Builds },
+    Fact { owner: "", name: "Batch", signature: "Batch { .. }", about: "A named set of files that the compiler loads together.", guide: .Workspace },
+    Fact { owner: "", name: "Windows", signature: "Windows { .. }", about: "The icon and the details Windows shows for this package's programs.", guide: .Manifest },
+    // Package.
+    Fact { owner: "Package", name: "name", signature: "name: str", about: "What this package is called. Other packages use this name in their `deps`.", guide: .Manifest },
+    Fact { owner: "Package", name: "version", signature: "version: str = \"0.1.0\"", about: "This package's version.", guide: .Manifest },
+    Fact { owner: "Package", name: "trust", signature: "trust: Trust = .User", about: "How far the compiler trusts this code. Anything above `.User` only counts if the root `workspace.blood` vouches for it.", guide: .Manifest },
+    Fact { owner: "Package", name: "src", signature: "src: str = \".\"", about: "The folder that holds this package's code.", guide: .Manifest },
+    Fact { owner: "Package", name: "entry", signature: "entry: str", about: "The function that `blood run` starts when you don't name another.", guide: .Manifest },
+    Fact { owner: "Package", name: "caps", signature: "caps: Vec<Cap>", about: "The most this package may do on the computer it runs on. `[]` is nothing, and leaving `caps` out allows everything. It doesn't limit access that a caller passes in.", guide: .Manifest },
+    Fact { owner: "Package", name: "test_caps", signature: "test_caps: Vec<Cap>", about: "What this package's tests may do on top of `caps`.", guide: .Manifest },
+    Fact { owner: "Package", name: "ffi", signature: "ffi: Ffi", about: "Lets this package connect to code outside Blood, such as C libraries. Without it, that isn't allowed.", guide: .Builds },
+    Fact { owner: "Package", name: "windows", signature: "windows: Windows", about: "The icon and the details Windows shows for this package's programs.", guide: .Manifest },
+    Fact { owner: "Package", name: "batches", signature: "batches: Vec<Batch>", about: "Splits the files into sets that load together. The first batch that matches a file gets it.", guide: .Workspace },
+    Fact { owner: "Package", name: "unloaded", signature: "unloaded: Vec<str>", about: "Files that the compiler never loads.", guide: .Manifest },
+    Fact { owner: "Package", name: "deps", signature: "deps: Vec<Dep>", about: "The packages this one uses.", guide: .Manifest },
+    Fact { owner: "Package", name: "test_deps", signature: "test_deps: Vec<Dep>", about: "Packages that only the tests use. Projects that fetch this package don't download them.", guide: .Manifest },
+    Fact { owner: "Package", name: "grants", signature: "grants: Vec<Grant>", about: "Approves what dependencies of dependencies asked for. Only the root manifest's grants count.", guide: .Manifest },
+    Fact { owner: "Package", name: "toolchain", signature: "toolchain: str", about: "The version of Blood to build with. In a workspace, `workspace.blood` sets this instead.", guide: .Compiler },
+    // Workspace.
+    Fact { owner: "Workspace", name: "members", signature: "members: Vec<str>", about: "The folders of the packages in this workspace. `pkg/*` is every package directly in `pkg`, and `pkg/**` is every one at any depth.", guide: .Workspace },
+    Fact { owner: "Workspace", name: "default", signature: "default: Vec<str>", about: "Picks out some of the members. It has no effect yet.", guide: .Workspace },
+    Fact { owner: "Workspace", name: "grants", signature: "grants: Vec<Grant>", about: "Approves what dependencies of dependencies asked for, for the whole workspace.", guide: .Manifest },
+    Fact { owner: "Workspace", name: "toolchain", signature: "toolchain: str", about: "The version of Blood to build with. `blood` switches to it, and asks before downloading it.", guide: .Compiler },
+    // Dep.
+    Fact { owner: "Dep", name: "name", signature: "name: str", about: "The name of the package to use.", guide: .Manifest },
+    Fact { owner: "Dep", name: "source", signature: "source: Source = .Workspace", about: "Where to get the package. Without this, it's another package in the same workspace.", guide: .Manifest },
+    Fact { owner: "Dep", name: "caps", signature: "caps: Vec<Cap> = []", about: "What this dependency may do on the computer it runs on. A package from outside the workspace gets nothing that isn't listed.", guide: .Manifest },
+    Fact { owner: "Dep", name: "allow_ffi", signature: "allow_ffi: bool = false", about: "Lets this dependency use code outside Blood, such as C, which Blood can't check.", guide: .Imports },
+    Fact { owner: "Dep", name: "allow_callbacks", signature: "allow_callbacks: Vec<str> = []", about: "The functions this dependency may define for C code to call. Needs `allow_ffi: true`.", guide: .Imports },
+    // Grant.
+    Fact { owner: "Grant", name: "via", signature: "via: Vec<str>", about: "The path from one of your own `deps` to the package being approved, which comes last.", guide: .Manifest },
+    Fact { owner: "Grant", name: "caps", signature: "caps: Vec<Cap> = []", about: "The most the approved package may do on the computer it runs on.", guide: .Manifest },
+    Fact { owner: "Grant", name: "allow_ffi", signature: "allow_ffi: bool = false", about: "Lets the approved package use code outside Blood, such as C, which Blood can't check.", guide: .Imports },
+    Fact { owner: "Grant", name: "allow_callbacks", signature: "allow_callbacks: Vec<str> = []", about: "The functions the approved package may define for C code to call.", guide: .Imports },
+    // Where a dependency comes from.
+    Fact { owner: "Source", name: "Workspace", signature: ".Workspace", about: "Another package in the same workspace, found by its name.", guide: .Manifest },
+    Fact { owner: "Source", name: "Blood", signature: ".Blood", about: "One of Blood's own packages, in the version that matches the compiler.", guide: .Pkg },
+    Fact { owner: "Source", name: "Path", signature: ".Path { path: str }", about: "A folder on the same computer.", guide: .Pkg },
+    Fact { owner: "Source", name: "Git", signature: ".Git { url: str, .. }", about: "A Git repository. `package.lock` records the exact version that was downloaded.", guide: .Pkg },
+    Fact { owner: "Path", name: "path", signature: "path: str", about: "The package's folder, starting from this manifest's folder.", guide: .Pkg },
+    Fact { owner: "Git", name: "url", signature: "url: str", about: "The address of the Git repository.", guide: .Pkg },
+    Fact { owner: "Git", name: "tag", signature: "tag: str", about: "The Git tag to use. Only one of `tag`, `branch` and `rev` can be set.", guide: .Pkg },
+    Fact { owner: "Git", name: "branch", signature: "branch: str", about: "The Git branch to follow. Only one of `tag`, `branch` and `rev` can be set.", guide: .Pkg },
+    Fact { owner: "Git", name: "rev", signature: "rev: str", about: "The exact Git commit to use. Only one of `tag`, `branch` and `rev` can be set.", guide: .Pkg },
+    Fact { owner: "Git", name: "version", signature: "version: str", about: "The oldest version of the package that will do.", guide: .Pkg },
+    Fact { owner: "Git", name: "hash", signature: "hash: str", about: "A checksum of the package's files. If the download doesn't match, it's refused.", guide: .Pkg },
+    Fact { owner: "Git", name: "path", signature: "path: str", about: "The package's folder in the repository, if it isn't at the top.", guide: .Pkg },
+    // What code may do.
+    Fact { owner: "Cap", name: "Fs", signature: ".Fs", about: "Allows reading and writing files.", guide: .Manifest },
+    Fact { owner: "Cap", name: "Net", signature: ".Net", about: "Allows using the network.", guide: .Manifest },
+    Fact { owner: "Cap", name: "Process", signature: ".Process", about: "Allows running other programs.", guide: .Manifest },
+    Fact { owner: "Cap", name: "Env", signature: ".Env", about: "Allows reading environment variables and command-line arguments.", guide: .Manifest },
+    Fact { owner: "Cap", name: "Stdio", signature: ".Stdio", about: "Allows reading standard input and printing.", guide: .Manifest },
+    Fact { owner: "Cap", name: "Tty", signature: ".Tty", about: "Allows controlling the terminal, such as asking its size or reading single key presses.", guide: .Manifest },
+    Fact { owner: "Cap", name: "Clock", signature: ".Clock", about: "Allows telling the time and waiting.", guide: .Manifest },
+    Fact { owner: "Cap", name: "Random", signature: ".Random", about: "Allows getting random numbers from the system.", guide: .Manifest },
+    Fact { owner: "Cap", name: "Db", signature: ".Db", about: "Allows using a database.", guide: .Manifest },
+    Fact { owner: "Cap", name: "Scheduler", signature: ".Scheduler", about: "Allows running tasks at the same time.", guide: .Manifest },
+    // How far the compiler trusts a package.
+    Fact { owner: "Trust", name: "User", signature: ".User", about: "Ordinary code. This is the default.", guide: .Manifest },
+    Fact { owner: "Trust", name: "Std", signature: ".Std", about: "Trusted like Blood's standard library.", guide: .Manifest },
+    Fact { owner: "Trust", name: "Compiler", signature: ".Compiler", about: "Trusted like the compiler itself.", guide: .Manifest },
+    // Batch.
+    Fact { owner: "Batch", name: "name", signature: "name: str", about: "What this batch is called.", guide: .Workspace },
+    Fact { owner: "Batch", name: "marks", signature: "marks: Vec<Mark>", about: "What kind of files these are, which decides when they're loaded.", guide: .Workspace },
+    Fact { owner: "Batch", name: "include", signature: "include: Vec<str>", about: "The files in this batch. In a workspace, paths start at its root.", guide: .Workspace },
+    Fact { owner: "Batch", name: "exclude", signature: "exclude: Vec<str>", about: "Files to leave out of this batch.", guide: .Workspace },
+    Fact { owner: "Mark", name: "Early", signature: ".Early", about: "Code that generates other code.", guide: .Workspace },
+    Fact { owner: "Mark", name: "Group", signature: ".Group", about: "Files that depend on each other in a circle.", guide: .Workspace },
+    Fact { owner: "Mark", name: "Leaf", signature: ".Leaf", about: "Files that no other batch needs loaded first.", guide: .Workspace },
+    Fact { owner: "Mark", name: "Test", signature: ".Test", about: "Files that are only loaded for tests and tools. Ordinary builds skip them.", guide: .Workspace },
+    // Code outside Blood.
+    Fact { owner: "Ffi", name: "symbols", signature: "symbols: Vec<str>", about: "The outside names this package may import, and the ones it may export. A name can end in `*` to cover all that start the same way.", guide: .Builds },
+    Fact { owner: "Ffi", name: "common", signature: "common: Link", about: "What to compile and link on every system.", guide: .Builds },
+    Fact { owner: "Ffi", name: "macos", signature: "macos: Link", about: "What else to compile and link on macOS.", guide: .Builds },
+    Fact { owner: "Ffi", name: "linux", signature: "linux: Link", about: "What else to compile and link on Linux.", guide: .Builds },
+    Fact { owner: "Ffi", name: "windows", signature: "windows: Link", about: "What else to compile and link on Windows.", guide: .Builds },
+    Fact { owner: "Link", name: "c_sources", signature: "c_sources: Vec<str>", about: "C files to compile into the program.", guide: .Builds },
+    Fact { owner: "Link", name: "include_dirs", signature: "include_dirs: Vec<str>", about: "Folders to look in for C header files.", guide: .Builds },
+    Fact { owner: "Link", name: "c_flags", signature: "c_flags: Vec<str>", about: "Extra options for the C compiler.", guide: .Builds },
+    Fact { owner: "Link", name: "libs", signature: "libs: Vec<str>", about: "Libraries to link, by name.", guide: .Builds },
+    Fact { owner: "Link", name: "lib_dirs", signature: "lib_dirs: Vec<str>", about: "Folders to look in for libraries.", guide: .Builds },
+    Fact { owner: "Link", name: "frameworks", signature: "frameworks: Vec<str>", about: "Apple frameworks to link, such as `AppKit`.", guide: .Builds },
+    Fact { owner: "Link", name: "ld_flags", signature: "ld_flags: Vec<str>", about: "Extra options for the linker.", guide: .Builds },
+    // Windows.
+    Fact { owner: "Windows", name: "icon", signature: "icon: str", about: "The program's icon, an `.ico` file in this package.", guide: .Manifest },
+    Fact { owner: "Windows", name: "product", signature: "product: str", about: "The product name Windows shows.", guide: .Manifest },
+    Fact { owner: "Windows", name: "description", signature: "description: str", about: "What Windows says the program is.", guide: .Manifest },
+    Fact { owner: "Windows", name: "company", signature: "company: str", about: "The company name Windows shows.", guide: .Manifest },
+    Fact { owner: "Windows", name: "copyright", signature: "copyright: str", about: "The copyright notice Windows shows.", guide: .Manifest },
+]
+
+@derive(Eq, Show, Copy)
+pub enum ClueKind {
+    /// Explained by `FACTS`.
+    Word,
+    /// The `Package` that starts a package's own description, also explained by `FACTS`.
+    Package,
+    /// The name, address or folder of a dependency.
+    Dep,
+    /// A package on the way to one that's being approved.
+    Via,
+    /// The package that's being approved.
+    Approved,
+    /// The folder of a workspace's member, or a pattern for several.
+    Member,
+    /// A folder.
+    Folder,
+    /// A function.
+    Entry,
+    /// A version of Blood.
+    Release,
+}
+
+/// Where a dependency comes from.
+@derive(Eq, Show)
+pub struct Origin {
+    pub name: str = ""
+    /// `Workspace`, `Blood`, `Path` or `Git`.
+    pub source: str = ""
+    pub url: str = ""
+    /// The tag, branch or commit.
+    pub version: str = ""
+    pub path: str = ""
+}
+
+/// Something in a manifest that can be explained. `start` and `end` count UTF-16 units.
+@derive(Eq, Show)
+pub struct Clue {
+    pub start: u32
+    pub end: u32
+    pub kind: ClueKind
+    /// A place in `FACTS`, for a word.
+    pub fact: Option<u64>
+    /// What the string says. For a `Package`, its name.
+    pub text: str
+    /// For a `Package`, the comment above it.
+    pub about: str
+    /// Counts from 1.
+    pub line: u32
+    /// For the strings of a `Dep`.
+    pub origin: Origin
+}
+
+// A value being read, and the field it's up to.
+priv struct Level { owner: str, field: str, origin: Origin }
+
+priv fn fact_index(owner: str, name: str) -> Option<u64> {
+    for i in 0..FACTS.len() {
+        if FACTS[i].owner == owner && FACTS[i].name == name { return .Some(i) }
+    }
+    .None
+}
+
+// What `FACTS` calls the choices for a field.
+priv fn choices(field: str) -> str {
+    match field {
+        "caps" | "test_caps" => "Cap",
+        "trust" => "Trust",
+        "marks" => "Mark",
+        "source" => "Source",
+        _ => "none",
+    }
+}
+
+// The value that code at the top of `script` belongs to, or `None` if it isn't a manifest. READMEs
+// often show only a few fields, such as `deps`.
+priv fn manifest_owner(script: Script) -> Option<str> {
+    if script.is_any(0, ["Package", "Workspace", "Dep", "Grant", "Ffi"]) && script.is(1, "{") {
+        let field = script.is_word(2) && script.is(3, ":")
+        let known = field && fact_index(script.source(0, 1), script.source(2, 3)) is .Some(_)
+        return if known || script.is(2, "}") { .Some("") } else { .None }
+    }
+    if script.is(1, ":") && script.is(2, "[") {
+        if script.is_any(0, ["deps", "test_deps", "grants"]) { return .Some("Package") }
+        if script.is(0, "members") { return .Some("Workspace") }
+    }
+    .None
+}
+
+// Reads the `Dep` whose bracket is at `open`.
+priv fn read_origin(script: Script, open: u64) -> Origin {
+    let origin = Origin { source: "Workspace" }
+    for i in open..script.skip_brackets(open) {
+        if !script.is(i + 1, ":") { continue }
+        let value = unquoted(script, i + 2)
+        if script.is(i, "name") { origin.name = value }
+        else if script.is(i, "url") { origin.url = value }
+        else if script.is(i, "path") { origin.path = value }
+        else if script.is_any(i, ["tag", "branch", "rev"]) { origin.version = value }
+        else if script.is(i, "source") {
+            let last = script.skip_path(if script.is(i + 2, ".") { i + 3 } else { i + 2 })
+            if last > i + 2 { origin.source = script.source(last - 1, last) }
+        }
+    }
+    origin
+}
+
+// The name of the `Package` whose bracket is at `open`.
+priv fn package_name(script: Script, open: u64) -> str {
+    let i = open + 1
+    while i < script.tokens.len() && !script.is(i, "}") {
+        if script.is(i, "name") && script.is(i + 1, ":") { return unquoted(script, i + 2) }
+        i = if script.is_any(i, ["(", "[", "{"]) { script.skip_brackets(i) } else { i + 1 }
+    }
+    ""
+}
+
+priv fn text_kind(owner: str, field: str) -> Option<ClueKind> {
+    match "$owner.$field" {
+        "Dep.name" | "Path.path" | "Git.url" | "Git.path" => .Some(.Dep),
+        "Grant.via" => .Some(.Via),
+        "Workspace.members" | "Workspace.default" => .Some(.Member),
+        "Package.src" => .Some(.Folder),
+        "Package.entry" => .Some(.Entry),
+        "Package.toolchain" | "Workspace.toolchain" => .Some(.Release),
+        _ => .None,
+    }
+}
+
+/// What can be explained in `source`, in order, if it's a manifest or a few of a manifest's fields.
+/// Empty for any other code.
+pub fn clues(source: str) -> Vec<Clue> {
+    let script = read_script(source)
+    let out: Vec<Clue> = []
+    let .Some(top) = manifest_owner(script) else { return out }
+    let levels: Vec<Level> = [Level { owner: top, field: "", origin: Origin {} }]
+    let i: u64 = 0
+    while i < script.tokens.len() {
+        let token = script.tokens[i]
+        let depth = levels.len() - 1
+        if script.is(i, "}") {
+            if depth > 0 { levels.truncate(depth) }
+            i += 1
+            continue
+        }
+        if script.is(i, "{") {
+            levels.push(Level { owner: "", field: "", origin: Origin {} })
+            i += 1
+            continue
+        }
+        if token.sort == .Text {
+            let end = i + 1
+            while end < script.tokens.len() && script.tokens[end].sort == .Text && script.touches(end) { end += 1 }
+            if text_kind(levels[depth].owner, levels[depth].field) is .Some(kind) {
+                let last = kind == .Via && (!script.is(end, ",") || script.is(end + 1, "]"))
+                out.push(Clue {
+                    start: token.at, end: end_of(script, end - 1), kind: if last { .Approved } else { kind }, fact: .None,
+                    text: unquoted(script, i), about: "", line: token.line, origin: levels[depth].origin.clone(),
+                })
+            }
+            i = end
+            continue
+        }
+        if !script.is_word(i) {
+            i += 1
+            continue
+        }
+
+        let word = script.source(i, i + 1)
+        let choice = i > 0 && script.is(i - 1, ".")
+        let label = script.is(i + 1, ":")
+        let opens = script.is(i + 1, "{")
+        let owner = if choice { choices(levels[depth].field) } else if label { levels[depth].owner.clone() } else { "" }
+        let fact = fact_index(owner, word)
+        if fact is .Some(_) {
+            let package = opens && word == "Package"
+            out.push(Clue {
+                start: token.at, end: end_of(script, i), kind: if package { .Package } else { .Word }, fact,
+                text: if package { package_name(script, i + 1) } else { "" },
+                about: if package { remarks_above(script, i, false) } else { "" },
+                line: token.line, origin: Origin {},
+            })
+        }
+        if label { levels[depth].field = word.clone() }
+        if opens {
+            let origin = if word == "Dep" { read_origin(script, i + 1) } else { levels[depth].origin.clone() }
+            levels.push(Level { owner: word, field: "", origin })
+            i += 1
+        }
+        i += 1
+    }
+    out
+}
+
+priv fn ClueKind.word(kind: ClueKind) -> str {
+    match kind {
+        .Word => "word",
+        .Package => "package",
+        .Dep => "dep",
+        .Via => "via",
+        .Approved => "approved",
+        .Member => "member",
+        .Folder => "folder",
+        .Entry => "entry",
+        .Release => "release",
+    }
+}
+
+priv fn one_cell(text: str) -> str {
+    std.text.replace(std.text.replace(text, "\t", " "), "\n", " ")
+}
+
+priv fn Clue.record(clue: Clue) -> str {
+    let place = "${clue.start}\t${clue.end}\t${clue.kind.word()}"
+    let fact = if clue.fact is .Some(i) {
+        "${FACTS[i].name}\t${FACTS[i].signature}\t${FACTS[i].about}\t${FACTS[i].guide.url()}"
+    } else {
+        "\t\t\t"
+    }
+    let found = "${one_cell(clue.text)}\t${one_cell(clue.about)}\t${clue.line}"
+    let from = clue.origin
+    "$place\t$fact\t$found\t${one_cell(from.name)}\t${from.source}\t${one_cell(from.url)}\t${one_cell(from.version)}\t${one_cell(from.path)}"
+}
+
+/// The clues in `source`, one to a line: start, end and kind, then the word's name, signature,
+/// explanation and docs, then the text, comment and line, then the dependency's name, source,
+/// address, version and folder.
+pub fn clues_text(source: str) -> str {
+    let out = ""
+    for clue in clues(source) {
+        out.push(clue.record())
+        out.push("\n")
+    }
+    out
+}

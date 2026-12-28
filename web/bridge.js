@@ -20,19 +20,25 @@
       }),
     );
 
-  // Returns the definitions in `text`, one to a line.
-  const outline = (text) =>
+  // Returns the text that `write` makes from `text`.
+  const rewrite = (write, text) =>
     withText(text, (at, size) => {
       let room = size * 2 + 4096;
       for (;;) {
         const [length, found] = withBuffer(room, (out) => {
-          const length = wasm.outline(at, size, out, room) >>> 0;
+          const length = write(at, size, out, room) >>> 0;
           return [length, length <= room && decoder.decode(new Uint8Array(wasm.memory.buffer, out, length))];
         });
         if (length <= room) return found;
         room = length;
       }
     });
+
+  // Returns the definitions in `text`, one to a line.
+  const outline = (text) => rewrite(wasm.outline, text);
+
+  // Returns what can be explained in a package's manifest, one to a line.
+  const clues = (text) => rewrite(wasm.clues, text);
 
   // Returns start, end, path and namespace for each word worth looking up, flattened.
   const uses = (text) =>
@@ -339,7 +345,7 @@
     overlay.update(pieces.length > 0);
   }
 
-  const explainNames = bloodhoundNames({ asset, outline, uses });
+  const explainNames = bloodhoundNames({ asset, outline, uses, clues });
   const overlay = bloodhoundOverlay({
     css,
     explore,

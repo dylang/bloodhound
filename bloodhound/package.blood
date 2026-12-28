@@ -6,5 +6,5 @@ Package {
     caps: []
     deps: [Dep { name: "syntax", source: .Blood, caps: [] }]
     // No C code. These are the functions the browser calls, and Blood needs them listed to export them.
-    ffi: Ffi { symbols: ["is_blood_file", "selector", "domain", "is_built_in", "paint", "outline", "uses", "tip_about", "tip_link", "pour", "margin", "fall", "drain_ms", "shine", "focus", "halo", "splash", "reach", "afterglow"] }
+    ffi: Ffi { symbols: ["is_blood_file", "selector", "domain", "is_built_in", "paint", "outline", "uses", "clues", "tip_about", "tip_link", "pour", "margin", "fall", "drain_ms", "shine", "focus", "halo", "splash", "reach", "afterglow"] }
 }

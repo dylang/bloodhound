@@ -86,6 +86,16 @@ pub fn outline_page(source: [u8], mut out: [u8]) -> u32 {
     found.len().to_u32()
 }
 
+/// Write what can be explained in `source` if it's a manifest, as `clues_text` does, and return the
+/// length. If that is more than `out` holds, nothing is written.
+@export("clues")
+pub fn clues_page(source: [u8], mut out: [u8]) -> u32 {
+    let text = std.text.from_utf8_slice(source) catch { std.Malformed { .. } => return 0 }
+    let found = clues_text(text)
+    write(found, mut out)
+    found.len().to_u32()
+}
+
 /// Write `start, end, path, space_start, space_end` for each word of `source` worth looking up, and
 /// return the word count. `out` needs five items per source byte.
 @export("uses")

@@ -115,7 +115,7 @@ function bloodhoundOverlay({ css, wasm, groups, isCodeAt, explore, toggleTheme }
 
   // A signature with the name it's for picked out.
   function buildSignature({ name, signature }) {
-    const at = signature.search(new RegExp(`(?<![\\w])${name}(?![\\w.])`));
+    const at = signature.search(new RegExp(`(?<![\\w])${name.replace(/\W/g, "\\$&")}(?![\\w.])`));
     if (at < 0) return make("p", "signature", signature);
     const end = at + name.length;
     return make("p", "signature", signature.slice(0, at), make("b", "", name), signature.slice(end));

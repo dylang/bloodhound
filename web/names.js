@@ -1,6 +1,7 @@
 // Works out what the names in Blood code refer to: something in the same file, in the same
-// repository, or in Blood's standard library and packages. `outline` and `uses` are Blood.
-function bloodhoundNames({ asset, outline, uses }) {
+// repository, or in Blood's standard library and packages. In a package's manifest, works out what
+// each field means and where the dependencies are. `outline`, `uses` and `clues` are Blood.
+function bloodhoundNames({ asset, outline, uses, clues }) {
   const SOURCE = "https://github.com/anomalyco/blood";
   // How many of a repository's files to read, and how many at once.
   const MOST_FILES = 150;
@@ -283,6 +284,8 @@ function bloodhoundNames({ asset, outline, uses }) {
       repos.set(key, {
         index,
         raw,
+        page: (path) => `${base}/${path.endsWith(".blood") ? "blob" : "tree"}/${encodePath(ref)}${path && `/${encodePath(path)}`}`,
+        packages: new Map(),
         paths: () => (paths ??= readPaths()),
         texts: new Map(),
         read: new Map(),
@@ -328,15 +331,20 @@ function bloodhoundNames({ asset, outline, uses }) {
     const repo = openRepo({ ...place, ref: commit, commit });
     const file = (await readText(repo, path))?.replaceAll("\r\n", "\n");
     if (file === undefined) return;
-    await readFile(repo, path);
     const start = file.split("\n", line - 1).reduce((at, text) => at + text.length + 1, 0);
     const end = start + source.length;
     // The file's last line may not end with a line break.
     if (`${file}\n`.slice(start, end) !== source) return;
+    const showPart = (names) =>
+      show(names.filter((name) => name.start >= start && name.end <= end)
+        .map((name) => ({ ...name, start: name.start - start, end: name.end - start })));
+    const manifest = readClues(file);
+    if (manifest.length > 0) return showPart(explainClues(manifest, await loadDependencies(manifest), repo, path));
+    await readFile(repo, path);
     const words = readUses(file).filter((word) => word.start >= start && word.end <= end);
     const contents = await loadLibrary(words.map(({ path }) => path));
     const { names } = explain(words, [repo.index, library], path, contents);
-    show(names.map((name) => ({ ...name, start: name.start - start, end: name.end - start })));
+    showPart(names);
   }
 
   // Reads the files likeliest to define `missing`, until `enough` says there's no need for more.
@@ -362,13 +370,281 @@ function bloodhoundNames({ asset, outline, uses }) {
     await Promise.all(Array.from({ length: AT_ONCE }, work));
   }
 
+  const CLUE = ["start", "end", "kind", "name", "signature", "about", "guide", "text", "comment", "line",
+    "dep", "source", "url", "version", "path"];
+
+  // What can be explained in a manifest, or nothing if `source` is other code.
+  const readClues = (source) =>
+    clues(source).split("\n").filter(Boolean).map((record) => {
+      const cells = record.split("\t");
+      const clue = Object.fromEntries(CLUE.map((name, i) => [name, cells[i]]));
+      return { ...clue, start: Number(clue.start), end: Number(clue.end) };
+    });
+
+  const loadDependencies = (found) =>
+    loadLibrary(found.filter(({ source }) => source === "Blood").map(({ dep }) => dep));
+
+  const MANIFEST = "package.blood";
+
+  // The path that `relative` leads to from the folder `from`, or null if that's outside the repository.
+  function resolve(from, relative) {
+    const parts = [];
+    for (const part of `${from}/${relative}`.split("/")) {
+      if (part === "..") {
+        if (parts.length === 0) return null;
+        parts.pop();
+      } else if (part && part !== ".") {
+        parts.push(part);
+      }
+    }
+    return parts.join("/");
+  }
+
+  const manifestIn = (dir) => (dir ? `${dir}/${MANIFEST}` : MANIFEST);
+
+  // The clues about each dependency in a manifest, by name.
+  const readDependencies = (found) =>
+    new Map(found.filter(({ kind, dep }) => kind === "dep" && dep).map((clue) => [clue.dep, clue]));
+
+  // Remembers the package that a manifest describes: its name, comment, path, line and dependencies.
+  async function readPackage(repo, path) {
+    if (repo.packages.has(path)) return;
+    const found = readClues((await readText(repo, path)) ?? "");
+    const start = found.find(({ kind }) => kind === "package");
+    repo.packages.set(path, start && {
+      name: start.text, about: start.comment, path, line: start.line, deps: readDependencies(found),
+    });
+  }
+
+  const packageNamed = (repo, name) => [...repo.packages.values()].find((found) => found?.name === name);
+
+  // How a package that a grant names is brought in, by the manifest itself or by another one that has
+  // been read: a clue about it, and the path of the manifest it's in.
+  function sourceOf(name, deps, repo, here) {
+    if (deps.has(name)) return { clue: deps.get(name), from: here };
+    if (!repo) return null;
+    if (packageNamed(repo, name)) return { clue: { dep: name, source: "Workspace" }, from: here };
+    const user = [...repo.packages.values()].find((found) => found?.deps.has(name));
+    return user ? { clue: user.deps.get(name), from: user.path } : null;
+  }
+
+  // The first package in the `via` of each of a manifest's grants, by the clue for each name there.
+  function readLeads(found) {
+    const leads = new Map();
+    let lead = null;
+    for (const clue of found) {
+      if (clue.kind !== "via" && clue.kind !== "approved") continue;
+      leads.set(clue, (lead ??= clue.text));
+      if (clue.kind === "approved") lead = null;
+    }
+    return leads;
+  }
+
+  // Whether a path matches a workspace's `members` pattern, such as `pkg/*`.
+  function matcher(pattern) {
+    const parts = pattern.split(/(\*+)/).map((part) =>
+      part.startsWith("**") ? ".+" : part === "*" ? "[^/]+" : part.replace(/\W/g, "\\$&"));
+    return new RegExp(`^${parts.join("")}$`);
+  }
+
+  const sentence = (text) => (!text || /[.!?:]$/.test(text) ? text : `${text}.`);
+
+  // Links to a folder of the repository, and to its package's manifest if that has been read.
+  function folderLinks(repo, dir, found) {
+    const links = [{ href: repo.page(dir), label: "Browse the source" }];
+    if (found) {
+      links.push({ href: `${repo.page(found.path)}#L${found.line}`, label: `${found.path}:${found.line}` });
+    }
+    return links;
+  }
+
+  // What to say about a package in this repository.
+  function explainFolder(repo, dir, found) {
+    const where = dir ? `In \`${dir}\` in this repository.` : "At the top of this repository.";
+    return { about: [sentence(found?.about), where].filter(Boolean).join(" "), links: folderLinks(repo, dir, found) };
+  }
+
+  // The web page of a Git repository, or null if its address doesn't say.
+  function gitPage({ url, version, path }) {
+    const address = url.replace(/^(?:ssh:\/\/)?git@([^:/]+)[:/]/, "https://$1/").replace(/\/?(\.git)?\/?$/, "");
+    if (!/^https:\/\/[^/]+\/./.test(address)) return null;
+    const { hostname, pathname } = new URL(address);
+    const github = hostname === "github.com" || hostname === location.hostname;
+    const inside = github && (version || path);
+    return {
+      name: pathname.slice(1),
+      href: inside ? `${address}/tree/${encodePath([version || "HEAD", path].filter(Boolean).join("/"))}` : address,
+    };
+  }
+
+  function explainDependency(clue, contents, repo, here) {
+    const { dep, source, url, version, path } = clue;
+    if (source === "Blood") {
+      const found = explainSpace({ path: dep, space: "" }, [library], contents);
+      return found ?? { about: "One of Blood's own packages.", links: [] };
+    }
+    if (source === "Git") {
+      const page = gitPage(clue);
+      const at = version && ` at \`${/^[0-9a-f]{40}$/.test(version) ? version.slice(0, 7) : version}\``;
+      return {
+        about: `From \`${page?.name ?? url}\`${at}${path && `, in \`${path}\``}.`,
+        links: page ? [{ href: page.href, label: "Browse the source", external: true }] : [],
+      };
+    }
+    if (source === "Path") {
+      const dir = repo && resolve(folder(here), path);
+      if (!repo) return { about: `In \`${path}\`, starting from this manifest's folder.`, links: [] };
+      if (dir === null) return { about: `In \`${path}\`, outside this repository.`, links: [] };
+      return explainFolder(repo, dir, repo.packages.get(manifestIn(dir)));
+    }
+    const found = repo && packageNamed(repo, dep);
+    if (found) return explainFolder(repo, folder(found.path).slice(0, -1), found);
+    return { about: "Another package in the same workspace.", links: [] };
+  }
+
+  function explainMember(pattern, repo, here, paths) {
+    const root = pattern.includes("*") ? pattern.slice(0, pattern.indexOf("*")).replace(/[^/]*$/, "") : pattern;
+    const dir = resolve(folder(here), root);
+    if (dir === null) return { about: "Outside this repository.", links: [] };
+    if (!pattern.includes("*")) {
+      if (!repo) return { about: "The folder of one of this workspace's packages.", links: [] };
+      return explainFolder(repo, dir, repo.packages.get(manifestIn(dir)));
+    }
+    const matches = matcher(manifestIn(resolve(folder(here), pattern)));
+    const names = paths.filter((path) => matches.test(path)).map((path) => path.split("/").at(-2)).sort();
+    const about = [
+      `Every package ${pattern.includes("**") ? "at any depth" : "directly"} in ${dir ? `\`${dir}\`` : "this repository"}.`,
+      names.length > 0 && `Has ${list(names)}.`,
+    ];
+    return { about: about.filter(Boolean).join(" "), links: repo ? [{ href: repo.page(dir), label: "Browse the source" }] : [] };
+  }
+
+  // What has to be read before a clue can be explained in full, if anything.
+  function needOf({ kind, source }) {
+    if (kind === "entry") return "entry";
+    if (kind === "dep") return source === "Blood" || source === "Git" ? "" : "packages";
+    return ["via", "approved", "member", "folder"].includes(kind) ? "packages" : "";
+  }
+
+  // Tips for a manifest, except those that still need something in `waiting`, because an open tip
+  // doesn't change. `paths` is the repository's Blood files.
+  function explainClues(found, contents, repo, here, { paths = [], waiting = [] } = {}) {
+    const deps = readDependencies(found);
+    const leads = readLeads(found);
+    const docs = (href) => [{ href, label: "Read the Blood docs", external: true }];
+    const explainOne = (clue) => {
+      const { kind, text } = clue;
+      switch (kind) {
+        case "word":
+        case "package":
+          return { ...clue, links: docs(clue.guide) };
+        case "dep":
+          return { signature: clue.dep || text, ...explainDependency(clue, contents, repo, here) };
+        case "via":
+        case "approved": {
+          const role = kind === "via" ? "Leads to the package this grant approves." : "The package this grant approves.";
+          // Blood's own packages only use each other.
+          const own = sourceOf(leads.get(clue), deps, repo, here)?.clue.source === "Blood";
+          const known = own ? { clue: { dep: text, source: "Blood" }, from: here } : sourceOf(text, deps, repo, here);
+          const { about, links } = known ? explainDependency(known.clue, contents, repo, known.from) : { links: [] };
+          return { signature: text, about: [role, about].filter(Boolean).join(" "), links };
+        }
+        case "member":
+          return { signature: text, ...explainMember(text, repo, here, paths) };
+        case "folder": {
+          const dir = resolve(folder(here), text);
+          const links = repo && dir !== null ? folderLinks(repo, dir) : [];
+          return { signature: text, about: "The folder that holds this package's code.", links };
+        }
+        case "entry": {
+          const definition = choose(repo?.index.names.get(text)?.filter(({ kind }) => kind === "fn") ?? [], here);
+          return definition ? tipFor(definition, contents)
+            : { signature: text, about: "The function that `blood run` starts here.", links: [] };
+        }
+        case "release":
+          return {
+            signature: `Blood ${text}`,
+            about: "The version of Blood that builds this.",
+            links: /^\d+(\.\d+)+$/.test(text)
+              ? [{ href: `${SOURCE}/releases/tag/v${text}`, label: "See what's in it", external: true }] : [],
+          };
+      }
+    };
+    const ready = (clue) =>
+      !waiting.includes(needOf(clue)) || (repo && clue.kind === "dep" && packageNamed(repo, clue.dep));
+    return found.filter(ready).map((clue) => {
+      const { name, signature, about, links } = explainOne(clue);
+      return { start: clue.start, end: clue.end, tip: { name: name ?? signature, signature, about, links } };
+    });
+  }
+
+  // Finds a manifest's packages and entry in the rest of its repository, calling `update` as it goes.
+  async function followClues(found, repo, here, update) {
+    const paths = await repo.paths();
+    const manifests = paths.filter((path) => path === MANIFEST || path.endsWith(`/${MANIFEST}`));
+    const near = [];
+    const names = new Set();
+    for (const { kind, text, dep, source, path } of found) {
+      if (kind === "member" && !text.includes("*")) near.push(resolve(folder(here), text));
+      else if (kind === "dep" && source === "Path") near.push(resolve(folder(here), path));
+      else if (kind === "dep" && source === "Workspace") names.add(dep);
+    }
+    const deps = readDependencies(found);
+    const leads = new Set(readLeads(found).values());
+    for (const lead of leads) if (!deps.has(lead)) names.add(lead);
+
+    const first = new Set(near.filter((dir) => dir !== null).map(manifestIn).filter((path) => paths.includes(path)));
+    // A package's folder usually has its name: `ui.tokens` is in `ui/tokens`.
+    const plain = (text) => `/${text.replaceAll("_", "-")}`;
+    const ends = [...names].map((name) => plain(name.replaceAll(".", "/")));
+    for (const path of manifests) {
+      const dir = plain(path.slice(0, -MANIFEST.length - 1));
+      if (ends.some((end) => dir.endsWith(end))) first.add(path);
+    }
+    const queue = [...new Set([...first, ...manifests])].slice(0, MOST_FILES);
+    const lost = () => [...names].some((name) => !sourceOf(name, deps, repo, here));
+    const entry = found.find(({ kind }) => kind === "entry")?.text;
+    let next = 0;
+    const readTo = (end, needed) => {
+      const work = async () => {
+        while (!repo.stopped && next < end && needed()) await readPackage(repo, queue[next++]);
+      };
+      return Promise.all(Array.from({ length: AT_ONCE }, work));
+    };
+    await readTo(Math.min(first.size, queue.length), () => true);
+    if (lost()) {
+      update({ paths, waiting: ["packages", "entry"] });
+      await readTo(queue.length, lost);
+    }
+    const own = found.filter(({ kind }) => kind === "via" || kind === "approved").map(({ text }) => text);
+    if ([...leads].some((lead) => sourceOf(lead, deps, repo, here)?.clue.source === "Blood")) await loadLibrary(own);
+    update({ paths, waiting: entry ? ["entry"] : [] });
+    if (!entry) return;
+    await searchRepo(repo, here, new Set([entry]), () => repo.index.names.has(entry));
+    update({ paths });
+  }
+
+  async function explainManifest(found, place, show) {
+    const contents = await loadDependencies(found);
+    if (place) show(explainClues(found, contents, null, "", { waiting: ["packages", "entry"] }));
+    const opened = place && (await openPlace(place));
+    if (!opened) return show(explainClues(found, contents, null, ""));
+    const repo = openRepo(opened);
+    await followClues(found, repo, opened.path, (progress) =>
+      show(explainClues(found, contents, repo, opened.path, progress)));
+  }
+
   // Explains the names in `source`, calling `show` with what's known so far each time that grows.
   // `place` is the address of the file and the line that `source` starts at, if it's from a file, and
   // `whole` is whether it's all of the page's file.
   return async function explainNames(source, { place: from, whole }, show) {
+    const place = whole ? placeOf(from.pathname) : null;
+    // A few lines of a manifest don't say what they're part of.
+    if (from && !whole && /\/(package|workspace)\.blood$/.test(from.pathname)) return explainPart(source, from, show);
+    const manifest = readClues(source);
+    if (manifest.length > 0) return explainManifest(manifest, place, show);
     const words = readUses(source);
     if (words.length === 0) return;
-    const place = whole ? placeOf(from.pathname) : null;
     const own = makeIndex(place && (({ line }) => [{
       href: `#L${line}`,
       label: `Line ${line} of this file`,
