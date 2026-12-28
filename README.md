@@ -90,7 +90,7 @@ All three test and build the extension first. The first uploads it and submits i
 ./build-site.sh
 ```
 
-This writes the site to `public/`. To see it, open `public/index.html`. It's online at https://bloodhound-investigator.vercel.app. To update it, build it and run `npx vercel deploy --prod`. Vercel can't run Blood, so this uploads the `public/` you built, and `vercel.json` says to serve it as it is.
+This writes the site to `public/`. To see it, open `public/index.html`. It's online at https://bloodhound-investigator.vercel.app. To update it, build it and run `npx vercel deploy --prod`. Vercel can't run Blood, so this uploads the `public/` you built, and `vercel.json` says to serve it as it is. It also stops Vercel from deploying pushes to GitHub, which don't have `public/` and would replace the site with nothing.
 
 The download links have the version in `pack/pack.blood`, so run `bun store.ts release` for that version before you deploy. The addresses of the releases and the share image are the constants `RELEASES` and `SHARE` in `site/page.blood`. If you edit `site/investigate/`, update the line numbers and search results in `site/index.html`. If you add a dependency to the `package.blood` example there, add its library file in `build-site.sh`.
 
@@ -101,6 +101,12 @@ To build in another GitHub Enterprise domain, so nobody has to add it in the opt
 To add or change a tooltip, edit `TIPS` in `bloodhound/tips.blood` (and its size, if you add one). Tooltips for `package.blood` and `workspace.blood` are in `FACTS` in `bloodhound/manifest.blood`.
 
 Run the tests with `blood test`.
+
+## Updates
+
+[Renovate](https://docs.renovatebot.com) opens pull requests for new versions of Blood and of the GitHub Actions, once a week and at least 3 days after a release. It doesn't know Blood, so `renovate.json` lists the places that have Blood's version. If you write the version somewhere new, add that there.
+
+After Renovate changes the version, the **Blood update** workflow updates `package.lock` and `library/`, runs the tests, builds everything and adds the result to the pull request. If a step fails, it adds nothing and its check on the pull request is red. To do the same by hand, change the version, then run `blood pkg update` and `./library.sh` with the new tag.
 
 ## Security
 

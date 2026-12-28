@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 rm -rf public
 mkdir -p public/bloodhound/library
-cp -R site/web/ public/
+cp -R site/web/. public/
 rm public/chrome.js public/mist.js public/exhibits.js
 blood build mist.main --target wasm32-wasip1 -o public/bloodhound/mist.wasm
 cp dist/bloodhound.wasm web/overlay.css assets/fonts/openmono-kinky-400.woff2 assets/fonts/OpenMono-OFL.txt public/bloodhound/

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "schedule:weekly"],
+  "timezone": "America/New_York",
+  "minimumReleaseAge": "3 days",
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Renovate doesn't know Blood. .github/workflows/blood-update.yml updates package.lock and library/ to match.",
+      "managerFilePatterns": [
+        "/^workspace\\.blood$/",
+        "/^bloodhound/tips\\.blood$/",
+        "/^library\\.sh$/",
+        "/^README\\.md$/",
+        "/^store/firefox\\.Dockerfile$/"
+      ],
+      "matchStrings": [
+        "toolchain: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"",
+        "anomalyco/blood/(?:blob|raw)/v(?<currentValue>\\d+\\.\\d+\\.\\d+)/",
+        "install\\.sh --version (?<currentValue>\\d+\\.\\d+\\.\\d+)",
+        "\\./library\\.sh v(?<currentValue>\\d+\\.\\d+\\.\\d+)",
+        "You need Blood (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "anomalyco/blood",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "The workflow that finishes these runs on the branch names this makes.",
+      "matchDepNames": ["anomalyco/blood"],
+      "groupName": "blood"
+    },
+    {
+      "description": "The scanner tags its action separately from its command line tool.",
+      "matchDepNames": ["hashgraph-online/blood-scanner"],
+      "versioning": "regex:^action-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": "Mozilla's reviewers build on Ubuntu 24.04, and the Firefox add-on has to match theirs.",
+      "matchDepNames": ["ubuntu"],
+      "enabled": false
+    }
+  ]
+}
