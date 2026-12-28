@@ -115,7 +115,7 @@ function bloodhoundOverlay({ css, wasm, groups, isCodeAt, explore, toggleTheme }
 
   // A signature with the name it's for picked out.
   function buildSignature({ name, signature }) {
-    const at = signature.search(new RegExp(`(?<![\\w])${name}(?![\\w.])`));
+    const at = signature.search(new RegExp(`(?<![\\w])${name.replace(/\W/g, "\\$&")}(?![\\w.])`));
     if (at < 0) return make("p", "signature", signature);
     const end = at + name.length;
     return make("p", "signature", signature.slice(0, at), make("b", "", name), signature.slice(end));
@@ -128,13 +128,13 @@ function bloodhoundOverlay({ css, wasm, groups, isCodeAt, explore, toggleTheme }
     const own = typeof tip === "number";
     element.classList.toggle("wide", !own);
     element.append(own ? make("p", "word", text) : buildSignature(tip));
-    const about = own ? wasm.about(tip) : tip.about;
+    const [about, guide] = own ? wasm.tip(tip) : [tip.about];
     if (about) {
       const parts = about.split("`").map((piece, i) => make(i % 2 ? "code" : "span", "", piece));
       element.append(make("p", "about", ...parts));
     }
     const links = own
-      ? [{ href: wasm.link(tip), label: "Read the Blood docs", external: true }]
+      ? [{ href: guide, label: "Read the Blood docs", external: true }]
       : tip.links;
     const row = make("p", "links");
     for (const target of links) {
@@ -230,12 +230,8 @@ function bloodhoundOverlay({ css, wasm, groups, isCodeAt, explore, toggleTheme }
       if (beam.hidden) return;
       const power = (1 - Math.exp(-age / 45)) * Math.max(1 - closing / BEAM_OFF, 0);
       beam.hidden = power === 0;
-      wasm.focus(
-        [halo, halo, word.width, word.height, power, clock, dark ? 1 : 0, scale],
-        beam.width,
-        beam.height,
-        (image) => beamContext.putImageData(image, 0, 0),
-      );
+      const spot = [halo, halo, word.width, word.height, power, clock, dark ? 1 : 0, scale];
+      beamContext.putImageData(wasm.focus(spot, beam.width, beam.height), 0, 0);
     }
 
     function pourBlood(age, closing, clock) {
@@ -245,7 +241,7 @@ function bloodhoundOverlay({ css, wasm, groups, isCodeAt, explore, toggleTheme }
         age, closing, clock,
         pointer.x - left - dx, pointer.y - top - dy, stir, scale, seed,
       ];
-      wasm.pour(scene, canvas.width, canvas.height, (image) => context.putImageData(image, 0, 0));
+      context.putImageData(wasm.pour(scene, canvas.width, canvas.height), 0, 0);
     }
 
     function frame(now) {
@@ -467,13 +463,10 @@ function bloodhoundOverlay({ css, wasm, groups, isCodeAt, explore, toggleTheme }
     light.style.translate = `${left}px ${top}px`;
     const age = still.matches ? 1e5 : now - lamp.litAt;
     const clock = still.matches ? 0 : now % 1e6;
-    wasm.shine(
-      [lamp.x - left, lamp.y - top, wasm.reach, lamp.power, lamp.glow, age, clock, dark ? 1 : 0, 1],
-      prints,
-      light.width,
-      light.height,
-      (image) => lightContext.putImageData(image, 0, 0),
-    );
+    const scene = [
+      lamp.x - left, lamp.y - top, wasm.reach, lamp.power, lamp.glow, age, clock, dark ? 1 : 0, 1,
+    ];
+    lightContext.putImageData(wasm.shine(scene, prints, light.width, light.height), 0, 0);
   }
 
   let running = false;

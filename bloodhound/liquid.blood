@@ -3,7 +3,6 @@ namespace bloodhound
 /// Everything that decides one frame of a tooltip's blood. Distances are CSS pixels from the
 /// canvas's top left corner and times are milliseconds. The browser fills this in field order.
 @derive(Copy)
-@repr(C)
 pub struct Scene {
     /// The word the blood runs from.
     pub word_x: f32, pub word_y: f32, pub word_w: f32, pub word_h: f32,

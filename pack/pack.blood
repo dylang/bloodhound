@@ -1,5 +1,8 @@
 namespace pack
 
+/// The extension's version, which is also in the names of the files in its GitHub release.
+pub const VERSION: str = "0.8.0"
+
 @derive(Eq)
 pub enum Browser { Chrome, Firefox }
 
@@ -113,7 +116,7 @@ pub fn manifest(site: bloodhound.Site, browser: Browser) -> str {
     let shared = std.json.encode(Manifest {
         manifest_version: 3,
         name: "Bloodhound",
-        version: "0.7.1",
+        version: VERSION.clone(),
         description: "Highlights and explains Blood code on GitHub.",
         homepage_url: "https://bloodhound-investigator.vercel.app",
         permissions: ["storage", "scripting"],

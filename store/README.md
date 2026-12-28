@@ -1,12 +1,14 @@
 # Chrome Web Store
 
+The listing is [Bloodhound](https://chromewebstore.google.com/detail/bloodhound/jiomjgnnfgoinnmnodmpblgpajcnceha).
+
 After the setup below, this tests, builds, uploads and submits a new version:
 
 ```sh
 bun store.ts publish
 ```
 
-If the store already has the version in `pack/pack.blood`, the script raises the last number first. For a bigger change, edit `version` there yourself. `bun store.ts status` shows how the review is going.
+If the store already has the version in `pack/pack.blood`, the script raises the last number first. For a bigger change, edit `VERSION` there yourself. `bun store.ts status` shows how the review is going.
 
 Google reviews every version, including private ones. It says most reviews take a few days, and some take a few weeks. To replace a version that's still being reviewed, add `--replace`. You can do that up to six times a day.
 
@@ -16,9 +18,9 @@ Google reviews every version, including private ones. It says most reviews take 
 bun store.ts release
 ```
 
-This tests and builds the extension, tags the commit with the version and puts `bloodhound.zip` in a GitHub release. Commit and push first. It needs the `gh` command, signed in to github.com.
+This tests and builds the extension, tags the commit with the version and puts `bloodhound-chrome-VERSION.zip` and `bloodhound-firefox-VERSION.zip` in a GitHub release. Commit and push first. It needs Docker, and the `gh` command signed in to github.com.
 
-The web site's **Add to Chrome** buttons explain how to install the latest release. Once the extension is in the store, link them to its listing instead: change `RELEASE` in `site/page.blood`, and remove `data-install` and the `install` dialog from `site/index.html`.
+The web site's **Add to Chrome** buttons open the Chrome Web Store. Its **Add to Firefox** buttons explain how to install the version in `pack/pack.blood` from its release, so build and deploy the site after each release, and not before, or the download link won't work. Once Firefox Add-ons has the extension, link those buttons to its listing in `site/index.html`, and remove their `data-install` and the `install` dialog.
 
 ## The first upload
 
@@ -45,7 +47,7 @@ If you change the visibility later, submit once in the dashboard before using th
 
 ```sh
 CHROME_PUBLISHER_ID=       # Publisher > Settings in the dashboard
-CHROME_EXTENSION_ID=       # 32 letters, on the extension's Package tab
+CHROME_EXTENSION_ID=jiomjgnnfgoinnmnodmpblgpajcnceha
 CHROME_SERVICE_ACCOUNT_KEY=~/.config/bloodhound/chrome-key.json
 ```
 
@@ -113,7 +115,7 @@ This needs Docker. It tests the add-on, builds it and makes two zips:
 - `bloodhound-firefox-VERSION.zip` is the add-on.
 - `bloodhound-firefox-source-VERSION.zip` is the source. Mozilla asks for it because part of the add-on is compiled, and its reviewers build it again to check that they get the same files. The script builds the add-on from this zip, on the system they use.
 
-Mozilla won't take the same version twice, so raise `version` in `pack/pack.blood` for each upload.
+Mozilla won't take the same version twice, so raise `VERSION` in `pack/pack.blood` for each upload.
 
 ## The first upload
 

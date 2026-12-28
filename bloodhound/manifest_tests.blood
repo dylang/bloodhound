@@ -1,0 +1,89 @@
+namespace bloodhound
+
+const MANIFEST: str = r#"/// Sells things.
+Package {
+    name: "shop"
+    entry: "shop.main"
+    caps: [.Fs, Cap.Net]
+    deps: [
+        Dep { name: "http", source: .Blood, caps: [.Net] }, // the web
+        Dep { name: "till", source: .Git { url: "https://example.com/till.git", tag: "v1", path: "pkg/till" }, allow_ffi: true }
+        Dep { name: "stock" }
+    ]
+    ffi: Ffi { symbols: ["beep"], windows: Link { libs: ["user32"] } }
+    windows: Windows { icon: "shop.ico" }
+    grants: [Grant { via: ["till", "drawer"], caps: [.Clock] }]
+}
+"#
+
+// The explanations of `word`, as `owner.name`, in the order they come up. For ASCII sources.
+fn meanings(source: str, word: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for clue in clues(source) {
+        if clue.fact is .Some(i) && source[clue.start.to_u64()..clue.end.to_u64()] == word {
+            out.push("${FACTS[i].owner}.${FACTS[i].name}")
+        }
+    }
+    out
+}
+
+fn found(source: str, kind: ClueKind) -> Vec<Clue> {
+    [clue.clone() for clue in clues(source) if clue.kind == kind]
+}
+
+fn texts(source: str, kind: ClueKind) -> Vec<str> {
+    [clue.text.clone() for clue in found(source, kind)]
+}
+
+test "a manifest's field means what it does where it is" {
+    assert meanings(MANIFEST, "name") == ["Package.name", "Dep.name", "Dep.name", "Dep.name"]
+    assert meanings(MANIFEST, "caps") == ["Package.caps", "Dep.caps", "Grant.caps"]
+    assert meanings(MANIFEST, "windows") == ["Ffi.windows", "Package.windows"]
+    assert meanings(MANIFEST, "path") == ["Git.path"]
+    assert meanings(MANIFEST, "Net") == ["Cap.Net", "Cap.Net"]
+    assert meanings(MANIFEST, "Blood") == ["Source.Blood"]
+}
+
+test "each string of a dependency knows where it comes from" {
+    let till = Origin { name: "till", source: "Git", url: "https://example.com/till.git", version: "v1", path: "pkg/till" }
+    let deps = found(MANIFEST, .Dep)
+    assert texts(MANIFEST, .Dep) == ["http", "till", "https://example.com/till.git", "pkg/till", "stock"]
+    assert deps[0].origin.source == "Blood"
+    assert deps[1].origin == till
+    assert deps[3].origin == till
+    assert deps[4].origin.source == "Workspace"
+}
+
+test "a manifest's package, entry and grants are found" {
+    let packages = found(MANIFEST, .Package)
+    assert packages.len() == 1
+    assert packages[0].text == "shop"
+    assert packages[0].about == "Sells things."
+    assert packages[0].line == 2
+    assert texts(MANIFEST, .Entry) == ["shop.main"]
+    assert texts(MANIFEST, .Via) == ["till"]
+    assert texts(MANIFEST, .Approved) == ["drawer"]
+}
+
+test "a workspace's members are found" {
+    let source = "Workspace {\n    members: [\n        \"app\",\n        \"pkg/*\",\n    ]\n    toolchain: \"0.0.24\"\n}"
+    assert texts(source, .Member) == ["app", "pkg/*"]
+    assert texts(source, .Release) == ["0.0.24"]
+}
+
+test "a few fields of a manifest are enough, but other code isn't one" {
+    assert meanings("// Add this:\ndeps: [Dep { name: \"csv\", source: .Blood }]", "deps") == ["Package.deps"]
+    assert meanings("Package { name: \"x\", deps: [Dep {", "Dep") == [".Dep"]
+    assert clues("fn main() { let p = Package { name: \"x\" } }").len() == 0
+    assert clues("Package { weight: 3 }").len() == 0
+    assert clues("").len() == 0
+}
+
+test "places in a manifest count UTF-16 units" {
+    // é is one unit and 🩸 is two.
+    let all = clues("// é🩸\nPackage { name: \"é\", entry: \"é🩸\" }")
+    assert all[0].start == 7
+    let last = all[all.len() - 1]
+    assert last.text == "é🩸"
+    assert last.end - last.start == 5
+}

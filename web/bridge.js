@@ -2,89 +2,30 @@
 (async () => {
   const asset = (name) => fetch(chrome.runtime.getURL(name));
   const themeKey = `theme:${location.hostname}`;
-  const [{ wasm, decoder, withBuffer, withText, readText }, css, saved] = await Promise.all([
+  const [blood, css, saved] = await Promise.all([
     bloodhoundWasm(),
     asset("overlay.css").then((response) => response.text()),
     chrome.storage.local.get([themeKey, "theme"]),
   ]);
 
-  const isBloodFile = (path) =>
-    withText(path, (at, size) => wasm.is_blood_file(at, size) === 1);
-
-  // Returns start, end, color and tip for each patch, flattened.
-  const paint = (text) =>
-    withText(text, (at, size) =>
-      withBuffer(size * 16, (out) => {
-        const count = wasm.paint(at, size, out, size * 4) >>> 0;
-        return new Uint32Array(wasm.memory.buffer, out, count * 4).slice();
-      }),
-    );
-
-  // Returns the definitions in `text`, one to a line.
-  const outline = (text) =>
-    withText(text, (at, size) => {
-      let room = size * 2 + 4096;
-      for (;;) {
-        const [length, found] = withBuffer(room, (out) => {
-          const length = wasm.outline(at, size, out, room) >>> 0;
-          return [length, length <= room && decoder.decode(new Uint8Array(wasm.memory.buffer, out, length))];
-        });
-        if (length <= room) return found;
-        room = length;
-      }
-    });
-
-  // Returns start, end, path and namespace for each word worth looking up, flattened.
-  const uses = (text) =>
-    withText(text, (at, size) =>
-      withBuffer(size * 20, (out) => {
-        const count = wasm.uses(at, size, out, size * 5) >>> 0;
-        return new Uint32Array(wasm.memory.buffer, out, count * 5).slice();
-      }),
-    );
+  const { isBloodFile, paint, outline, uses, clues } = blood;
 
   // Firefox keeps an extension's memory apart from the page's, and a canvas can only read the page's.
   const ownedByPage = (pixels) =>
-    typeof cloneInto === "function" ? cloneInto(pixels.slice(), window) : pixels;
+    typeof cloneInto === "function" ? cloneInto(pixels, window) : pixels;
 
-  // Draws one frame and passes it on as an ImageData, valid only during the call.
-  const render = (width, height, use, draw) =>
-    withBuffer(width * height * 4, (out) => {
-      draw(out, width * height);
-      const pixels = new Uint8ClampedArray(wasm.memory.buffer, out, width * height * 4);
-      use(new ImageData(ownedByPage(pixels), width, height));
-    });
+  const image = (pixels, width, height) => new ImageData(ownedByPage(pixels), width, height);
 
-  const withFloats = (values, use) =>
-    withBuffer(values.length * 4, (at) => {
-      new Float32Array(wasm.memory.buffer, at, values.length).set(values);
-      return use(at);
-    });
-
-  const pour = (scene, width, height, use) =>
-    withFloats(scene, (at) =>
-      render(width, height, use, (out, size) => wasm.pour(at, width, out, size)),
-    );
-
-  // `prints` holds six numbers for each word.
-  const shine = (lamp, prints, width, height, use) =>
-    withFloats(lamp, (at) =>
-      withFloats(prints, (words) =>
-        render(width, height, use, (out, size) =>
-          wasm.shine(at, words, prints.length / 6, width, out, size),
-        ),
-      ),
-    );
-
-  const focus = (spot, width, height, use) =>
-    withFloats(spot, (at) =>
-      render(width, height, use, (out, size) => wasm.focus(at, width, out, size)),
-    );
-
-  const [SOURCE, LINE, BLOCK, PANEL, COLORED, RESULT, RESULT_LINE, RESULT_LINK] =
-    [0, 1, 2, 3, 4, 5, 6, 7].map((which) =>
-      readText(512, (at, size) => wasm.selector(which, at, size)),
-    );
+  const {
+    source: SOURCE,
+    line: LINE,
+    block: BLOCK,
+    panel: PANEL,
+    colored: COLORED,
+    result: RESULT,
+    resultLine: RESULT_LINE,
+    resultLink: RESULT_LINK,
+  } = blood.selectors;
 
   const hasColor = (element) => element.querySelector(COLORED) !== null;
 
@@ -339,7 +280,7 @@
     overlay.update(pieces.length > 0);
   }
 
-  const explainNames = bloodhoundNames({ asset, outline, uses });
+  const explainNames = bloodhoundNames({ asset, outline, uses, clues });
   const overlay = bloodhoundOverlay({
     css,
     explore,
@@ -350,18 +291,12 @@
       chrome.storage.local.set({ [themeKey]: theme });
     },
     wasm: {
-      pour,
-      shine,
-      focus,
-      halo: wasm.halo(),
-      splash: wasm.splash(),
-      about: (tip) => readText(512, (at, size) => wasm.tip_about(tip, at, size)),
-      link: (tip) => readText(512, (at, size) => wasm.tip_link(tip, at, size)),
-      margin: wasm.margin(),
-      fall: wasm.fall(),
-      drain: wasm.drain_ms(),
-      reach: wasm.reach(),
-      afterglow: wasm.afterglow(),
+      ...blood.sizes,
+      tip: blood.tip,
+      pour: (scene, width, height) => image(blood.pour(scene, width, height), width, height),
+      shine: (lamp, prints, width, height) =>
+        image(blood.shine(lamp, prints, width, height), width, height),
+      focus: (spot, width, height) => image(blood.focus(spot, width, height), width, height),
     },
   });
   overlay.showTheme(theme);

@@ -24,3 +24,30 @@ test "mist stays put when stirred hard" {
     for i in 0..300 { drift_mist(hand(i, 9.0), WIDE, mut cells, mut out) }
     for i in 0..COUNT { assert cells[i] >= 0.0 && cells[i] <= 1.0 }
 }
+
+test "a request without cells starts afresh, and the answer carries on from there" {
+    let first = std.bytes.Bytes.with_capacity(0)
+    let push = [WIDE.to_u32(), (COUNT / WIDE).to_u32()]
+    for number in push { first.push_u32_le(number) }
+    for number in [0.0f32, 0.0, 0.0, 0.0, 0.0, 0.03, 0.0] { first.push_u32_le(number.to_bits()) }
+    first.push_u32_le(0)
+    let one = answer(first.view_of())
+    assert one.view_of().len() == COUNT * (LAYERS + 1) * 4
+
+    let second = std.bytes.Bytes.with_capacity(0)
+    second.push_bytes(first.view_of()[..36])
+    second.push_u32_le(1)
+    second.push_bytes(one.view_of()[..COUNT * LAYERS * 4])
+    let two = answer(second.view_of())
+
+    let cells = Vec.filled(COUNT * LAYERS, 0.0f32)
+    let out = Vec.filled(COUNT, 0u32)
+    let still = Hand { from_x: 0.0, from_y: 0.0, x: 0.0, y: 0.0, reach: 0.0, seconds: 0.03, clock: 0.0, frame: 0 }
+    drift_mist(still, WIDE, mut cells, mut out)
+    still.frame = 1
+    drift_mist(still, WIDE, mut cells, mut out)
+    for i in 0..COUNT {
+        assert std.bytes.load_u32_le(two.view_of(), (COUNT * LAYERS + i) * 4) == out[i]
+    }
+    assert answer([]).view_of().len() == 0
+}

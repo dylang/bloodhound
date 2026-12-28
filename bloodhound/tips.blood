@@ -25,6 +25,11 @@ pub enum Guide {
     Layout,
     Http,
     Sql,
+    Manifest,
+    Workspace,
+    Pkg,
+    Compiler,
+    Builds,
 }
 
 /// The page and heading, from the root of the Blood repository.
@@ -52,6 +57,11 @@ pub fn Guide.path(guide: Guide) -> str {
         .Layout => "docs/guide/ffi.md#abic-bindpack",
         .Http => "pkg/http/README.md",
         .Sql => "pkg/sql/README.md",
+        .Manifest => "docs/guide/packages.md#manifest-packageblood",
+        .Workspace => "docs/guide/packages.md#workspace-and-tests",
+        .Pkg => "docs/guide/packages.md#blood-pkg",
+        .Compiler => "docs/guide/packages.md#compiler-version",
+        .Builds => "docs/guide/ffi.md#builds",
     }
 }
 

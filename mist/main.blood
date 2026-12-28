@@ -1,0 +1,38 @@
+namespace mist
+
+/// Move the mist on by one frame. The browser sends the width and height in cells, a `Hand` in field
+/// order, and the numbers this wrote for each cell last time, or none to start afresh. This writes
+/// those numbers again and then the pixels. Everything is 32 bits, lowest byte first.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let request = std.sys.Stdio.read_all_bytes(1u64 << 26)?
+    std.sys.Stdio.write_out(answer(request.view_of()).view_of())?
+}
+
+const HEAD: u64 = 10
+
+/// The answer to one request, or nothing if it makes no sense.
+pub fn answer(request: [u8]) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.with_capacity(0)
+    if request.len() < HEAD * 4 { return out }
+    let width = std.bytes.load_u32_le(request, 0).to_u64()
+    let count = width * std.bytes.load_u32_le(request, 4).to_u64()
+    if count > 1u64 << 20 { return out }
+    let hand = Hand {
+        from_x: number(request, 2), from_y: number(request, 3),
+        x: number(request, 4), y: number(request, 5),
+        reach: number(request, 6), seconds: number(request, 7), clock: number(request, 8),
+        frame: std.bytes.load_u32_le(request, 36),
+    }
+    let cells = Vec.filled(count * LAYERS, 0.0f32)
+    if request.len() == (HEAD + cells.len()) * 4 {
+        for i in 0..cells.len() { cells[i] = number(request, HEAD + i) }
+    }
+    let pixels = Vec.filled(count, 0u32)
+    drift_mist(hand, width, mut cells, mut pixels)
+    out.reserve((cells.len() + pixels.len()) * 4)
+    for cell in cells { out.push_u32_le(cell.to_bits()) }
+    for pixel in pixels { out.push_u32_le(pixel) }
+    out
+}
+
+fn number(request: [u8], i: u64) -> f32 { std.f32.from_bits(std.bytes.load_u32_le(request, i * 4)) }

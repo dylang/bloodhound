@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bloodhound: sniffs out Blood code on GitHub</title>
-  <meta name="description" content="A Chrome extension that highlights Blood code on GitHub and explains it. Point at a word and the blood tells you.">
+  <meta name="description" content="A Chrome and Firefox extension that highlights Blood code on GitHub and explains it. Point at a word and the blood tells you.">
   <meta name="theme-color" content="#0a0a0a">
   <meta property="og:title" content="Bloodhound">
   <meta property="og:description" content="Sniffs out Blood code on GitHub, and explains it.">
@@ -34,7 +34,6 @@
   <header>
     <a class="home" href="./" aria-label="Bloodhound"><img src="img/logo.svg" width="54" height="52" alt=""></a>
     <nav aria-label="Main">
-      <a href="#made">Written in Blood</a>
       <a href="{{repo}}">GitHub</a>
     </nav>
   </header>
@@ -45,7 +44,8 @@
       <div class="pitch">
         <p>Sniffs out <a href="https://blood-lang.org">Blood</a> code on GitHub, and explains it.</p>
         <div class="buttons">
-          <a class="button" href="{{release}}" data-install aria-haspopup="dialog"><svg class="drips" viewBox="0 0 170 40" aria-hidden="true"><g transform="translate(36)"><path style="--long:0.6;--late:0s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(66)"><path style="--long:1;--late:0.08s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(104)"><path style="--long:0.4;--late:0.15s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(134)"><path style="--long:0.8;--late:0.04s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><ellipse style="--late:0.7s" cx="66" cy="33" rx="4" ry="5.500"/><ellipse style="--late:1.5s" cx="134" cy="26" rx="4" ry="5.500"/></svg>Add to Chrome</a>
+          <a class="button" href="{{chrome}}"><svg class="drips" viewBox="0 0 170 40" aria-hidden="true"><g transform="translate(36)"><path style="--long:0.6;--late:0s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(66)"><path style="--long:1;--late:0.08s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(104)"><path style="--long:0.4;--late:0.15s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(134)"><path style="--long:0.8;--late:0.04s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><ellipse style="--late:0.7s" cx="66" cy="33" rx="4" ry="5.500"/><ellipse style="--late:1.5s" cx="134" cy="26" rx="4" ry="5.500"/></svg>Add to Chrome</a>
+          <a class="button" href="{{release}}" data-install="firefox" aria-haspopup="dialog"><svg class="drips" viewBox="0 0 170 40" aria-hidden="true"><g transform="translate(36)"><path style="--long:0.6;--late:0s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(66)"><path style="--long:1;--late:0.08s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(104)"><path style="--long:0.4;--late:0.15s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(134)"><path style="--long:0.8;--late:0.04s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><ellipse style="--late:0.7s" cx="66" cy="33" rx="4" ry="5.500"/><ellipse style="--late:1.5s" cx="134" cy="26" rx="4" ry="5.500"/></svg>Add to Firefox</a>
           <a class="button quiet" href="{{repo}}"><svg class="tracks" viewBox="0 0 190 26" aria-hidden="true"><use href="#paw" style="--late:0.00s" transform="translate(20 18) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.13s" transform="translate(45 7) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.26s" transform="translate(70 18) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.39s" transform="translate(95 7) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.52s" transform="translate(120 18) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.65s" transform="translate(145 7) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.78s" transform="translate(170 18) rotate(90) scale(0.6)"/></svg><svg class="cat" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>View on GitHub</a>
         </div>
       </div>
@@ -145,8 +145,9 @@
     </section>
 
     <section class="places">
-      <h2>Hot on the trail</h2>
+      <h2>Syntax Highlighting for Blood Code on GitHub</h2>
       <div class="windows">
+        <div class="column">
         <div class="github">
           <div class="address"><span>github.com/investigate/<b>README.md</b></span></div>
           <div class="readme markdown-body">
@@ -155,6 +156,24 @@
             <pre lang="blood"><code class="blood-code">{{excerpt|site/investigate/crime_scene_tests.blood|test "the butler}}</code></pre>
           </div>
         </div>
+        <div class="github">
+          <div class="address"><span>github.com/investigate/<b>package.blood</b></span></div>
+          <div class="readme markdown-body">
+            <pre lang="blood"><code class="blood-code">/// Solves any murder, as long as the butler did it.
+Package {
+    name: "investigate"
+    version: "1.0.0"
+    entry: "investigate.main"
+    caps: [.Fs, .Stdio]
+    deps: [
+        Dep { name: "csv", source: .Blood, caps: [] }
+        Dep { name: "fuzzy", source: .Blood, caps: [] }
+    ]
+}</code></pre>
+          </div>
+        </div>
+        </div>
+        <div class="column">
         <div class="github search">
           <div class="address"><span>github.com/search?q=<b>examine</b>&amp;type=code</span></div>
           <div class="finds">
@@ -165,19 +184,12 @@
               <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene.blood#L15" tabindex="-1">15</a></td><td><div class="blob-code-inner">    if stain.contains("glass") { return .Wine }</div></td></tr>
               <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene.blood#L16" tabindex="-1">16</a></td><td><div class="blob-code-inner">    .Rust</div></td></tr>
               <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene.blood#L17" tabindex="-1">17</a></td><td><div class="blob-code-inner">}</div></td></tr>
-            </table><table role="presentation">
-              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene.blood#L23" tabindex="-1">23</a></td><td><div class="blob-code-inner">    let drops: u64 = 0</div></td></tr>
-              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene.blood#L24" tabindex="-1">24</a></td><td><div class="blob-code-inner">    let account = Witness.recall(room)?</div></td></tr>
-              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene.blood#L25" tabindex="-1">25</a></td><td><div class="blob-code-inner">    for detail in account.split("\n") {</div></td></tr>
-              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene.blood#L26" tabindex="-1">26</a></td><td><div class="blob-code-inner">        if <mark>examine</mark>(detail) == .Blood { drops += 1 }</div></td></tr>
-              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene.blood#L27" tabindex="-1">27</a></td><td><div class="blob-code-inner">    }</div></td></tr>
-              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene.blood#L28" tabindex="-1">28</a></td><td><div class="blob-code-inner">    drops</div></td></tr>
             </table></div></div>
             <div class="find"><p>investigate/crime_scene_tests.blood</p><div class="code-list"><table role="presentation">
-              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene_tests.blood#L17" tabindex="-1">17</a></td><td><div class="blob-code-inner">test "tells blood from wine" {</div></td></tr>
-              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene_tests.blood#L18" tabindex="-1">18</a></td><td><div class="blob-code-inner">    assert <mark>examine</mark>("it glows in the dark") == .Blood</div></td></tr>
-              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene_tests.blood#L19" tabindex="-1">19</a></td><td><div class="blob-code-inner">    assert <mark>examine</mark>("a broken glass") == .Wine</div></td></tr>
-              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene_tests.blood#L20" tabindex="-1">20</a></td><td><div class="blob-code-inner">}</div></td></tr>
+              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene_tests.blood#L18" tabindex="-1">18</a></td><td><div class="blob-code-inner">test "tells blood from wine" {</div></td></tr>
+              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene_tests.blood#L19" tabindex="-1">19</a></td><td><div class="blob-code-inner">    assert <mark>examine</mark>("it glows in the dark") == .Blood</div></td></tr>
+              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene_tests.blood#L20" tabindex="-1">20</a></td><td><div class="blob-code-inner">    assert <mark>examine</mark>("a broken glass") == .Wine</div></td></tr>
+              <tr><td class="blob-num"><a href="{{repo}}/blob/main/site/investigate/crime_scene_tests.blood#L21" tabindex="-1">21</a></td><td><div class="blob-code-inner">}</div></td></tr>
             </table></div></div>
           </div>
         </div>
@@ -187,58 +199,16 @@
             <pre lang="blood"><code class="blood-code">{{excerpt|site/investigate/crime_scene_tests.blood|layer Butler}}</code></pre>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section class="made" id="made">
-      <h2>Written in Blood</h2>
-      <p>Pick a part to watch it run beside its source.</p>
-      <div class="workshop">
-        <div class="files" role="tablist" aria-label="Blood files">
-          <button type="button" role="tab" id="tab-color" aria-controls="exhibit-color" aria-selected="false"><svg viewBox="0 0 16 19" aria-hidden="true"><path d="M8 1.500S2 8 2 12a6 6 0 0 0 12 0C14 8 8 1.500 8 1.500Z"/></svg><span>The colors<small>color.blood</small></span></button>
-          <button type="button" role="tab" id="tab-lamp" aria-controls="exhibit-lamp" aria-selected="false"><svg viewBox="0 0 16 19" aria-hidden="true"><path d="M8 1.500S2 8 2 12a6 6 0 0 0 12 0C14 8 8 1.500 8 1.500Z"/></svg><span>The blacklight<small>lamp.blood</small></span></button>
-          <button type="button" role="tab" id="tab-liquid" aria-controls="exhibit-liquid" aria-selected="true"><svg viewBox="0 0 16 19" aria-hidden="true"><path d="M8 1.500S2 8 2 12a6 6 0 0 0 12 0C14 8 8 1.500 8 1.500Z"/></svg><span>The tooltips<small>liquid.blood</small></span></button>
-          <button type="button" role="tab" id="tab-trail" aria-controls="exhibit-trail" aria-selected="false"><svg viewBox="0 0 16 19" aria-hidden="true"><path d="M8 1.500S2 8 2 12a6 6 0 0 0 12 0C14 8 8 1.500 8 1.500Z"/></svg><span>The definitions<small>outline.blood</small></span></button>
-          <button type="button" role="tab" id="tab-page" aria-controls="exhibit-page" aria-selected="false"><svg viewBox="0 0 16 19" aria-hidden="true"><path d="M8 1.500S2 8 2 12a6 6 0 0 0 12 0C14 8 8 1.500 8 1.500Z"/></svg><span>This page<small>page.blood</small></span></button>
-        </div>
-        <div>
-        <div class="exhibit" role="tabpanel" id="exhibit-color" aria-labelledby="tab-color" hidden>
-          <div class="stage coloring" data-stage="color" data-inks="{{inks}}" aria-label="Plain code turning colored, word by word" role="img"><pre><code>{{excerpt|site/investigate/crime_scene.blood|pub fn examine(}}</code></pre></div>
-          <div class="source markdown-body dark-code"><pre lang="blood" tabindex="0"><code class="blood-code">{{excerpt|bloodhound/color.blood|pub fn Color.ink(}}</code></pre></div>
-        </div>
-        <div class="exhibit" role="tabpanel" id="exhibit-lamp" aria-labelledby="tab-lamp" hidden>
-          <div class="stage lamplight" data-stage="lamp" aria-label="A blacklight passing over words, showing fingerprints on them" role="img"><span style="left:12%;top:14%">service</span><span style="left:58%;top:10%">match</span><span style="left:34%;top:29%">needs</span><span style="left:64%;top:31%">parallel</span><span style="left:10%;top:47%">Option</span><span style="left:44%;top:50%">derive</span><span style="left:74%;top:55%">fails</span><span style="left:22%;top:68%">linear</span><span style="left:56%;top:73%">provide</span><span style="left:12%;top:86%">defer</span><span style="left:76%;top:87%">trait</span><canvas></canvas></div>
-          <div class="source markdown-body dark-code"><pre lang="blood" tabindex="0"><code class="blood-code">{{excerpt|bloodhound/lamp.blood|fn Lamp.catching(}}</code></pre></div>
-        </div>
-        <div class="exhibit" role="tabpanel" id="exhibit-liquid" aria-labelledby="tab-liquid">
-          <div class="stage pouring" data-stage="liquid" aria-label="Blood pouring from a word into a tooltip, then falling apart" role="img"><canvas></canvas><b>needs</b><p></p></div>
-          <div class="source markdown-body dark-code"><pre lang="blood" tabindex="0"><code class="blood-code">{{excerpt|bloodhound/liquid.blood|fn Scene.pool(}}</code></pre></div>
-        </div>
-        <div class="exhibit" role="tabpanel" id="exhibit-trail" aria-labelledby="tab-trail" hidden>
-          <div class="stage trail" data-stage="trail" aria-label="Paw prints leading from where a function is used to where it's defined" role="img"><pre><code>/// Examine a stain.
-fn examine(stain: str) -&gt; Stain {
-    // ...
-}
-
-for spot in floor.lines() {
-    examine(spot)
-}</code></pre><i class="mark mark-use"></i><i class="mark mark-def"></i><svg></svg></div>
-          <div class="source markdown-body dark-code"><pre lang="blood" tabindex="0"><code class="blood-code">{{excerpt|bloodhound/outline.blood|pub fn outline_text(}}</code></pre></div>
-        </div>
-        <div class="exhibit" role="tabpanel" id="exhibit-page" aria-labelledby="tab-page" hidden>
-          <div class="stage printing" data-stage="page" aria-label="The HTML of this page scrolling by" role="img"><pre></pre><img src="img/logo.svg" alt=""></div>
-          <div class="source markdown-body dark-code"><pre lang="blood" tabindex="0"><code class="blood-code">{{excerpt|site/page.blood|pub fn render(}}</code></pre></div>
-        </div>
         </div>
       </div>
-      <p class="leash">Blood, compiled to WebAssembly, does the reading and the drawing. JavaScript is the leash that ties it to the page.</p>
     </section>
   </main>
 
   <footer>
-    <h2>Investigate mysterious code with Bloodhound</h2>
+    <h2>Unleash your Bloodhound now</h2>
     <div class="buttons">
-          <a class="button" href="{{release}}" data-install aria-haspopup="dialog"><svg class="drips" viewBox="0 0 170 40" aria-hidden="true"><g transform="translate(36)"><path style="--long:0.6;--late:0s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(66)"><path style="--long:1;--late:0.08s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(104)"><path style="--long:0.4;--late:0.15s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(134)"><path style="--long:0.8;--late:0.04s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><ellipse style="--late:0.7s" cx="66" cy="33" rx="4" ry="5.500"/><ellipse style="--late:1.5s" cx="134" cy="26" rx="4" ry="5.500"/></svg>Add to Chrome</a>
+          <a class="button" href="{{chrome}}"><svg class="drips" viewBox="0 0 170 40" aria-hidden="true"><g transform="translate(36)"><path style="--long:0.6;--late:0s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(66)"><path style="--long:1;--late:0.08s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(104)"><path style="--long:0.4;--late:0.15s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(134)"><path style="--long:0.8;--late:0.04s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><ellipse style="--late:0.7s" cx="66" cy="33" rx="4" ry="5.500"/><ellipse style="--late:1.5s" cx="134" cy="26" rx="4" ry="5.500"/></svg>Add to Chrome</a>
+          <a class="button" href="{{release}}" data-install="firefox" aria-haspopup="dialog"><svg class="drips" viewBox="0 0 170 40" aria-hidden="true"><g transform="translate(36)"><path style="--long:0.6;--late:0s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(66)"><path style="--long:1;--late:0.08s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(104)"><path style="--long:0.4;--late:0.15s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><g transform="translate(134)"><path style="--long:0.8;--late:0.04s" d="M-15 0C-7 1-5 5-5 13v17a5 5 0 0 0 10 0V13C5 5 7 1 15 0Z"/></g><ellipse style="--late:0.7s" cx="66" cy="33" rx="4" ry="5.500"/><ellipse style="--late:1.5s" cx="134" cy="26" rx="4" ry="5.500"/></svg>Add to Firefox</a>
           <a class="button quiet" href="{{repo}}"><svg class="tracks" viewBox="0 0 190 26" aria-hidden="true"><use href="#paw" style="--late:0.00s" transform="translate(20 18) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.13s" transform="translate(45 7) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.26s" transform="translate(70 18) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.39s" transform="translate(95 7) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.52s" transform="translate(120 18) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.65s" transform="translate(145 7) rotate(90) scale(0.6)"/><use href="#paw" style="--late:0.78s" transform="translate(170 18) rotate(90) scale(0.6)"/></svg><svg class="cat" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>View on GitHub</a>
         </div>
     <div class="by">
@@ -250,23 +220,22 @@ for spot in floor.lines() {
         <li><a href="https://mastodon.social/@dylang" rel="me">Mastodon</a></li>
       </ul>
       <p class="small"><a href="privacy.html">Privacy</a></p>
-      <p class="small">Not affiliated with GitHub or the makers of Blood.</p>
+      <p class="small">Runs 100% in browser. No data collection.</p>
     </div>
   </footer>
-  <dialog class="install" aria-labelledby="install-title">
+  <dialog class="install" id="install-firefox" aria-labelledby="firefox-title">
     <div class="sheet">
       <form method="dialog"><button class="close" aria-label="Close">&times;</button></form>
-      <h2 id="install-title">Not in the store yet</h2>
-      <p>Google is reviewing Bloodhound for the Chrome Web Store, which can take weeks. Until then, you can install it yourself on a computer with Chrome 128 or later.</p>
-      <a class="button" href="{{release}}/download/bloodhound.zip" autofocus>Download the zip</a>
+      <h2 id="firefox-title">Not in the Firefox store yet</h2>
+      <p>Mozilla has to approve Bloodhound first. Until then, you can try it on a computer with Firefox 153 or later. Firefox removes it when you quit, so you'd load it again next time.</p>
+      <a class="button" href="{{download|firefox}}" autofocus>Download the zip</a>
       <ol>
-        <li>Unzip it, and put the folder somewhere you'll keep it. Chrome runs Bloodhound from there.</li>
-        <li>Open <code>chrome://extensions</code> in a new tab.</li>
-        <li>Turn on <b>Developer mode</b>, in the top right corner.</li>
-        <li>Choose <b>Load unpacked</b> and pick the folder.</li>
+        <li>Keep the file zipped. If Firefox offers to open it, save it instead.</li>
+        <li>Open <code>about:debugging#/runtime/this-firefox</code> in a new tab.</li>
+        <li>Choose <b>Load Temporary Add-on</b> and pick the zip.</li>
         <li>Open <a href="https://github.com/anomalyco/blood/blob/HEAD/apps/bfd/size.blood" target="_blank" rel="noopener">some Blood code</a> to try it. Refresh GitHub pages that were already open.</li>
       </ol>
-      <p class="small">This copy doesn't update itself. New versions are on the <a href="{{release}}">releases page</a>. When Bloodhound is in the store, remove this copy and install that one.</p>
+      <p class="small">New versions are on the <a href="{{release}}">releases page</a>. When Bloodhound is in the store, install it from there and it will stay.</p>
     </div>
   </dialog>
   <svg class="runner" viewBox="0 0 420 330" width="420" height="330" aria-hidden="true">
