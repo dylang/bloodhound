@@ -1,0 +1,58 @@
+namespace browser
+
+fn ask(name: str, body: [u8]) -> std.bytes.Bytes {
+    let request = std.bytes.Bytes.with_capacity(0)
+    request.push_str("$name\n")
+    request.push_bytes(body)
+    answer(request.view_of())
+}
+
+fn ask_text(name: str, body: str) -> str {
+    let text = std.text.from_utf8_slice(ask(name, body).view_of()) catch { std.Malformed { .. } => return "not text" }
+    text.clone()
+}
+
+fn frame(name: str, width: u32, height: u32, scene: [f32]) -> std.bytes.Bytes {
+    let body = std.bytes.Bytes.with_capacity(0)
+    body.push_u32_le(width)
+    body.push_u32_le(height)
+    for number in scene { body.push_u32_le(number.to_bits()) }
+    ask(name, body.view_of())
+}
+
+test "answers with text" {
+    assert ask_text("is_blood_file", "/a/b/blob/main/c.blood") == "yes"
+    assert ask_text("is_blood_file", "/a/b/blob/main/c.rs") == ""
+    assert ask_text("is_built_in", "github.com") == "yes"
+    assert ask_text("domain", "https://git.example.com/a") == "git.example.com"
+    assert ask_text("setup", "").split("\n").len() == 15
+}
+
+test "paint gives four numbers for each patch" {
+    let out = ask("paint", "fn main() {}")
+    let bytes = out.view_of()
+    assert bytes.len() > 0 && bytes.len() % 16 == 0
+    assert std.bytes.load_u32_le(bytes, 0) == 0
+    assert std.bytes.load_u32_le(bytes, 4) == 2
+    let tip = std.bytes.of_str("")
+    assert ask("tip", tip).view_of().len() == 0
+    assert ask("tip", bytes[12..16]).view_of().len() > 0
+}
+
+test "draws as many pixels as it's asked for" {
+    let lamp: [f32; 9] = [20.0, 10.0, 132.0, 1.0, 1.0, 100000.0, 1.0, 1.0, 1.0]
+    let out = frame("shine", 40, 20, lamp)
+    assert out.view_of().len() == 40 * 20 * 4
+    let lit = false
+    for byte in out.view_of() { if byte != 0 { lit = true } }
+    assert lit
+}
+
+test "ignores requests that make no sense" {
+    assert answer("no line break").view_of().len() == 0
+    assert ask_text("nothing", "") == ""
+    assert frame("shine", 40, 20, [1.0]).view_of().len() == 0
+    assert frame("pour", 4000000000, 4000000000, []).view_of().len() == 0
+    let broken: [u8; 2] = [255, 254]
+    assert ask("paint", broken).view_of().len() == 0
+}

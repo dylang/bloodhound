@@ -2,7 +2,6 @@
 Package {
     name: "mist"
     version: "0.1.0"
-    caps: []
-    // No C code. This is the function the browser calls, and Blood needs it listed to export it.
-    ffi: Ffi { symbols: ["drift"] }
+    entry: "mist.main"
+    caps: [.Stdio]
 }

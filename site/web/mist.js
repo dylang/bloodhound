@@ -1,45 +1,35 @@
 // Runs mist.wasm. Each canvas has one pixel to a cell, and the browser smooths it out to full size.
 const mistReady = (async () => {
-  const { instance } = await WebAssembly.instantiateStreaming(fetch(chrome.runtime.getURL("mist.wasm")));
-  const wasm = instance.exports;
-  wasm.__wasm_call_ctors?.();
+  const run = await bloodProgram("mist.wasm");
   const LAYERS = 4;
-  const hand = wasm.blood_alloc(32, 16) >>> 0;
 
   // Returns a function that draws the next frame. `size` is the CSS pixels in one cell.
   return function makeMist(canvas, size) {
     const context = canvas.getContext("2d");
-    let cells = 0;
-    let out = 0;
-    let count = 0;
+    // Four numbers for each cell, as the last frame left them.
+    let cells = new Uint8Array();
     let clock = 0;
     let frame = 0;
     let last = null;
     return (seconds, pointer) => {
       const width = Math.max(Math.ceil(canvas.clientWidth / size), 3);
       const height = Math.max(Math.ceil(canvas.clientHeight / size), 3);
-      if (width !== canvas.width || height !== canvas.height || !count) {
-        if (count) {
-          wasm.blood_free(cells, count * LAYERS * 4);
-          wasm.blood_free(out, count * 4);
-        }
+      if (width !== canvas.width || height !== canvas.height || !cells.length) {
         Object.assign(canvas, { width, height });
-        count = width * height;
-        cells = wasm.blood_alloc(count * LAYERS * 4, 16) >>> 0;
-        out = wasm.blood_alloc(count * 4, 16) >>> 0;
-        new Float32Array(wasm.memory.buffer, cells, count * LAYERS).fill(0);
+        cells = new Uint8Array();
         frame = 0;
       }
       const from = pointer && last ? last : pointer;
-      new Float32Array(wasm.memory.buffer, hand, 7).set([
+      const hand = new Float32Array([
         (from?.x ?? 0) / size, (from?.y ?? 0) / size, (pointer?.x ?? 0) / size, (pointer?.y ?? 0) / size,
         pointer && last ? 90 / size : 0, seconds, clock,
       ]);
-      new Uint32Array(wasm.memory.buffer, hand + 28, 1)[0] = frame++;
+      const answer = run(joinBytes([new Uint32Array([width, height]), hand, new Uint32Array([frame++]), cells]));
       last = pointer;
       clock += seconds;
-      wasm.drift(hand, width, cells, count * LAYERS, out, count);
-      const pixels = new Uint8ClampedArray(wasm.memory.buffer, out, count * 4);
+      const count = width * height;
+      cells = answer.subarray(0, count * LAYERS * 4);
+      const pixels = new Uint8ClampedArray(answer.buffer, cells.length, count * 4);
       context.putImageData(new ImageData(pixels, width, height), 0, 0);
     };
   };

@@ -1,7 +1,7 @@
 namespace pack
 
 /// The extension's version, which is also in the names of the files in its GitHub release.
-pub const VERSION: str = "0.7.1"
+pub const VERSION: str = "0.8.0"
 
 @derive(Eq)
 pub enum Browser { Chrome, Firefox }

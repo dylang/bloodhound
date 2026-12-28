@@ -431,27 +431,10 @@ document.addEventListener("click", (event) => {
 /* The workshop: what each Blood file makes, drawn live beside its source */
 
 (async () => {
-  const { wasm, decoder, withBuffer, withText, readText } = await bloodhoundWasm();
-  const floats = (values, use) =>
-    withBuffer(values.length * 4, (place) => {
-      new Float32Array(wasm.memory.buffer, place, values.length).set(values);
-      return use(place);
-    });
-  const paintCanvas = (canvas, draw) => {
-    const { width, height } = canvas;
-    withBuffer(width * height * 4, (out) => {
-      draw(out, width * height);
-      const pixels = new Uint8ClampedArray(wasm.memory.buffer, out, width * height * 4);
-      canvas.getContext("2d").putImageData(new ImageData(pixels, width, height), 0, 0);
-    });
-  };
-  // Start, end, color and tip for each run of color, flattened.
-  const paint = (text) => withText(text, (from, size) =>
-    withBuffer(size * 16, (out) => {
-      const count = wasm.paint(from, size, out, size * 4) >>> 0;
-      return new Uint32Array(wasm.memory.buffer, out, count * 4).slice();
-    }),
-  );
+  const blood = await bloodhoundWasm();
+  const { reach, drain } = blood.sizes;
+  const show = (canvas, pixels) =>
+    canvas.getContext("2d").putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0);
   // Matches a canvas to its size on the page and returns its device pixels in one CSS pixel.
   const fit = (canvas) => {
     const scale = Math.min(devicePixelRatio, 2);
@@ -470,7 +453,7 @@ document.addEventListener("click", (event) => {
     const code = $("code", stage);
     const text = code.textContent;
     const inks = stage.dataset.inks.split(" ");
-    const patches = paint(text);
+    const patches = blood.paint(text);
     const spans = [];
     let done = 0;
     code.textContent = "";
@@ -506,16 +489,13 @@ document.addEventListener("click", (event) => {
       const prints = [];
       for (const word of words) {
         const box = within(word.element, stage);
-        const near = Math.hypot(box.x + box.w / 2 - x, box.y + box.h / 2 - y) < wasm.reach() * 0.85;
+        const near = Math.hypot(box.x + box.w / 2 - x, box.y + box.h / 2 - y) < reach * 0.85;
         word.shown += ((near ? 1 : 0) - word.shown) * (1 - Math.exp(-passed / (near ? 90 : 260)));
         word.element.classList.toggle("lit", word.shown > 0.35);
         if (word.shown > 0.02) prints.push(box.x, box.y, box.w, box.h, word.shown, word.seed);
       }
-      floats([x, y, wasm.reach(), 1, 1, 1e5, time % 1e6, 1, scale], (lamp) =>
-        floats(prints, (marks) =>
-          paintCanvas(canvas, (out, size) => wasm.shine(lamp, marks, prints.length / 6, canvas.width, out, size)),
-        ),
-      );
+      const lamp = [x, y, reach, 1, 1, 1e5, time % 1e6, 1, scale];
+      show(canvas, blood.shine(lamp, prints, canvas.width, canvas.height));
     };
   }
 
@@ -523,10 +503,10 @@ document.addEventListener("click", (event) => {
     const canvas = $("canvas", stage);
     const word = $("b", stage);
     const tip = $("p", stage);
-    const which = paint(word.textContent)[3] - 1;
-    tip.textContent = readText(512, (place, size) => wasm.tip_about(which, place, size)).replaceAll("`", "");
+    const which = blood.paint(word.textContent)[3] - 1;
+    tip.textContent = blood.tip(which)[0].replaceAll("`", "");
     const OPEN = 3600;
-    const cycle = OPEN + wasm.drain_ms() + 500;
+    const cycle = OPEN + drain + 500;
     return (time) => {
       const scale = fit(canvas);
       const turn = calm.matches ? 2000 : time % cycle;
@@ -540,21 +520,15 @@ document.addEventListener("click", (event) => {
         from.x, from.y, from.w, from.h, pool.x, pool.y, pool.w, pool.h,
         age, closing, turn, -999, -999, 0, scale, seed,
       ];
-      if (closing > wasm.drain_ms()) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
-      else floats(scene, (place) => paintCanvas(canvas, (out, size) => wasm.pour(place, canvas.width, out, size)));
+      if (closing > drain) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+      else show(canvas, blood.pour(scene, canvas.width, canvas.height));
     };
   }
 
   function trailStage(stage) {
     const code = $("code", stage);
     const text = code.textContent;
-    const outline = withText(text, (from, size) =>
-      withBuffer(size * 4 + 4096, (out) => {
-        const length = wasm.outline(from, size, out, size * 4 + 4096) >>> 0;
-        return decoder.decode(new Uint8Array(wasm.memory.buffer, out, length));
-      }),
-    );
-    const found = outline.split("\n").map((record) => record.split("\t")).find(([kind, , name]) => kind === "fn" && name.endsWith("examine"));
+    const found = blood.outline(text).split("\n").map((record) => record.split("\t")).find(([kind, , name]) => kind === "fn" && name.endsWith("examine"));
     const line = text.split("\n")[Number(found[3]) - 1];
     const svg = $("svg", stage);
     let paws = [];

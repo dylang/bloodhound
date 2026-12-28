@@ -3,7 +3,6 @@ namespace bloodhound
 /// One frame of the blacklight that follows the pointer. Distances are CSS pixels from the
 /// canvas's top left corner and times are milliseconds. The browser fills this in field order.
 @derive(Copy)
-@repr(C)
 pub struct Lamp {
     pub x: f32, pub y: f32,
     /// How far the light reaches.
@@ -24,7 +23,6 @@ pub struct Lamp {
 
 /// A word with a tip, and how far its print has developed, from 0 to 1.
 @derive(Copy)
-@repr(C)
 pub struct Print {
     pub x: f32, pub y: f32, pub w: f32, pub h: f32,
     pub shown: f32,
@@ -164,7 +162,6 @@ pub fn shine(lamp: Lamp, prints: [Print], width: u64, mut out: [u32]) {
 
 /// One frame of the beam on the word whose tip is open. It's measured like `Lamp`.
 @derive(Copy)
-@repr(C)
 pub struct Spot {
     pub x: f32, pub y: f32, pub w: f32, pub h: f32,
     /// From 0 to 1. The beam closes in on the word as this rises.

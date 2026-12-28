@@ -1,0 +1,129 @@
+namespace browser
+
+/// Read a request from the browser and write the answer. `web/wasm.js` is the other end.
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let request = std.sys.Stdio.read_all_bytes(MOST)?
+    std.sys.Stdio.write_out(answer(request.view_of()).view_of())?
+}
+
+// The largest request to accept. The largest file GitHub shows is far smaller.
+const MOST: u64 = 1u64 << 28
+
+/// Answer one request: the name of what's wanted, a line break, and what it needs. Numbers are
+/// 32 bits, lowest byte first. The answer is empty if there's none or the request makes no sense.
+pub fn answer(request: [u8]) -> std.bytes.Bytes {
+    let out = std.bytes.Bytes.with_capacity(0)
+    // 10 is a line break.
+    let end = std.bytes.find_byte(request, 0, request.len(), 10)
+    if end == request.len() { return out }
+    let name = std.text.from_utf8_slice(request[..end]) catch { std.Malformed { .. } => return out }
+    let body = request[end + 1..]
+    match name {
+        "pour" | "shine" | "focus" => { draw(name, body, mut out) }
+        "tip" => { if body.len() == 4 { explain(std.bytes.load_u32_le(body, 0), mut out) } }
+        _ => {
+            let text = std.text.from_utf8_slice(body) catch { std.Malformed { .. } => return out }
+            read(name, text, mut out)
+        }
+    }
+    out
+}
+
+fn read(name: str, text: str, mut out: std.bytes.Bytes) {
+    match name {
+        "setup" => { out.push_str(setup()) }
+        "is_blood_file" => { if bloodhound.is_file_path(text) { out.push_str("yes") } }
+        "is_built_in" => { if bloodhound.covers(bloodhound.GITHUB.hosts, text) { out.push_str("yes") } }
+        "domain" => { if bloodhound.domain_in(text) is .Some(found) { out.push_str(found) } }
+        "outline" => { out.push_str(bloodhound.outline_text(text, false)) }
+        "clues" => { out.push_str(bloodhound.clues_text(text)) }
+        // Start, end, color and tip. The tip is 0 for none, or 1 more than its place in `TIPS`.
+        "paint" => {
+            for patch in bloodhound.patches(text) {
+                out.push_u32_le(patch.start)
+                out.push_u32_le(patch.end)
+                out.push_u32_le(patch.color.index())
+                out.push_u32_le(if patch.tip is .Some(tip) { tip + 1 } else { 0 })
+            }
+        }
+        // Start, end, path, and the start and end of the namespace.
+        "uses" => {
+            for found in bloodhound.uses(text) {
+                for number in [found.start, found.end, found.path, found.space_start, found.space_end] {
+                    out.push_u32_le(number)
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+// What the page needs to know once, one to a line, in the order that `web/bridge.js` reads it.
+fn setup() -> str {
+    let site = bloodhound.GITHUB
+    let lines: Vec<str> = []
+    for selector in [site.source, site.line, site.block, site.panel, site.colored, site.result, site.result_line, site.result_link] {
+        lines.push(selector.clone())
+    }
+    for size in [
+        bloodhound.HALO, bloodhound.SPLASH, bloodhound.MARGIN, bloodhound.FALL, bloodhound.DRAIN_MS,
+        bloodhound.REACH, bloodhound.AFTERGLOW,
+    ] {
+        lines.push("$size")
+    }
+    std.text.join(lines, "\n")
+}
+
+// A tip's explanation, in which backquotes mark code, and on the next line the address of its docs.
+fn explain(tip: u32, mut out: std.bytes.Bytes) {
+    if tip.to_u64() >= bloodhound.TIPS.len() { return }
+    let found = bloodhound.TIPS[tip.to_u64()]
+    out.push_str(found.about)
+    out.push_str("\n")
+    out.push_str(found.guide.url())
+}
+
+// Draws one frame as RGBA pixels. `body` is the width and height in pixels, then the scene.
+fn draw(name: str, body: [u8], mut out: std.bytes.Bytes) {
+    if body.len() < 8 { return }
+    let width = std.bytes.load_u32_le(body, 0).to_u64()
+    let height = std.bytes.load_u32_le(body, 4).to_u64()
+    if width == 0 || height == 0 || width * height > MOST / 4 { return }
+    let n: Vec<f32> = []
+    for i in 2..body.len() / 4 { n.push(std.f32.from_bits(std.bytes.load_u32_le(body, i * 4))) }
+    let pixels = Vec.filled(width * height, 0u32)
+    match name {
+        "pour" => {
+            if n.len() < 16 { return }
+            bloodhound.pour(bloodhound.Scene {
+                word_x: n[0], word_y: n[1], word_w: n[2], word_h: n[3],
+                pool_x: n[4], pool_y: n[5], pool_w: n[6], pool_h: n[7],
+                age: n[8], closing: n[9], clock: n[10],
+                pointer_x: n[11], pointer_y: n[12], stir: n[13],
+                scale: n[14], seed: n[15],
+            }, width, mut pixels)
+        }
+        "shine" => {
+            if n.len() < 9 { return }
+            let lamp = bloodhound.Lamp {
+                x: n[0], y: n[1], reach: n[2], power: n[3], glow: n[4], age: n[5], clock: n[6], dark: n[7], scale: n[8],
+            }
+            let prints: Vec<bloodhound.Print> = []
+            for i in 0..(n.len() - 9) / 6 {
+                let at = 9 + i * 6
+                prints.push(bloodhound.Print {
+                    x: n[at], y: n[at + 1], w: n[at + 2], h: n[at + 3], shown: n[at + 4], seed: n[at + 5],
+                })
+            }
+            bloodhound.shine(lamp, prints, width, mut pixels)
+        }
+        _ => {
+            if n.len() < 8 { return }
+            bloodhound.focus(bloodhound.Spot {
+                x: n[0], y: n[1], w: n[2], h: n[3], power: n[4], clock: n[5], dark: n[6], scale: n[7],
+            }, width, mut pixels)
+        }
+    }
+    out.reserve(pixels.len() * 4)
+    for pixel in pixels { out.push_u32_le(pixel) }
+}

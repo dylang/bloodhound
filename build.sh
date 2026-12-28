@@ -9,7 +9,7 @@ tools=$(mktemp -d)
 trap 'rm -r "$tools"' EXIT
 blood build pack.main -o "$tools/pack"
 "$tools/pack" dist
-blood build bloodhound --cdylib --target wasm32-unknown-unknown -o dist/bloodhound.wasm
+blood build browser.main --target wasm32-wasip1 -o dist/bloodhound.wasm
 cp -R library dist/
 cp web/* assets/icon.svg assets/icon-32.png assets/icon-128.png assets/fonts/openmono-kinky-400.woff2 assets/fonts/OpenMono-OFL.txt dist/
 cp -R dist dist-firefox

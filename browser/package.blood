@@ -1,0 +1,7 @@
+/// Answers requests from the browser. Builds to WebAssembly for the extension and the web site.
+Package {
+    name: "browser"
+    entry: "browser.main"
+    caps: [.Stdio]
+    deps: [Dep { name: "bloodhound", caps: [] }]
+}

@@ -1,13 +1,9 @@
 (async () => {
   const find = (id) => document.getElementById(id);
   const store = chrome.storage.local;
-  const { wasm, withText, readText } = await bloodhoundWasm();
-  const manifest = chrome.runtime.getManifest();
-
   // What is a domain, and which ones are built in, is decided in Blood.
-  const readDomain = (typed) =>
-    withText(typed, (at, size) => readText(size, (out, room) => wasm.domain(at, size, out, room)));
-  const isBuiltIn = (domain) => withText(domain, (at, size) => wasm.is_built_in(at, size) === 1);
+  const { readDomain, isBuiltIn } = await bloodhoundWasm();
+  const manifest = chrome.runtime.getManifest();
   const originsOf = (domain) => ({ origins: [`https://${domain}/*`] });
   const readDomains = async () => (await store.get("domains")).domains ?? [];
   const say = (text) => (find("message").textContent = text);
