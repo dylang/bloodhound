@@ -9,7 +9,7 @@ rm public/chrome.js public/mist.js public/exhibits.js
 blood build mist.main --target wasm32-wasip1 -o public/bloodhound/mist.wasm
 cp dist/bloodhound.wasm web/overlay.css assets/fonts/openmono-kinky-400.woff2 assets/fonts/OpenMono-OFL.txt public/bloodhound/
 # Only the parts of Blood's library that the code on the page mentions.
-for part in groups packages guides release std; do cp "library/$part.txt" public/bloodhound/library/; done
+for part in groups packages guides release std csv fuzzy; do cp "library/$part.txt" public/bloodhound/library/; done
 blood run site.main -- public
 # The same files as a script, for when the page is opened from disk instead of a server.
 (

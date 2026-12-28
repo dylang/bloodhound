@@ -3,7 +3,8 @@ namespace investigate
 layer Butler: Witness {
     fn recall(room: str) -> str fails { std.NotFound } {
         if room == "cellar" { return "a broken glass" }
-        "the rug glows\nthe clock stopped at 12:04"
+        let details: Vec<str> = ["the rug glows", "the clock stopped"]
+        std.text.join(details, "\n")
     }
 }
 

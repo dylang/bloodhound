@@ -37,13 +37,6 @@ pub fn download(browser: str) -> str {
     "$RELEASES/download/v$version/bloodhound-$browser-$version.zip"
 }
 
-/// The colors of code on blood-lang.org, in the order the highlighter numbers them.
-priv fn inks() -> str {
-    let out: Vec<str> = []
-    for color in bloodhound.COLORS { out.push(color.ink()) }
-    std.text.join(out, " ")
-}
-
 /// What goes in one `{{slot}}` of the template. Its parts are separated by `|`.
 pub fn fill(slot: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let parts = slot.split("|")
@@ -52,7 +45,6 @@ pub fn fill(slot: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.
         "download" => download(parts[1]),
         "repo" => REPO.clone(),
         "share" => SHARE.clone(),
-        "inks" => inks(),
         "file" => escape(std.sys.Fs.read_text(parts[1])?.trim()),
         "excerpt" => {
             let found = excerpt(std.sys.Fs.read_text(parts[1])?, parts[2])

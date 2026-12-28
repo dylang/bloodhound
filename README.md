@@ -100,7 +100,7 @@ All three test and build the extension first. The first uploads it and submits i
 
 This writes the site to `public/`. To see it, open `public/index.html`. It's online at https://bloodhound-investigator.vercel.app. To update it, build it and run `npx vercel deploy --prod`. Vercel can't run Blood, so this uploads the `public/` you built, and `vercel.json` says to serve it as it is.
 
-The download links have the version in `pack/pack.blood`, so run `bun store.ts release` for that version before you deploy. The addresses of the releases and the share image are the constants `RELEASES` and `SHARE` in `site/page.blood`. If you edit `site/investigate/`, update the line numbers and search results in `site/index.html`.
+The download links have the version in `pack/pack.blood`, so run `bun store.ts release` for that version before you deploy. The addresses of the releases and the share image are the constants `RELEASES` and `SHARE` in `site/page.blood`. If you edit `site/investigate/`, update the line numbers and search results in `site/index.html`. If you add a dependency to the `package.blood` example there, add its library file in `build-site.sh`.
 
 ## Change it
 
