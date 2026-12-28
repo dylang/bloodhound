@@ -182,7 +182,7 @@ async function release() {
 
   // The web site links to these names. `download` in site/page.blood has to match them.
   const zips = [await pack(), await packFirefox()];
-  const notes = `**Chrome 128 or later**: unzip \`${zips[0]}\`, open \`chrome://extensions\`, turn on **Developer mode**, choose **Load unpacked** and pick the folder. To update a copy you installed this way, replace the files in its folder and press its reload button in \`chrome://extensions\`.\n\n**Firefox 153 or later**: keep \`${zips[1]}\` zipped, open \`about:debugging#/runtime/this-firefox\`, choose **Load Temporary Add-on** and pick the zip. Firefox removes it when you quit.`;
+  const notes = `**Chrome 128 or later**: add it from the [Chrome Web Store](https://chromewebstore.google.com/detail/bloodhound/jiomjgnnfgoinnmnodmpblgpajcnceha), which can be a version behind while Google reviews an update. To install this one yourself, unzip \`${zips[0]}\`, open \`chrome://extensions\`, turn on **Developer mode**, choose **Load unpacked** and pick the folder. To update a copy you installed this way, replace the files in its folder and press its reload button in \`chrome://extensions\`.\n\n**Firefox 153 or later**: keep \`${zips[1]}\` zipped, open \`about:debugging#/runtime/this-firefox\`, choose **Load Temporary Add-on** and pick the zip. Firefox removes it when you quit.`;
   await $`gh release create ${tag} ${zips} --repo ${REPO} --target ${commit} --title ${`Bloodhound ${tag.slice(1)}`} --notes ${notes} --generate-notes`;
   await $`git fetch -q --tags origin`;
   console.log("Now update the web site, which links to this version once it's built again. README.md says how.");

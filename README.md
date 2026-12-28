@@ -18,19 +18,11 @@ If your system is set to reduce motion, tooltips open and close without the anim
 
 ## Install
 
-The extension isn't in the Chrome or Firefox store yet. Until it is, install it from the [latest release](https://github.com/dylang/bloodhound/releases/latest).
+**Chrome 128 or later**: add it from the [Chrome Web Store](https://chromewebstore.google.com/detail/bloodhound/jiomjgnnfgoinnmnodmpblgpajcnceha).
 
-**Chrome 128 or later**
+**Firefox 153 or later**: it isn't in Firefox Add-ons yet, so load it from a release.
 
-1. Download `bloodhound-chrome-VERSION.zip` and unzip it. Keep the folder, because Chrome runs the extension from it.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Choose **Load unpacked** and pick the folder.
-
-This copy doesn't update itself. To update it, replace the files in the folder with a newer release and press the extension's reload button.
-
-**Firefox 153 or later**
-
-1. Download `bloodhound-firefox-VERSION.zip` and keep it zipped.
+1. Download `bloodhound-firefox-VERSION.zip` from the [latest release](https://github.com/dylang/bloodhound/releases/latest) and keep it zipped.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Choose **Load Temporary Add-on** and pick the zip.
 
