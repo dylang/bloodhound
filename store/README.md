@@ -64,27 +64,34 @@ Anyone with the key can publish as you, so never commit it.
 
 **Description**
 
-> Bloodhound sniffs out Blood code on GitHub, and explains it.
+> Bloodhound sniffs out Blood code on GitHub, GitHub Enterprise and Tangled, and explains it.
 >
-> GitHub doesn't highlight Blood yet. Bloodhound does, in files, blame pages, code search results, and code blocks in READMEs, issues and comments.
+> Bloodhound adds syntax highlighting to Blood code, and tooltips that say what it means.
 >
 > Shine a blacklight: move the pointer over code, and words with an explanation light up as fingerprints.
 >
 > Follow the trail: point at a keyword, function, type or library to see what it does. Names from the repository link to the line that defines them, and Blood's own names link to its docs.
 >
-> Pick a look: click the blood drop in the corner to switch between Blood's colors and GitHub's.
+> Pick a look: click the blood drop in the corner to switch between Blood's colors and the site's own.
 >
-> It runs on github.com and ghe.com. You can add Tangled and your own GitHub Enterprise domains in the options.
+> Where it works:
+> - GitHub, on github.com and ghe.com: files, blame pages, code search results, and code blocks in READMEs, issues and comments.
+> - GitHub Enterprise on your company's own domain: the same, once you add the domain in the options.
+> - Tangled: files, and code blocks in READMEs, once you add tangled.org in the options.
 >
-> It collects nothing. The highlighting happens in your browser.
+> Bloodhound collects no data. Everything runs in the browser.
 >
-> Not affiliated with GitHub or the makers of Blood.
+> Created using Blood.
+
+Tangled refuses Chrome for now, with a 403. Until that changes, end its line in the Chrome listing with "Tangled currently blocks Chrome, so this needs Firefox."
+
+The short summary comes from `description` in `pack/pack.blood`.
 
 ## Privacy
 
 **Single purpose**
 
-> Highlights Blood programming language code on GitHub and explains its keywords and names.
+> Highlights Blood programming language code on GitHub, GitHub Enterprise and Tangled, and explains its keywords and names.
 
 **storage**
 
@@ -108,7 +115,7 @@ Anyone with the key can publish as you, so never commit it.
 
 The listing is [Bloodhound](https://addons.mozilla.org/firefox/addon/bloodhound/).
 
-After the setup below, this tests, builds, uploads and submits a new version, with its source and the notes to the reviewer:
+After the setup below, this tests, builds, uploads and submits a new version, with its source, the notes to the reviewer and the listing's description:
 
 ```sh
 bun store.ts publish-firefox
@@ -128,7 +135,7 @@ Mozilla won't take the same version twice, so raise `VERSION` in `pack/pack.bloo
 3. When it asks whether you use tools that generate or combine code, answer **Yes** and upload the source zip.
 4. Fill in the listing from the section below, and submit.
 
-For later versions, use the script, or open the add-on in the Developer Hub and choose **Upload New Version**. The script doesn't change the rest of the listing, so edit that there.
+For later versions, use the script, or open the add-on in the Developer Hub and choose **Upload New Version**. The script also updates the summary and description, from `pack/pack.blood` and this file. Edit the rest of the listing there.
 
 ## The script's access to Firefox Add-ons
 
@@ -146,7 +153,7 @@ The add-on's ID, `bloodhound@dylang`, is in `pack/pack.blood`. It can't change a
 ## Firefox listing
 
 - **Name**: Bloodhound
-- **Summary**: Highlights and explains Blood code on GitHub.
+- **Summary**: Highlights and explains Blood code on GitHub, GitHub Enterprise and Tangled.
 - **Description**: the same as the Chrome listing's
 - **Category**: Web Development
 - **License**: MIT License

@@ -2,7 +2,7 @@
 
 # bloodhound
 
-A Chrome and Firefox extension that highlights [Blood](https://github.com/anomalyco/blood) code on GitHub and explains its keywords, functions, types and libraries. It covers `.blood` files, their blame pages, code search results, and `blood` code blocks in READMEs, issues and comments. It runs on github.com and ghe.com, and you can add [Tangled](https://tangled.org) and other GitHub Enterprise domains.
+A Chrome and Firefox extension that highlights [Blood](https://github.com/anomalyco/blood) code on GitHub, GitHub Enterprise and [Tangled](https://tangled.org) and explains its keywords, functions, types and libraries. It covers `.blood` files, their blame pages, code search results, and `blood` code blocks in READMEs, issues and comments. It runs on github.com and ghe.com, and you can add Tangled and other GitHub Enterprise domains.
 
 ## Use
 

@@ -130,10 +130,10 @@ async function packFirefox(): Promise<{ name: string; source: string }> {
   return { name, source };
 }
 
-// What store/README.md says to tell Mozilla's reviewers.
-async function reviewerNotes(): Promise<string> {
-  const [, after] = (await file("store/README.md").text()).split("**Notes to reviewer**\n\n");
-  const quoted = after?.match(/^(?:>.*\n?)+/)?.[0] ?? stop("store/README.md has no notes to the reviewer.");
+// The quoted text under a heading in store/README.md.
+async function listingText(heading: string): Promise<string> {
+  const [, after] = (await file("store/README.md").text()).split(`**${heading}**\n\n`);
+  const quoted = after?.match(/^(?:>.*\n?)+/)?.[0] ?? stop(`store/README.md has no text under "${heading}".`);
   return quoted.replace(/^> ?/gm, "").trim();
 }
 
@@ -142,11 +142,17 @@ async function publishFirefox() {
   setting("WEB_EXT_API_KEY");
   setting("WEB_EXT_API_SECRET");
   if (await $`git status --porcelain`.text()) stop("Commit your changes first, so Mozilla gets the source that's in the repository.");
-  const notes = await reviewerNotes();
+  const notes = await listingText("Notes to reviewer");
+  const description = await listingText("Description");
   const { name, source } = await packFirefox();
   const folder = (await $`mktemp -d`.text()).trim();
   await $`unzip -q ${name} -d ${folder}/addon`;
-  await Bun.write(`${folder}/listing.json`, JSON.stringify({ version: { approval_notes: notes } }));
+  const { description: summary } = await Bun.file(`${folder}/addon/manifest.json`).json();
+  await Bun.write(`${folder}/listing.json`, JSON.stringify({
+    summary: { "en-US": summary },
+    description: { "en-US": description },
+    version: { approval_notes: notes },
+  }));
   // It zips the same files again. A timeout of 0 means it doesn't wait for the review.
   await $`npx --yes web-ext@10 sign --channel listed --source-dir ${folder}/addon --artifacts-dir ${folder} --upload-source-code ${source} --amo-metadata ${folder}/listing.json --approval-timeout 0`;
   await $`rm -r ${folder}`;
