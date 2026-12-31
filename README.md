@@ -20,13 +20,7 @@ If your system is set to reduce motion, tooltips open and close without the anim
 
 **Chrome 128 or later**: add it from the [Chrome Web Store](https://chromewebstore.google.com/detail/bloodhound/jiomjgnnfgoinnmnodmpblgpajcnceha).
 
-**Firefox 153 or later**: it isn't in Firefox Add-ons yet, so load it from a release.
-
-1. Download `bloodhound-firefox-VERSION.zip` from the [latest release](https://github.com/dylang/bloodhound/releases/latest) and keep it zipped.
-2. Open `about:debugging#/runtime/this-firefox`.
-3. Choose **Load Temporary Add-on** and pick the zip.
-
-Firefox removes it when you quit, because Mozilla hasn't signed it yet.
+**Firefox 153 or later**: add it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/bloodhound/).
 
 ## Build
 
@@ -92,7 +86,7 @@ All three test and build the extension first. The first uploads it and submits i
 
 This writes the site to `public/`. To see it, open `public/index.html`. It's online at https://bloodhound-investigator.vercel.app. To update it, build it and run `npx vercel deploy --prod`. Vercel can't run Blood, so this uploads the `public/` you built, and `vercel.json` says to serve it as it is. It also stops Vercel from deploying pushes to GitHub, which don't have `public/` and would replace the site with nothing.
 
-The download links have the version in `pack/pack.blood`, so run `bun store.ts release` for that version before you deploy. The addresses of the releases and the share image are the constants `RELEASES` and `SHARE` in `site/page.blood`. If you edit `site/investigate/`, update the line numbers and search results in `site/index.html`. If you add a dependency to the `package.blood` example there, add its library file in `build-site.sh`.
+The addresses of the store listings and the share image are the constants `CHROME`, `FIREFOX` and `SHARE` in `site/page.blood`. If you edit `site/investigate/`, update the line numbers and search results in `site/index.html`. If you add a dependency to the `package.blood` example there, add its library file in `build-site.sh`.
 
 ## Change it
 

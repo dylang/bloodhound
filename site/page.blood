@@ -3,9 +3,7 @@ namespace site
 /// Where each button on the page goes.
 const REPO: str = "https://github.com/dylang/bloodhound"
 const CHROME: str = "https://chromewebstore.google.com/detail/bloodhound/jiomjgnnfgoinnmnodmpblgpajcnceha"
-// Until Firefox Add-ons has the extension, "Add to Firefox" explains how to install it from here.
-// Its link only opens by itself when scripts are off.
-const RELEASES: str = "https://github.com/dylang/bloodhound/releases"
+const FIREFOX: str = "https://addons.mozilla.org/firefox/addon/bloodhound/"
 // Social sites need the whole address, so change this if the site moves.
 const SHARE: str = "https://bloodhound-investigator.vercel.app/share.png"
 
@@ -32,19 +30,12 @@ pub fn excerpt(source: str, head: str) -> Option<str> {
     .None
 }
 
-/// Where the release has the extension for `browser`. `bun store.ts release` puts it there.
-pub fn download(browser: str) -> str {
-    let version = pack.VERSION
-    "$RELEASES/download/v$version/bloodhound-$browser-$version.zip"
-}
-
 /// What goes in one `{{slot}}` of the template. Its parts are separated by `|`.
 pub fn fill(slot: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let parts = slot.split("|")
     match parts[0] {
         "chrome" => CHROME.clone(),
-        "release" => "$RELEASES/latest",
-        "download" => download(parts[1]),
+        "firefox" => FIREFOX.clone(),
         "repo" => REPO.clone(),
         "share" => SHARE.clone(),
         "file" => escape(std.sys.Fs.read_text(parts[1])?.trim()),

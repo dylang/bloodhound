@@ -20,7 +20,7 @@ bun store.ts release
 
 This tests and builds the extension, tags the commit with the version and puts `bloodhound-chrome-VERSION.zip` and `bloodhound-firefox-VERSION.zip` in a GitHub release. Commit and push first. It needs Docker, and the `gh` command signed in to github.com.
 
-The web site's **Add to Chrome** buttons open the Chrome Web Store. Its **Add to Firefox** buttons explain how to install the version in `pack/pack.blood` from its release, so build and deploy the site after each release, and not before, or the download link won't work. Once Firefox Add-ons has the extension, link those buttons to its listing in `site/index.html`, and remove their `data-install` and the `install` dialog.
+The web site's **Add to Chrome** and **Add to Firefox** buttons open the store listings, so they don't change with a release.
 
 ## The first upload
 
@@ -105,6 +105,8 @@ Anyone with the key can publish as you, so never commit it.
 **Privacy policy URL**: https://bloodhound-investigator.vercel.app/privacy.html
 
 # Firefox Add-ons
+
+The listing is [Bloodhound](https://addons.mozilla.org/firefox/addon/bloodhound/).
 
 ```sh
 bun store.ts firefox

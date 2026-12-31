@@ -6,8 +6,3 @@ test "an excerpt has its comments and nothing else" {
     assert excerpt(source, "fn c(") == .Some("fn c() { 2 }")
     assert excerpt(source, "fn d(") == .None
 }
-
-test "downloads have the version in the tag and the name" {
-    let version = pack.VERSION
-    assert download("firefox") == "https://github.com/dylang/bloodhound/releases/download/v$version/bloodhound-firefox-$version.zip"
-}
