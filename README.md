@@ -56,7 +56,7 @@ docker build --file store/firefox.Dockerfile --output dist-firefox .
 
 ## How it works
 
-- `bloodhound/` holds the page rules, colors and tooltip text, draws the light and the liquid, and uses Blood's own `syntax` package to read the code. `manifest.blood` reads `package.blood` and `workspace.blood`, and has the text of their tooltips.
+- `bloodhound/` holds the page rules, colors, styles and tooltip text, draws the light and the liquid, and uses Blood's own `syntax` package to read the code. `manifest.blood` reads `package.blood` and `workspace.blood`, and has the text of their tooltips.
 - `browser/` is the program that's built to WebAssembly. It reads a question from its standard input, such as how to color some text, and writes the answer from `bloodhound/` to its standard output. `web/wasm.js` runs it.
 - `pack/` is a Blood program that writes the extension's manifest and stylesheet.
 - `web/bridge.js` passes page text to the highlighter and shows the result with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API), so the code's HTML isn't changed.
@@ -66,7 +66,7 @@ docker build --file store/firefox.Dockerfile --output dist-firefox .
 - `web/names.js` finds where names are defined. It starts when the pointer first reaches the code, so it doesn't delay the page. It then reads up to 150 of the repository's other `.blood` files, nearest folder first, from raw.githubusercontent.com or the site's own raw file pages. On Tangled, it lists up to 100 folders and reads the files from the API at api.tangled.org. For a manifest, it reads the manifests of the packages it names instead.
 - `site/` is the web site. `site/page.blood` fills in the template `site/index.html` with code read from this repository. The demos run the extension's own scripts and WebAssembly.
 - `mist/` is the blood mist behind the web site, a small fluid simulation in Blood. It's a separate WebAssembly program, run the same way, so the extension doesn't carry it.
-- `library/` lists the names in Blood's standard library and packages, and where to see each one used, so those need no requests. `./library.sh v0.0.24` rebuilds it for a Blood release.
+- `library/` lists the names in Blood's standard library and packages, and where to see each one used, so those need no requests. `lister/` is the Blood program that writes it. `./library.sh v0.0.24` rebuilds it for a Blood release.
 - `assets/fonts/` holds OpenMono Kinky, the font blood-lang.org uses for code, under the [Open Font License](assets/fonts/OpenMono-OFL.txt).
 
 ## Release

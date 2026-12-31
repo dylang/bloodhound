@@ -3,5 +3,5 @@ Package {
     name: "site"
     entry: "site.main"
     caps: [.Fs, .Env]
-    deps: [Dep { name: "bloodhound", caps: [] }, Dep { name: "pack", caps: [.Fs, .Env] }]
+    deps: [Dep { name: "bloodhound", caps: [] }]
 }
