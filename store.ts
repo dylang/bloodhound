@@ -1,4 +1,4 @@
-// Puts the extension in the Chrome Web Store and in GitHub releases, and packs it for Firefox. `bun store.ts` lists the commands, and
+// Puts the extension in the Chrome Web Store, Firefox Add-ons and GitHub releases. `bun store.ts` lists the commands, and
 // store/README.md has the setup, which includes a first upload by hand.
 import { $ } from "bun";
 import { createSign } from "node:crypto";
@@ -110,7 +110,7 @@ async function pack(): Promise<string> {
 }
 
 // Mozilla's reviewers build the add-on from the source zip and compare, so build it from that zip too.
-async function packFirefox(): Promise<string> {
+async function packFirefox(): Promise<{ name: string; source: string }> {
   await $`blood test`;
   const version = await readVersion();
   const source = `bloodhound-firefox-source-${version}.zip`;
@@ -127,7 +127,30 @@ async function packFirefox(): Promise<string> {
   const name = `bloodhound-firefox-${version}.zip`;
   await zipFolder(`${folder}/addon`, name);
   await $`rm -r ${folder}`;
-  return name;
+  return { name, source };
+}
+
+// What store/README.md says to tell Mozilla's reviewers.
+async function reviewerNotes(): Promise<string> {
+  const [, after] = (await file("store/README.md").text()).split("**Notes to reviewer**\n\n");
+  const quoted = after?.match(/^(?:>.*\n?)+/)?.[0] ?? stop("store/README.md has no notes to the reviewer.");
+  return quoted.replace(/^> ?/gm, "").trim();
+}
+
+async function publishFirefox() {
+  // web-ext reads these from the environment, so they never show up in a list of running programs.
+  setting("WEB_EXT_API_KEY");
+  setting("WEB_EXT_API_SECRET");
+  if (await $`git status --porcelain`.text()) stop("Commit your changes first, so Mozilla gets the source that's in the repository.");
+  const notes = await reviewerNotes();
+  const { name, source } = await packFirefox();
+  const folder = (await $`mktemp -d`.text()).trim();
+  await $`unzip -q ${name} -d ${folder}/addon`;
+  await Bun.write(`${folder}/listing.json`, JSON.stringify({ version: { approval_notes: notes } }));
+  // It zips the same files again. A timeout of 0 means it doesn't wait for the review.
+  await $`npx --yes web-ext@10 sign --channel listed --source-dir ${folder}/addon --artifacts-dir ${folder} --upload-source-code ${source} --amo-metadata ${folder}/listing.json --approval-timeout 0`;
+  await $`rm -r ${folder}`;
+  console.log(`Submitted ${await readVersion()} to Firefox Add-ons.`);
 }
 
 function describe(status: Status) {
@@ -180,7 +203,7 @@ async function release() {
   const tag = `v${await readVersion()}`;
   if (await $`git tag --list ${tag}`.text()) stop(`${tag} is already released. Raise the version in ${MANIFEST_SOURCE}.`);
 
-  const zips = [await pack(), await packFirefox()];
+  const zips = [await pack(), (await packFirefox()).name];
   const notes = `**Chrome 128 or later**: add it from the [Chrome Web Store](https://chromewebstore.google.com/detail/bloodhound/jiomjgnnfgoinnmnodmpblgpajcnceha), which can be a version behind while Google reviews an update. To install this one yourself, unzip \`${zips[0]}\`, open \`chrome://extensions\`, turn on **Developer mode**, choose **Load unpacked** and pick the folder. To update a copy you installed this way, replace the files in its folder and press its reload button in \`chrome://extensions\`.\n\n**Firefox 153 or later**: add it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/bloodhound/), which can also be a version behind. To try this one, keep \`${zips[1]}\` zipped, open \`about:debugging#/runtime/this-firefox\`, choose **Load Temporary Add-on** and pick the zip. Firefox removes it when you quit.`;
   await $`gh release create ${tag} ${zips} --repo ${REPO} --target ${commit} --title ${`Bloodhound ${tag.slice(1)}`} --notes ${notes} --generate-notes`;
   await $`git fetch -q --tags origin`;
@@ -192,13 +215,16 @@ const unknown = flags.filter((flag) => !(command === "publish" && flag === "--re
 if (unknown.length) stop(`Unknown option: ${unknown.join(" ")}`);
 if (command === "pack") await pack();
 else if (command === "firefox") await packFirefox();
+else if (command === "publish-firefox") await publishFirefox();
 else if (command === "status") describe(await (await openStore()).status());
 else if (command === "release") await release();
 else if (command === "publish") await publish(flags.includes("--replace"));
 else {
   stop(`bun store.ts pack       test, build and zip the extension for Chrome
 bun store.ts firefox    do that for Firefox, and zip the source for Mozilla's reviewers
-bun store.ts publish    do that, upload it and submit it for review
+bun store.ts publish-firefox
+                        do that, upload both and submit them for review
+bun store.ts publish    pack it for Chrome, upload it and submit it for review
                         --replace  take back a version that's still being reviewed
 bun store.ts release    test, build and zip both, and put them in a tagged GitHub release
 bun store.ts status     show which versions are published and submitted`);

@@ -108,11 +108,13 @@ Anyone with the key can publish as you, so never commit it.
 
 The listing is [Bloodhound](https://addons.mozilla.org/firefox/addon/bloodhound/).
 
+After the setup below, this tests, builds, uploads and submits a new version, with its source and the notes to the reviewer:
+
 ```sh
-bun store.ts firefox
+bun store.ts publish-firefox
 ```
 
-This needs Docker. It tests the add-on, builds it and makes two zips:
+Commit first. It needs Docker, and doesn't wait for Mozilla's review. To see what it would send without sending it, run `bun store.ts firefox`, which only makes the two zips:
 
 - `bloodhound-firefox-VERSION.zip` is the add-on.
 - `bloodhound-firefox-source-VERSION.zip` is the source. Mozilla asks for it because part of the add-on is compiled, and its reviewers build it again to check that they get the same files. The script builds the add-on from this zip, on the system they use.
@@ -126,7 +128,18 @@ Mozilla won't take the same version twice, so raise `VERSION` in `pack/pack.bloo
 3. When it asks whether you use tools that generate or combine code, answer **Yes** and upload the source zip.
 4. Fill in the listing from the section below, and submit.
 
-For later versions, open the add-on in the Developer Hub and choose **Upload New Version**.
+For later versions, use the script, or open the add-on in the Developer Hub and choose **Upload New Version**. The script doesn't change the rest of the listing, so edit that there.
+
+## The script's access to Firefox Add-ons
+
+Create a key on [Mozilla's key page](https://addons.mozilla.org/developers/addon/api/key/) and add it to `.env`:
+
+```sh
+WEB_EXT_API_KEY=       # JWT issuer
+WEB_EXT_API_SECRET=    # JWT secret
+```
+
+As with Chrome's key, anyone who has these can publish as you.
 
 The add-on's ID, `bloodhound@dylang`, is in `pack/pack.blood`. It can't change after the first upload.
 
