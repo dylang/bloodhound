@@ -1,7 +1,7 @@
-namespace pack.library_tests
+namespace lister_tests
 
 test "mentions gives lines and names after wide characters" {
-    let found = pack.library.mentions("// é 😀\nfn main() {\n    std.f64.round(2.5)\n}\n")
+    let found = lister.mentions("// é 😀\nfn main() {\n    std.f64.round(2.5)\n}\n")
     let round = found[found.len() - 1].clone()
     assert round.name == "std.f64.round"
     assert round.line == 3

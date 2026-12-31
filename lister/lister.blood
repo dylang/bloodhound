@@ -1,4 +1,4 @@
-namespace pack.library
+namespace lister
 
 /// The public definitions of one file from the Blood repository.
 priv struct Page {
@@ -152,7 +152,7 @@ pub fn summaries(readme: str) -> str {
     out
 }
 
-/// `library BLOOD DIR` reads a checkout of the Blood repository and writes what `std` and each
+/// `lister BLOOD DIR` reads a checkout of the Blood repository and writes what `std` and each
 /// package define into DIR, one file for each. Each definition ends with a place that uses it.
 /// `packages.txt` says what packages are for and `guides.txt` lists the folders with a README.
 pub fn main() needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {

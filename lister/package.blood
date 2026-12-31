@@ -1,0 +1,7 @@
+/// Lists what Blood's standard library and packages define, for `library/`.
+Package {
+    name: "lister"
+    entry: "lister.main"
+    caps: [.Fs, .Env]
+    deps: [Dep { name: "bloodhound", caps: [] }]
+}
