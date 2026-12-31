@@ -1,243 +1,243 @@
 > pkg/graph/csr.blood
 namespace		graph	7	namespace graph	Compressed Sparse Row (CSR) static graphs: `CsrDiGraph<N, E>` and `CsrUnGraph<N, E>`.	
 struct		graph.CsrDiGraph	10	struct CsrDiGraph<N, E> { .. }	Static directed graph in Compressed Sparse Row (CSR) layout.	pkg/graph/bellman_ford_tests.blood:236
-fn		graph.CsrDiGraph.from_edges	19	fn CsrDiGraph.from_edges(node_count: u64, edges: [(NodeId, NodeId)]) -> CsrDiGraph<(), ()> fails { Error }	Builds an unweighted `CsrDiGraph<(), ()>` from `node_count` nodes and an edge list in `O(V + E)` time via counting sort. Parallel edges and self-loops are preserved.	pkg/graph/graph_tests.blood:2021
-fn		graph.CsrDiGraph.from_weighted_edges	65	fn CsrDiGraph.from_weighted_edges<E: std.Clone>(node_count: u64, edges: [(NodeId, NodeId, E)]) -> CsrDiGraph<(), E> fails { Error }	Builds a weighted `CsrDiGraph<(), E>` from `node_count` nodes and weighted edges in `O(V + E)` time via counting sort. Parallel edges and self-loops are preserved.	pkg/graph/graph_tests.blood:2022
-fn		graph.DiGraph.to_csr	124	fn DiGraph.to_csr<N: std.Clone, E: std.Clone>(g: DiGraph<N, E>) -> CsrDiGraph<N, E>	Converts a dynamic `DiGraph` into a compact `CsrDiGraph` in `O(V + E)` time, cloning node and edge weights.	
-fn		graph.CsrDiGraph.node_count	154	fn CsrDiGraph.node_count<N, E>(g: CsrDiGraph<N, E>) -> u64		
-fn		graph.CsrDiGraph.edge_count	159	fn CsrDiGraph.edge_count<N, E>(g: CsrDiGraph<N, E>) -> u64		
-fn		graph.CsrDiGraph.is_empty	164	fn CsrDiGraph.is_empty<N, E>(g: CsrDiGraph<N, E>) -> bool		
-fn		graph.CsrDiGraph.node_weight	169	fn CsrDiGraph.node_weight<N, E>(g: CsrDiGraph<N, E>, node: NodeId) -> Option<view N>		
-fn		graph.CsrDiGraph.out_degree	174	fn CsrDiGraph.out_degree<N, E>(g: CsrDiGraph<N, E>, node: NodeId) -> u64 fails { Error }		
-fn		graph.CsrDiGraph.neighbor_ids_raw	181	fn CsrDiGraph.neighbor_ids_raw<N, E>(g: CsrDiGraph<N, E>, node: NodeId) -> [u32] fails { Error }	Zero-copy slice of raw neighbor node indices (`u32`) for `node`.	
-fn		graph.CsrDiGraph.edge_weights_of	190	fn CsrDiGraph.edge_weights_of<N, E>(g: CsrDiGraph<N, E>, node: NodeId) -> [E] fails { Error }	Zero-copy slice of outgoing edge weights for `node`, aligned with `CsrDiGraph.neighbor_ids_raw`.	
-fn		graph.CsrDiGraph.neighbors	198	fn CsrDiGraph.neighbors<N, E>(g: CsrDiGraph<N, E>, node: NodeId) -> Vec<NodeId> fails { Error }	Collects all outgoing neighbors of `node`.	
-fn		graph.CsrDiGraph.for_each_neighbor	209	fn CsrDiGraph.for_each_neighbor<N, E>(g: CsrDiGraph<N, E>, node: NodeId, f: |NodeId| -> () from { f }) fails { Error }	Invokes `f(neighbor)` for each outgoing neighbor of `node` without allocating.	
-fn		graph.CsrDiGraph.contains_edge	217	fn CsrDiGraph.contains_edge<N, E>(g: CsrDiGraph<N, E>, from: NodeId, to: NodeId) -> bool	Whether `g` contains an edge `from -> to`.	
-fn		graph.CsrDiGraph.reversed	236	fn CsrDiGraph.reversed<N: std.Clone, E: std.Clone>(g: CsrDiGraph<N, E>) -> CsrDiGraph<N, E>	Returns a new `CsrDiGraph` with every directed edge reversed in `O(V + E)` time.	
-struct		graph.CsrUnGraph	295	struct CsrUnGraph<N, E> { .. }	Static undirected graph in symmetric Compressed Sparse Row (CSR) layout. Each non-loop edge `{u, v}` appears once in `u`'s slice and once in `v`'s slice; each self-loop `{u, u}` appears once in `u`'s slice.	pkg/graph/bellman_ford_tests.blood:246
-fn		graph.CsrUnGraph.from_edges	304	fn CsrUnGraph.from_edges(node_count: u64, edges: [(NodeId, NodeId)]) -> CsrUnGraph<(), ()> fails { Error }	Builds an unweighted `CsrUnGraph` from `node_count` nodes and undirected edges in `O(V + E)`.	pkg/graph/graph_tests.blood:2023
-fn		graph.CsrUnGraph.from_weighted_edges	361	fn CsrUnGraph.from_weighted_edges<E: std.Clone>(node_count: u64, edges: [(NodeId, NodeId, E)]) -> CsrUnGraph<(), E> fails { Error }	Builds a weighted `CsrUnGraph` from `node_count` nodes and undirected weighted edges.	pkg/graph/graph_tests.blood:2024
-fn		graph.UnGraph.to_csr	432	fn UnGraph.to_csr<N: std.Clone, E: std.Clone>(g: UnGraph<N, E>) -> CsrUnGraph<N, E>	Converts a dynamic `UnGraph` into a compact `CsrUnGraph` in `O(V + E)` time.	
-fn		graph.CsrUnGraph.node_count	463	fn CsrUnGraph.node_count<N, E>(g: CsrUnGraph<N, E>) -> u64		
-fn		graph.CsrUnGraph.edge_count	468	fn CsrUnGraph.edge_count<N, E>(g: CsrUnGraph<N, E>) -> u64		
-fn		graph.CsrUnGraph.is_empty	473	fn CsrUnGraph.is_empty<N, E>(g: CsrUnGraph<N, E>) -> bool		
-fn		graph.CsrUnGraph.node_weight	478	fn CsrUnGraph.node_weight<N, E>(g: CsrUnGraph<N, E>, node: NodeId) -> Option<view N>		
-fn		graph.CsrUnGraph.degree	483	fn CsrUnGraph.degree<N, E>(g: CsrUnGraph<N, E>, node: NodeId) -> u64 fails { Error }		
-fn		graph.CsrUnGraph.neighbor_ids_raw	489	fn CsrUnGraph.neighbor_ids_raw<N, E>(g: CsrUnGraph<N, E>, node: NodeId) -> [u32] fails { Error }		
-fn		graph.CsrUnGraph.edge_weights_of	497	fn CsrUnGraph.edge_weights_of<N, E>(g: CsrUnGraph<N, E>, node: NodeId) -> [E] fails { Error }		
-fn		graph.CsrUnGraph.neighbors	504	fn CsrUnGraph.neighbors<N, E>(g: CsrUnGraph<N, E>, node: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.CsrUnGraph.for_each_neighbor	514	fn CsrUnGraph.for_each_neighbor<N, E>(g: CsrUnGraph<N, E>, node: NodeId, f: |NodeId| -> () from { f }) fails { Error }		
-fn		graph.CsrUnGraph.contains_edge	521	fn CsrUnGraph.contains_edge<N, E>(g: CsrUnGraph<N, E>, a: NodeId, b: NodeId) -> bool		
+fn		graph.CsrDiGraph.from_edges	195	fn CsrDiGraph.from_edges(node_count: u64, edges: [(NodeId, NodeId)]) -> CsrDiGraph<(), ()> fails { Error }	Builds an unweighted `CsrDiGraph<(), ()>` from `node_count` nodes and an edge list in `O(V + E)` time via counting sort. Parallel edges and self-loops are preserved.	pkg/graph/graph_tests.blood:1993
+fn		graph.CsrDiGraph.from_weighted_edges	203	fn CsrDiGraph.from_weighted_edges<E: std.Clone>(node_count: u64, edges: [(NodeId, NodeId, E)]) -> CsrDiGraph<(), E> fails { Error }	Builds a weighted `CsrDiGraph<(), E>` from `node_count` nodes and weighted edges in `O(V + E)` time via counting sort. Parallel edges and self-loops are preserved.	pkg/graph/graph_tests.blood:1994
+fn		graph.DiGraph.to_csr	213	fn DiGraph.to_csr<N: std.Clone, E: std.Clone>(g: DiGraph<N, E>) -> CsrDiGraph<N, E>	Converts a dynamic `DiGraph` into a compact `CsrDiGraph` in `O(V + E)` time, cloning node and edge weights.	
+fn		graph.CsrDiGraph.node_count	219	fn CsrDiGraph.node_count<N, E>(g: CsrDiGraph<N, E>) -> u64		
+fn		graph.CsrDiGraph.edge_count	224	fn CsrDiGraph.edge_count<N, E>(g: CsrDiGraph<N, E>) -> u64		
+fn		graph.CsrDiGraph.is_empty	229	fn CsrDiGraph.is_empty<N, E>(g: CsrDiGraph<N, E>) -> bool		
+fn		graph.CsrDiGraph.node_weight	234	fn CsrDiGraph.node_weight<N, E>(g: CsrDiGraph<N, E>, node: NodeId) -> Option<view N>		
+fn		graph.CsrDiGraph.out_degree	239	fn CsrDiGraph.out_degree<N, E>(g: CsrDiGraph<N, E>, node: NodeId) -> u64 fails { Error }		
+fn		graph.CsrDiGraph.neighbor_ids_raw	246	fn CsrDiGraph.neighbor_ids_raw<N, E>(g: CsrDiGraph<N, E>, node: NodeId) -> [u32] fails { Error }	Zero-copy slice of raw neighbor node indices (`u32`) for `node`.	
+fn		graph.CsrDiGraph.edge_weights_of	252	fn CsrDiGraph.edge_weights_of<N, E>(g: CsrDiGraph<N, E>, node: NodeId) -> [E] fails { Error }	Zero-copy slice of outgoing edge weights for `node`, aligned with `CsrDiGraph.neighbor_ids_raw`.	
+fn		graph.CsrDiGraph.neighbors	257	fn CsrDiGraph.neighbors<N, E>(g: CsrDiGraph<N, E>, node: NodeId) -> Vec<NodeId> fails { Error }	Collects all outgoing neighbors of `node`.	
+fn		graph.CsrDiGraph.for_each_neighbor	263	fn CsrDiGraph.for_each_neighbor<N, E>(g: CsrDiGraph<N, E>, node: NodeId, f: |NodeId| -> () from { f }) fails { Error }	Invokes `f(neighbor)` for each outgoing neighbor of `node` without allocating.	
+fn		graph.CsrDiGraph.contains_edge	271	fn CsrDiGraph.contains_edge<N, E>(g: CsrDiGraph<N, E>, from: NodeId, to: NodeId) -> bool	Whether `g` contains an edge `from -> to`.	
+fn		graph.CsrDiGraph.reversed	276	fn CsrDiGraph.reversed<N: std.Clone, E: std.Clone>(g: CsrDiGraph<N, E>) -> CsrDiGraph<N, E>	Returns a new `CsrDiGraph` with every directed edge reversed in `O(V + E)` time.	
+struct		graph.CsrUnGraph	328	struct CsrUnGraph<N, E> { .. }	Static undirected graph in symmetric Compressed Sparse Row (CSR) layout. Each non-loop edge `{u, v}` appears once in `u`'s slice and once in `v`'s slice; each self-loop `{u, u}` appears once in `u`'s slice.	pkg/graph/bellman_ford_tests.blood:246
+fn		graph.CsrUnGraph.from_edges	337	fn CsrUnGraph.from_edges(node_count: u64, edges: [(NodeId, NodeId)]) -> CsrUnGraph<(), ()> fails { Error }	Builds an unweighted `CsrUnGraph` from `node_count` nodes and undirected edges in `O(V + E)`.	pkg/graph/graph_tests.blood:1995
+fn		graph.CsrUnGraph.from_weighted_edges	350	fn CsrUnGraph.from_weighted_edges<E: std.Clone>(node_count: u64, edges: [(NodeId, NodeId, E)]) -> CsrUnGraph<(), E> fails { Error }	Builds a weighted `CsrUnGraph` from `node_count` nodes and undirected weighted edges.	pkg/graph/graph_tests.blood:1996
+fn		graph.UnGraph.to_csr	359	fn UnGraph.to_csr<N: std.Clone, E: std.Clone>(g: UnGraph<N, E>) -> CsrUnGraph<N, E>	Converts a dynamic `UnGraph` into a compact `CsrUnGraph` in `O(V + E)` time.	
+fn		graph.CsrUnGraph.node_count	365	fn CsrUnGraph.node_count<N, E>(g: CsrUnGraph<N, E>) -> u64		
+fn		graph.CsrUnGraph.edge_count	370	fn CsrUnGraph.edge_count<N, E>(g: CsrUnGraph<N, E>) -> u64		
+fn		graph.CsrUnGraph.is_empty	375	fn CsrUnGraph.is_empty<N, E>(g: CsrUnGraph<N, E>) -> bool		
+fn		graph.CsrUnGraph.node_weight	380	fn CsrUnGraph.node_weight<N, E>(g: CsrUnGraph<N, E>, node: NodeId) -> Option<view N>		
+fn		graph.CsrUnGraph.degree	385	fn CsrUnGraph.degree<N, E>(g: CsrUnGraph<N, E>, node: NodeId) -> u64 fails { Error }		
+fn		graph.CsrUnGraph.neighbor_ids_raw	391	fn CsrUnGraph.neighbor_ids_raw<N, E>(g: CsrUnGraph<N, E>, node: NodeId) -> [u32] fails { Error }		
+fn		graph.CsrUnGraph.edge_weights_of	396	fn CsrUnGraph.edge_weights_of<N, E>(g: CsrUnGraph<N, E>, node: NodeId) -> [E] fails { Error }		
+fn		graph.CsrUnGraph.neighbors	400	fn CsrUnGraph.neighbors<N, E>(g: CsrUnGraph<N, E>, node: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.CsrUnGraph.for_each_neighbor	405	fn CsrUnGraph.for_each_neighbor<N, E>(g: CsrUnGraph<N, E>, node: NodeId, f: |NodeId| -> () from { f }) fails { Error }		
+fn		graph.CsrUnGraph.contains_edge	412	fn CsrUnGraph.contains_edge<N, E>(g: CsrUnGraph<N, E>, a: NodeId, b: NodeId) -> bool		
 > pkg/graph/graph.blood
 namespace		graph	8	namespace graph	Core graph identifiers, error types, result containers, and dynamic Structure-of-Arrays adjacency-list graphs (`DiGraph<N, E>` and `UnGraph<N, E>`).	
-const		graph.MAX_NODES	21	const MAX_NODES: u64 = 4_294_967_295u64	Maximum number of nodes in any graph (`u32.MAX`, leaving `NONE_IDX` as sentinel).	pkg/graph/graph_tests.blood:2002
-const		graph.MAX_DIRECTED_EDGES	24	const MAX_DIRECTED_EDGES: u64 = 4_294_967_295u64	Maximum number of edges in a directed graph (`u32.MAX`).	pkg/graph/graph_tests.blood:2003
-const		graph.MAX_UNDIRECTED_EDGES	28	const MAX_UNDIRECTED_EDGES: u64 = 2_147_483_647u64	Maximum number of edges in an undirected graph (`(u32.MAX - 1) / 2`, because each edge stores two half-edges).	pkg/graph/graph_tests.blood:2004
+const		graph.MAX_NODES	21	const MAX_NODES: u64 = 4_294_967_295u64	Maximum number of nodes in any graph (`u32.MAX`, leaving `NONE_IDX` as sentinel).	pkg/graph/graph_tests.blood:1974
+const		graph.MAX_DIRECTED_EDGES	24	const MAX_DIRECTED_EDGES: u64 = 4_294_967_295u64	Maximum number of edges in a directed graph (`u32.MAX`).	pkg/graph/graph_tests.blood:1975
+const		graph.MAX_UNDIRECTED_EDGES	28	const MAX_UNDIRECTED_EDGES: u64 = 2_147_483_647u64	Maximum number of edges in an undirected graph (`(u32.MAX - 1) / 2`, because each edge stores two half-edges).	pkg/graph/graph_tests.blood:1976
 struct		graph.NodeId	32	struct NodeId { raw: u32 }	Compact `u32` node identifier (`0..node_count`).	pkg/graph/bellman_ford_tests.blood:216
-fn		graph.NodeId.new	39	fn NodeId.new(index: u64) -> NodeId fails { Error }	Constructs a `NodeId` from a `u64` index, failing `Error.CapacityExceeded` when `index >= MAX_NODES`.	pkg/graph/graph_tests.blood:2007
+fn		graph.NodeId.new	39	fn NodeId.new(index: u64) -> NodeId fails { Error }	Constructs a `NodeId` from a `u64` index, failing `Error.CapacityExceeded` when `index >= MAX_NODES`.	pkg/graph/graph_tests.blood:1979
 fn		graph.NodeId.from_u32	48	fn NodeId.from_u32(raw: u32) -> NodeId	Constructs a `NodeId` directly from a `u32` raw index.	pkg/graph/graph_tests.blood:9
 fn		graph.NodeId.index	54	fn NodeId.index(id: NodeId) -> u64	Returns the zero-based `u64` index of `id`.	
-struct		graph.EdgeId	61	struct EdgeId { raw: u32 }	Compact `u32` edge identifier (`0..edge_count` on dynamic graphs; on CSR `f64` shortest-path errors, holds the CSR adjacency slot index instead, see `Error.NegativeWeight`).	pkg/graph/graph_tests.blood:166
-fn		graph.EdgeId.new	68	fn EdgeId.new(index: u64) -> EdgeId fails { Error }	Constructs an `EdgeId` from a `u64` index, failing `Error.CapacityExceeded` when `index >= MAX_DIRECTED_EDGES`.	pkg/graph/graph_tests.blood:2013
-fn		graph.EdgeId.from_u32	77	fn EdgeId.from_u32(raw: u32) -> EdgeId	Constructs an `EdgeId` directly from a `u32` raw index.	pkg/graph/graph_tests.blood:434
+struct		graph.EdgeId	61	struct EdgeId { raw: u32 }	Compact `u32` edge identifier (`0..edge_count` on dynamic graphs; on CSR `f64` shortest-path errors, holds the CSR adjacency slot index instead, see `Error.NegativeWeight`).	pkg/graph/graph_tests.blood:153
+fn		graph.EdgeId.new	68	fn EdgeId.new(index: u64) -> EdgeId fails { Error }	Constructs an `EdgeId` from a `u64` index, failing `Error.CapacityExceeded` when `index >= MAX_DIRECTED_EDGES`.	pkg/graph/graph_tests.blood:1985
+fn		graph.EdgeId.from_u32	77	fn EdgeId.from_u32(raw: u32) -> EdgeId	Constructs an `EdgeId` directly from a `u32` raw index.	pkg/graph/graph_tests.blood:421
 fn		graph.EdgeId.index	83	fn EdgeId.index(id: EdgeId) -> u64	Returns the zero-based `u64` index of `id`.	
-struct		graph.EdgeRef	89	struct EdgeRef { id: EdgeId, from: NodeId, to: NodeId }	Snapshot of an edge's identifier and endpoints `(from, to)`.	pkg/graph/graph_tests.blood:2083
+struct		graph.EdgeRef	89	struct EdgeRef { id: EdgeId, from: NodeId, to: NodeId }	Snapshot of an edge's identifier and endpoints `(from, to)`.	pkg/graph/graph_tests.blood:2055
 enum		graph.Error	97	enum Error { InvalidNode { node: NodeId, node_count: u64 }, InvalidEdge { edge: EdgeId, edge_count: u64 }, CapacityExceeded, Cycle { node: NodeId }, NegativeWeight { edge: EdgeId }, NonFiniteWeight { edge: EdgeId }, NegativeCycle { node: NodeId }, DistanceOverflow }	Typed failure modes for graph construction, mutation, and algorithms.	pkg/graph/bellman_ford_tests.blood:216
 variant		graph.Error.InvalidNode	99	Error.InvalidNode { node: NodeId, node_count: u64 }	Node identifier is outside `0..node_count`. One of the 8 values that `Error` can be.	pkg/graph/bellman_ford_tests.blood:771
 variant		graph.Error.InvalidEdge	101	Error.InvalidEdge { edge: EdgeId, edge_count: u64 }	Edge identifier is outside `0..edge_count`. One of the 8 values that `Error` can be.	
-variant		graph.Error.CapacityExceeded	103	Error.CapacityExceeded	Graph size would exceed the 32-bit index sentinel limit. One of the 8 values that `Error` can be.	pkg/graph/csr.blood:21
+variant		graph.Error.CapacityExceeded	103	Error.CapacityExceeded	Graph size would exceed the 32-bit index sentinel limit. One of the 8 values that `Error` can be.	
 variant		graph.Error.Cycle	105	Error.Cycle { node: NodeId }	Directed graph contains a cycle; `node` belongs to a directed cycle. One of the 8 values that `Error` can be.	
 variant		graph.Error.NegativeWeight	109	Error.NegativeWeight { edge: EdgeId }	Dijkstra encountered a negative edge weight. On `CsrDiGraph` and `CsrUnGraph`, `edge` is the CSR adjacency slot index (not the original insertion ID), so on `CsrUnGraph` it can be `>= edge_count()` (up to `2 * edge_count() - 1`). One of the 8 values that `Error` can be.	
 variant		graph.Error.NonFiniteWeight	113	Error.NonFiniteWeight { edge: EdgeId }	Floating-point shortest-path algorithm encountered a NaN or infinite weight. On `CsrDiGraph` and `CsrUnGraph`, `edge` is the CSR adjacency slot index as in `Error.NegativeWeight`. One of the 8 values that `Error` can be.	
 variant		graph.Error.NegativeCycle	115	Error.NegativeCycle { node: NodeId }	Bellman-Ford detected a reachable negative-weight cycle involving `node`. One of the 8 values that `Error` can be.	
 variant		graph.Error.DistanceOverflow	117	Error.DistanceOverflow	Accumulated shortest-path distance overflowed its numeric representation. One of the 8 values that `Error` can be.	
-struct		graph.Components	184	struct Components { .. }	Partition of a graph's nodes into disjoint components (strongly connected components for `tarjan_scc`, weakly connected components for `DiGraph.connected_components`, and connected components for `UnGraph.connected_components`).	pkg/graph/graph_tests.blood:395
-fn		graph.Components.len	192	fn Components.len(c: Components) -> u64	Number of components in `c`.	
-fn		graph.Components.is_empty	199	fn Components.is_empty(c: Components) -> bool	Whether the graph had zero nodes (and therefore zero components).	
-fn		graph.Components.node_count	205	fn Components.node_count(c: Components) -> u64	Total number of nodes partitioned by `c`.	
-fn		graph.Components.component	212	fn Components.component(c: Components, index: u64) -> [NodeId]	Zero-copy slice of nodes belonging to component `index`. Traps `bounds_check` if `index >= c.len()`.	
-fn		graph.Components.component_view	220	fn Components.component_view(c: Components, index: u64) -> Option<[NodeId]>	Zero-copy slice of nodes belonging to component `index`, or `None` when out of range.	
-fn		graph.Components.component_of	231	fn Components.component_of(c: Components, node: NodeId) -> u64 fails { Error }	Component index (`0..c.len()`) containing `node`.	
-fn		graph.Components.same_component	241	fn Components.same_component(c: Components, a: NodeId, b: NodeId) -> bool fails { Error }	Whether `a` and `b` belong to the same component.	
-fn		graph.Components.to_vecs	248	fn Components.to_vecs(c: Components) -> Vec<Vec<NodeId>>	Materializes every component as an owned `Vec<Vec<NodeId>>`.	
-struct		graph.BfsTree	266	struct BfsTree { .. }	Unweighted shortest-path tree computed by BFS from a single `start` node.	pkg/graph/graph_tests.blood:413
-fn		graph.BfsTree.start	274	fn BfsTree.start(t: BfsTree) -> NodeId		
-fn		graph.BfsTree.reached_count	279	fn BfsTree.reached_count(t: BfsTree) -> u64		
-fn		graph.BfsTree.is_reachable	284	fn BfsTree.is_reachable(t: BfsTree, node: NodeId) -> bool		
-fn		graph.BfsTree.distance	290	fn BfsTree.distance(t: BfsTree, node: NodeId) -> Option<u64>		
-fn		graph.BfsTree.predecessor	300	fn BfsTree.predecessor(t: BfsTree, node: NodeId) -> Option<NodeId>		
-fn		graph.BfsTree.path_to	309	fn BfsTree.path_to(t: BfsTree, target: NodeId) -> Option<Vec<NodeId>>		
-struct		graph.DistancesU64	314	struct DistancesU64 { .. }	Distance-only single-source shortest-path result for `u64` weights (no predecessor array).	pkg/graph/graph_tests.blood:418
-fn		graph.DistancesU64.start	320	fn DistancesU64.start(d: DistancesU64) -> NodeId		
-fn		graph.DistancesU64.is_reachable	325	fn DistancesU64.is_reachable(d: DistancesU64, node: NodeId) -> bool		
-fn		graph.DistancesU64.distance	331	fn DistancesU64.distance(d: DistancesU64, node: NodeId) -> Option<u64>		
-fn		graph.DistancesU64.reached_count	340	fn DistancesU64.reached_count(d: DistancesU64) -> u64		
-fn		graph.DistancesU64.raw	352	fn DistancesU64.raw(d: DistancesU64) -> [u64]		
-struct		graph.ShortestPathsU64	358	struct ShortestPathsU64 { .. }	Single-source shortest paths with `u64` edge weights, supporting `O(1)` distance lookup and full path reconstruction.	pkg/graph/graph_tests.blood:428
-fn		graph.ShortestPathsU64.start	365	fn ShortestPathsU64.start(sp: ShortestPathsU64) -> NodeId		
-fn		graph.ShortestPathsU64.is_reachable	370	fn ShortestPathsU64.is_reachable(sp: ShortestPathsU64, node: NodeId) -> bool		
-fn		graph.ShortestPathsU64.distance	376	fn ShortestPathsU64.distance(sp: ShortestPathsU64, node: NodeId) -> Option<u64>		
-fn		graph.ShortestPathsU64.predecessor	386	fn ShortestPathsU64.predecessor(sp: ShortestPathsU64, node: NodeId) -> Option<NodeId>		
-fn		graph.ShortestPathsU64.reached_count	395	fn ShortestPathsU64.reached_count(sp: ShortestPathsU64) -> u64		
-fn		graph.ShortestPathsU64.path_to	406	fn ShortestPathsU64.path_to(sp: ShortestPathsU64, target: NodeId) -> Option<Vec<NodeId>>		
-struct		graph.DistancesF64	411	struct DistancesF64 { .. }	Distance-only single-source shortest-path result for `f64` weights.	pkg/graph/graph_tests.blood:1447
-fn		graph.DistancesF64.start	417	fn DistancesF64.start(d: DistancesF64) -> NodeId		
-fn		graph.DistancesF64.is_reachable	422	fn DistancesF64.is_reachable(d: DistancesF64, node: NodeId) -> bool		
-fn		graph.DistancesF64.distance	428	fn DistancesF64.distance(d: DistancesF64, node: NodeId) -> Option<f64>		
-fn		graph.DistancesF64.reached_count	437	fn DistancesF64.reached_count(d: DistancesF64) -> u64		
-struct		graph.ShortestPathsF64	449	struct ShortestPathsF64 { .. }	Single-source shortest paths with `f64` edge weights (Dijkstra or Bellman-Ford).	pkg/graph/bellman_ford_tests.blood:221
-fn		graph.ShortestPathsF64.start	456	fn ShortestPathsF64.start(sp: ShortestPathsF64) -> NodeId		
-fn		graph.ShortestPathsF64.is_reachable	461	fn ShortestPathsF64.is_reachable(sp: ShortestPathsF64, node: NodeId) -> bool		
-fn		graph.ShortestPathsF64.distance	467	fn ShortestPathsF64.distance(sp: ShortestPathsF64, node: NodeId) -> Option<f64>		
-fn		graph.ShortestPathsF64.predecessor	477	fn ShortestPathsF64.predecessor(sp: ShortestPathsF64, node: NodeId) -> Option<NodeId>		
-fn		graph.ShortestPathsF64.reached_count	486	fn ShortestPathsF64.reached_count(sp: ShortestPathsF64) -> u64		
-fn		graph.ShortestPathsF64.path_to	497	fn ShortestPathsF64.path_to(sp: ShortestPathsF64, target: NodeId) -> Option<Vec<NodeId>>		
-struct		graph.ShortestPathsI64	502	struct ShortestPathsI64 { .. }	Single-source shortest paths with signed `i64` edge weights (Bellman-Ford).	pkg/graph/bellman_ford_tests.blood:216
-fn		graph.ShortestPathsI64.start	510	fn ShortestPathsI64.start(sp: ShortestPathsI64) -> NodeId		
-fn		graph.ShortestPathsI64.is_reachable	515	fn ShortestPathsI64.is_reachable(sp: ShortestPathsI64, node: NodeId) -> bool		
-fn		graph.ShortestPathsI64.distance	521	fn ShortestPathsI64.distance(sp: ShortestPathsI64, node: NodeId) -> Option<i64>		
-fn		graph.ShortestPathsI64.predecessor	530	fn ShortestPathsI64.predecessor(sp: ShortestPathsI64, node: NodeId) -> Option<NodeId>		
-fn		graph.ShortestPathsI64.reached_count	539	fn ShortestPathsI64.reached_count(sp: ShortestPathsI64) -> u64		
-fn		graph.ShortestPathsI64.path_to	550	fn ShortestPathsI64.path_to(sp: ShortestPathsI64, target: NodeId) -> Option<Vec<NodeId>>		
-struct		graph.PathU64	556	struct PathU64 { cost: u64, nodes: Vec<NodeId> }	A single shortest path with `u64` total cost.	pkg/graph/graph_tests.blood:558
-struct		graph.PathF64	563	struct PathF64 { cost: f64, nodes: Vec<NodeId> }	A single shortest path with `f64` total cost.	pkg/graph/graph_tests.blood:1488
-struct		graph.DiGraph	680	struct DiGraph<N, E> { .. }	Dynamic directed graph with dense `0..node_count` `NodeId`s, arbitrary node weights `N`, edge weights `E`, parallel edges, self-loops, `O(1)` outgoing/incoming degree queries, and `O(1)` zero-allocation in-place `reverse`.	pkg/graph/bellman_ford_tests.blood:216
-fn		graph.DiGraph.new	689	fn DiGraph.new<N, E>() -> DiGraph<N, E>		pkg/graph/graph_tests.blood:2116
-fn		graph.DiGraph.with_capacity	700	fn DiGraph.with_capacity<N, E>(node_cap: u64, edge_cap: u64) -> DiGraph<N, E>		pkg/graph/bellman_ford_tests.blood:418
-fn		graph.DiGraph.node_count	712	fn DiGraph.node_count<N, E>(g: DiGraph<N, E>) -> u64		
-fn		graph.DiGraph.edge_count	717	fn DiGraph.edge_count<N, E>(g: DiGraph<N, E>) -> u64		
-fn		graph.DiGraph.is_empty	722	fn DiGraph.is_empty<N, E>(g: DiGraph<N, E>) -> bool		
-fn		graph.DiGraph.clear	726	fn DiGraph.clear<N, E>(mut g: DiGraph<N, E>)		
-fn		graph.DiGraph.add_node	736	fn DiGraph.add_node<N, E>(mut g: DiGraph<N, E>, move weight: N) -> NodeId fails { Error }		
-fn		graph.DiGraph.add_edge	750	fn DiGraph.add_edge<N, E>(mut g: DiGraph<N, E>, from: NodeId, to: NodeId, move weight: E) -> EdgeId fails { Error }		
-fn		graph.DiGraph.remove_edge	777	fn DiGraph.remove_edge<N, E>(mut g: DiGraph<N, E>, edge: EdgeId) -> E fails { Error }		
-fn		graph.DiGraph.remove_node	812	fn DiGraph.remove_node<N, E>(mut g: DiGraph<N, E>, node: NodeId) -> N fails { Error }		
-fn		graph.DiGraph.reverse	851	fn DiGraph.reverse<N, E>(mut g: DiGraph<N, E>)	Reverses every edge in `g` in place in `O(1)` time and zero allocations.	
-fn		graph.DiGraph.node_weight	862	fn DiGraph.node_weight<N, E>(g: DiGraph<N, E>, node: NodeId) -> Option<view N>		
-fn		graph.DiGraph.set_node_weight	866	fn DiGraph.set_node_weight<N, E>(mut g: DiGraph<N, E>, node: NodeId, move weight: N) -> N fails { Error }		
-fn		graph.DiGraph.edge_weight	872	fn DiGraph.edge_weight<N, E>(g: DiGraph<N, E>, edge: EdgeId) -> Option<view E>		
-fn		graph.DiGraph.set_edge_weight	876	fn DiGraph.set_edge_weight<N, E>(mut g: DiGraph<N, E>, edge: EdgeId, move weight: E) -> E fails { Error }		
-fn		graph.DiGraph.edge_endpoints	886	fn DiGraph.edge_endpoints<N, E>(g: DiGraph<N, E>, edge: EdgeId) -> Option<(NodeId, NodeId)>		
-fn		graph.DiGraph.out_degree	895	fn DiGraph.out_degree<N, E>(g: DiGraph<N, E>, node: NodeId) -> u64 fails { Error }		
-fn		graph.DiGraph.in_degree	905	fn DiGraph.in_degree<N, E>(g: DiGraph<N, E>, node: NodeId) -> u64 fails { Error }		
-fn		graph.DiGraph.find_edge	914	fn DiGraph.find_edge<N, E>(g: DiGraph<N, E>, from: NodeId, to: NodeId) -> Option<EdgeId>		
-fn		graph.DiGraph.contains_edge	948	fn DiGraph.contains_edge<N, E>(g: DiGraph<N, E>, from: NodeId, to: NodeId) -> bool		
-fn		graph.DiGraph.neighbors	952	fn DiGraph.neighbors<N, E>(g: DiGraph<N, E>, node: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.DiGraph.in_neighbors	966	fn DiGraph.in_neighbors<N, E>(g: DiGraph<N, E>, node: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.DiGraph.edges_from	980	fn DiGraph.edges_from<N, E>(g: DiGraph<N, E>, node: NodeId) -> Vec<EdgeRef> fails { Error }		
-fn		graph.DiGraph.edges_to	994	fn DiGraph.edges_to<N, E>(g: DiGraph<N, E>, node: NodeId) -> Vec<EdgeRef> fails { Error }		
-fn		graph.DiGraph.for_each_neighbor	1009	fn DiGraph.for_each_neighbor<N, E>(g: DiGraph<N, E>, node: NodeId, f: |NodeId| -> () from { f }) fails { Error }		
-fn		graph.DiGraph.for_each_out_edge	1021	fn DiGraph.for_each_out_edge<N, E>(g: DiGraph<N, E>, node: NodeId, f: |EdgeId, NodeId| -> () from { f }) fails { Error }		
-fn		graph.DiGraph.for_each_in_edge	1033	fn DiGraph.for_each_in_edge<N, E>(g: DiGraph<N, E>, node: NodeId, f: |EdgeId, NodeId| -> () from { f }) fails { Error }		
-struct		graph.UnGraph	1048	struct UnGraph<N, E> { .. }		pkg/graph/bellman_ford_tests.blood:226
-fn		graph.UnGraph.new	1055	fn UnGraph.new<N, E>() -> UnGraph<N, E>		pkg/graph/graph_tests.blood:2351
-fn		graph.UnGraph.with_capacity	1064	fn UnGraph.with_capacity<N, E>(node_cap: u64, edge_cap: u64) -> UnGraph<N, E>		pkg/graph/bellman_ford_tests.blood:437
-fn		graph.UnGraph.node_count	1074	fn UnGraph.node_count<N, E>(g: UnGraph<N, E>) -> u64		
-fn		graph.UnGraph.edge_count	1079	fn UnGraph.edge_count<N, E>(g: UnGraph<N, E>) -> u64		
-fn		graph.UnGraph.is_empty	1084	fn UnGraph.is_empty<N, E>(g: UnGraph<N, E>) -> bool		
-fn		graph.UnGraph.clear	1088	fn UnGraph.clear<N, E>(mut g: UnGraph<N, E>)		
-fn		graph.UnGraph.add_node	1096	fn UnGraph.add_node<N, E>(mut g: UnGraph<N, E>, move weight: N) -> NodeId fails { Error }		
-fn		graph.UnGraph.add_edge	1108	fn UnGraph.add_edge<N, E>(mut g: UnGraph<N, E>, a: NodeId, b: NodeId, move weight: E) -> EdgeId fails { Error }		
-fn		graph.UnGraph.remove_edge	1142	fn UnGraph.remove_edge<N, E>(mut g: UnGraph<N, E>, edge: EdgeId) -> E fails { Error }		
-fn		graph.UnGraph.remove_node	1182	fn UnGraph.remove_node<N, E>(mut g: UnGraph<N, E>, node: NodeId) -> N fails { Error }		
-fn		graph.UnGraph.node_weight	1213	fn UnGraph.node_weight<N, E>(g: UnGraph<N, E>, node: NodeId) -> Option<view N>		
-fn		graph.UnGraph.set_node_weight	1217	fn UnGraph.set_node_weight<N, E>(mut g: UnGraph<N, E>, node: NodeId, move weight: N) -> N fails { Error }		
-fn		graph.UnGraph.edge_weight	1223	fn UnGraph.edge_weight<N, E>(g: UnGraph<N, E>, edge: EdgeId) -> Option<view E>		
-fn		graph.UnGraph.set_edge_weight	1227	fn UnGraph.set_edge_weight<N, E>(mut g: UnGraph<N, E>, edge: EdgeId, move weight: E) -> E fails { Error }		
-fn		graph.UnGraph.edge_endpoints	1237	fn UnGraph.edge_endpoints<N, E>(g: UnGraph<N, E>, edge: EdgeId) -> Option<(NodeId, NodeId)>		
-fn		graph.UnGraph.degree	1247	fn UnGraph.degree<N, E>(g: UnGraph<N, E>, node: NodeId) -> u64 fails { Error }		
-fn		graph.UnGraph.find_edge	1256	fn UnGraph.find_edge<N, E>(g: UnGraph<N, E>, a: NodeId, b: NodeId) -> Option<EdgeId>		
-fn		graph.UnGraph.contains_edge	1279	fn UnGraph.contains_edge<N, E>(g: UnGraph<N, E>, a: NodeId, b: NodeId) -> bool		
-fn		graph.UnGraph.neighbors	1283	fn UnGraph.neighbors<N, E>(g: UnGraph<N, E>, node: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.UnGraph.edges_of	1297	fn UnGraph.edges_of<N, E>(g: UnGraph<N, E>, node: NodeId) -> Vec<EdgeRef> fails { Error }		
-fn		graph.UnGraph.for_each_neighbor	1312	fn UnGraph.for_each_neighbor<N, E>(g: UnGraph<N, E>, node: NodeId, f: |NodeId| -> () from { f }) fails { Error }		
-fn		graph.UnGraph.for_each_edge	1324	fn UnGraph.for_each_edge<N, E>(g: UnGraph<N, E>, node: NodeId, f: |EdgeId, NodeId| -> () from { f }) fails { Error }		
+struct		graph.Components	172	struct Components { .. }	Partition of a graph's nodes into disjoint components (strongly connected components for `tarjan_scc`, weakly connected components for `DiGraph.connected_components`, and connected components for `UnGraph.connected_components`).	pkg/graph/graph_tests.blood:382
+fn		graph.Components.len	180	fn Components.len(c: Components) -> u64	Number of components in `c`.	
+fn		graph.Components.is_empty	187	fn Components.is_empty(c: Components) -> bool	Whether the graph had zero nodes (and therefore zero components).	
+fn		graph.Components.node_count	193	fn Components.node_count(c: Components) -> u64	Total number of nodes partitioned by `c`.	
+fn		graph.Components.component	200	fn Components.component(c: Components, index: u64) -> [NodeId]	Zero-copy slice of nodes belonging to component `index`. Traps `bounds_check` if `index >= c.len()`.	
+fn		graph.Components.component_view	208	fn Components.component_view(c: Components, index: u64) -> Option<[NodeId]>	Zero-copy slice of nodes belonging to component `index`, or `None` when out of range.	
+fn		graph.Components.component_of	214	fn Components.component_of(c: Components, node: NodeId) -> u64 fails { Error }	Component index (`0..c.len()`) containing `node`.	
+fn		graph.Components.same_component	220	fn Components.same_component(c: Components, a: NodeId, b: NodeId) -> bool fails { Error }	Whether `a` and `b` belong to the same component.	
+fn		graph.Components.to_vecs	227	fn Components.to_vecs(c: Components) -> Vec<Vec<NodeId>>	Materializes every component as an owned `Vec<Vec<NodeId>>`.	
+struct		graph.BfsTree	237	struct BfsTree { .. }	Unweighted shortest-path tree computed by BFS from a single `start` node.	pkg/graph/graph_tests.blood:400
+fn		graph.BfsTree.start	245	fn BfsTree.start(t: BfsTree) -> NodeId		
+fn		graph.BfsTree.reached_count	250	fn BfsTree.reached_count(t: BfsTree) -> u64		
+fn		graph.BfsTree.is_reachable	255	fn BfsTree.is_reachable(t: BfsTree, node: NodeId) -> bool		
+fn		graph.BfsTree.distance	261	fn BfsTree.distance(t: BfsTree, node: NodeId) -> Option<u64>		
+fn		graph.BfsTree.predecessor	271	fn BfsTree.predecessor(t: BfsTree, node: NodeId) -> Option<NodeId>		
+fn		graph.BfsTree.path_to	275	fn BfsTree.path_to(t: BfsTree, target: NodeId) -> Option<Vec<NodeId>>		
+struct		graph.DistancesU64	280	struct DistancesU64 { .. }	Distance-only single-source shortest-path result for `u64` weights (no predecessor array).	pkg/graph/graph_tests.blood:405
+fn		graph.DistancesU64.start	286	fn DistancesU64.start(d: DistancesU64) -> NodeId		
+fn		graph.DistancesU64.is_reachable	291	fn DistancesU64.is_reachable(d: DistancesU64, node: NodeId) -> bool		
+fn		graph.DistancesU64.distance	297	fn DistancesU64.distance(d: DistancesU64, node: NodeId) -> Option<u64>		
+fn		graph.DistancesU64.reached_count	301	fn DistancesU64.reached_count(d: DistancesU64) -> u64		
+fn		graph.DistancesU64.raw	306	fn DistancesU64.raw(d: DistancesU64) -> [u64]		
+struct		graph.ShortestPathsU64	312	struct ShortestPathsU64 { .. }	Single-source shortest paths with `u64` edge weights, supporting `O(1)` distance lookup and full path reconstruction.	pkg/graph/graph_tests.blood:415
+fn		graph.ShortestPathsU64.start	319	fn ShortestPathsU64.start(sp: ShortestPathsU64) -> NodeId		
+fn		graph.ShortestPathsU64.is_reachable	324	fn ShortestPathsU64.is_reachable(sp: ShortestPathsU64, node: NodeId) -> bool		
+fn		graph.ShortestPathsU64.distance	330	fn ShortestPathsU64.distance(sp: ShortestPathsU64, node: NodeId) -> Option<u64>		
+fn		graph.ShortestPathsU64.predecessor	335	fn ShortestPathsU64.predecessor(sp: ShortestPathsU64, node: NodeId) -> Option<NodeId>		
+fn		graph.ShortestPathsU64.reached_count	339	fn ShortestPathsU64.reached_count(sp: ShortestPathsU64) -> u64		
+fn		graph.ShortestPathsU64.path_to	343	fn ShortestPathsU64.path_to(sp: ShortestPathsU64, target: NodeId) -> Option<Vec<NodeId>>		
+struct		graph.DistancesF64	348	struct DistancesF64 { .. }	Distance-only single-source shortest-path result for `f64` weights.	pkg/graph/graph_tests.blood:1431
+fn		graph.DistancesF64.start	354	fn DistancesF64.start(d: DistancesF64) -> NodeId		
+fn		graph.DistancesF64.is_reachable	359	fn DistancesF64.is_reachable(d: DistancesF64, node: NodeId) -> bool		
+fn		graph.DistancesF64.distance	365	fn DistancesF64.distance(d: DistancesF64, node: NodeId) -> Option<f64>		
+fn		graph.DistancesF64.reached_count	369	fn DistancesF64.reached_count(d: DistancesF64) -> u64		
+struct		graph.ShortestPathsF64	374	struct ShortestPathsF64 { .. }	Single-source shortest paths with `f64` edge weights (Dijkstra or Bellman-Ford).	pkg/graph/bellman_ford_tests.blood:221
+fn		graph.ShortestPathsF64.start	381	fn ShortestPathsF64.start(sp: ShortestPathsF64) -> NodeId		
+fn		graph.ShortestPathsF64.is_reachable	386	fn ShortestPathsF64.is_reachable(sp: ShortestPathsF64, node: NodeId) -> bool		
+fn		graph.ShortestPathsF64.distance	392	fn ShortestPathsF64.distance(sp: ShortestPathsF64, node: NodeId) -> Option<f64>		
+fn		graph.ShortestPathsF64.predecessor	397	fn ShortestPathsF64.predecessor(sp: ShortestPathsF64, node: NodeId) -> Option<NodeId>		
+fn		graph.ShortestPathsF64.reached_count	401	fn ShortestPathsF64.reached_count(sp: ShortestPathsF64) -> u64		
+fn		graph.ShortestPathsF64.path_to	405	fn ShortestPathsF64.path_to(sp: ShortestPathsF64, target: NodeId) -> Option<Vec<NodeId>>		
+struct		graph.ShortestPathsI64	410	struct ShortestPathsI64 { .. }	Single-source shortest paths with signed `i64` edge weights (Bellman-Ford).	pkg/graph/bellman_ford_tests.blood:216
+fn		graph.ShortestPathsI64.start	418	fn ShortestPathsI64.start(sp: ShortestPathsI64) -> NodeId		
+fn		graph.ShortestPathsI64.is_reachable	423	fn ShortestPathsI64.is_reachable(sp: ShortestPathsI64, node: NodeId) -> bool		
+fn		graph.ShortestPathsI64.distance	429	fn ShortestPathsI64.distance(sp: ShortestPathsI64, node: NodeId) -> Option<i64>		
+fn		graph.ShortestPathsI64.predecessor	434	fn ShortestPathsI64.predecessor(sp: ShortestPathsI64, node: NodeId) -> Option<NodeId>		
+fn		graph.ShortestPathsI64.reached_count	438	fn ShortestPathsI64.reached_count(sp: ShortestPathsI64) -> u64		
+fn		graph.ShortestPathsI64.path_to	449	fn ShortestPathsI64.path_to(sp: ShortestPathsI64, target: NodeId) -> Option<Vec<NodeId>>		
+struct		graph.PathU64	455	struct PathU64 { cost: u64, nodes: Vec<NodeId> }	A single shortest path with `u64` total cost.	pkg/graph/graph_tests.blood:543
+struct		graph.PathF64	462	struct PathF64 { cost: f64, nodes: Vec<NodeId> }	A single shortest path with `f64` total cost.	pkg/graph/graph_tests.blood:1472
+struct		graph.DiGraph	662	struct DiGraph<N, E> { .. }	Dynamic directed graph with dense `0..node_count` `NodeId`s, arbitrary node weights `N`, edge weights `E`, parallel edges, self-loops, `O(1)` outgoing/incoming degree queries, and `O(1)` zero-allocation in-place `reverse`.	pkg/graph/bellman_ford_tests.blood:216
+fn		graph.DiGraph.new	671	fn DiGraph.new<N, E>() -> DiGraph<N, E>		pkg/graph/graph_tests.blood:2088
+fn		graph.DiGraph.with_capacity	675	fn DiGraph.with_capacity<N, E>(node_cap: u64, edge_cap: u64) -> DiGraph<N, E>		pkg/graph/bellman_ford_tests.blood:418
+fn		graph.DiGraph.node_count	687	fn DiGraph.node_count<N, E>(g: DiGraph<N, E>) -> u64		pkg/graph/graph_tests.blood:703
+fn		graph.DiGraph.edge_count	692	fn DiGraph.edge_count<N, E>(g: DiGraph<N, E>) -> u64		pkg/graph/graph_tests.blood:704
+fn		graph.DiGraph.is_empty	697	fn DiGraph.is_empty<N, E>(g: DiGraph<N, E>) -> bool		pkg/graph/graph_tests.blood:705
+fn		graph.DiGraph.clear	701	fn DiGraph.clear<N, E>(mut g: DiGraph<N, E>)		pkg/graph/graph_tests.blood:725
+fn		graph.DiGraph.add_node	711	fn DiGraph.add_node<N, E>(mut g: DiGraph<N, E>, move weight: N) -> NodeId fails { Error }		pkg/graph/graph_tests.blood:713
+fn		graph.DiGraph.add_edge	722	fn DiGraph.add_edge<N, E>(mut g: DiGraph<N, E>, from: NodeId, to: NodeId, move weight: E) -> EdgeId fails { Error }		pkg/graph/graph_tests.blood:715
+fn		graph.DiGraph.remove_edge	738	fn DiGraph.remove_edge<N, E>(mut g: DiGraph<N, E>, edge: EdgeId) -> E fails { Error }		pkg/graph/graph_tests.blood:724
+fn		graph.DiGraph.remove_node	770	fn DiGraph.remove_node<N, E>(mut g: DiGraph<N, E>, node: NodeId) -> N fails { Error }		pkg/graph/graph_tests.blood:723
+fn		graph.DiGraph.reverse	809	fn DiGraph.reverse<N, E>(mut g: DiGraph<N, E>)	Reverses every edge in `g` in place in `O(1)` time and zero allocations.	
+fn		graph.DiGraph.node_weight	815	fn DiGraph.node_weight<N, E>(g: DiGraph<N, E>, node: NodeId) -> Option<view N>		pkg/graph/graph_tests.blood:706
+fn		graph.DiGraph.set_node_weight	819	fn DiGraph.set_node_weight<N, E>(mut g: DiGraph<N, E>, node: NodeId, move weight: N) -> N fails { Error }		pkg/graph/graph_tests.blood:718
+fn		graph.DiGraph.edge_weight	825	fn DiGraph.edge_weight<N, E>(g: DiGraph<N, E>, edge: EdgeId) -> Option<view E>		pkg/graph/graph_tests.blood:707
+fn		graph.DiGraph.set_edge_weight	829	fn DiGraph.set_edge_weight<N, E>(mut g: DiGraph<N, E>, edge: EdgeId, move weight: E) -> E fails { Error }		pkg/graph/graph_tests.blood:721
+fn		graph.DiGraph.edge_endpoints	835	fn DiGraph.edge_endpoints<N, E>(g: DiGraph<N, E>, edge: EdgeId) -> Option<(NodeId, NodeId)>		pkg/graph/graph_tests.blood:709
+fn		graph.DiGraph.out_degree	844	fn DiGraph.out_degree<N, E>(g: DiGraph<N, E>, node: NodeId) -> u64 fails { Error }		
+fn		graph.DiGraph.in_degree	849	fn DiGraph.in_degree<N, E>(g: DiGraph<N, E>, node: NodeId) -> u64 fails { Error }		
+fn		graph.DiGraph.find_edge	853	fn DiGraph.find_edge<N, E>(g: DiGraph<N, E>, from: NodeId, to: NodeId) -> Option<EdgeId>		pkg/graph/graph_tests.blood:712
+fn		graph.DiGraph.contains_edge	858	fn DiGraph.contains_edge<N, E>(g: DiGraph<N, E>, from: NodeId, to: NodeId) -> bool		pkg/graph/graph_tests.blood:711
+fn		graph.DiGraph.neighbors	862	fn DiGraph.neighbors<N, E>(g: DiGraph<N, E>, node: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.DiGraph.in_neighbors	866	fn DiGraph.in_neighbors<N, E>(g: DiGraph<N, E>, node: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.DiGraph.edges_from	870	fn DiGraph.edges_from<N, E>(g: DiGraph<N, E>, node: NodeId) -> Vec<EdgeRef> fails { Error }		
+fn		graph.DiGraph.edges_to	874	fn DiGraph.edges_to<N, E>(g: DiGraph<N, E>, node: NodeId) -> Vec<EdgeRef> fails { Error }		
+fn		graph.DiGraph.for_each_neighbor	879	fn DiGraph.for_each_neighbor<N, E>(g: DiGraph<N, E>, node: NodeId, f: |NodeId| -> () from { f }) fails { Error }		
+fn		graph.DiGraph.for_each_out_edge	891	fn DiGraph.for_each_out_edge<N, E>(g: DiGraph<N, E>, node: NodeId, f: |EdgeId, NodeId| -> () from { f }) fails { Error }		
+fn		graph.DiGraph.for_each_in_edge	903	fn DiGraph.for_each_in_edge<N, E>(g: DiGraph<N, E>, node: NodeId, f: |EdgeId, NodeId| -> () from { f }) fails { Error }		
+struct		graph.UnGraph	918	struct UnGraph<N, E> { .. }		pkg/graph/bellman_ford_tests.blood:226
+fn		graph.UnGraph.new	925	fn UnGraph.new<N, E>() -> UnGraph<N, E>		pkg/graph/graph_tests.blood:2323
+fn		graph.UnGraph.with_capacity	929	fn UnGraph.with_capacity<N, E>(node_cap: u64, edge_cap: u64) -> UnGraph<N, E>		pkg/graph/bellman_ford_tests.blood:437
+fn		graph.UnGraph.node_count	939	fn UnGraph.node_count<N, E>(g: UnGraph<N, E>) -> u64		pkg/graph/graph_tests.blood:729
+fn		graph.UnGraph.edge_count	944	fn UnGraph.edge_count<N, E>(g: UnGraph<N, E>) -> u64		pkg/graph/graph_tests.blood:730
+fn		graph.UnGraph.is_empty	949	fn UnGraph.is_empty<N, E>(g: UnGraph<N, E>) -> bool		pkg/graph/graph_tests.blood:731
+fn		graph.UnGraph.clear	953	fn UnGraph.clear<N, E>(mut g: UnGraph<N, E>)		pkg/graph/graph_tests.blood:751
+fn		graph.UnGraph.add_node	961	fn UnGraph.add_node<N, E>(mut g: UnGraph<N, E>, move weight: N) -> NodeId fails { Error }		pkg/graph/graph_tests.blood:739
+fn		graph.UnGraph.add_edge	970	fn UnGraph.add_edge<N, E>(mut g: UnGraph<N, E>, a: NodeId, b: NodeId, move weight: E) -> EdgeId fails { Error }		pkg/graph/graph_tests.blood:741
+fn		graph.UnGraph.remove_edge	995	fn UnGraph.remove_edge<N, E>(mut g: UnGraph<N, E>, edge: EdgeId) -> E fails { Error }		pkg/graph/graph_tests.blood:750
+fn		graph.UnGraph.remove_node	1031	fn UnGraph.remove_node<N, E>(mut g: UnGraph<N, E>, node: NodeId) -> N fails { Error }		pkg/graph/graph_tests.blood:749
+fn		graph.UnGraph.node_weight	1062	fn UnGraph.node_weight<N, E>(g: UnGraph<N, E>, node: NodeId) -> Option<view N>		pkg/graph/graph_tests.blood:732
+fn		graph.UnGraph.set_node_weight	1066	fn UnGraph.set_node_weight<N, E>(mut g: UnGraph<N, E>, node: NodeId, move weight: N) -> N fails { Error }		pkg/graph/graph_tests.blood:744
+fn		graph.UnGraph.edge_weight	1072	fn UnGraph.edge_weight<N, E>(g: UnGraph<N, E>, edge: EdgeId) -> Option<view E>		pkg/graph/graph_tests.blood:733
+fn		graph.UnGraph.set_edge_weight	1076	fn UnGraph.set_edge_weight<N, E>(mut g: UnGraph<N, E>, edge: EdgeId, move weight: E) -> E fails { Error }		pkg/graph/graph_tests.blood:747
+fn		graph.UnGraph.edge_endpoints	1082	fn UnGraph.edge_endpoints<N, E>(g: UnGraph<N, E>, edge: EdgeId) -> Option<(NodeId, NodeId)>		pkg/graph/graph_tests.blood:735
+fn		graph.UnGraph.degree	1092	fn UnGraph.degree<N, E>(g: UnGraph<N, E>, node: NodeId) -> u64 fails { Error }		
+fn		graph.UnGraph.find_edge	1096	fn UnGraph.find_edge<N, E>(g: UnGraph<N, E>, a: NodeId, b: NodeId) -> Option<EdgeId>		pkg/graph/graph_tests.blood:738
+fn		graph.UnGraph.contains_edge	1102	fn UnGraph.contains_edge<N, E>(g: UnGraph<N, E>, a: NodeId, b: NodeId) -> bool		pkg/graph/graph_tests.blood:737
+fn		graph.UnGraph.neighbors	1106	fn UnGraph.neighbors<N, E>(g: UnGraph<N, E>, node: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.UnGraph.edges_of	1110	fn UnGraph.edges_of<N, E>(g: UnGraph<N, E>, node: NodeId) -> Vec<EdgeRef> fails { Error }		
+fn		graph.UnGraph.for_each_neighbor	1115	fn UnGraph.for_each_neighbor<N, E>(g: UnGraph<N, E>, node: NodeId, f: |NodeId| -> () from { f }) fails { Error }		
+fn		graph.UnGraph.for_each_edge	1127	fn UnGraph.for_each_edge<N, E>(g: UnGraph<N, E>, node: NodeId, f: |EdgeId, NodeId| -> () from { f }) fails { Error }		
 > pkg/graph/shortest.blood
 namespace		graph	13	namespace graph	Shortest-path algorithms: - Single-source and single-pair Dijkstra (`u64` and `f64` weights, plus generic callback forms) - Bidirectional Dijkstra (`u64` weights) using a compact Fibonacci-hashed `SparseDistMap` on large graphs (starting at `O(sqrt(V))` initial capacity and growing up to `O(V)`…	
-fn		graph.DiGraph.dijkstra_distances_u64	1991	fn DiGraph.dijkstra_distances_u64<N>(g: DiGraph<N, u64>, start: NodeId) -> DistancesU64 fails { Error }		
-fn		graph.DiGraph.dijkstra_u64	1995	fn DiGraph.dijkstra_u64<N>(g: DiGraph<N, u64>, start: NodeId) -> ShortestPathsU64 fails { Error }		
-fn		graph.DiGraph.dijkstra_u64_to	1999	fn DiGraph.dijkstra_u64_to<N>(g: DiGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
-fn		graph.DiGraph.bidirectional_dijkstra_u64	2003	fn DiGraph.bidirectional_dijkstra_u64<N>(g: DiGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
-fn		graph.DiGraph.bidirectional_dijkstra_cost_u64	2012	fn DiGraph.bidirectional_dijkstra_cost_u64<N>(g: DiGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<u64> fails { Error }	Cost-only bidirectional Dijkstra on `DiGraph<N, u64>` (skips path reconstruction).	
-fn		graph.DiGraph.astar_u64	2028	fn DiGraph.astar_u64<N>(g: DiGraph<N, u64>, start: NodeId, goal: NodeId, heuristic: NodeId -> u64 from { heuristic }) -> Option<PathU64> fails { Error }	Finds a shortest `u64`-weighted path from `start` to `goal` using A*.	
-fn		graph.DiGraph.dijkstra_distances_f64	2037	fn DiGraph.dijkstra_distances_f64<N>(g: DiGraph<N, f64>, start: NodeId) -> DistancesF64 fails { Error }		
-fn		graph.DiGraph.dijkstra_f64	2041	fn DiGraph.dijkstra_f64<N>(g: DiGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }		
-fn		graph.DiGraph.dijkstra_f64_to	2052	fn DiGraph.dijkstra_f64_to<N>(g: DiGraph<N, f64>, start: NodeId, goal: NodeId) -> Option<PathF64> fails { Error }	Finds a shortest `f64`-weighted path from `start` to `goal` assuming non-negative finite weights, stopping early when `start == goal` or as soon as `goal` is popped.	
-fn		graph.DiGraph.dijkstra_u64_by	2056	fn DiGraph.dijkstra_u64_by<N, E>(g: DiGraph<N, E>, start: NodeId, weight_of: (view E) -> u64 from { weight_of }) -> ShortestPathsU64 fails { Error }		
-fn		graph.DiGraph.bellman_ford_i64	2064	fn DiGraph.bellman_ford_i64<N>(g: DiGraph<N, i64>, start: NodeId) -> ShortestPathsI64 fails { Error }		
-fn		graph.DiGraph.bellman_ford_f64	2072	fn DiGraph.bellman_ford_f64<N>(g: DiGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` shortest paths via Bellman-Ford. Relaxations run in rounded binary64 first; a reachable negative cycle completely absorbed by rounding (so `dist[u] + w` never strictly decreases `dist[v]`, such as `2^60 + (-1.0)`) does not trigger the exact cycle-resolution fallback.	
-fn		graph.UnGraph.dijkstra_distances_u64	2078	fn UnGraph.dijkstra_distances_u64<N>(g: UnGraph<N, u64>, start: NodeId) -> DistancesU64 fails { Error }		
-fn		graph.UnGraph.dijkstra_u64	2082	fn UnGraph.dijkstra_u64<N>(g: UnGraph<N, u64>, start: NodeId) -> ShortestPathsU64 fails { Error }		
-fn		graph.UnGraph.dijkstra_u64_to	2086	fn UnGraph.dijkstra_u64_to<N>(g: UnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
-fn		graph.UnGraph.bidirectional_dijkstra_u64	2090	fn UnGraph.bidirectional_dijkstra_u64<N>(g: UnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
-fn		graph.UnGraph.bidirectional_dijkstra_cost_u64	2100	fn UnGraph.bidirectional_dijkstra_cost_u64<N>(g: UnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<u64> fails { Error }	Cost-only bidirectional Dijkstra on `UnGraph<N, u64>` (skips path reconstruction).	
-fn		graph.UnGraph.astar_u64	2117	fn UnGraph.astar_u64<N>(g: UnGraph<N, u64>, start: NodeId, goal: NodeId, heuristic: NodeId -> u64 from { heuristic }) -> Option<PathU64> fails { Error }	Finds a shortest `u64`-weighted path from `start` to `goal` using A*.	
-fn		graph.UnGraph.dijkstra_distances_f64	2126	fn UnGraph.dijkstra_distances_f64<N>(g: UnGraph<N, f64>, start: NodeId) -> DistancesF64 fails { Error }		
-fn		graph.UnGraph.dijkstra_f64	2130	fn UnGraph.dijkstra_f64<N>(g: UnGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }		
-fn		graph.UnGraph.dijkstra_f64_to	2141	fn UnGraph.dijkstra_f64_to<N>(g: UnGraph<N, f64>, start: NodeId, goal: NodeId) -> Option<PathF64> fails { Error }	Finds a shortest `f64`-weighted path from `start` to `goal` assuming non-negative finite weights, stopping early when `start == goal` or as soon as `goal` is popped.	
-fn		graph.UnGraph.dijkstra_u64_by	2145	fn UnGraph.dijkstra_u64_by<N, E>(g: UnGraph<N, E>, start: NodeId, weight_of: (view E) -> u64 from { weight_of }) -> ShortestPathsU64 fails { Error }		
-fn		graph.UnGraph.bellman_ford_i64	2153	fn UnGraph.bellman_ford_i64<N>(g: UnGraph<N, i64>, start: NodeId) -> ShortestPathsI64 fails { Error }		
-fn		graph.UnGraph.bellman_ford_f64	2161	fn UnGraph.bellman_ford_f64<N>(g: UnGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` shortest paths via Bellman-Ford. Relaxations run in rounded binary64 first; a reachable negative cycle completely absorbed by rounding (so `dist[u] + w` never strictly decreases `dist[v]`, such as `2^60 + (-1.0)`) does not trigger the exact cycle-resolution fallback.	
-fn		graph.CsrDiGraph.dijkstra_distances_u64	2167	fn CsrDiGraph.dijkstra_distances_u64<N>(g: CsrDiGraph<N, u64>, start: NodeId) -> DistancesU64 fails { Error }		
-fn		graph.CsrDiGraph.dijkstra_u64	2171	fn CsrDiGraph.dijkstra_u64<N>(g: CsrDiGraph<N, u64>, start: NodeId) -> ShortestPathsU64 fails { Error }		
-fn		graph.CsrDiGraph.dijkstra_u64_to	2175	fn CsrDiGraph.dijkstra_u64_to<N>(g: CsrDiGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
-fn		graph.CsrDiGraph.astar_u64	2191	fn CsrDiGraph.astar_u64<N>(g: CsrDiGraph<N, u64>, start: NodeId, goal: NodeId, heuristic: NodeId -> u64 from { heuristic }) -> Option<PathU64> fails { Error }	Finds a shortest `u64`-weighted path from `start` to `goal` using A*.	
-fn		graph.CsrDiGraph.dijkstra_distances_f64	2201	fn CsrDiGraph.dijkstra_distances_f64<N>(g: CsrDiGraph<N, f64>, start: NodeId) -> DistancesF64 fails { Error }	Computes single-source `f64` Dijkstra distances; weight errors report the CSR slot index in `edge`.	
-fn		graph.CsrDiGraph.dijkstra_f64	2206	fn CsrDiGraph.dijkstra_f64<N>(g: CsrDiGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` Dijkstra paths; weight errors report the CSR slot index in `edge`.	
-fn		graph.CsrDiGraph.dijkstra_f64_to	2218	fn CsrDiGraph.dijkstra_f64_to<N>(g: CsrDiGraph<N, f64>, start: NodeId, goal: NodeId) -> Option<PathF64> fails { Error }	Finds a shortest `f64`-weighted path from `start` to `goal` assuming non-negative finite weights, stopping early when `start == goal` or as soon as `goal` is popped.	
-fn		graph.CsrDiGraph.bellman_ford_i64	2226	fn CsrDiGraph.bellman_ford_i64<N>(g: CsrDiGraph<N, i64>, start: NodeId) -> ShortestPathsI64 fails { Error }		
-fn		graph.CsrDiGraph.bellman_ford_f64	2235	fn CsrDiGraph.bellman_ford_f64<N>(g: CsrDiGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` shortest paths via Bellman-Ford. Relaxations run in rounded binary64 first; a reachable negative cycle completely absorbed by rounding (so `dist[u] + w` never strictly decreases `dist[v]`, such as `2^60 + (-1.0)`) does not trigger the exact cycle-resolution fallback.	
-fn		graph.CsrUnGraph.dijkstra_distances_u64	2241	fn CsrUnGraph.dijkstra_distances_u64<N>(g: CsrUnGraph<N, u64>, start: NodeId) -> DistancesU64 fails { Error }		
-fn		graph.CsrUnGraph.dijkstra_u64	2245	fn CsrUnGraph.dijkstra_u64<N>(g: CsrUnGraph<N, u64>, start: NodeId) -> ShortestPathsU64 fails { Error }		
-fn		graph.CsrUnGraph.dijkstra_u64_to	2249	fn CsrUnGraph.dijkstra_u64_to<N>(g: CsrUnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
-fn		graph.CsrUnGraph.bidirectional_dijkstra_u64	2257	fn CsrUnGraph.bidirectional_dijkstra_u64<N>(g: CsrUnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
-fn		graph.CsrUnGraph.bidirectional_dijkstra_cost_u64	2267	fn CsrUnGraph.bidirectional_dijkstra_cost_u64<N>(g: CsrUnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<u64> fails { Error }	Cost-only bidirectional Dijkstra on `CsrUnGraph<N, u64>` (skips path reconstruction).	
-fn		graph.CsrUnGraph.astar_u64	2284	fn CsrUnGraph.astar_u64<N>(g: CsrUnGraph<N, u64>, start: NodeId, goal: NodeId, heuristic: NodeId -> u64 from { heuristic }) -> Option<PathU64> fails { Error }	Finds a shortest `u64`-weighted path from `start` to `goal` using A*.	
-fn		graph.CsrUnGraph.dijkstra_distances_f64	2295	fn CsrUnGraph.dijkstra_distances_f64<N>(g: CsrUnGraph<N, f64>, start: NodeId) -> DistancesF64 fails { Error }	Computes single-source `f64` Dijkstra distances; weight errors report the CSR slot index in `edge` (which can be `>= edge_count()`).	
-fn		graph.CsrUnGraph.dijkstra_f64	2301	fn CsrUnGraph.dijkstra_f64<N>(g: CsrUnGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` Dijkstra paths; weight errors report the CSR slot index in `edge` (which can be `>= edge_count()`).	
-fn		graph.CsrUnGraph.dijkstra_f64_to	2313	fn CsrUnGraph.dijkstra_f64_to<N>(g: CsrUnGraph<N, f64>, start: NodeId, goal: NodeId) -> Option<PathF64> fails { Error }	Finds a shortest `f64`-weighted path from `start` to `goal` assuming non-negative finite weights, stopping early when `start == goal` or as soon as `goal` is popped.	
-fn		graph.CsrUnGraph.bellman_ford_i64	2321	fn CsrUnGraph.bellman_ford_i64<N>(g: CsrUnGraph<N, i64>, start: NodeId) -> ShortestPathsI64 fails { Error }		
-fn		graph.CsrUnGraph.bellman_ford_f64	2331	fn CsrUnGraph.bellman_ford_f64<N>(g: CsrUnGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` shortest paths via Bellman-Ford. Relaxations run in rounded binary64 first; a reachable negative cycle completely absorbed by rounding (so `dist[u] + w` never strictly decreases `dist[v]`, such as `2^60 + (-1.0)`) does not trigger the exact cycle-resolution fallback.	
+fn		graph.DiGraph.dijkstra_distances_u64	1932	fn DiGraph.dijkstra_distances_u64<N>(g: DiGraph<N, u64>, start: NodeId) -> DistancesU64 fails { Error }		
+fn		graph.DiGraph.dijkstra_u64	1936	fn DiGraph.dijkstra_u64<N>(g: DiGraph<N, u64>, start: NodeId) -> ShortestPathsU64 fails { Error }		
+fn		graph.DiGraph.dijkstra_u64_to	1940	fn DiGraph.dijkstra_u64_to<N>(g: DiGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
+fn		graph.DiGraph.bidirectional_dijkstra_u64	1944	fn DiGraph.bidirectional_dijkstra_u64<N>(g: DiGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
+fn		graph.DiGraph.bidirectional_dijkstra_cost_u64	1953	fn DiGraph.bidirectional_dijkstra_cost_u64<N>(g: DiGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<u64> fails { Error }	Cost-only bidirectional Dijkstra on `DiGraph<N, u64>` (skips path reconstruction).	
+fn		graph.DiGraph.astar_u64	1969	fn DiGraph.astar_u64<N>(g: DiGraph<N, u64>, start: NodeId, goal: NodeId, heuristic: NodeId -> u64 from { heuristic }) -> Option<PathU64> fails { Error }	Finds a shortest `u64`-weighted path from `start` to `goal` using A*.	
+fn		graph.DiGraph.dijkstra_distances_f64	1978	fn DiGraph.dijkstra_distances_f64<N>(g: DiGraph<N, f64>, start: NodeId) -> DistancesF64 fails { Error }		
+fn		graph.DiGraph.dijkstra_f64	1982	fn DiGraph.dijkstra_f64<N>(g: DiGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }		
+fn		graph.DiGraph.dijkstra_f64_to	1993	fn DiGraph.dijkstra_f64_to<N>(g: DiGraph<N, f64>, start: NodeId, goal: NodeId) -> Option<PathF64> fails { Error }	Finds a shortest `f64`-weighted path from `start` to `goal` assuming non-negative finite weights, stopping early when `start == goal` or as soon as `goal` is popped.	
+fn		graph.DiGraph.dijkstra_u64_by	1997	fn DiGraph.dijkstra_u64_by<N, E>(g: DiGraph<N, E>, start: NodeId, weight_of: (view E) -> u64 from { weight_of }) -> ShortestPathsU64 fails { Error }		
+fn		graph.DiGraph.bellman_ford_i64	2005	fn DiGraph.bellman_ford_i64<N>(g: DiGraph<N, i64>, start: NodeId) -> ShortestPathsI64 fails { Error }		
+fn		graph.DiGraph.bellman_ford_f64	2013	fn DiGraph.bellman_ford_f64<N>(g: DiGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` shortest paths via Bellman-Ford. Relaxations run in rounded binary64 first; a reachable negative cycle completely absorbed by rounding (so `dist[u] + w` never strictly decreases `dist[v]`, such as `2^60 + (-1.0)`) does not trigger the exact cycle-resolution fallback.	
+fn		graph.UnGraph.dijkstra_distances_u64	2019	fn UnGraph.dijkstra_distances_u64<N>(g: UnGraph<N, u64>, start: NodeId) -> DistancesU64 fails { Error }		
+fn		graph.UnGraph.dijkstra_u64	2023	fn UnGraph.dijkstra_u64<N>(g: UnGraph<N, u64>, start: NodeId) -> ShortestPathsU64 fails { Error }		
+fn		graph.UnGraph.dijkstra_u64_to	2027	fn UnGraph.dijkstra_u64_to<N>(g: UnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
+fn		graph.UnGraph.bidirectional_dijkstra_u64	2031	fn UnGraph.bidirectional_dijkstra_u64<N>(g: UnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
+fn		graph.UnGraph.bidirectional_dijkstra_cost_u64	2041	fn UnGraph.bidirectional_dijkstra_cost_u64<N>(g: UnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<u64> fails { Error }	Cost-only bidirectional Dijkstra on `UnGraph<N, u64>` (skips path reconstruction).	
+fn		graph.UnGraph.astar_u64	2058	fn UnGraph.astar_u64<N>(g: UnGraph<N, u64>, start: NodeId, goal: NodeId, heuristic: NodeId -> u64 from { heuristic }) -> Option<PathU64> fails { Error }	Finds a shortest `u64`-weighted path from `start` to `goal` using A*.	
+fn		graph.UnGraph.dijkstra_distances_f64	2067	fn UnGraph.dijkstra_distances_f64<N>(g: UnGraph<N, f64>, start: NodeId) -> DistancesF64 fails { Error }		
+fn		graph.UnGraph.dijkstra_f64	2071	fn UnGraph.dijkstra_f64<N>(g: UnGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }		
+fn		graph.UnGraph.dijkstra_f64_to	2082	fn UnGraph.dijkstra_f64_to<N>(g: UnGraph<N, f64>, start: NodeId, goal: NodeId) -> Option<PathF64> fails { Error }	Finds a shortest `f64`-weighted path from `start` to `goal` assuming non-negative finite weights, stopping early when `start == goal` or as soon as `goal` is popped.	
+fn		graph.UnGraph.dijkstra_u64_by	2086	fn UnGraph.dijkstra_u64_by<N, E>(g: UnGraph<N, E>, start: NodeId, weight_of: (view E) -> u64 from { weight_of }) -> ShortestPathsU64 fails { Error }		
+fn		graph.UnGraph.bellman_ford_i64	2094	fn UnGraph.bellman_ford_i64<N>(g: UnGraph<N, i64>, start: NodeId) -> ShortestPathsI64 fails { Error }		
+fn		graph.UnGraph.bellman_ford_f64	2102	fn UnGraph.bellman_ford_f64<N>(g: UnGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` shortest paths via Bellman-Ford. Relaxations run in rounded binary64 first; a reachable negative cycle completely absorbed by rounding (so `dist[u] + w` never strictly decreases `dist[v]`, such as `2^60 + (-1.0)`) does not trigger the exact cycle-resolution fallback.	
+fn		graph.CsrDiGraph.dijkstra_distances_u64	2108	fn CsrDiGraph.dijkstra_distances_u64<N>(g: CsrDiGraph<N, u64>, start: NodeId) -> DistancesU64 fails { Error }		
+fn		graph.CsrDiGraph.dijkstra_u64	2112	fn CsrDiGraph.dijkstra_u64<N>(g: CsrDiGraph<N, u64>, start: NodeId) -> ShortestPathsU64 fails { Error }		
+fn		graph.CsrDiGraph.dijkstra_u64_to	2116	fn CsrDiGraph.dijkstra_u64_to<N>(g: CsrDiGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
+fn		graph.CsrDiGraph.astar_u64	2132	fn CsrDiGraph.astar_u64<N>(g: CsrDiGraph<N, u64>, start: NodeId, goal: NodeId, heuristic: NodeId -> u64 from { heuristic }) -> Option<PathU64> fails { Error }	Finds a shortest `u64`-weighted path from `start` to `goal` using A*.	
+fn		graph.CsrDiGraph.dijkstra_distances_f64	2142	fn CsrDiGraph.dijkstra_distances_f64<N>(g: CsrDiGraph<N, f64>, start: NodeId) -> DistancesF64 fails { Error }	Computes single-source `f64` Dijkstra distances; weight errors report the CSR slot index in `edge`.	
+fn		graph.CsrDiGraph.dijkstra_f64	2147	fn CsrDiGraph.dijkstra_f64<N>(g: CsrDiGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` Dijkstra paths; weight errors report the CSR slot index in `edge`.	
+fn		graph.CsrDiGraph.dijkstra_f64_to	2159	fn CsrDiGraph.dijkstra_f64_to<N>(g: CsrDiGraph<N, f64>, start: NodeId, goal: NodeId) -> Option<PathF64> fails { Error }	Finds a shortest `f64`-weighted path from `start` to `goal` assuming non-negative finite weights, stopping early when `start == goal` or as soon as `goal` is popped.	
+fn		graph.CsrDiGraph.bellman_ford_i64	2167	fn CsrDiGraph.bellman_ford_i64<N>(g: CsrDiGraph<N, i64>, start: NodeId) -> ShortestPathsI64 fails { Error }		
+fn		graph.CsrDiGraph.bellman_ford_f64	2176	fn CsrDiGraph.bellman_ford_f64<N>(g: CsrDiGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` shortest paths via Bellman-Ford. Relaxations run in rounded binary64 first; a reachable negative cycle completely absorbed by rounding (so `dist[u] + w` never strictly decreases `dist[v]`, such as `2^60 + (-1.0)`) does not trigger the exact cycle-resolution fallback.	
+fn		graph.CsrUnGraph.dijkstra_distances_u64	2182	fn CsrUnGraph.dijkstra_distances_u64<N>(g: CsrUnGraph<N, u64>, start: NodeId) -> DistancesU64 fails { Error }		
+fn		graph.CsrUnGraph.dijkstra_u64	2186	fn CsrUnGraph.dijkstra_u64<N>(g: CsrUnGraph<N, u64>, start: NodeId) -> ShortestPathsU64 fails { Error }		
+fn		graph.CsrUnGraph.dijkstra_u64_to	2190	fn CsrUnGraph.dijkstra_u64_to<N>(g: CsrUnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
+fn		graph.CsrUnGraph.bidirectional_dijkstra_u64	2198	fn CsrUnGraph.bidirectional_dijkstra_u64<N>(g: CsrUnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<PathU64> fails { Error }		
+fn		graph.CsrUnGraph.bidirectional_dijkstra_cost_u64	2208	fn CsrUnGraph.bidirectional_dijkstra_cost_u64<N>(g: CsrUnGraph<N, u64>, start: NodeId, goal: NodeId) -> Option<u64> fails { Error }	Cost-only bidirectional Dijkstra on `CsrUnGraph<N, u64>` (skips path reconstruction).	
+fn		graph.CsrUnGraph.astar_u64	2225	fn CsrUnGraph.astar_u64<N>(g: CsrUnGraph<N, u64>, start: NodeId, goal: NodeId, heuristic: NodeId -> u64 from { heuristic }) -> Option<PathU64> fails { Error }	Finds a shortest `u64`-weighted path from `start` to `goal` using A*.	
+fn		graph.CsrUnGraph.dijkstra_distances_f64	2236	fn CsrUnGraph.dijkstra_distances_f64<N>(g: CsrUnGraph<N, f64>, start: NodeId) -> DistancesF64 fails { Error }	Computes single-source `f64` Dijkstra distances; weight errors report the CSR slot index in `edge` (which can be `>= edge_count()`).	
+fn		graph.CsrUnGraph.dijkstra_f64	2242	fn CsrUnGraph.dijkstra_f64<N>(g: CsrUnGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` Dijkstra paths; weight errors report the CSR slot index in `edge` (which can be `>= edge_count()`).	
+fn		graph.CsrUnGraph.dijkstra_f64_to	2254	fn CsrUnGraph.dijkstra_f64_to<N>(g: CsrUnGraph<N, f64>, start: NodeId, goal: NodeId) -> Option<PathF64> fails { Error }	Finds a shortest `f64`-weighted path from `start` to `goal` assuming non-negative finite weights, stopping early when `start == goal` or as soon as `goal` is popped.	
+fn		graph.CsrUnGraph.bellman_ford_i64	2262	fn CsrUnGraph.bellman_ford_i64<N>(g: CsrUnGraph<N, i64>, start: NodeId) -> ShortestPathsI64 fails { Error }		
+fn		graph.CsrUnGraph.bellman_ford_f64	2272	fn CsrUnGraph.bellman_ford_f64<N>(g: CsrUnGraph<N, f64>, start: NodeId) -> ShortestPathsF64 fails { Error }	Computes single-source `f64` shortest paths via Bellman-Ford. Relaxations run in rounded binary64 first; a reachable negative cycle completely absorbed by rounding (so `dist[u] + w` never strictly decreases `dist[v]`, such as `2^60 + (-1.0)`) does not trigger the exact cycle-resolution fallback.	
 > pkg/graph/topo_scc.blood
 namespace		graph	11	namespace graph	Topological sorting (Kahn's algorithm) and iterative Tarjan strongly connected components for `DiGraph` and `CsrDiGraph`.	
-fn		graph.DiGraph.toposort	246	fn DiGraph.toposort<N, E>(g: DiGraph<N, E>) -> Vec<NodeId> fails { Error }		
-fn		graph.DiGraph.is_acyclic	261	fn DiGraph.is_acyclic<N, E>(g: DiGraph<N, E>) -> bool		
-fn		graph.DiGraph.is_cyclic	272	fn DiGraph.is_cyclic<N, E>(g: DiGraph<N, E>) -> bool		
-fn		graph.DiGraph.tarjan_scc	276	fn DiGraph.tarjan_scc<N, E>(g: DiGraph<N, E>) -> Components		
-fn		graph.CsrDiGraph.toposort	280	fn CsrDiGraph.toposort<N, E>(g: CsrDiGraph<N, E>) -> Vec<NodeId> fails { Error }		
-fn		graph.CsrDiGraph.is_acyclic	295	fn CsrDiGraph.is_acyclic<N, E>(g: CsrDiGraph<N, E>) -> bool		
-fn		graph.CsrDiGraph.is_cyclic	306	fn CsrDiGraph.is_cyclic<N, E>(g: CsrDiGraph<N, E>) -> bool		
-fn		graph.CsrDiGraph.tarjan_scc	310	fn CsrDiGraph.tarjan_scc<N, E>(g: CsrDiGraph<N, E>) -> Components		
+fn		graph.DiGraph.toposort	245	fn DiGraph.toposort<N, E>(g: DiGraph<N, E>) -> Vec<NodeId> fails { Error }		
+fn		graph.DiGraph.is_acyclic	260	fn DiGraph.is_acyclic<N, E>(g: DiGraph<N, E>) -> bool		
+fn		graph.DiGraph.is_cyclic	271	fn DiGraph.is_cyclic<N, E>(g: DiGraph<N, E>) -> bool		
+fn		graph.DiGraph.tarjan_scc	275	fn DiGraph.tarjan_scc<N, E>(g: DiGraph<N, E>) -> Components		
+fn		graph.CsrDiGraph.toposort	279	fn CsrDiGraph.toposort<N, E>(g: CsrDiGraph<N, E>) -> Vec<NodeId> fails { Error }		
+fn		graph.CsrDiGraph.is_acyclic	294	fn CsrDiGraph.is_acyclic<N, E>(g: CsrDiGraph<N, E>) -> bool		
+fn		graph.CsrDiGraph.is_cyclic	305	fn CsrDiGraph.is_cyclic<N, E>(g: CsrDiGraph<N, E>) -> bool		
+fn		graph.CsrDiGraph.tarjan_scc	309	fn CsrDiGraph.tarjan_scc<N, E>(g: CsrDiGraph<N, E>) -> Components		
 > pkg/graph/traversal.blood
 namespace		graph	7	namespace graph	Graph traversal, reachability, unweighted shortest paths, connected components, and undirected cycle detection over both linked (`DiGraph`/`UnGraph`) and CSR (`CsrDiGraph`/`CsrUnGraph`) representations.	
-fn		graph.DiGraph.bfs	518	fn DiGraph.bfs<N, E>(g: DiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.DiGraph.bfs_tree	522	fn DiGraph.bfs_tree<N, E>(g: DiGraph<N, E>, start: NodeId) -> BfsTree fails { Error }		
-fn		graph.DiGraph.dfs_preorder	526	fn DiGraph.dfs_preorder<N, E>(g: DiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.DiGraph.dfs_postorder	530	fn DiGraph.dfs_postorder<N, E>(g: DiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.DiGraph.has_path	534	fn DiGraph.has_path<N, E>(g: DiGraph<N, E>, from: NodeId, to: NodeId) -> bool fails { Error }		
-fn		graph.DiGraph.connected_component_count	539	fn DiGraph.connected_component_count<N, E>(g: DiGraph<N, E>) -> u64	Number of weakly connected components in `g` via sequential Union-Find.	
-fn		graph.DiGraph.connected_components	548	fn DiGraph.connected_components<N, E>(g: DiGraph<N, E>) -> Components	Weakly connected components of `g` (treating edges as undirected).	
-fn		graph.UnGraph.bfs	553	fn UnGraph.bfs<N, E>(g: UnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.UnGraph.bfs_tree	557	fn UnGraph.bfs_tree<N, E>(g: UnGraph<N, E>, start: NodeId) -> BfsTree fails { Error }		
-fn		graph.UnGraph.dfs_preorder	561	fn UnGraph.dfs_preorder<N, E>(g: UnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.UnGraph.dfs_postorder	565	fn UnGraph.dfs_postorder<N, E>(g: UnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.UnGraph.has_path	569	fn UnGraph.has_path<N, E>(g: UnGraph<N, E>, from: NodeId, to: NodeId) -> bool fails { Error }		
-fn		graph.UnGraph.connected_component_count	574	fn UnGraph.connected_component_count<N, E>(g: UnGraph<N, E>) -> u64	Number of connected components in `UnGraph` via sequential Union-Find.	
-fn		graph.UnGraph.connected_components	583	fn UnGraph.connected_components<N, E>(g: UnGraph<N, E>) -> Components	Connected components of `UnGraph`.	
-fn		graph.UnGraph.is_cyclic	589	fn UnGraph.is_cyclic<N, E>(g: UnGraph<N, E>) -> bool	Whether `UnGraph` contains any cycle (including self-loops and parallel edges).	
-fn		graph.CsrDiGraph.bfs	593	fn CsrDiGraph.bfs<N, E>(g: CsrDiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.CsrDiGraph.bfs_tree	597	fn CsrDiGraph.bfs_tree<N, E>(g: CsrDiGraph<N, E>, start: NodeId) -> BfsTree fails { Error }		
-fn		graph.CsrDiGraph.dfs_preorder	601	fn CsrDiGraph.dfs_preorder<N, E>(g: CsrDiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.CsrDiGraph.dfs_postorder	605	fn CsrDiGraph.dfs_postorder<N, E>(g: CsrDiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.CsrDiGraph.has_path	609	fn CsrDiGraph.has_path<N, E>(g: CsrDiGraph<N, E>, from: NodeId, to: NodeId) -> bool fails { Error }		
-fn		graph.CsrDiGraph.connected_component_count	613	fn CsrDiGraph.connected_component_count<N, E>(g: CsrDiGraph<N, E>) -> u64		
-fn		graph.CsrDiGraph.connected_components	621	fn CsrDiGraph.connected_components<N, E>(g: CsrDiGraph<N, E>) -> Components		
-fn		graph.CsrUnGraph.bfs	626	fn CsrUnGraph.bfs<N, E>(g: CsrUnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.CsrUnGraph.bfs_tree	630	fn CsrUnGraph.bfs_tree<N, E>(g: CsrUnGraph<N, E>, start: NodeId) -> BfsTree fails { Error }		
-fn		graph.CsrUnGraph.dfs_preorder	634	fn CsrUnGraph.dfs_preorder<N, E>(g: CsrUnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.CsrUnGraph.dfs_postorder	638	fn CsrUnGraph.dfs_postorder<N, E>(g: CsrUnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
-fn		graph.CsrUnGraph.has_path	642	fn CsrUnGraph.has_path<N, E>(g: CsrUnGraph<N, E>, from: NodeId, to: NodeId) -> bool fails { Error }		
-fn		graph.CsrUnGraph.connected_component_count	646	fn CsrUnGraph.connected_component_count<N, E>(g: CsrUnGraph<N, E>) -> u64		
-fn		graph.CsrUnGraph.connected_components	654	fn CsrUnGraph.connected_components<N, E>(g: CsrUnGraph<N, E>) -> Components		
-fn		graph.CsrUnGraph.is_cyclic	659	fn CsrUnGraph.is_cyclic<N, E>(g: CsrUnGraph<N, E>) -> bool		
+fn		graph.DiGraph.bfs	521	fn DiGraph.bfs<N, E>(g: DiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.DiGraph.bfs_tree	525	fn DiGraph.bfs_tree<N, E>(g: DiGraph<N, E>, start: NodeId) -> BfsTree fails { Error }		
+fn		graph.DiGraph.dfs_preorder	529	fn DiGraph.dfs_preorder<N, E>(g: DiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.DiGraph.dfs_postorder	533	fn DiGraph.dfs_postorder<N, E>(g: DiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.DiGraph.has_path	537	fn DiGraph.has_path<N, E>(g: DiGraph<N, E>, from: NodeId, to: NodeId) -> bool fails { Error }		
+fn		graph.DiGraph.connected_component_count	542	fn DiGraph.connected_component_count<N, E>(g: DiGraph<N, E>) -> u64	Number of weakly connected components in `g` via sequential Union-Find.	
+fn		graph.DiGraph.connected_components	551	fn DiGraph.connected_components<N, E>(g: DiGraph<N, E>) -> Components	Weakly connected components of `g` (treating edges as undirected).	
+fn		graph.UnGraph.bfs	556	fn UnGraph.bfs<N, E>(g: UnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.UnGraph.bfs_tree	560	fn UnGraph.bfs_tree<N, E>(g: UnGraph<N, E>, start: NodeId) -> BfsTree fails { Error }		
+fn		graph.UnGraph.dfs_preorder	564	fn UnGraph.dfs_preorder<N, E>(g: UnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.UnGraph.dfs_postorder	568	fn UnGraph.dfs_postorder<N, E>(g: UnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.UnGraph.has_path	572	fn UnGraph.has_path<N, E>(g: UnGraph<N, E>, from: NodeId, to: NodeId) -> bool fails { Error }		
+fn		graph.UnGraph.connected_component_count	577	fn UnGraph.connected_component_count<N, E>(g: UnGraph<N, E>) -> u64	Number of connected components in `UnGraph` via sequential Union-Find.	
+fn		graph.UnGraph.connected_components	586	fn UnGraph.connected_components<N, E>(g: UnGraph<N, E>) -> Components	Connected components of `UnGraph`.	
+fn		graph.UnGraph.is_cyclic	592	fn UnGraph.is_cyclic<N, E>(g: UnGraph<N, E>) -> bool	Whether `UnGraph` contains any cycle (including self-loops and parallel edges).	
+fn		graph.CsrDiGraph.bfs	596	fn CsrDiGraph.bfs<N, E>(g: CsrDiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.CsrDiGraph.bfs_tree	600	fn CsrDiGraph.bfs_tree<N, E>(g: CsrDiGraph<N, E>, start: NodeId) -> BfsTree fails { Error }		
+fn		graph.CsrDiGraph.dfs_preorder	604	fn CsrDiGraph.dfs_preorder<N, E>(g: CsrDiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.CsrDiGraph.dfs_postorder	608	fn CsrDiGraph.dfs_postorder<N, E>(g: CsrDiGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.CsrDiGraph.has_path	612	fn CsrDiGraph.has_path<N, E>(g: CsrDiGraph<N, E>, from: NodeId, to: NodeId) -> bool fails { Error }		
+fn		graph.CsrDiGraph.connected_component_count	616	fn CsrDiGraph.connected_component_count<N, E>(g: CsrDiGraph<N, E>) -> u64		
+fn		graph.CsrDiGraph.connected_components	624	fn CsrDiGraph.connected_components<N, E>(g: CsrDiGraph<N, E>) -> Components		
+fn		graph.CsrUnGraph.bfs	629	fn CsrUnGraph.bfs<N, E>(g: CsrUnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.CsrUnGraph.bfs_tree	633	fn CsrUnGraph.bfs_tree<N, E>(g: CsrUnGraph<N, E>, start: NodeId) -> BfsTree fails { Error }		
+fn		graph.CsrUnGraph.dfs_preorder	637	fn CsrUnGraph.dfs_preorder<N, E>(g: CsrUnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.CsrUnGraph.dfs_postorder	641	fn CsrUnGraph.dfs_postorder<N, E>(g: CsrUnGraph<N, E>, start: NodeId) -> Vec<NodeId> fails { Error }		
+fn		graph.CsrUnGraph.has_path	645	fn CsrUnGraph.has_path<N, E>(g: CsrUnGraph<N, E>, from: NodeId, to: NodeId) -> bool fails { Error }		
+fn		graph.CsrUnGraph.connected_component_count	649	fn CsrUnGraph.connected_component_count<N, E>(g: CsrUnGraph<N, E>) -> u64		
+fn		graph.CsrUnGraph.connected_components	657	fn CsrUnGraph.connected_components<N, E>(g: CsrUnGraph<N, E>) -> Components		
+fn		graph.CsrUnGraph.is_cyclic	662	fn CsrUnGraph.is_cyclic<N, E>(g: CsrUnGraph<N, E>) -> bool		

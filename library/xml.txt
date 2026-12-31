@@ -2,8 +2,8 @@
 namespace		xml	2	namespace xml	XML predefined and numeric character references, plus XML text/attribute escaping.	
 fn		xml.decode_into	120	fn decode_into(src: [u8], mut out: std.bytes.Bytes)	Append `src` with XML predefined entities and valid numeric character references decoded. Unknown names, malformed references and invalid numeric scalars stay verbatim; no external entity is ever loaded. Invalid UTF-8 is preserved in `out`.	pkg/xml/xml_tests.blood:209
 fn		xml.decode	133	fn decode(src: [u8]) -> str	`src` decoded to an owned UTF-8 string. Valid UTF-8 is exact; invalid UTF-8 becomes U+FFFD deterministically (one replacement per maximal ill-formed subsequence).	pkg/xml/xml_tests.blood:1122
-fn		xml.escape_text	360	fn escape_text(mut out: std.bytes.Bytes, s: str)	Append `s` escaped for XML text: `& < >` and CR only; quotes stay literal, and invalid XML 1.0 control bytes plus `U+FFFE`/`U+FFFF` are dropped.	pkg/xml/xml_tests.blood:211
-fn		xml.escape_attr	364	fn escape_attr(mut out: std.bytes.Bytes, s: str)	Append `s` escaped for a quoted XML attribute value: `& < > \" '`, CR, tab and LF; invalid XML 1.0 control bytes plus `U+FFFE`/`U+FFFF` are dropped.	pkg/xml/xml_tests.blood:213
+fn		xml.escape_text	307	fn escape_text(mut out: std.bytes.Bytes, s: str)	Append `s` escaped for XML text: `& < >` and CR only; quotes stay literal, and invalid XML 1.0 control bytes plus `U+FFFE`/`U+FFFF` are dropped.	pkg/xml/xml_tests.blood:211
+fn		xml.escape_attr	311	fn escape_attr(mut out: std.bytes.Bytes, s: str)	Append `s` escaped for a quoted XML attribute value: `& < > \" '`, CR, tab and LF; invalid XML 1.0 control bytes plus `U+FFFE`/`U+FFFF` are dropped.	pkg/xml/xml_tests.blood:213
 > pkg/xml/scanner/plain.blood
 namespace		xml	2	namespace xml	Plain-text SIMD scanners, comment/CDATA scanning, resume, and delimiter helpers.	
 > pkg/xml/scanner/slow.blood
@@ -40,39 +40,39 @@ struct		xml.Attributes	52	struct Attributes { .. }	Attribute iterator over a sta
 struct		xml.Options	71	struct Options { max_token_bytes: u64 = 16_777_216, max_attributes: u64 = 65_536, max_buffer_bytes: u64 = 0, reject_duplicate_attrs: bool = true }	Scanner limits and attribute checks. A single pending token (including text and markup) may not exceed `max_token_bytes`, one tag may not hold more than `max_attributes` attributes, and `Scanner.try_push` rejects chunks that would push unread bytes past `max_buffer_bytes` (`0` defaults to `2 *…	pkg/xml/xml_tests.blood:220
 fn		xml.Options.standard	80	fn Options.standard() -> Options	Default options: 16 MiB per pending token, 65,536 attributes per tag, `max_buffer_bytes = 0` (effective 32 MiB via `try_push`), and duplicate qualified attributes rejected.	pkg/xml/xml_tests.blood:330
 enum		xml.Fault	84	enum Fault { MissingName, BadName, MissingEquals, MissingQuote, BadAttribute, BadMarkup, InvalidComment, InvalidPi, UnexpectedCdataEnd, InvalidUtf8, InvalidChar }	The syntax fault behind `Error.Malformed`.	pkg/xml/scanner/plain.blood:30
-variant		xml.Fault.MissingName	85	Fault.MissingName	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:248
-variant		xml.Fault.BadName	86	Fault.BadName	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:27
-variant		xml.Fault.MissingEquals	87	Fault.MissingEquals	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:426
-variant		xml.Fault.MissingQuote	88	Fault.MissingQuote	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:445
-variant		xml.Fault.BadAttribute	89	Fault.BadAttribute	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:381
-variant		xml.Fault.BadMarkup	90	Fault.BadMarkup	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:330
+variant		xml.Fault.MissingName	85	Fault.MissingName	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:274
+variant		xml.Fault.BadName	86	Fault.BadName	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:82
+variant		xml.Fault.MissingEquals	87	Fault.MissingEquals	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:410
+variant		xml.Fault.MissingQuote	88	Fault.MissingQuote	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:421
+variant		xml.Fault.BadAttribute	89	Fault.BadAttribute	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:377
+variant		xml.Fault.BadMarkup	90	Fault.BadMarkup	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:348
 variant		xml.Fault.InvalidComment	91	Fault.InvalidComment	One of the 11 values that `Fault` can be.	pkg/xml/scanner/plain.blood:377
-variant		xml.Fault.InvalidPi	92	Fault.InvalidPi	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:27
-variant		xml.Fault.UnexpectedCdataEnd	93	Fault.UnexpectedCdataEnd	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:114
+variant		xml.Fault.InvalidPi	92	Fault.InvalidPi	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:82
+variant		xml.Fault.UnexpectedCdataEnd	93	Fault.UnexpectedCdataEnd	One of the 11 values that `Fault` can be.	pkg/xml/scanner/slow.blood:164
 variant		xml.Fault.InvalidUtf8	94	Fault.InvalidUtf8	One of the 11 values that `Fault` can be.	pkg/xml/scanner/plain.blood:40
 variant		xml.Fault.InvalidChar	95	Fault.InvalidChar	One of the 11 values that `Fault` can be.	pkg/xml/scanner/plain.blood:30
 enum		xml.Error	103	enum Error { Malformed { at: u64, fault: Fault }, Truncated { at: u64 }, TooLarge { at: u64, cap: u64 }, TooManyAttributes { at: u64, cap: u64 }, WrongState { at: u64 } }	A deterministic scanner failure. Offsets are absolute byte offsets in the fed stream.	pkg/xml/xml_tests.blood:30
 variant		xml.Error.Malformed	104	Error.Malformed { at: u64, fault: Fault }	One of the 5 values that `Error` can be.	pkg/xml/scanner/plain.blood:30
 variant		xml.Error.Truncated	105	Error.Truncated { at: u64 }	One of the 5 values that `Error` can be.	pkg/xml/scanner/plain.blood:347
 variant		xml.Error.TooLarge	106	Error.TooLarge { at: u64, cap: u64 }	One of the 5 values that `Error` can be.	pkg/xml/scanner/plain.blood:7
-variant		xml.Error.TooManyAttributes	107	Error.TooManyAttributes { at: u64, cap: u64 }	One of the 5 values that `Error` can be.	pkg/xml/scanner/slow.blood:384
+variant		xml.Error.TooManyAttributes	107	Error.TooManyAttributes { at: u64, cap: u64 }	One of the 5 values that `Error` can be.	pkg/xml/scanner/slow.blood:380
 variant		xml.Error.WrongState	108	Error.WrongState { at: u64 }	One of the 5 values that `Error` can be.	pkg/xml/scanner/utf8_fast.blood:7
 enum		xml.Step	114	enum Step { Token { token: Token }, NeedMore, Eof }	One pull from `Scanner.next`. `NeedMore` asks for another `push` or `finish`; `Eof` is the clean end after `finish` at a token boundary.	pkg/xml/xml_tests.blood:207
 variant		xml.Step.Token	115	Step.Token { token: Token }	One of the 3 values that `Step` can be.	
 variant		xml.Step.NeedMore	116	Step.NeedMore	One of the 3 values that `Step` can be.	
 variant		xml.Step.Eof	117	Step.Eof	One of the 3 values that `Step` can be.	
-fn		xml.Token.qualified	454	fn Token.qualified(t: Token, buf: [u8]) -> [u8]	The token's qualified name bytes (tag name, PI target or declaration keyword), or empty.	
-fn		xml.Token.local	460	fn Token.local(t: Token, buf: [u8]) -> [u8]	The token name after its last colon, or the whole name when unprefixed.	
-fn		xml.Token.prefix	466	fn Token.prefix(t: Token, buf: [u8]) -> [u8]	The token name before its last colon, or empty when unprefixed.	
-fn		xml.Token.named	472	fn Token.named(t: Token, buf: [u8], name: str) -> bool	Whether the token's local name equals `name` byte for byte.	
-fn		xml.Token.content	478	fn Token.content(t: Token, buf: [u8]) -> [u8]	The token's inner payload bytes; see `Token.body_start`.	
-fn		xml.Token.attrs	484	fn Token.attrs(t: Token, buf: [u8]) -> Attributes	Iterate the attributes of a start or empty tag; other kinds answer an empty iterator.	
-fn		xml.Attributes.next	586	fn Attributes.next(mut a: Attributes, buf: [u8]) -> Option<Attribute>	Parse the next attribute from a validated tag. Returns `None` at the tag terminator.	
-fn		xml.Token.attr	758	fn Token.attr(t: Token, buf: [u8], name: str) -> Option<Attribute>	The first attribute of `t` whose local name equals `name`.	
-fn		xml.Token.attr_qualified	764	fn Token.attr_qualified(t: Token, buf: [u8], qualified: str) -> Option<Attribute>	The first attribute of `t` whose qualified name equals `qualified`.	
-fn		xml.Attribute.qualified	770	fn Attribute.qualified(a: Attribute, buf: [u8]) -> [u8]	The attribute's qualified name bytes.	
-fn		xml.Attribute.local	776	fn Attribute.local(a: Attribute, buf: [u8]) -> [u8]	The attribute name after its last colon, or the whole name when unprefixed.	
-fn		xml.Attribute.prefix	782	fn Attribute.prefix(a: Attribute, buf: [u8]) -> [u8]	The attribute name before its last colon, or empty when unprefixed.	
-fn		xml.Attribute.named	788	fn Attribute.named(a: Attribute, buf: [u8], name: str) -> bool	Whether the attribute's local name equals `name` byte for byte.	
-fn		xml.Attribute.raw_value	794	fn Attribute.raw_value(a: Attribute, buf: [u8]) -> [u8]	The attribute value bytes as written, with entities still encoded.	
-fn		xml.Attribute.value	799	fn Attribute.value(a: Attribute, buf: [u8]) -> str	The attribute value with XML entities decoded.	
+fn		xml.Token.qualified	346	fn Token.qualified(t: Token, buf: [u8]) -> [u8]	The token's qualified name bytes (tag name, PI target or declaration keyword), or empty.	
+fn		xml.Token.local	352	fn Token.local(t: Token, buf: [u8]) -> [u8]	The token name after its last colon, or the whole name when unprefixed.	
+fn		xml.Token.prefix	358	fn Token.prefix(t: Token, buf: [u8]) -> [u8]	The token name before its last colon, or empty when unprefixed.	
+fn		xml.Token.named	364	fn Token.named(t: Token, buf: [u8], name: str) -> bool	Whether the token's local name equals `name` byte for byte.	
+fn		xml.Token.content	370	fn Token.content(t: Token, buf: [u8]) -> [u8]	The token's inner payload bytes; see `Token.body_start`.	
+fn		xml.Token.attrs	376	fn Token.attrs(t: Token, buf: [u8]) -> Attributes	Iterate the attributes of a start or empty tag; other kinds answer an empty iterator.	
+fn		xml.Attributes.next	478	fn Attributes.next(mut a: Attributes, buf: [u8]) -> Option<Attribute>	Parse the next attribute from a validated tag. Returns `None` at the tag terminator.	
+fn		xml.Token.attr	650	fn Token.attr(t: Token, buf: [u8], name: str) -> Option<Attribute>	The first attribute of `t` whose local name equals `name`.	
+fn		xml.Token.attr_qualified	656	fn Token.attr_qualified(t: Token, buf: [u8], qualified: str) -> Option<Attribute>	The first attribute of `t` whose qualified name equals `qualified`.	
+fn		xml.Attribute.qualified	662	fn Attribute.qualified(a: Attribute, buf: [u8]) -> [u8]	The attribute's qualified name bytes.	
+fn		xml.Attribute.local	668	fn Attribute.local(a: Attribute, buf: [u8]) -> [u8]	The attribute name after its last colon, or the whole name when unprefixed.	
+fn		xml.Attribute.prefix	674	fn Attribute.prefix(a: Attribute, buf: [u8]) -> [u8]	The attribute name before its last colon, or empty when unprefixed.	
+fn		xml.Attribute.named	680	fn Attribute.named(a: Attribute, buf: [u8], name: str) -> bool	Whether the attribute's local name equals `name` byte for byte.	
+fn		xml.Attribute.raw_value	686	fn Attribute.raw_value(a: Attribute, buf: [u8]) -> [u8]	The attribute value bytes as written, with entities still encoded.	
+fn		xml.Attribute.value	691	fn Attribute.value(a: Attribute, buf: [u8]) -> str	The attribute value with XML entities decoded.	

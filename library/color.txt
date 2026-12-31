@@ -8,7 +8,7 @@ fn		color.Rgb.with_alpha	42	fn Rgb.with_alpha(c: Rgb, a: f32) -> Rgba	Attach a l
 fn		color.Rgb.from_srgb_u8	46	fn Rgb.from_srgb_u8(r: u8, g: u8, b: u8) -> Rgb	Decode three sRGB `0..=255` bytes into linear sRGB `Rgb`.	pkg/color/color_tests.blood:69
 fn		color.Rgb.to_srgb_u8	53	fn Rgb.to_srgb_u8(c: Rgb) -> [u8; 3]	Encode linear sRGB `Rgb` into three sRGB `0..=255` bytes, clamping outside `[0.0, 1.0]` and mapping non-finite channels to `0`.	
 fn		color.Rgb.relative_luminance	67	fn Rgb.relative_luminance(c: Rgb) -> f64	WCAG 2.1 relative luminance of linear sRGB `c` in `[0.0, 1.0]`, using the normative `0.2126 / 0.7152 / 0.0722` weights (distinct from `Primaries.to_xyz`'s full-precision Y row). Non-finite channels (`NaN`, `+/-Inf`) become `0.0` via `Rgb.clean`, and finite channels clamp to `[0.0, 1.0]`.	
-fn		color.contrast_ratio	78	fn contrast_ratio(a: Rgb, b: Rgb) -> f64	WCAG 2.1 contrast ratio `(L1 + 0.05) / (L2 + 0.05)` between two linear sRGB colors, symmetric in `[1.0, 21.0]`. Uses `Rgb.relative_luminance`, so non-finite channels become `0.0` and finite channels clamp to `[0.0, 1.0]`.	pkg/color/color_tests.blood:668
+fn		color.contrast_ratio	78	fn contrast_ratio(a: Rgb, b: Rgb) -> f64	WCAG 2.1 contrast ratio `(L1 + 0.05) / (L2 + 0.05)` between two linear sRGB colors, symmetric in `[1.0, 21.0]`. Uses `Rgb.relative_luminance`, so non-finite channels become `0.0` and finite channels clamp to `[0.0, 1.0]`.	pkg/color/color_tests.blood:745
 fn		color.Rgba.new	88	fn Rgba.new(r: f32, g: f32, b: f32, a: f32) -> Rgba	Construct an `Rgba` from linear `f32` channels.	pkg/color/color_tests.blood:74
 fn		color.Rgba.clear	92	fn Rgba.clear() -> Rgba	Transparent black (`0, 0, 0, 0`).	pkg/color/color_tests.blood:88
 fn		color.Rgba.rgb	96	fn Rgba.rgb(c: Rgba) -> Rgb	Drop the alpha channel, returning the `Rgb` triplet unchanged.	
@@ -42,25 +42,25 @@ struct		color.Perceptual	185	struct Perceptual { hue_deg: f32 = 0.0, saturation:
 fn		color.Perceptual.apply	194	fn Perceptual.apply(p: Perceptual, rgb: Rgb) -> Rgb	Apply the perceptual adjustment to linear Rec.709 `rgb`.	
 > pkg/color/cube.blood
 namespace		color	5	namespace color	Adobe `.cube` text to a validated, red-fastest array of packed RGB triples. No filesystem, no per-line list or temporary table. One 1D or 3D table per file. Parse once; sample in `O(1)`.	
-enum		color.Interpolation	9	enum Interpolation { Trilinear, Tetrahedral }	3D lookup interpolation kernel used by `CubeLut.sample`.	pkg/color/color_tests.blood:308
-variant		color.Interpolation.Trilinear	9	Interpolation.Trilinear	One of the 2 values that `Interpolation` can be.	pkg/color/color_tests.blood:308
-variant		color.Interpolation.Tetrahedral	9	Interpolation.Tetrahedral	One of the 2 values that `Interpolation` can be.	pkg/color/color_tests.blood:309
-enum		color.CubeIssue	13	enum CubeIssue { MissingSize, InvalidSize, DuplicateHeader, LateHeader, UnknownHeader, InvalidTitle, ColumnCount, InvalidNumber, InvalidDomain, TooFewRows, TooManyRows }	Why `CubeLut.parse` or `CubeLut.parse_3d` rejected a `.cube` payload.	pkg/color/color_tests.blood:351
-variant		color.CubeIssue.MissingSize	14	CubeIssue.MissingSize	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:370
-variant		color.CubeIssue.InvalidSize	15	CubeIssue.InvalidSize	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:381
-variant		color.CubeIssue.DuplicateHeader	16	CubeIssue.DuplicateHeader	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:376
-variant		color.CubeIssue.LateHeader	17	CubeIssue.LateHeader	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:380
-variant		color.CubeIssue.UnknownHeader	18	CubeIssue.UnknownHeader	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:372
-variant		color.CubeIssue.InvalidTitle	19	CubeIssue.InvalidTitle	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:373
-variant		color.CubeIssue.ColumnCount	20	CubeIssue.ColumnCount	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:444
-variant		color.CubeIssue.InvalidNumber	21	CubeIssue.InvalidNumber	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:446
-variant		color.CubeIssue.InvalidDomain	22	CubeIssue.InvalidDomain	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:387
-variant		color.CubeIssue.TooFewRows	23	CubeIssue.TooFewRows	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:441
-variant		color.CubeIssue.TooManyRows	24	CubeIssue.TooManyRows	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:443
-struct		color.CubeError	29	struct CubeError { line: u64, kind: CubeIssue }	Physical line, one-based. A truncated file reports the first missing line.	pkg/color/color_tests.blood:356
-struct		color.CubeLut	32	struct CubeLut { .. }	Validated 1D or 3D Adobe `.cube` lookup table stored in red-fastest order.	pkg/color/color_tests.blood:305
-fn		color.CubeLut.parse	246	fn CubeLut.parse(source: str) -> CubeLut fails { CubeError }	Parse a single-table 1D or 3D `.cube` string.	pkg/color/color_tests.blood:305
-fn		color.CubeLut.parse_3d	252	fn CubeLut.parse_3d(source: str, max_side: u64) -> (u64, Rgb, Rgb, Vec<Rgb>) fails { CubeError }	Bound the side before reserving any rows. Hand off the validated 3D grid in file order (red fastest), without copying its samples or exposing mutable `CubeLut` internals.	pkg/color/color_tests.blood:321
+enum		color.Interpolation	9	enum Interpolation { Trilinear, Tetrahedral }	3D lookup interpolation kernel used by `CubeLut.sample`.	pkg/color/color_tests.blood:385
+variant		color.Interpolation.Trilinear	9	Interpolation.Trilinear	One of the 2 values that `Interpolation` can be.	pkg/color/color_tests.blood:385
+variant		color.Interpolation.Tetrahedral	9	Interpolation.Tetrahedral	One of the 2 values that `Interpolation` can be.	pkg/color/color_tests.blood:386
+enum		color.CubeIssue	13	enum CubeIssue { MissingSize, InvalidSize, DuplicateHeader, LateHeader, UnknownHeader, InvalidTitle, ColumnCount, InvalidNumber, InvalidDomain, TooFewRows, TooManyRows }	Why `CubeLut.parse` or `CubeLut.parse_3d` rejected a `.cube` payload.	pkg/color/color_tests.blood:428
+variant		color.CubeIssue.MissingSize	14	CubeIssue.MissingSize	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:447
+variant		color.CubeIssue.InvalidSize	15	CubeIssue.InvalidSize	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:458
+variant		color.CubeIssue.DuplicateHeader	16	CubeIssue.DuplicateHeader	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:453
+variant		color.CubeIssue.LateHeader	17	CubeIssue.LateHeader	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:457
+variant		color.CubeIssue.UnknownHeader	18	CubeIssue.UnknownHeader	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:449
+variant		color.CubeIssue.InvalidTitle	19	CubeIssue.InvalidTitle	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:450
+variant		color.CubeIssue.ColumnCount	20	CubeIssue.ColumnCount	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:521
+variant		color.CubeIssue.InvalidNumber	21	CubeIssue.InvalidNumber	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:523
+variant		color.CubeIssue.InvalidDomain	22	CubeIssue.InvalidDomain	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:464
+variant		color.CubeIssue.TooFewRows	23	CubeIssue.TooFewRows	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:518
+variant		color.CubeIssue.TooManyRows	24	CubeIssue.TooManyRows	One of the 11 values that `CubeIssue` can be.	pkg/color/color_tests.blood:520
+struct		color.CubeError	29	struct CubeError { line: u64, kind: CubeIssue }	Physical line, one-based. A truncated file reports the first missing line.	pkg/color/color_tests.blood:433
+struct		color.CubeLut	32	struct CubeLut { .. }	Validated 1D or 3D Adobe `.cube` lookup table stored in red-fastest order.	pkg/color/color_tests.blood:382
+fn		color.CubeLut.parse	246	fn CubeLut.parse(source: str) -> CubeLut fails { CubeError }	Parse a single-table 1D or 3D `.cube` string.	pkg/color/color_tests.blood:382
+fn		color.CubeLut.parse_3d	252	fn CubeLut.parse_3d(source: str, max_side: u64) -> (u64, Rgb, Rgb, Vec<Rgb>) fails { CubeError }	Bound the side before reserving any rows. Hand off the validated 3D grid in file order (red fastest), without copying its samples or exposing mutable `CubeLut` internals.	pkg/color/color_tests.blood:398
 fn		color.CubeLut.sample	356	fn CubeLut.sample(lut: CubeLut, c: Rgb, mode: Interpolation) -> Rgb	Sample `lut` at `c` in `O(1)` without allocating. Inputs clamp to the LUT domain (`NaN` picks `domain_min`). A 1D table ignores `mode` and interpolates each channel independently.	
 > pkg/color/curve.blood
 namespace		color	4	namespace color	Shape-preserving piecewise cubic Hermite curves in linear light. Compile knots once, then sample in `O(log n)` without allocations. Tangent extensions keep an identity curve an identity outside `[0, 1]`. Negative values, nonuniform spacing, flats and changes of direction are legal.	
@@ -71,18 +71,18 @@ variant		color.CurveIssue.NonFinite	12	CurveIssue.NonFinite	One of the 3 values 
 variant		color.CurveIssue.Unordered	12	CurveIssue.Unordered	One of the 3 values that `CurveIssue` can be.	pkg/color/color_tests.blood:297
 struct		color.CurveError	16	struct CurveError { kind: CurveIssue, index: u64 }	Validation failure returned by `Curve.new`, with a zero-based knot index.	pkg/color/color_tests.blood:288
 struct		color.Curve	22	struct Curve { .. }	Compiled monotone piecewise cubic Hermite curve (Fritsch–Butland tangents).	pkg/color/color_tests.blood:260
-fn		color.Curve.new	32	fn Curve.new(points: [Knot]) -> Curve fails { CurveError }	Compile at least two finite knots with strictly increasing `x`. Errors use zero-based indices.	pkg/color/color_tests.blood:260
-fn		color.Curve.sample	93	fn Curve.sample(curve: Curve, value: f32) -> f32	Evaluate `curve` at `value` in `O(log n)` without allocating. Non-finite inputs sample `0.0`.	
-fn		color.Curve.apply	135	fn Curve.apply(curve: Curve, c: Rgb) -> Rgb	Apply `curve` independently to all three channels of `c`.	
+fn		color.Curve.new	53	fn Curve.new(points: [Knot]) -> Curve fails { CurveError }	Compile at least two finite knots with strictly increasing `x`. Errors use zero-based indices.	pkg/color/color_tests.blood:260
+fn		color.Curve.sample	151	fn Curve.sample(curve: Curve, value: f32) -> f32	Evaluate `curve` at `value` in `O(log n)` without allocating. Non-finite inputs sample `0.0`.	
+fn		color.Curve.apply	201	fn Curve.apply(curve: Curve, c: Rgb) -> Rgb	Apply `curve` independently to all three channels of `c`.	
 > pkg/color/parse.blood
 namespace		color	6	namespace color	Composable, zero-allocation CSS/SVG/OKLCH text color parsers over borrowed byte slices (`caps: []`, zero `unsafe`).	
-fn		color.parse_hex	162	fn parse_hex(bytes: [u8]) -> Option<u32>	Parse a CSS/SVG hex color (`#rgb`, `#rgba`, `#rrggbb`, or `#rrggbbaa`) into packed gamma-encoded sRGB `0xRRGGBBAA`. Rejects surrounding whitespace and any other length.	pkg/color/parse_tests.blood:6
-fn		color.parse_rgb	202	fn parse_rgb(bytes: [u8]) -> Option<u32>	Parse a CSS `rgb(...)` or `rgba(...)` function (ASCII case-insensitive) into packed gamma-encoded sRGB `0xRRGGBBAA`.	pkg/color/parse_tests.blood:7
-fn		color.parse_rgb_strict	234	fn parse_rgb_strict(bytes: [u8]) -> Option<Rgba>	Parse strict legacy `rgb(r, g, b)` or `rgba(r, g, b, a)` (ASCII case-insensitive) into straight linear sRGB `Rgba`, preserving unquantized `f32` alpha.	pkg/color/parse_tests.blood:8
-fn		color.to_srgb_u8_f64	266	fn to_srgb_u8_f64(linear: f64) -> u8	Encode a linear `f64` channel to an sRGB `0..=255` byte via `Transfer.Srgb`, clamping finite values to `[0.0, 1.0]` and mapping non-finite values (`NaN`, `±inf`) to `0`.	pkg/color/parse_tests.blood:117
-fn		color.parse_oklch	293	fn parse_oklch(bytes: [u8]) -> Option<u32>	Parse CSS `oklch(L C H [/ A])` (ASCII case-insensitive) into packed gamma-encoded sRGB `0xRRGGBBAA`.	pkg/color/parse_tests.blood:10
-fn		color.lookup_named	331	fn lookup_named(bytes: [u8]) -> Option<u32>	Look up one of the 148 standard SVG 1.1 / CSS Color 4 named colors (ASCII case-insensitive, excluding `transparent`) and return packed opaque `0xRRGGBBFF`. Does not trim whitespace.	pkg/color/parse_tests.blood:9
-const		color.NAMED_NAMES	350	const NAMED_NAMES: [str; 148]	All 148 standard SVG 1.1 / CSS Color 4 named colors in strictly ascending ASCII lowercase order (excluding `transparent`).	pkg/color/parse_tests.blood:72
+fn		color.parse_hex	168	fn parse_hex(bytes: [u8]) -> Option<u32>	Parse a CSS/SVG hex color (`#rgb`, `#rgba`, `#rrggbb`, or `#rrggbbaa`) into packed gamma-encoded sRGB `0xRRGGBBAA`. Rejects surrounding whitespace and any other length.	pkg/color/parse_tests.blood:6
+fn		color.parse_rgb	208	fn parse_rgb(bytes: [u8]) -> Option<u32>	Parse a CSS `rgb(...)` or `rgba(...)` function (ASCII case-insensitive) into packed gamma-encoded sRGB `0xRRGGBBAA`.	pkg/color/parse_tests.blood:7
+fn		color.parse_rgb_strict	240	fn parse_rgb_strict(bytes: [u8]) -> Option<Rgba>	Parse strict legacy `rgb(r, g, b)` or `rgba(r, g, b, a)` (ASCII case-insensitive) into straight linear sRGB `Rgba`, preserving unquantized `f32` alpha.	pkg/color/parse_tests.blood:8
+fn		color.to_srgb_u8_f64	272	fn to_srgb_u8_f64(linear: f64) -> u8	Encode a linear `f64` channel to an sRGB `0..=255` byte via `Transfer.Srgb`, clamping finite values to `[0.0, 1.0]` and mapping non-finite values (`NaN`, `±inf`) to `0`.	pkg/color/parse_tests.blood:118
+fn		color.parse_oklch	290	fn parse_oklch(bytes: [u8]) -> Option<u32>	Parse CSS `oklch(L C H [/ A])` (ASCII case-insensitive) into packed gamma-encoded sRGB `0xRRGGBBAA`.	pkg/color/parse_tests.blood:10
+fn		color.lookup_named	328	fn lookup_named(bytes: [u8]) -> Option<u32>	Look up one of the 148 standard SVG 1.1 / CSS Color 4 named colors (ASCII case-insensitive, excluding `transparent`) and return packed opaque `0xRRGGBBFF`. Does not trim whitespace.	pkg/color/parse_tests.blood:9
+const		color.NAMED_NAMES	347	const NAMED_NAMES: [str; 148]	All 148 standard SVG 1.1 / CSS Color 4 named colors in strictly ascending ASCII lowercase order (excluding `transparent`).	pkg/color/parse_tests.blood:73
 > pkg/color/primaries.blood
 namespace		color	4	namespace color	Change the basis of linear RGB, without gamut clipping. Construct a matrix once per space pair (or white-balance setting), then call `apply` per pixel. Matrices are row-major and act on column vectors. The XYZ reference white has `Y = 1`.	
 enum		color.Primaries	8	enum Primaries { Rec709, Srgb, DisplayP3, Rec2020, AcesAP0, AcesAP1 }	RGB primary chromaticities paired with their native reference white (D65 or ACES D60).	pkg/color/color_tests.blood:115

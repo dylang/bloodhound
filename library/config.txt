@@ -6,22 +6,22 @@ op		config.Value.from_config	19	fn from_config(raw: str, key: str, origin: Origi
 trait		config.Config	89	trait Config	Typed configuration decoder derived via `@derive(config.Config)`. A trait: types that have it provide `from_snapshot`.	pkg/config/derive_config_tests.blood:5
 op		config.Config.from_snapshot	92	fn from_snapshot(snapshot: Snapshot) -> Self from {} fails { Error }	Decodes `Self` from an immutable configuration snapshot, collecting every missing and invalid field issue in struct declaration order into one `Error`. Part of the `Config` trait.	
 fn		config.derive_config	417	fn derive_config(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused }	Compile-time deriver for `@derive(config.Config)`.	pkg/config/derive_config_tests.blood:635
-> pkg/config/dotenv.blood
+> pkg/config/dotenv/lib.blood
 namespace		config.dotenv	5	namespace config.dotenv	Pure, deterministic `.env` parser with exact 1-based `line:col` provenance, all-errors-at-once accumulation, and zero secret echo in parse errors.	
-struct		config.dotenv.Entry	11	struct Entry { key: str, value: str, line: u64, col: u64 }	One parsed `.env` assignment with the 1-based `line:col` where its key starts.	pkg/config/config_tests.blood:56
-fn		config.dotenv.parse	743	fn parse(text: str, label: str) -> Vec<Entry> fails { config.Error }	Parses `.env` text tagged with `label`, preserving duplicate keys in source order.	pkg/config/config_tests.blood:7
+struct		config.dotenv.Entry	11	struct Entry { key: str, value: str, line: u64, col: u64 }	One parsed `.env` assignment with the 1-based `line:col` where its key starts.	pkg/config/config_tests.blood:55
+fn		config.dotenv.parse	743	fn parse(text: str, label: str) -> Vec<Entry> fails { config.Error }	Parses `.env` text tagged with `label`, preserving duplicate keys in source order.	pkg/config/config_tests.blood:9
 > pkg/config/error.blood
 namespace		config	2	namespace config	Accumulated, secret-safe configuration errors.	
-enum		config.IssueKind	6	enum IssueKind { Missing, InvalidValue, InvalidSyntax, UnknownKey, DuplicateKey }	Category of a single configuration parsing or validation issue.	pkg/config/config_tests.blood:137
+enum		config.IssueKind	6	enum IssueKind { Missing, InvalidValue, InvalidSyntax, UnknownKey, DuplicateKey }	Category of a single configuration parsing or validation issue.	pkg/config/config_tests.blood:133
 variant		config.IssueKind.Missing	7	IssueKind.Missing	One of the 5 values that `IssueKind` can be.	pkg/config/derive_config_tests.blood:198
 variant		config.IssueKind.InvalidValue	8	IssueKind.InvalidValue	One of the 5 values that `IssueKind` can be.	pkg/config/derive_config_tests.blood:80
-variant		config.IssueKind.InvalidSyntax	9	IssueKind.InvalidSyntax	One of the 5 values that `IssueKind` can be.	pkg/config/config_tests.blood:137
+variant		config.IssueKind.InvalidSyntax	9	IssueKind.InvalidSyntax	One of the 5 values that `IssueKind` can be.	pkg/config/config_tests.blood:133
 variant		config.IssueKind.UnknownKey	10	IssueKind.UnknownKey	One of the 5 values that `IssueKind` can be.	pkg/config/derive_config_tests.blood:218
 variant		config.IssueKind.DuplicateKey	11	IssueKind.DuplicateKey	One of the 5 values that `IssueKind` can be.	pkg/config/derive_config_tests.blood:219
-struct		config.Issue	19	struct Issue { key: str, kind: IssueKind, message: str, origin: Option<Origin>, secret: bool }	One configuration problem paired with its optional provenance.	pkg/config/config_tests.blood:454
-fn		config.Issue.invalid_value	29	fn Issue.invalid_value(key: str, expected: str, raw: str, move origin: Option<Origin>, secret: bool) -> Issue	Builds an `InvalidValue` issue. When `secret` is `true`, `raw` is omitted entirely and replaced with `<REDACTED>` so sensitive values never enter error text.	pkg/config/config_tests.blood:454
-struct		config.Error	57	struct Error { issues: Vec<Issue> }	Every issue collected during a parse or decode pass so callers see all failures at once.	pkg/config/config_tests.blood:5
-fn		config.Error.new	62	fn Error.new() -> Error	Creates an empty `Error`.	pkg/config/config_tests.blood:448
+struct		config.Issue	19	struct Issue { key: str, kind: IssueKind, message: str, origin: Option<Origin>, secret: bool }	One configuration problem paired with its optional provenance.	pkg/config/config_tests.blood:369
+fn		config.Issue.invalid_value	29	fn Issue.invalid_value(key: str, expected: str, raw: str, move origin: Option<Origin>, secret: bool) -> Issue	Builds an `InvalidValue` issue. When `secret` is `true`, `raw` is omitted entirely and replaced with `<REDACTED>` so sensitive values never enter error text.	pkg/config/config_tests.blood:369
+struct		config.Error	57	struct Error { issues: Vec<Issue> }	Every issue collected during a parse or decode pass so callers see all failures at once.	pkg/config/config_tests.blood:8
+fn		config.Error.new	62	fn Error.new() -> Error	Creates an empty `Error`.	pkg/config/config_tests.blood:363
 fn		config.Error.push	67	fn Error.push(mut err: Error, move issue: Issue)	Appends one `Issue` to `err`.	
 fn		config.Error.len	72	fn Error.len(err: Error) -> u64	Number of accumulated issues in `err`.	
 fn		config.Error.is_empty	77	fn Error.is_empty(err: Error) -> bool	Whether `err` holds zero issues.	
@@ -38,10 +38,10 @@ fn		config.internal.apply_opt	126	fn apply_opt<T>(mut slot: T, move v: Option<T>
 namespace		config	7	namespace config	Capability-scoped configuration loading (`std.sys.Fs` and `std.sys.Env`), an accumulating layered `Loader`, and secret-safe typed decoding helpers on `Snapshot`.	
 fn		config.load_env_prefixed	144	fn load_env_prefixed(prefix: str, keys: [str]) -> Snapshot needs { std.sys.Env }	Reads each logical key in `keys` from `std.sys.Env` by looking up `prefix + key`, storing present values under `key` (exact case, matching `config.dotenv` and `Snapshot`) with provenance recording the full environment variable name.	pkg/config/loader_tests.blood:128
 fn		config.load_env_keys	152	fn load_env_keys(keys: [str]) -> Snapshot needs { std.sys.Env }	Reads each environment variable named in `keys` from `std.sys.Env` via `load_env_prefixed` with an empty prefix.	pkg/config/loader_tests.blood:116
-fn		config.parse_dotenv_config	158	fn parse_dotenv_config(text: str, label: str) -> Snapshot fails { Error }	Parses `.env` text tagged with `label` into an immutable `Snapshot`. Later entries win when a key is repeated, retaining the winning entry's provenance.	pkg/config/config_tests.blood:472
+fn		config.parse_dotenv_config	158	fn parse_dotenv_config(text: str, label: str) -> Snapshot fails { Error }	Parses `.env` text tagged with `label` into an immutable `Snapshot`. Later entries win when a key is repeated, retaining the winning entry's provenance.	pkg/config/config_tests.blood:387
 fn		config.load_dotenv_file	175	fn load_dotenv_file(path: str, optional: bool = false) -> Snapshot needs { std.sys.Fs } fails { Error }	Reads and parses a `.env` file at `path` via `std.sys.Fs.read_text` and `parse_dotenv_config`, tagging every entry and diagnostic with `path`.	pkg/config/loader_tests.blood:16
-struct		config.Loader	190	struct Loader { .. }	Accumulating, layered configuration builder.	pkg/config/config_tests.blood:631
-fn		config.Loader.new	196	fn Loader.new() -> Loader	Creates an empty `Loader` with no sources and no recorded errors.	pkg/config/config_tests.blood:631
+struct		config.Loader	190	struct Loader { .. }	Accumulating, layered configuration builder.	pkg/config/config_tests.blood:540
+fn		config.Loader.new	196	fn Loader.new() -> Loader	Creates an empty `Loader` with no sources and no recorded errors.	pkg/config/config_tests.blood:540
 fn		config.Loader.with_defaults	205	fn Loader.with_defaults(move loader: Loader, move pairs: Vec<(str, str)>) -> Loader	Merges `pairs` as entries tagged with `Origin.Default` (`Origin.default_val`), returning the updated loader.	
 fn		config.Loader.with_snapshot	219	fn Loader.with_snapshot(move loader: Loader, move snap: Snapshot) -> Loader	Merges a pre-built `Snapshot` as the next higher-precedence layer, returning the updated loader.	
 fn		config.Loader.with_dotenv_file	242	fn Loader.with_dotenv_file(move loader: Loader, path: str, optional: bool = false) -> Loader needs { std.sys.Fs }	Loads a `.env` file like `load_dotenv_file` and merges it, or appends its issues on failure, returning the updated loader. When `optional` is `true` and the file is absent, nothing is merged.	
@@ -56,38 +56,38 @@ fn		config.Snapshot.decode	339	fn Snapshot.decode<C: Config>(s: Snapshot) -> C f
 fn		config.Loader.decode	344	fn Loader.decode<C: Config>(move loader: Loader) -> C from {} fails { Error }	Finishes `loader` and decodes the merged `Snapshot` into `C` via `Config`.	
 fn		config.Snapshot.get	353	fn Snapshot.get<T: Value>(s: Snapshot, key: str) -> Option<T> from {} fails { Error }	Decodes `key` as `T` via `Value`, returning `None` when absent and failing with a redacted `InvalidValue` `Error` when present but invalid.	
 fn		config.Snapshot.require	371	fn Snapshot.require<T: Value>(s: Snapshot, key: str) -> T from {} fails { Error }	Decodes `key` as a required `T` via `Value`, failing `Missing` when absent or `InvalidValue` when present but invalid.	
-fn		config.parse_bool	383	fn parse_bool(raw: str) -> Option<bool>	Parses a boolean string ASCII case-insensitively with no whitespace trimming.	pkg/config/config_tests.blood:605
+fn		config.parse_bool	383	fn parse_bool(raw: str) -> Option<bool>	Parses a boolean string ASCII case-insensitively with no whitespace trimming.	pkg/config/config_tests.blood:514
 > pkg/config/origin.blood
 namespace		config	2	namespace config	Provenance metadata recording where a configuration value or syntax diagnostic came from.	
-struct		config.Location	6	struct Location { .. }	Opaque, strictly positive (1-based) source line and column.	pkg/config/config_tests.blood:47
-fn		config.Location.new	13	fn Location.new(line: u64, col: u64) -> Option<Location>	Returns `Some` when both `line` and `col` are `>= 1`, or `None` when either is zero.	pkg/config/config_tests.blood:47
+struct		config.Location	6	struct Location { .. }	Opaque, strictly positive (1-based) source line and column.	pkg/config/config_tests.blood:46
+fn		config.Location.new	13	fn Location.new(line: u64, col: u64) -> Option<Location>	Returns `Some` when both `line` and `col` are `>= 1`, or `None` when either is zero.	pkg/config/config_tests.blood:46
 fn		config.Location.line	22	fn Location.line(loc: Location) -> u64	1-based line number.	
 fn		config.Location.col	26	fn Location.col(loc: Location) -> u64	1-based column number.	
-enum		config.Origin	32	enum Origin { Default { key: str }, File { label: str, key: str, location: Option<Location> }, DotEnv { label: str, key: str, location: Option<Location> }, Env { name: str }, Cli { name: str }, Inline { label: str, key: str } }	Tagged provenance for one configuration entry or diagnostic. Each variant carries only the metadata that actually applies to its source; `Location` is optional and never fabricated as `0:0`.	pkg/config/config_tests.blood:42
+enum		config.Origin	32	enum Origin { Default { key: str }, File { label: str, key: str, location: Option<Location> }, DotEnv { label: str, key: str, location: Option<Location> }, Env { name: str }, Cli { name: str }, Inline { label: str, key: str } }	Tagged provenance for one configuration entry or diagnostic. Each variant carries only the metadata that actually applies to its source; `Location` is optional and never fabricated as `0:0`.	pkg/config/config_tests.blood:41
 variant		config.Origin.Default	33	Origin.Default { key: str }	One of the 6 values that `Origin` can be.	
 variant		config.Origin.File	34	Origin.File { label: str, key: str, location: Option<Location> }	One of the 6 values that `Origin` can be.	pkg/config/toml_source_tests.blood:30
-variant		config.Origin.DotEnv	35	Origin.DotEnv { label: str, key: str, location: Option<Location> }	One of the 6 values that `Origin` can be.	pkg/config/config_tests.blood:570
+variant		config.Origin.DotEnv	35	Origin.DotEnv { label: str, key: str, location: Option<Location> }	One of the 6 values that `Origin` can be.	pkg/config/config_tests.blood:479
 variant		config.Origin.Env	36	Origin.Env { name: str }	One of the 6 values that `Origin` can be.	
 variant		config.Origin.Cli	37	Origin.Cli { name: str }	One of the 6 values that `Origin` can be.	
 variant		config.Origin.Inline	38	Origin.Inline { label: str, key: str }	One of the 6 values that `Origin` can be.	
-fn		config.Origin.default_val	42	fn Origin.default_val(key: str) -> Origin	Provenance for a built-in default value of `key`.	pkg/config/config_tests.blood:42
-fn		config.Origin.file	47	fn Origin.file(label: str, key: str, location: Option<Location>) -> Origin	Provenance for `key` (or a keyless file-level diagnostic) read from structured file `label`.	pkg/config/config_tests.blood:50
-fn		config.Origin.dotenv	52	fn Origin.dotenv(label: str, key: str, location: Option<Location>) -> Origin	Provenance for `key` (or a keyless syntax/I/O diagnostic) from `.env` input `label`.	pkg/config/config_tests.blood:47
-fn		config.Origin.env	57	fn Origin.env(name: str) -> Origin	Provenance for process environment variable `name` (physical variable name).	pkg/config/config_tests.blood:43
-fn		config.Origin.cli	62	fn Origin.cli(name: str) -> Origin	Provenance for command-line flag or argument `name`.	pkg/config/config_tests.blood:44
-fn		config.Origin.inline	67	fn Origin.inline(label: str, key: str) -> Origin	Provenance for an inline `(key, value)` entry tagged with source `label`.	pkg/config/config_tests.blood:45
+fn		config.Origin.default_val	42	fn Origin.default_val(key: str) -> Origin	Provenance for a built-in default value of `key`.	pkg/config/config_tests.blood:41
+fn		config.Origin.file	47	fn Origin.file(label: str, key: str, location: Option<Location>) -> Origin	Provenance for `key` (or a keyless file-level diagnostic) read from structured file `label`.	pkg/config/config_tests.blood:49
+fn		config.Origin.dotenv	52	fn Origin.dotenv(label: str, key: str, location: Option<Location>) -> Origin	Provenance for `key` (or a keyless syntax/I/O diagnostic) from `.env` input `label`.	pkg/config/config_tests.blood:46
+fn		config.Origin.env	57	fn Origin.env(name: str) -> Origin	Provenance for process environment variable `name` (physical variable name).	pkg/config/config_tests.blood:42
+fn		config.Origin.cli	62	fn Origin.cli(name: str) -> Origin	Provenance for command-line flag or argument `name`.	pkg/config/config_tests.blood:43
+fn		config.Origin.inline	67	fn Origin.inline(label: str, key: str) -> Origin	Provenance for an inline `(key, value)` entry tagged with source `label`.	pkg/config/config_tests.blood:44
 > pkg/config/snapshot.blood
 namespace		config	6	namespace config	Immutable, ordered configuration snapshot mapping each logical key to its raw string value and winning `Origin`.	
-struct		config.Snapshot	20	struct Snapshot { Stamped>, .. }	Insertion-ordered, immutable map from logical configuration key to raw value and `Origin`.	pkg/config/config_tests.blood:466
-fn		config.Snapshot.new	29	fn Snapshot.new() -> Snapshot	Creates an empty `Snapshot` with no heap allocations.	pkg/config/config_tests.blood:466
+struct		config.Snapshot	20	struct Snapshot { Stamped>, .. }	Insertion-ordered, immutable map from logical configuration key to raw value and `Origin`.	pkg/config/config_tests.blood:381
+fn		config.Snapshot.new	29	fn Snapshot.new() -> Snapshot	Creates an empty `Snapshot` with no heap allocations.	pkg/config/config_tests.blood:381
 fn		config.Snapshot.contains	45	fn Snapshot.contains(s: Snapshot, key: str) -> bool	Whether `s` holds an entry for `key`.	
 fn		config.Snapshot.get_str	51	fn Snapshot.get_str(s: Snapshot, key: str) -> Option<view str>	Borrows the raw value string stored under `key`, or `None` when absent.	
 fn		config.Snapshot.origin	60	fn Snapshot.origin(s: Snapshot, key: str) -> Option<view Origin>	Borrows the winning `Origin` stored under `key`, or `None` when absent.	
-fn		config.Snapshot.from_pairs	69	fn Snapshot.from_pairs(move pairs: Vec<(str, str)>, label: str) -> Snapshot	Builds a `Snapshot` from `(key, value)` pairs tagged with `Origin.Inline` and `label`. When a key appears more than once, the later entry wins while keeping its first position.	pkg/config/config_tests.blood:481
-fn		config.Snapshot.merge	204	fn Snapshot.merge(move low: Snapshot, move high: Snapshot) -> Snapshot	Merges `low` and `high` by moving entries; `high` wins on conflicting keys and retains its winning `Origin`.	pkg/config/config_tests.blood:482
+fn		config.Snapshot.from_pairs	69	fn Snapshot.from_pairs(move pairs: Vec<(str, str)>, label: str) -> Snapshot	Builds a `Snapshot` from `(key, value)` pairs tagged with `Origin.Inline` and `label`. When a key appears more than once, the later entry wins while keeping its first position.	pkg/config/config_tests.blood:396
+fn		config.Snapshot.merge	204	fn Snapshot.merge(move low: Snapshot, move high: Snapshot) -> Snapshot	Merges `low` and `high` by moving entries; `high` wins on conflicting keys and retains its winning `Origin`.	pkg/config/config_tests.blood:397
 fn		config.Snapshot.len	214	fn Snapshot.len(s: Snapshot) -> u64	Number of distinct keys stored in `s`.	
 fn		config.Snapshot.is_empty	221	fn Snapshot.is_empty(s: Snapshot) -> bool	Whether `s` holds zero entries. A zero-entry snapshot parsed from TOML with an empty array can still clear earlier indexed entries when merged (and compares unequal to `Snapshot.new`).	
 > pkg/config/toml_source.blood
 namespace		config	21	namespace config	TOML configuration source flattening into `Snapshot`, reusing `pkg/toml`.	
-fn		config.parse_toml_config	218	fn parse_toml_config(text: str, source_name: str) -> Snapshot fails { Error }	Parses TOML `text` tagged with `source_name` and flattens it into an ordered `Snapshot` using deterministic depth-first pre-order traversal over `toml.Value`'s insertion-ordered tables.	pkg/config/config_tests.blood:628
+fn		config.parse_toml_config	218	fn parse_toml_config(text: str, source_name: str) -> Snapshot fails { Error }	Parses TOML `text` tagged with `source_name` and flattens it into an ordered `Snapshot` using deterministic depth-first pre-order traversal over `toml.Value`'s insertion-ordered tables.	pkg/config/config_tests.blood:537
 fn		config.load_toml_file	231	fn load_toml_file(path: str, optional: bool = false) -> Snapshot needs { std.sys.Fs } fails { Error }	Reads and parses a TOML file at `path` via `std.sys.Fs.read_text` and `parse_toml_config`, tagging every entry and diagnostic with `path` and `Origin.File`.	pkg/config/toml_source_tests.blood:16

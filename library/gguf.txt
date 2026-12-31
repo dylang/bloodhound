@@ -2,14 +2,14 @@
 namespace		gguf	12	namespace gguf	Pure-Blood, zero-copy GGUF v2/v3 header, KV metadata, and tensor-table validator (`caps: []`, zero `unsafe`, zero FFI).	
 const		gguf.MAGIC_LE	15	const MAGIC_LE: u32 = 0x4655_4747	Little-endian 4-byte file magic `"GGUF"`.	pkg/gguf/gguf_tests.blood:11
 const		gguf.DEFAULT_ALIGNMENT	17	const DEFAULT_ALIGNMENT: u64 = 32	Default byte alignment for the tensor data section and tensor offsets.	pkg/gguf/gguf_tests.blood:174
-const		gguf.MAX_ALIGNMENT	19	const MAX_ALIGNMENT: u64 = 65_536	Maximum accepted `general.alignment` value (must also be a power of two).	pkg/gguf/gguf_tests.blood:1372
-const		gguf.MAX_TENSORS	21	const MAX_TENSORS: u64 = 262_144	Maximum accepted tensor count in a single GGUF file.	pkg/gguf/gguf_tests.blood:860
-const		gguf.MAX_KV	23	const MAX_KV: u64 = 262_144	Maximum accepted KV metadata entry count in a single GGUF file.	pkg/gguf/gguf_tests.blood:1237
+const		gguf.MAX_ALIGNMENT	19	const MAX_ALIGNMENT: u64 = 65_536	Maximum accepted `general.alignment` value (must also be a power of two).	pkg/gguf/gguf_tests.blood:1362
+const		gguf.MAX_TENSORS	21	const MAX_TENSORS: u64 = 262_144	Maximum accepted tensor count in a single GGUF file.	pkg/gguf/gguf_tests.blood:850
+const		gguf.MAX_KV	23	const MAX_KV: u64 = 262_144	Maximum accepted KV metadata entry count in a single GGUF file.	pkg/gguf/gguf_tests.blood:1227
 const		gguf.MAX_ARRAY_DEPTH	25	const MAX_ARRAY_DEPTH: u32 = 4	Maximum accepted array nesting depth when skipping KV values.	
-const		gguf.MAX_ARRAY_LEN	27	const MAX_ARRAY_LEN: u64 = 16_777_216	Maximum accepted element count in a single KV array.	pkg/gguf/gguf_tests.blood:537
+const		gguf.MAX_ARRAY_LEN	27	const MAX_ARRAY_LEN: u64 = 16_777_216	Maximum accepted element count in a single KV array.	pkg/gguf/gguf_tests.blood:532
 const		gguf.MAX_STR_LEN	29	const MAX_STR_LEN: u64 = 16_777_216	Maximum accepted byte length of a generic KV string value.	pkg/gguf/gguf_kv.blood:282
-const		gguf.MAX_KEY_LEN	31	const MAX_KEY_LEN: u64 = 65_536	Maximum accepted byte length of a KV key string.	pkg/gguf/gguf_tests.blood:1217
-const		gguf.MAX_TENSOR_NAME_LEN	33	const MAX_TENSOR_NAME_LEN: u64 = 512	Maximum accepted byte length of a tensor name in `inspect`.	pkg/gguf/gguf_tests.blood:1340
+const		gguf.MAX_KEY_LEN	31	const MAX_KEY_LEN: u64 = 65_536	Maximum accepted byte length of a KV key string.	pkg/gguf/gguf_tests.blood:1207
+const		gguf.MAX_TENSOR_NAME_LEN	33	const MAX_TENSOR_NAME_LEN: u64 = 512	Maximum accepted byte length of a tensor name in `inspect`.	pkg/gguf/gguf_tests.blood:1330
 const		gguf.STRICT_MAX_TENSOR_NAME_LEN	35	const STRICT_MAX_TENSOR_NAME_LEN: u64 = 63	Maximum accepted byte length of a tensor name in `inspect_strict` (`GGML_MAX_NAME - 1`).	
 const		gguf.MAX_DIMS	37	const MAX_DIMS: u32 = 4	Maximum accepted tensor rank (`n_dimensions`).	pkg/gguf/gguf_tests.blood:256
 const		gguf.MAX_GGML_TYPE	39	const MAX_GGML_TYPE: u32 = 43	Highest supported `ggml_type` numeric tag.	
@@ -28,7 +28,7 @@ variant		gguf.ValueType.Uint8	72	ValueType.Uint8	One of the 13 values that `Valu
 variant		gguf.ValueType.Int8	73	ValueType.Int8	One of the 13 values that `ValueType` can be.	
 variant		gguf.ValueType.Uint16	74	ValueType.Uint16	One of the 13 values that `ValueType` can be.	
 variant		gguf.ValueType.Int16	75	ValueType.Int16	One of the 13 values that `ValueType` can be.	
-variant		gguf.ValueType.Uint32	76	ValueType.Uint32	One of the 13 values that `ValueType` can be.	pkg/gguf/gguf_tests.blood:539
+variant		gguf.ValueType.Uint32	76	ValueType.Uint32	One of the 13 values that `ValueType` can be.	pkg/gguf/gguf_tests.blood:534
 variant		gguf.ValueType.Int32	77	ValueType.Int32	One of the 13 values that `ValueType` can be.	
 variant		gguf.ValueType.Float32	78	ValueType.Float32	One of the 13 values that `ValueType` can be.	pkg/gguf/gguf_tests.blood:39
 variant		gguf.ValueType.Bool	79	ValueType.Bool	One of the 13 values that `ValueType` can be.	pkg/gguf/gguf_tests.blood:341
@@ -40,13 +40,13 @@ variant		gguf.ValueType.Float64	84	ValueType.Float64	One of the 13 values that `
 fn		gguf.ValueType.from_u32	88	fn ValueType.from_u32(tag: u32) -> Option<ValueType>	Decodes a raw little-endian `gguf_type` wire tag, or `None` for unknown tags.	pkg/gguf/gguf_tests.blood:401
 fn		gguf.ValueType.to_u32	108	fn ValueType.to_u32(ty: ValueType) -> u32	Encodes `ty` back to its `gguf_type` wire tag (`0..=12`).	
 fn		gguf.ValueType.scalar_size	127	fn ValueType.scalar_size(ty: ValueType) -> u64	Fixed wire width in bytes for scalar value types, or `0` for `String` and `Array`.	
-struct		gguf.Span	139	struct Span { offset: u64, len: u64 }	Half-open byte span `[offset, offset + len)` indexing into a caller-supplied GGUF buffer.	pkg/gguf/gguf_tests.blood:576
+struct		gguf.Span	139	struct Span { offset: u64, len: u64 }	Half-open byte span `[offset, offset + len)` indexing into a caller-supplied GGUF buffer.	pkg/gguf/gguf_tests.blood:571
 fn		gguf.Span.slice	145	fn Span.slice(sp: Span, buf: [u8]) -> Option<[u8]>	Borrows `buf[sp.offset .. sp.offset + sp.len]`, or returns `None` if out of bounds.	
 fn		gguf.Span.to_str	153	fn Span.to_str(sp: Span, buf: [u8]) -> Option<str>	Decodes `sp` inside `buf` as an owned UTF-8 `str`, or returns `None` if out of bounds or invalid UTF-8.	
 struct		gguf.BlockLayout	163	struct BlockLayout { elements: u64, bytes: u64 }	Quantization or element block geometry `(elements, bytes)` for a `ggml_type`.	pkg/gguf/gguf_tests.blood:406
-struct		gguf.Info	170	struct Info { status: Status, version: u32, file_type: Option<u32>, tensors_checked: u32, tensor_count: u64, kv_count: u64, kv_parsed: u64, alignment: u64, tensor_table_offset: u64, header_end: u64, data_offset: u64, arch: Option<Span>, name: Option<Span> }	Zero-copy summary of an inspected GGUF header (`arch` and `name` index directly into `buf`).	pkg/gguf/gguf_tests.blood:880
+struct		gguf.Info	170	struct Info { status: Status, version: u32, file_type: Option<u32>, tensors_checked: u32, tensor_count: u64, kv_count: u64, kv_parsed: u64, alignment: u64, tensor_table_offset: u64, header_end: u64, data_offset: u64, arch: Option<Span>, name: Option<Span> }	Zero-copy summary of an inspected GGUF header (`arch` and `name` index directly into `buf`).	pkg/gguf/gguf_tests.blood:870
 fn		gguf.Info.is_ok	187	fn Info.is_ok(info: Info) -> bool	True iff `info.status` is `Status.Ok`.	
-struct		gguf.TensorInfo	198	struct TensorInfo { name: Span, n_dims: u32, elem_type: u32, dims: [u64; 4], offset: u64, byte_len: u64 }	Decoded descriptor for a single GGUF tensor (`name` indexes directly into the source buffer).	pkg/gguf/gguf_tests.blood:1387
+struct		gguf.TensorInfo	198	struct TensorInfo { name: Span, n_dims: u32, elem_type: u32, dims: [u64; 4], offset: u64, byte_len: u64 }	Decoded descriptor for a single GGUF tensor (`name` indexes directly into the source buffer).	pkg/gguf/gguf_tests.blood:1377
 struct		gguf.TensorIter	213	struct TensorIter { .. }	Zero-allocation forward cursor over a GGUF file's tensor descriptors.	pkg/gguf/gguf_tests.blood:485
 fn		gguf.block_layout	463	fn block_layout(ggml_type: u32) -> Option<BlockLayout>	Returns the on-disk block geometry for `ggml_type` from `ggml.h` / `ggml-common.h`, or `None` for retired and unknown types. Every returned layout has `elements >= 1` and `bytes >= 1`.	pkg/gguf/gguf_tests.blood:116
 fn		gguf.inspect	765	fn inspect(buf: [u8], file_size: u64) -> Info	Validates a GGUF v2/v3 buffer (full file or leading header prefix) with zero heap allocations.	pkg/gguf/gguf_tests.blood:96
@@ -54,7 +54,7 @@ fn		gguf.inspect_strict	805	fn inspect_strict(buf: [u8], file_size: u64) -> Info
 fn		gguf.TensorIter.new	861	fn TensorIter.new(info: Info) -> TensorIter	Creates a `TensorIter` positioned at `info.tensor_table_offset`.	pkg/gguf/gguf_tests.blood:485
 fn		gguf.TensorIter.remaining	875	fn TensorIter.remaining(it: TensorIter) -> u64	Returns how many tensor descriptors remain unread (drops to `0` on exhaustion or error).	
 fn		gguf.TensorIter.next	883	fn TensorIter.next(mut it: TensorIter, buf: [u8]) -> Option<TensorInfo>	Decodes and returns the next tensor descriptor from `buf`, advancing `it`.	
-fn		gguf.find_tensor_bytes	908	fn find_tensor_bytes(buf: [u8], info: Info, name: [u8]) -> Option<TensorInfo>	Locates the first tensor descriptor whose exact name bytes equal `name` without allocating.	pkg/gguf/gguf_tests.blood:904
+fn		gguf.find_tensor_bytes	908	fn find_tensor_bytes(buf: [u8], info: Info, name: [u8]) -> Option<TensorInfo>	Locates the first tensor descriptor whose exact name bytes equal `name` without allocating.	pkg/gguf/gguf_tests.blood:894
 fn		gguf.find_tensor	922	fn find_tensor(buf: [u8], info: Info, name: str) -> Option<TensorInfo>	Locates the first tensor descriptor whose exact UTF-8 name equals `name` without allocating.	pkg/gguf/gguf_tests.blood:489
 fn		gguf.tensor_data_span	931	fn tensor_data_span(info: Info, t: TensorInfo) -> Option<Span>	Returns the absolute byte `Span` of tensor `t`'s raw payload inside the GGUF file buffer, or `None` if `info.status != Status.Ok` or `info.data_offset + t.offset + t.byte_len` overflows `u64`.	pkg/gguf/gguf_tests.blood:487
 > pkg/gguf/gguf_kv.blood

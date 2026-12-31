@@ -1,9 +1,9 @@
 > pkg/ffv1/config.blood
 namespace		ffv1	1	namespace ffv1		
-fn		ffv1.configuration	177	fn configuration() -> Vec<u8>	Return the configuration record for all packets written by `encode` (2×2 YUV 4:2:0, CRC).	pkg/ffv1/config_tests.blood:85
+fn		ffv1.configuration	177	fn configuration() -> Vec<u8>	Return the configuration record for all packets written by `encode` (2×2 YUV 4:2:0, CRC).	pkg/ffv1/config_tests.blood:86
 > pkg/ffv1/ffv1.blood
 namespace		ffv1	2	namespace ffv1	FFV1 version 3 packets. Geometry and the configuration record come from the container.	
-enum		ffv1.Error	5	enum Error { Truncated, Malformed, ChecksumMismatch, Unsupported, InvalidSize, InvalidBuffer }		pkg/ffv1/config_tests.blood:27
+enum		ffv1.Error	5	enum Error { Truncated, Malformed, ChecksumMismatch, Unsupported, InvalidSize, InvalidBuffer }		pkg/ffv1/config_tests.blood:28
 variant		ffv1.Error.Truncated	6	Error.Truncated	One of the 6 values that `Error` can be.	
 variant		ffv1.Error.Malformed	7	Error.Malformed	One of the 6 values that `Error` can be.	pkg/ffv1/interop_tests.blood:34
 variant		ffv1.Error.ChecksumMismatch	8	Error.ChecksumMismatch	One of the 6 values that `Error` can be.	
@@ -51,11 +51,11 @@ variant		ffv1.PixelFormat.Rgb12le	58	PixelFormat.Rgb12le	One of the 40 values th
 variant		ffv1.PixelFormat.Rgba12le	59	PixelFormat.Rgba12le	One of the 40 values that `PixelFormat` can be.	
 variant		ffv1.PixelFormat.Rgb16le	60	PixelFormat.Rgb16le	One of the 40 values that `PixelFormat` can be.	
 variant		ffv1.PixelFormat.Rgba16le	61	PixelFormat.Rgba16le	One of the 40 values that `PixelFormat` can be.	
-struct		ffv1.Size	65	struct Size { width: u64, height: u64 }		pkg/ffv1/config_tests.blood:118
+struct		ffv1.Size	65	struct Size { width: u64, height: u64 }		pkg/ffv1/config_tests.blood:4
 fn		ffv1.Size.frame_bytes	72	fn Size.frame_bytes(s: Size, format: PixelFormat) -> u64 fails { Error }	Validate dimensions (`16..=4,096`, aligned to any chroma subsampling of `format`) and return the total packed byte length (planar or interleaved RGB/RGBA).	
 fn		ffv1.Size.byte_len	92	fn Size.byte_len(s: Size) -> u64 fails { Error }	Packed planar 8-bit Y, Cb, Cr (YUV 4:2:0), with each chroma plane half as wide and half as high. Width and height must be even values from 16 through 4,096.	
-struct		ffv1.Decoder	99	struct Decoder { .. }	FFV1 version 3 frame decoder. On `intra = 1` streams every packet is decoded statelessly; on `intra = 0` streams per-slice entropy-coder states are retained across non-keyframe packets and reset on each keyframe or `reset()`.	pkg/ffv1/config_tests.blood:119
-fn		ffv1.Decoder.new	113	fn Decoder.new(size: Size, record: [u8]) -> Decoder fails { Error }		pkg/ffv1/config_tests.blood:119
+struct		ffv1.Decoder	99	struct Decoder { .. }	FFV1 version 3 frame decoder. On `intra = 1` streams every packet is decoded statelessly; on `intra = 0` streams per-slice entropy-coder states are retained across non-keyframe packets and reset on each keyframe or `reset()`.	pkg/ffv1/config_tests.blood:120
+fn		ffv1.Decoder.new	113	fn Decoder.new(size: Size, record: [u8]) -> Decoder fails { Error }		pkg/ffv1/config_tests.blood:120
 fn		ffv1.Decoder.format	138	fn Decoder.format(d: Decoder) -> PixelFormat	Pixel layout declared by the stream's configuration record.	
 fn		ffv1.Decoder.frame_bytes	143	fn Decoder.frame_bytes(d: Decoder) -> u64	Exact decoded byte length required for each frame of this stream.	
 fn		ffv1.Decoder.reset	149	fn Decoder.reset(mut d: Decoder)	Drop retained per-slice entropy-coder state (e.g. before seeking on an `intra = 0` stream). The next packet on an `intra = 0` stream must be a keyframe.	
@@ -71,7 +71,7 @@ fn		ffv1.Encoder.next_is_keyframe	322	fn Encoder.next_is_keyframe(e: Encoder) ->
 fn		ffv1.Encoder.reset	328	fn Encoder.reset(mut e: Encoder)	Force the next encoded frame on a stateful (`gop != 1`) stream to be a fresh keyframe, resetting all per-slice range-coder states. No-op when `gop == 1`.	
 fn		ffv1.Encoder.encode_into	339	fn Encoder.encode_into(mut e: Encoder, pixels: [u8], mut packet: Vec<u8>) fails { Error }	Encode one frame into `packet`, reusing its capacity. `packet` is cleared on entry and on error. A wrong `pixels.len()` fails with `Error.InvalidBuffer` without altering retained GOP state.	
 fn		ffv1.Encoder.encode	377	fn Encoder.encode(mut e: Encoder, pixels: [u8]) -> Vec<u8> fails { Error }	Encode one frame into a new byte buffer.	
-fn		ffv1.encode	385	fn encode(size: Size, yuv420p: [u8]) -> Vec<u8> fails { Error }	Write one 2×2 CRC-protected YUV 4:2:0 keyframe. Keep `configuration()` separate.	pkg/ffv1/config_tests.blood:121
+fn		ffv1.encode	385	fn encode(size: Size, yuv420p: [u8]) -> Vec<u8> fails { Error }	Write one 2×2 CRC-protected YUV 4:2:0 keyframe. Keep `configuration()` separate.	pkg/ffv1/config_tests.blood:122
 > pkg/ffv1/geometry.blood
 namespace		ffv1	1	namespace ffv1		
 > pkg/ffv1/golomb.blood

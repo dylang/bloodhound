@@ -22,6 +22,8 @@ pkg/cbor
 pkg/color
 pkg/config
 pkg/core
+pkg/crypto
+pkg/crypto/openssl
 pkg/csv
 pkg/decimal
 pkg/diff
@@ -47,7 +49,6 @@ pkg/kmeans
 pkg/kv
 pkg/kzg
 pkg/log
-pkg/log/otlp
 pkg/lua
 pkg/lz4
 pkg/materials
@@ -63,6 +64,8 @@ pkg/msgpack
 pkg/noise
 pkg/objc
 pkg/otel
+pkg/otel/grpc
+pkg/otel/http
 pkg/parquet
 pkg/pdf
 pkg/pg
@@ -92,6 +95,7 @@ pkg/time
 pkg/timeline
 pkg/tls
 pkg/tls/io
+pkg/tls/openssl
 pkg/toml
 pkg/tree_sitter
 pkg/trie
@@ -102,8 +106,6 @@ pkg/ui/authority
 pkg/ui/desktop
 pkg/ui/doc
 pkg/ui/handoff
-pkg/ui/inbox
-pkg/ui/inbox/darwin
 pkg/ui/render_plan
 pkg/ui/terminal
 pkg/ui/tokens

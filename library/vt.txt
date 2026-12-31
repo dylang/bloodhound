@@ -1,17 +1,17 @@
 > pkg/vt/cell.blood
 namespace		vt	17	namespace vt	Packed 8-byte terminal cell (`Cell`), 16-byte row metadata (`RowMeta`), typed cell content views, and sealed row identity wrappers.	
 const		vt.CELL_PAYLOAD_MASK	19	const CELL_PAYLOAD_MASK: u64 = 0x00FF_FFFFu64		
-const		vt.CELL_SCALAR_MASK	20	const CELL_SCALAR_MASK: u64 = 0x001F_FFFFu64		pkg/vt/feed.blood:1487
+const		vt.CELL_SCALAR_MASK	20	const CELL_SCALAR_MASK: u64 = 0x001F_FFFFu64		pkg/vt/feed.blood:1377
 const		vt.CELL_TAG_SHIFT	21	const CELL_TAG_SHIFT: u64 = 24u64		pkg/vt/format_html_tests.blood:105
-const		vt.CELL_TAG_MASK	22	const CELL_TAG_MASK: u64 = 3u64		pkg/vt/feed.blood:1484
-const		vt.CELL_WIDTH_SHIFT	23	const CELL_WIDTH_SHIFT: u64 = 26u64		pkg/vt/feed.blood:1480
-const		vt.CELL_WIDTH_MASK	24	const CELL_WIDTH_MASK: u64 = 3u64		pkg/vt/feed.blood:1480
+const		vt.CELL_TAG_MASK	22	const CELL_TAG_MASK: u64 = 3u64		pkg/vt/feed.blood:1374
+const		vt.CELL_WIDTH_SHIFT	23	const CELL_WIDTH_SHIFT: u64 = 26u64		pkg/vt/feed.blood:1370
+const		vt.CELL_WIDTH_MASK	24	const CELL_WIDTH_MASK: u64 = 3u64		pkg/vt/feed.blood:1370
 const		vt.CELL_HYPERLINK_BIT	25	const CELL_HYPERLINK_BIT: u64 = 1u64 << 28u64		pkg/vt/compress_tests.blood:862
-const		vt.CELL_PROTECTED_BIT	26	const CELL_PROTECTED_BIT: u64 = 1u64 << 29u64		pkg/vt/format.blood:900
-const		vt.CELL_SEMANTIC_SHIFT	27	const CELL_SEMANTIC_SHIFT: u64 = 30u64		pkg/vt/screen.blood:307
+const		vt.CELL_PROTECTED_BIT	26	const CELL_PROTECTED_BIT: u64 = 1u64 << 29u64		pkg/vt/format.blood:898
+const		vt.CELL_SEMANTIC_SHIFT	27	const CELL_SEMANTIC_SHIFT: u64 = 30u64		pkg/vt/screen.blood:318
 const		vt.CELL_SEMANTIC_MASK	28	const CELL_SEMANTIC_MASK: u64 = 3u64		
-const		vt.CELL_STYLE_SHIFT	29	const CELL_STYLE_SHIFT: u64 = 32u64		pkg/vt/format.blood:898
-const		vt.CELL_STYLE_MASK	30	const CELL_STYLE_MASK: u64 = 0xFFFFu64		pkg/vt/format.blood:898
+const		vt.CELL_STYLE_SHIFT	29	const CELL_STYLE_SHIFT: u64 = 32u64		pkg/vt/format.blood:896
+const		vt.CELL_STYLE_MASK	30	const CELL_STYLE_MASK: u64 = 0xFFFFu64		pkg/vt/format.blood:896
 const		vt.TAG_CODEPOINT	35	const TAG_CODEPOINT: u64 = 0u64		pkg/vt/oracle_golden_tests.blood:130
 const		vt.TAG_GRAPHEME	36	const TAG_GRAPHEME: u64 = 1u64		pkg/vt/format_html_tests.blood:105
 const		vt.TAG_BG_PALETTE	37	const TAG_BG_PALETTE: u64 = 2u64		pkg/vt/vt_tests.blood:190
@@ -21,17 +21,17 @@ const		vt.WIDE_PRIMARY	41	const WIDE_PRIMARY: u64 = 1u64		pkg/vt/bidi_tests.bloo
 const		vt.WIDE_TAIL	42	const WIDE_TAIL: u64 = 2u64		pkg/vt/bidi_tests.blood:179
 const		vt.WIDE_HEAD	43	const WIDE_HEAD: u64 = 3u64		pkg/vt/bidi_tests.blood:649
 enum		vt.ContentTag	47	enum ContentTag { Codepoint, Grapheme, BgPalette, BgRgb }	Discriminant for the payload lane of a `Cell`.	pkg/vt/format_tests.blood:132
-variant		vt.ContentTag.Codepoint	48	ContentTag.Codepoint	One of the 4 values that `ContentTag` can be.	pkg/vt/ops_m2_tests.blood:1624
+variant		vt.ContentTag.Codepoint	48	ContentTag.Codepoint	One of the 4 values that `ContentTag` can be.	pkg/vt/ops_m2_tests.blood:1645
 variant		vt.ContentTag.Grapheme	49	ContentTag.Grapheme	One of the 4 values that `ContentTag` can be.	pkg/vt/format_tests.blood:132
 variant		vt.ContentTag.BgPalette	50	ContentTag.BgPalette	One of the 4 values that `ContentTag` can be.	pkg/vt/format_tests.blood:149
 variant		vt.ContentTag.BgRgb	51	ContentTag.BgRgb	One of the 4 values that `ContentTag` can be.	pkg/vt/format_tests.blood:150
-enum		vt.CellContent	56	enum CellContent { Empty, Scalar(u32), Grapheme(u32), BgPalette(u8), BgRgb { r: u8, g: u8, b: u8 } }	Typed decoded payload of a `Cell`.	pkg/vt/vt_tests.blood:1332
-variant		vt.CellContent.Empty	57	CellContent.Empty	One of the 5 values that `CellContent` can be.	pkg/vt/vt_tests.blood:1332
-variant		vt.CellContent.Scalar	58	CellContent.Scalar(u32)	One of the 5 values that `CellContent` can be.	pkg/vt/vt_tests.blood:1333
-variant		vt.CellContent.Grapheme	59	CellContent.Grapheme(u32)	One of the 5 values that `CellContent` can be.	pkg/vt/vt_tests.blood:1334
-variant		vt.CellContent.BgPalette	60	CellContent.BgPalette(u8)	One of the 5 values that `CellContent` can be.	pkg/vt/vt_tests.blood:1335
-variant		vt.CellContent.BgRgb	61	CellContent.BgRgb { r: u8, g: u8, b: u8 }	One of the 5 values that `CellContent` can be.	pkg/vt/vt_tests.blood:1336
-enum		vt.CellWidth	66	enum CellWidth { Narrow, Wide, WideTail, WideHead }	Column span kind stored in each cell.	pkg/vt/format_tests.blood:130
+enum		vt.CellContent	56	enum CellContent { Empty, Scalar(u32), Grapheme(u32), BgPalette(u8), BgRgb { r: u8, g: u8, b: u8 } }	Typed decoded payload of a `Cell`.	pkg/vt/vt_tests.blood:1376
+variant		vt.CellContent.Empty	57	CellContent.Empty	One of the 5 values that `CellContent` can be.	pkg/vt/vt_tests.blood:1376
+variant		vt.CellContent.Scalar	58	CellContent.Scalar(u32)	One of the 5 values that `CellContent` can be.	pkg/vt/vt_tests.blood:1377
+variant		vt.CellContent.Grapheme	59	CellContent.Grapheme(u32)	One of the 5 values that `CellContent` can be.	pkg/vt/vt_tests.blood:1378
+variant		vt.CellContent.BgPalette	60	CellContent.BgPalette(u8)	One of the 5 values that `CellContent` can be.	pkg/vt/vt_tests.blood:1379
+variant		vt.CellContent.BgRgb	61	CellContent.BgRgb { r: u8, g: u8, b: u8 }	One of the 5 values that `CellContent` can be.	pkg/vt/vt_tests.blood:1380
+enum		vt.CellWidth	66	enum CellWidth { Narrow, Wide, WideTail, WideHead }	Column span kind stored in each cell.	pkg/vt/decsca_tests.blood:237
 variant		vt.CellWidth.Narrow	67	CellWidth.Narrow	One of the 4 values that `CellWidth` can be.	pkg/vt/format_tests.blood:254
 variant		vt.CellWidth.Wide	68	CellWidth.Wide	One of the 4 values that `CellWidth` can be.	pkg/vt/format_tests.blood:130
 variant		vt.CellWidth.WideTail	69	CellWidth.WideTail	One of the 4 values that `CellWidth` can be.	pkg/vt/format_tests.blood:131
@@ -43,9 +43,9 @@ variant		vt.SemanticKind.Prompt	87	SemanticKind.Prompt	One of the 4 values that 
 variant		vt.SemanticKind.Input	88	SemanticKind.Input	One of the 4 values that `SemanticKind` can be.	pkg/vt/ops_m2_tests.blood:829
 variant		vt.SemanticKind.Output	89	SemanticKind.Output	One of the 4 values that `SemanticKind` can be.	pkg/vt/ops_m2_tests.blood:831
 fn		vt.SemanticKind.to_bits	93	fn SemanticKind.to_bits(k: SemanticKind) -> u64		
-struct		vt.Cell	104	struct Cell { .. }	Packed 8-byte cell. `raw == 0` is an empty cell with the default style.	pkg/vt/compress_tests.blood:2206
+struct		vt.Cell	104	struct Cell { .. }	Packed 8-byte cell. `raw == 0` is an empty cell with the default style.	pkg/vt/compress_tests.blood:2219
 fn		vt.Cell.empty	109	fn Cell.empty() -> Cell		pkg/vt/vt_tests.blood:172
-fn		vt.Cell.from_raw	114	fn Cell.from_raw(raw: u64) -> Cell		pkg/vt/compress_tests.blood:2206
+fn		vt.Cell.from_raw	114	fn Cell.from_raw(raw: u64) -> Cell		pkg/vt/compress_tests.blood:2219
 fn		vt.Cell.codepoint_styled	142	fn Cell.codepoint_styled(cp: u32, width: CellWidth, style_id: u16, has_link: bool) -> Cell	Packs a codepoint cell; non-scalar values (surrogates or `> 0x10FFFF`) become `U+FFFD`.	pkg/vt/kitty_unicode_tests.blood:98
 fn		vt.Cell.grapheme_styled	147	fn Cell.grapheme_styled(idx: u32, width: CellWidth, style_id: u16, has_link: bool) -> Cell		pkg/vt/kitty_unicode_tests.blood:111
 fn		vt.Cell.bg_palette	152	fn Cell.bg_palette(idx: u8) -> Cell		pkg/vt/kitty_unicode_tests.blood:100
@@ -73,7 +73,7 @@ struct		vt.RowGen	318	struct RowGen { .. }	Wrapping per-row mutation counter pai
 fn		vt.RowGen.new	323	fn RowGen.new(raw: u32) -> RowGen		pkg/vt/perf_regress_tests.blood:466
 fn		vt.RowGen.raw	328	fn RowGen.raw(g: RowGen) -> u32		
 struct		vt.RowKey	334	struct RowKey { id: RowId, gen: RowGen }	Stable `(RowId, RowGen)` key for caching rendered row geometry and glyph runs.	pkg/vt/compress_tests.blood:180
-fn		vt.RowKey.new	340	fn RowKey.new(id: RowId, gen: RowGen) -> RowKey		pkg/vt/vt_tests.blood:1405
+fn		vt.RowKey.new	340	fn RowKey.new(id: RowId, gen: RowGen) -> RowKey		pkg/vt/vt_tests.blood:1449
 const		vt.ROW_WRAP	345	const ROW_WRAP: u16 = 1u16	Row metadata flags stored in `RowMeta.flags`.	pkg/vt/format_html_tests.blood:561
 const		vt.ROW_HAS_GRAPHEME	346	const ROW_HAS_GRAPHEME: u16 = 2u16		pkg/vt/line_size_tests.blood:78
 const		vt.ROW_HAS_HYPERLINK	347	const ROW_HAS_HYPERLINK: u16 = 4u16		pkg/vt/line_size_tests.blood:78
@@ -90,7 +90,7 @@ namespace		vt	2	namespace vt	Outbound input, mouse, paste, focus, resize, and co
 enum		vt.OptionAsAlt	6	enum OptionAsAlt { None, Left, Right, Both }	How macOS Option / Alt modifies printable keys during encoding.	pkg/vt/encode_tests.blood:16
 variant		vt.OptionAsAlt.None	7	OptionAsAlt.None	One of the 4 values that `OptionAsAlt` can be.	pkg/ui/terminal/input_tests.blood:292
 variant		vt.OptionAsAlt.Left	8	OptionAsAlt.Left	One of the 4 values that `OptionAsAlt` can be.	pkg/ui/terminal/workspace_tests.blood:196
-variant		vt.OptionAsAlt.Right	9	OptionAsAlt.Right	One of the 4 values that `OptionAsAlt` can be.	apps/bterm/main.blood:4636
+variant		vt.OptionAsAlt.Right	9	OptionAsAlt.Right	One of the 4 values that `OptionAsAlt` can be.	
 variant		vt.OptionAsAlt.Both	10	OptionAsAlt.Both	One of the 4 values that `OptionAsAlt` can be.	pkg/ui/terminal/session_tests.blood:873
 enum		vt.KeyAction	15	enum KeyAction { Press, Repeat, Release }	Physical key transition kind (used when Kitty `KITTY_EVENT_TYPES` is active).	pkg/vt/encode_tests.blood:27
 variant		vt.KeyAction.Press	16	KeyAction.Press	One of the 3 values that `KeyAction` can be.	pkg/ui/terminal/input_tests.blood:166
@@ -105,7 +105,7 @@ fn		vt.KeyMods.none	43	fn KeyMods.none() -> KeyMods		pkg/vt/encode_tests.blood:7
 fn		vt.KeyMods.with_alt_side	57	fn KeyMods.with_alt_side(m: KeyMods, side: KeySide) -> KeyMods	Return a copy of `m` with its Alt/Option side set to `side`.	
 fn		vt.KeyMods.to_kitty_bits	63	fn KeyMods.to_kitty_bits(m: KeyMods) -> u8	Encode modifiers to the Kitty keyboard protocol bitmask (0-based, before adding 1).	
 fn		vt.KeyMods.to_ui_bits	76	fn KeyMods.to_ui_bits(m: KeyMods) -> u8	Convert the four core modifiers to `ui.tokens.MOD_*` bits.	
-fn		vt.KeyMods.from_ui_bits	87	fn KeyMods.from_ui_bits(bits: u8) -> KeyMods	Construct `KeyMods` from `ui.tokens.MOD_*` bits (lock flags default to `false`).	pkg/vt/encode_tests.blood:503
+fn		vt.KeyMods.from_ui_bits	87	fn KeyMods.from_ui_bits(bits: u8) -> KeyMods	Construct `KeyMods` from `ui.tokens.MOD_*` bits (lock flags default to `false`).	pkg/vt/encode_tests.blood:529
 enum		vt.KeypadKey	101	enum KeypadKey { Digit0, Digit1, Digit2, Digit3, Digit4, Digit5, Digit6, Digit7, Digit8, Digit9, Decimal, Divide, Multiply, Subtract, Add, Enter, Equal, Separator, Left, Right, Up, Down, PageUp, PageDown, Home, End, Insert, Delete, Begin }	Numeric keypad keys (for DECPAM/DECPNM and Kitty PUA functional codes).	
 variant		vt.KeypadKey.Digit0	102	KeypadKey.Digit0	One of the 29 values that `KeypadKey` can be.	
 variant		vt.KeypadKey.Digit1	103	KeypadKey.Digit1	One of the 29 values that `KeypadKey` can be.	
@@ -161,26 +161,26 @@ variant		vt.MouseButton.Left	177	MouseButton.Left	One of the 9 values that `Mous
 variant		vt.MouseButton.Middle	178	MouseButton.Middle	One of the 9 values that `MouseButton` can be.	pkg/ui/terminal/input_tests.blood:437
 variant		vt.MouseButton.Right	179	MouseButton.Right	One of the 9 values that `MouseButton` can be.	pkg/ui/terminal/input_tests.blood:432
 variant		vt.MouseButton.None	180	MouseButton.None	One of the 9 values that `MouseButton` can be.	pkg/ui/terminal/input.blood:144
-variant		vt.MouseButton.WheelUp	181	MouseButton.WheelUp	One of the 9 values that `MouseButton` can be.	pkg/ui/terminal/session.blood:3528
-variant		vt.MouseButton.WheelDown	182	MouseButton.WheelDown	One of the 9 values that `MouseButton` can be.	pkg/ui/terminal/session.blood:3530
+variant		vt.MouseButton.WheelUp	181	MouseButton.WheelUp	One of the 9 values that `MouseButton` can be.	pkg/ui/terminal/session.blood:3781
+variant		vt.MouseButton.WheelDown	182	MouseButton.WheelDown	One of the 9 values that `MouseButton` can be.	pkg/ui/terminal/session.blood:3783
 variant		vt.MouseButton.WheelLeft	183	MouseButton.WheelLeft	One of the 9 values that `MouseButton` can be.	
 variant		vt.MouseButton.WheelRight	184	MouseButton.WheelRight	One of the 9 values that `MouseButton` can be.	
 variant		vt.MouseButton.Extra	185	MouseButton.Extra(u8)	One of the 9 values that `MouseButton` can be.	
 enum		vt.MouseAction	190	enum MouseAction { Press, Release, Move }	Mouse event transition kind.	pkg/vt/encode_tests.blood:54
-variant		vt.MouseAction.Press	191	MouseAction.Press	One of the 3 values that `MouseAction` can be.	pkg/ui/terminal/session.blood:3216
-variant		vt.MouseAction.Release	192	MouseAction.Release	One of the 3 values that `MouseAction` can be.	pkg/ui/terminal/session.blood:2935
-variant		vt.MouseAction.Move	193	MouseAction.Move	One of the 3 values that `MouseAction` can be.	pkg/ui/terminal/session.blood:3411
+variant		vt.MouseAction.Press	191	MouseAction.Press	One of the 3 values that `MouseAction` can be.	pkg/ui/terminal/session.blood:3436
+variant		vt.MouseAction.Release	192	MouseAction.Release	One of the 3 values that `MouseAction` can be.	pkg/ui/terminal/session.blood:3199
+variant		vt.MouseAction.Move	193	MouseAction.Move	One of the 3 values that `MouseAction` can be.	pkg/ui/terminal/session.blood:3653
 struct		vt.MouseEvent	198	struct MouseEvent { button: MouseButton, action: MouseAction = .Press, mods: KeyMods = KeyMods {}, col: u64, row: u64, px_x: u32 = 0u32, px_y: u32 = 0u32 }	Host pointer event (`col`/`row` are 0-based viewport cell coords; `px_x`/`px_y` are 0-based pixels).	pkg/vt/encode_tests.blood:60
-enum		vt.PasteCheck	210	enum PasteCheck { Safe, Unsafe { has_newline: bool, has_control: bool, has_bracket_end: bool } }	Safety classification for clipboard paste payloads.	pkg/vt/encode_tests.blood:286
-variant		vt.PasteCheck.Safe	211	PasteCheck.Safe	One of the 2 values that `PasteCheck` can be.	pkg/vt/encode_tests.blood:286
-variant		vt.PasteCheck.Unsafe	212	PasteCheck.Unsafe { has_newline: bool, has_control: bool, has_bracket_end: bool }	One of the 2 values that `PasteCheck` can be.	pkg/vt/encode_tests.blood:289
+enum		vt.PasteCheck	210	enum PasteCheck { Safe, Unsafe { has_newline: bool, has_control: bool, has_bracket_end: bool } }	Safety classification for clipboard paste payloads.	pkg/vt/encode_tests.blood:292
+variant		vt.PasteCheck.Safe	211	PasteCheck.Safe	One of the 2 values that `PasteCheck` can be.	pkg/vt/encode_tests.blood:292
+variant		vt.PasteCheck.Unsafe	212	PasteCheck.Unsafe { has_newline: bool, has_control: bool, has_bracket_end: bool }	One of the 2 values that `PasteCheck` can be.	pkg/vt/encode_tests.blood:295
 fn		vt.encode_key_into	216	fn encode_key_into(ev: KeyEvent, config: KeyEncodeConfig, mut out: std.bytes.Bytes)	Append encoded bytes for `ev` into `out` (appends nothing when the event is suppressed).	pkg/vt/encode_tests.blood:48
 fn		vt.encode_mouse_into	266	fn encode_mouse_into(ev: MouseEvent, modes: Modes, mut out: std.bytes.Bytes)	Append encoded mouse report bytes for `ev` into `out` according to `modes`.	pkg/vt/encode_tests.blood:66
-fn		vt.encode_paste_into	372	fn encode_paste_into(text: str, bracketed: bool, mut out: std.bytes.Bytes)	Append `text` into `out`, replacing unsafe control bytes and UTF-8 C1 controls (`U+0080..=U+009F`) with spaces, normalizing `\r\n` and `\n` to `\r` when unbracketed, and wrapping in `ESC[200~`..`ESC[201~` when `bracketed` is true.	pkg/vt/encode_tests.blood:267
-fn		vt.encode_focus_into	423	fn encode_focus_into(focused: bool, modes: Modes, mut out: std.bytes.Bytes)	Append `ESC[I` (focused) or `ESC[O` (unfocused) into `out` when `modes.focus_events` is true.	pkg/vt/encode_tests.blood:322
-fn		vt.encode_resize_report_into	435	fn encode_resize_report_into(size: GridSize, pixel_size: Option<PixelSize>, mut out: std.bytes.Bytes)	Append an in-band resize report `ESC[48;rows;cols;height_px;width_px t` into `out`.	pkg/vt/encode_tests.blood:332
-fn		vt.encode_color_scheme_report_into	454	fn encode_color_scheme_report_into(scheme: ColorScheme, mut out: std.bytes.Bytes)	Append `ESC[?997;1n` (dark) or `ESC[?997;2n` (light) into `out`.	pkg/vt/encode_tests.blood:340
-fn		vt.check_paste	462	fn check_paste(text: str) -> PasteCheck	Inspect `text` for newlines, C0/C1 control bytes, or embedded `ESC[201~` terminators.	pkg/vt/encode_tests.blood:286
+fn		vt.encode_paste_into	372	fn encode_paste_into(text: str, bracketed: bool, mut out: std.bytes.Bytes)	Append `text` into `out`, replacing unsafe control bytes and UTF-8 C1 controls (`U+0080..=U+009F`) with spaces, normalizing `\r\n` and `\n` to `\r` when unbracketed, and wrapping in `ESC[200~`..`ESC[201~` when `bracketed` is true.	pkg/vt/encode_tests.blood:273
+fn		vt.encode_focus_into	423	fn encode_focus_into(focused: bool, modes: Modes, mut out: std.bytes.Bytes)	Append `ESC[I` (focused) or `ESC[O` (unfocused) into `out` when `modes.focus_events` is true.	pkg/vt/encode_tests.blood:328
+fn		vt.encode_resize_report_into	435	fn encode_resize_report_into(size: GridSize, pixel_size: Option<PixelSize>, mut out: std.bytes.Bytes)	Append an in-band resize report `ESC[48;rows;cols;height_px;width_px t` into `out`.	pkg/vt/encode_tests.blood:338
+fn		vt.encode_color_scheme_report_into	454	fn encode_color_scheme_report_into(scheme: ColorScheme, mut out: std.bytes.Bytes)	Append `ESC[?997;1n` (dark) or `ESC[?997;2n` (light) into `out`.	pkg/vt/encode_tests.blood:346
+fn		vt.check_paste	462	fn check_paste(text: str) -> PasteCheck	Inspect `text` for newlines, C0/C1 control bytes, or embedded `ESC[201~` terminators.	pkg/vt/encode_tests.blood:292
 > pkg/vt/feed.blood
 namespace		vt	10	namespace vt	Two-speed VT byte-stream ingestion: `u8x32` SIMD printable-ASCII ground scanner plus inline fast paths for `LF`/`CR` and simple `ESC [ ... m/H/K` sequences, falling back to the exact Paul Williams VT500 + RFC 3629 UTF-8 state machine.	
 > pkg/vt/format/html.blood
@@ -195,8 +195,8 @@ fn		vt.Terminal.format_html_with	595	fn Terminal.format_html_with(t: Terminal, o
 > pkg/vt/format.blood
 namespace		vt	2	namespace vt	Serialization of terminal screen and scrollback state into VT escape sequences or plain text.	
 const		vt.DEFAULT_PERSIST_ROWS	5	const DEFAULT_PERSIST_ROWS: u64 = 2000u64	Default maximum number of scrollback rows included when persisting terminal history.	
-fn		vt.format_terminal_vt	1403	fn format_terminal_vt(t: Terminal, max_scrollback_rows: u64) -> str	Serialize up to `max_scrollback_rows` of scrollback plus the active viewport as replayable VT bytes.	pkg/vt/compress_tests.blood:818
-fn		vt.format_terminal_plain	1413	fn format_terminal_plain(t: Terminal, max_scrollback_rows: u64) -> str	Serialize up to `max_scrollback_rows` of scrollback plus the active viewport as plain UTF-8 text.	pkg/vt/terminal.blood:917
+fn		vt.format_terminal_vt	1379	fn format_terminal_vt(t: Terminal, max_scrollback_rows: u64) -> str	Serialize up to `max_scrollback_rows` of scrollback plus the active viewport as replayable VT bytes.	pkg/vt/compress_tests.blood:818
+fn		vt.format_terminal_plain	1386	fn format_terminal_plain(t: Terminal, max_scrollback_rows: u64) -> str	Serialize up to `max_scrollback_rows` of scrollback plus the active viewport as plain UTF-8 text.	pkg/vt/terminal.blood:859
 > pkg/vt/kitty/graphics.blood
 namespace		vt	8	namespace vt	Pure-Blood Kitty graphics protocol engine (`caps: []`, zero FFI, zero `unsafe`).	
 const		vt.KITTY_DEFAULT_MAX_BYTES	11	const KITTY_DEFAULT_MAX_BYTES: u64 = 64u64 * 1024u64 * 1024u64	Default maximum total pixel/frame payload bytes retained by `KittyGraphicsStore` (64 MiB).	pkg/vt/kitty_graphics_tests.blood:127
@@ -238,7 +238,7 @@ struct		vt.KittyDeleteSpec	78	struct KittyDeleteSpec { target: KittyDeleteTarget
 enum		vt.KittyComposition	85	enum KittyComposition { AlphaBlend, Overwrite }	Pixel composition mode for animation frame loading (`X=0|1` on `a=f`) and compose (`C=0|1` on `a=c`).	
 variant		vt.KittyComposition.AlphaBlend	86	KittyComposition.AlphaBlend	One of the 2 values that `KittyComposition` can be.	
 variant		vt.KittyComposition.Overwrite	87	KittyComposition.Overwrite	One of the 2 values that `KittyComposition` can be.	
-enum		vt.KittyAnimState	92	enum KittyAnimState { Stopped, Loading, Running }	Animation playback state set by `s=1|2|3` on `a=a`.	pkg/ui/terminal/kitty_media.blood:1607
+enum		vt.KittyAnimState	92	enum KittyAnimState { Stopped, Loading, Running }	Animation playback state set by `s=1|2|3` on `a=a`.	pkg/ui/terminal/kitty_media.blood:1527
 variant		vt.KittyAnimState.Stopped	93	KittyAnimState.Stopped	One of the 3 values that `KittyAnimState` can be.	
 variant		vt.KittyAnimState.Loading	94	KittyAnimState.Loading	One of the 3 values that `KittyAnimState` can be.	
 variant		vt.KittyAnimState.Running	95	KittyAnimState.Running	One of the 3 values that `KittyAnimState` can be.	
@@ -271,29 +271,29 @@ variant		vt.KittyTransferError.IoFailed	256	KittyTransferError.IoFailed	One of t
 struct		vt.KittyTransferRequest	261	struct KittyTransferRequest { medium: KittyMedium, path: str, offset: u64, size: u64, max_bytes: u64, is_query: bool }	Decoded request for an external Kitty graphics payload (`t=f`, `t=t`, or `t=s`).	pkg/ui/terminal/kitty_transfer_tests.blood:5
 struct		vt.KittyFeedStep	272	struct KittyFeedStep { consumed: u64, request: Option<KittyTransferRequest> }	Result of `Terminal.feed_until_kitty_transfer`.	pkg/vt/kitty_graphics_tests.blood:1582
 struct		vt.KittyGraphicsStore	296	struct KittyGraphicsStore { images: Vec<KittyImage>, placements: Vec<KittyPlacement>, max_bytes: u64, .. }	Bounded pure-Blood Kitty graphics store (zero heap allocations when empty). `images` are shared across primary and alternate screens in ascending insertion/replacement order so index `0` is oldest for FIFO eviction; `placements` are keyed per `alt_screen`.	pkg/vt/dcs_tests.blood:664
-fn		vt.kitty_parse_command	664	fn kitty_parse_command(raw: [u8]) -> Option<KittyCommand>	Parses a Kitty graphics APC command starting immediately after `ESC _ G`.	pkg/vt/kitty_graphics_tests.blood:138
-fn		vt.kitty_parse_png_dims	903	fn kitty_parse_png_dims(bytes: [u8]) -> Option<(u32, u32)>	Validates the 8-byte PNG signature and leading `IHDR` header, returning non-zero `(width, height)`.	pkg/vt/kitty_graphics_tests.blood:268
-fn		vt.kitty_format_reply	929	fn kitty_format_reply(r: KittyReply) -> std.bytes.Bytes	Encodes `r` as `\x1b_G[i=...][,I=...][,p=...][,r=...];(OK|CODE[:MESSAGE])\x1b\\`, returning an empty buffer when both `image_id` and `image_number` are zero.	pkg/vt/kitty_graphics_tests.blood:287
-fn		vt.KittyGraphicsStore.new	3330	fn KittyGraphicsStore.new() -> KittyGraphicsStore	Creates an empty `KittyGraphicsStore` capped at `KITTY_DEFAULT_MAX_BYTES` (zero heap allocations).	pkg/vt/kitty_graphics_tests.blood:115
-fn		vt.KittyGraphicsStore.with_limit	3335	fn KittyGraphicsStore.with_limit(max_bytes: u64) -> KittyGraphicsStore	Creates an empty `KittyGraphicsStore` capped at `max_bytes` (zero heap allocations).	pkg/vt/dcs_tests.blood:664
-fn		vt.KittyGraphicsStore.execute	3352	fn KittyGraphicsStore.execute(mut st: KittyGraphicsStore, payload: [u8], cursor_row: u32, cursor_col: u32, abs_row: u64, row_id: RowId, alt_screen: bool, grid: GridSize, pixel_size: Option<PixelSize>) -> KittyExecResult	Executes one Kitty graphics APC payload (bytes immediately after `ESC _ G`).	
-fn		vt.KittyGraphicsStore.place_rgba	3446	fn KittyGraphicsStore.place_rgba(mut st: KittyGraphicsStore, width: u32, height: u32, move rgba: Vec<u8>, cursor_col: u32, abs_row: u64, row_id: RowId, alt_screen: bool, grid: GridSize, pixel_size: Option<PixelSize>) -> KittyExecResult	Stores and places a decoded RGBA8888 image (such as a DEC Sixel bitmap) without emitting a Kitty APC reply or disturbing any in-progress chunked Kitty transmission.	
-fn		vt.KittyGraphicsStore.revision	3515	fn KittyGraphicsStore.revision(st: KittyGraphicsStore) -> u64	Monotonic revision incremented on any image, placement, or animation-frame mutation.	
-fn		vt.KittyGraphicsStore.has_pending_transmission	3521	fn KittyGraphicsStore.has_pending_transmission(st: KittyGraphicsStore) -> bool	Returns `true` when an incomplete multi-chunk (`m=1`) transmission is buffered in `st`.	
-fn		vt.KittyGraphicsStore.image_count	3527	fn KittyGraphicsStore.image_count(st: KittyGraphicsStore) -> u64	Number of currently stored images.	
-fn		vt.KittyGraphicsStore.placement_count	3533	fn KittyGraphicsStore.placement_count(st: KittyGraphicsStore) -> u64	Number of currently stored placements across both screens.	
-fn		vt.KittyGraphicsStore.used_bytes	3539	fn KittyGraphicsStore.used_bytes(st: KittyGraphicsStore) -> u64	Total payload bytes across all stored images and animation frames.	
-fn		vt.KittyGraphicsStore.get_image	3544	fn KittyGraphicsStore.get_image(st: KittyGraphicsStore, id: u32) -> Option<u64>	Returns the index in `st.images` of the image with `id`, or `.None` if absent.	
-fn		vt.KittyGraphicsStore.find_by_number	3556	fn KittyGraphicsStore.find_by_number(st: KittyGraphicsStore, num: u32) -> Option<u32>	Returns the image ID of the newest image carrying `number == num`, or `.None` if absent.	
-fn		vt.KittyGraphicsStore.placements_sorted	3567	fn KittyGraphicsStore.placements_sorted(st: KittyGraphicsStore, alt_screen: bool) -> Vec<KittyPlacement>	Returns all placements on `alt_screen` sorted by ascending `(z_index, image_id, placement_id)`.	
-fn		vt.KittyGraphicsStore.clear_screen	3591	fn KittyGraphicsStore.clear_screen(mut st: KittyGraphicsStore, alt_screen: bool)	Removes all placements belonging to `alt_screen`, preserving stored images and the other screen.	
-fn		vt.KittyGraphicsStore.clear_all	3635	fn KittyGraphicsStore.clear_all(mut st: KittyGraphicsStore)	Drops all images, placements, and pending chunk state.	
-fn		vt.KittyGraphicsStore.prune_before_abs_row	3650	fn KittyGraphicsStore.prune_before_abs_row(mut st: KittyGraphicsStore, min_abs_row: u64)	Removes primary-screen `.Absolute` placements with `abs_row < min_abs_row` and cascades removal to primary-screen `.Relative` descendants whose parent was removed, keeping virtual, surviving relative, alternate-screen placements, and stored images intact.	
-fn		vt.KittyGraphicsStore.collect_absolute_anchors	3680	fn KittyGraphicsStore.collect_absolute_anchors(st: KittyGraphicsStore, alt_screen: bool) -> Vec<(u64, u64, u32)>	Collects `(placement_idx, abs_row, col)` for every `.Absolute` placement on `alt_screen`. Allocates no heap memory when `st` holds no placements.	
-fn		vt.KittyGraphicsStore.apply_remapped_anchors	3701	fn KittyGraphicsStore.apply_remapped_anchors(mut st: KittyGraphicsStore, alt_screen: bool, placement_indices: [u64], new_abs_rows: [u64], new_row_ids: [RowId], new_cols: [u32], alive: [bool])	Applies remapped `.Absolute` anchor coordinates on `alt_screen` and removes entries with `alive[k] == false`, cascading removal to `.Relative` descendants while preserving stored images. Allocates no heap memory when `st` holds no placements or no entries are removed.	
-fn		vt.KittyGraphicsStore.remap_crop_pad	3756	fn KittyGraphicsStore.remap_crop_pad(mut st: KittyGraphicsStore, alt_screen: bool, min_abs_row: u64, max_cols: u32)	Removes `.Absolute` placements on `alt_screen` with `abs_row < min_abs_row` or `col >= max_cols`, cascading removal to `.Relative` descendants while keeping virtual, surviving relative, other-screen placements, and stored images intact.	
-fn		vt.KittyGraphicsStore.advance_frame	3796	fn KittyGraphicsStore.advance_frame(mut st: KittyGraphicsStore, image_id: u32) -> Option<u32>	Advances `current_frame` to the next non-gapless (`gap_ms > 0`) frame when `image_id` is `.Running` or `.Loading`, returning the new 1-based frame number. In `.Loading` mode, playback parks on the last frame instead of wrapping or counting a loop.	
-fn		vt.KittyGraphicsStore.advance_frame_at	3805	fn KittyGraphicsStore.advance_frame_at(mut st: KittyGraphicsStore, idx: u64) -> Option<u32>	Same as `advance_frame`, addressed directly by index into `st.images` to avoid linear lookup.	
+fn		vt.kitty_parse_command	627	fn kitty_parse_command(raw: [u8]) -> Option<KittyCommand>	Parses a Kitty graphics APC command starting immediately after `ESC _ G`.	pkg/vt/kitty_graphics_tests.blood:138
+fn		vt.kitty_parse_png_dims	830	fn kitty_parse_png_dims(bytes: [u8]) -> Option<(u32, u32)>	Validates the 8-byte PNG signature and leading `IHDR` header, returning non-zero `(width, height)`.	pkg/vt/kitty_graphics_tests.blood:268
+fn		vt.kitty_format_reply	843	fn kitty_format_reply(r: KittyReply) -> std.bytes.Bytes	Encodes `r` as `\x1b_G[i=...][,I=...][,p=...][,r=...];(OK|CODE[:MESSAGE])\x1b\\`, returning an empty buffer when both `image_id` and `image_number` are zero.	pkg/vt/kitty_graphics_tests.blood:287
+fn		vt.KittyGraphicsStore.new	3016	fn KittyGraphicsStore.new() -> KittyGraphicsStore	Creates an empty `KittyGraphicsStore` capped at `KITTY_DEFAULT_MAX_BYTES` (zero heap allocations).	pkg/vt/kitty_graphics_tests.blood:115
+fn		vt.KittyGraphicsStore.with_limit	3021	fn KittyGraphicsStore.with_limit(max_bytes: u64) -> KittyGraphicsStore	Creates an empty `KittyGraphicsStore` capped at `max_bytes` (zero heap allocations).	pkg/vt/dcs_tests.blood:664
+fn		vt.KittyGraphicsStore.execute	3038	fn KittyGraphicsStore.execute(mut st: KittyGraphicsStore, payload: [u8], cursor_row: u32, cursor_col: u32, abs_row: u64, row_id: RowId, alt_screen: bool, grid: GridSize, pixel_size: Option<PixelSize>) -> KittyExecResult	Executes one Kitty graphics APC payload (bytes immediately after `ESC _ G`).	
+fn		vt.KittyGraphicsStore.place_rgba	3116	fn KittyGraphicsStore.place_rgba(mut st: KittyGraphicsStore, width: u32, height: u32, move rgba: Vec<u8>, cursor_col: u32, abs_row: u64, row_id: RowId, alt_screen: bool, grid: GridSize, pixel_size: Option<PixelSize>) -> KittyExecResult	Stores and places a decoded RGBA8888 image (such as a DEC Sixel bitmap) without emitting a Kitty APC reply or disturbing any in-progress chunked Kitty transmission.	
+fn		vt.KittyGraphicsStore.revision	3145	fn KittyGraphicsStore.revision(st: KittyGraphicsStore) -> u64	Monotonic revision incremented on any image, placement, or animation-frame mutation.	
+fn		vt.KittyGraphicsStore.has_pending_transmission	3151	fn KittyGraphicsStore.has_pending_transmission(st: KittyGraphicsStore) -> bool	Returns `true` when an incomplete multi-chunk (`m=1`) transmission is buffered in `st`.	
+fn		vt.KittyGraphicsStore.image_count	3157	fn KittyGraphicsStore.image_count(st: KittyGraphicsStore) -> u64	Number of currently stored images.	
+fn		vt.KittyGraphicsStore.placement_count	3163	fn KittyGraphicsStore.placement_count(st: KittyGraphicsStore) -> u64	Number of currently stored placements across both screens.	
+fn		vt.KittyGraphicsStore.used_bytes	3169	fn KittyGraphicsStore.used_bytes(st: KittyGraphicsStore) -> u64	Total payload bytes across all stored images and animation frames.	
+fn		vt.KittyGraphicsStore.get_image	3174	fn KittyGraphicsStore.get_image(st: KittyGraphicsStore, id: u32) -> Option<u64>	Returns the index in `st.images` of the image with `id`, or `.None` if absent.	
+fn		vt.KittyGraphicsStore.find_by_number	3186	fn KittyGraphicsStore.find_by_number(st: KittyGraphicsStore, num: u32) -> Option<u32>	Returns the image ID of the newest image carrying `number == num`, or `.None` if absent.	
+fn		vt.KittyGraphicsStore.placements_sorted	3197	fn KittyGraphicsStore.placements_sorted(st: KittyGraphicsStore, alt_screen: bool) -> Vec<KittyPlacement>	Returns all placements on `alt_screen` sorted by ascending `(z_index, image_id, placement_id)`.	
+fn		vt.KittyGraphicsStore.clear_screen	3221	fn KittyGraphicsStore.clear_screen(mut st: KittyGraphicsStore, alt_screen: bool)	Removes all placements belonging to `alt_screen`, preserving stored images and the other screen.	
+fn		vt.KittyGraphicsStore.clear_all	3265	fn KittyGraphicsStore.clear_all(mut st: KittyGraphicsStore)	Drops all images, placements, and pending chunk state.	
+fn		vt.KittyGraphicsStore.prune_before_abs_row	3280	fn KittyGraphicsStore.prune_before_abs_row(mut st: KittyGraphicsStore, min_abs_row: u64)	Removes primary-screen `.Absolute` placements with `abs_row < min_abs_row` and cascades removal to primary-screen `.Relative` descendants whose parent was removed, keeping virtual, surviving relative, alternate-screen placements, and stored images intact.	
+fn		vt.KittyGraphicsStore.collect_absolute_anchors	3286	fn KittyGraphicsStore.collect_absolute_anchors(st: KittyGraphicsStore, alt_screen: bool) -> Vec<(u64, u64, u32)>	Collects `(placement_idx, abs_row, col)` for every `.Absolute` placement on `alt_screen`. Allocates no heap memory when `st` holds no placements.	
+fn		vt.KittyGraphicsStore.apply_remapped_anchors	3307	fn KittyGraphicsStore.apply_remapped_anchors(mut st: KittyGraphicsStore, alt_screen: bool, placement_indices: [u64], new_abs_rows: [u64], new_row_ids: [RowId], new_cols: [u32], alive: [bool])	Applies remapped `.Absolute` anchor coordinates on `alt_screen` and removes entries with `alive[k] == false`, cascading removal to `.Relative` descendants while preserving stored images. Allocates no heap memory when `st` holds no placements or no entries are removed.	
+fn		vt.KittyGraphicsStore.remap_crop_pad	3362	fn KittyGraphicsStore.remap_crop_pad(mut st: KittyGraphicsStore, alt_screen: bool, min_abs_row: u64, max_cols: u32)	Removes `.Absolute` placements on `alt_screen` with `abs_row < min_abs_row` or `col >= max_cols`, cascading removal to `.Relative` descendants while keeping virtual, surviving relative, other-screen placements, and stored images intact.	
+fn		vt.KittyGraphicsStore.advance_frame	3407	fn KittyGraphicsStore.advance_frame(mut st: KittyGraphicsStore, image_id: u32) -> Option<u32>	Advances `current_frame` to the next non-gapless (`gap_ms > 0`) frame when `image_id` is `.Running` or `.Loading`, returning the new 1-based frame number. In `.Loading` mode, playback parks on the last frame instead of wrapping or counting a loop.	
+fn		vt.KittyGraphicsStore.advance_frame_at	3412	fn KittyGraphicsStore.advance_frame_at(mut st: KittyGraphicsStore, idx: u64) -> Option<u32>	Same as `advance_frame`, addressed directly by index into `st.images` to avoid linear lookup.	
 > pkg/vt/kitty/unicode.blood
 namespace		vt	4	namespace vt	Kitty graphics protocol unicode placeholder (`U+10EEEE`) single-cell decoder and coalescing viewport scanner (matching `libghostty-vt` 1.1.0). The shared placeholder scalar and 297-entry diacritic table live in `ui.tokens` (`pkg/ui/tokens/kitty.blood`).	
 struct		vt.KittyPlaceholderCell	13	struct KittyPlaceholderCell { image_id: u32, placement_id: u32, row: Option<u16>, col: Option<u16>, msb_byte: Option<u8> }	Decoded placement metadata carried by a single `U+10EEEE` placeholder cell. `image_id` already incorporates `msb_byte` shifted into bits 24..31 when present.	pkg/vt/kitty_unicode_tests.blood:19
@@ -306,7 +306,7 @@ fn		vt.kitty_scan_viewport_placeholders	353	fn kitty_scan_viewport_placeholders(
 namespace		vt	2	namespace vt	Orthogonal terminal mode enums, Kitty keyboard protocol flag stack, and `Modes`.	
 enum		vt.ActiveScreen	6	enum ActiveScreen { Primary, Alternate }	Which screen buffer currently receives output and input queries.	pkg/ui/terminal/session.blood:67
 variant		vt.ActiveScreen.Primary	7	ActiveScreen.Primary	One of the 2 values that `ActiveScreen` can be.	
-variant		vt.ActiveScreen.Alternate	8	ActiveScreen.Alternate	One of the 2 values that `ActiveScreen` can be.	pkg/ui/terminal/session.blood:1276
+variant		vt.ActiveScreen.Alternate	8	ActiveScreen.Alternate	One of the 2 values that `ActiveScreen` can be.	pkg/ui/terminal/session.blood:1282
 enum		vt.MouseTracking	13	enum MouseTracking { None, X10, Normal, Button, Any }	Mouse event reporting filter (`?9`, `?1000`, `?1002`, `?1003`).	pkg/vt/ops_m2_tests.blood:427
 variant		vt.MouseTracking.None	14	MouseTracking.None	One of the 5 values that `MouseTracking` can be.	pkg/vt/ops_m2_tests.blood:445
 variant		vt.MouseTracking.X10	15	MouseTracking.X10	One of the 5 values that `MouseTracking` can be.	pkg/vt/ops_m2_tests.blood:427
@@ -319,36 +319,36 @@ variant		vt.MouseEncoding.Utf8	25	MouseEncoding.Utf8	One of the 5 values that `M
 variant		vt.MouseEncoding.Sgr	26	MouseEncoding.Sgr	One of the 5 values that `MouseEncoding` can be.	pkg/vt/ops_m2_tests.blood:452
 variant		vt.MouseEncoding.Urxvt	27	MouseEncoding.Urxvt	One of the 5 values that `MouseEncoding` can be.	pkg/vt/ops_m2_tests.blood:464
 variant		vt.MouseEncoding.SgrPixel	28	MouseEncoding.SgrPixel	One of the 5 values that `MouseEncoding` can be.	pkg/vt/ops_m2_tests.blood:459
-enum		vt.ColorScheme	33	enum ColorScheme { Light, Dark }	Host color scheme reported via `CSI ? 997 ; 1/2 n` and `CSI ? 2031`.	pkg/vt/vt_tests.blood:1415
-variant		vt.ColorScheme.Light	34	ColorScheme.Light	One of the 2 values that `ColorScheme` can be.	pkg/vt/vt_tests.blood:1415
-variant		vt.ColorScheme.Dark	35	ColorScheme.Dark	One of the 2 values that `ColorScheme` can be.	pkg/ui/terminal/session.blood:312
-enum		vt.CharsetSlot	40	enum CharsetSlot { G0, G1 }	Active GL character-set slot switched by `SO` (`0x0E`) and `SI` (`0x0F`).	pkg/vt/screen.blood:67
+enum		vt.ColorScheme	33	enum ColorScheme { Light, Dark }	Host color scheme reported via `CSI ? 997 ; 1/2 n` and `CSI ? 2031`.	pkg/vt/vt_tests.blood:1459
+variant		vt.ColorScheme.Light	34	ColorScheme.Light	One of the 2 values that `ColorScheme` can be.	pkg/vt/vt_tests.blood:1459
+variant		vt.ColorScheme.Dark	35	ColorScheme.Dark	One of the 2 values that `ColorScheme` can be.	pkg/ui/terminal/session.blood:291
+enum		vt.CharsetSlot	40	enum CharsetSlot { G0, G1 }	Active GL character-set slot switched by `SO` (`0x0E`) and `SI` (`0x0F`).	pkg/vt/screen.blood:75
 variant		vt.CharsetSlot.G0	41	CharsetSlot.G0	One of the 2 values that `CharsetSlot` can be.	
 variant		vt.CharsetSlot.G1	42	CharsetSlot.G1	One of the 2 values that `CharsetSlot` can be.	
 enum		vt.ModifyOtherKeys	47	enum ModifyOtherKeys { Off, Other, All }	Xterm `modifyOtherKeys` level (`CSI > 4 ; m m`).	pkg/vt/ops_m2_tests.blood:496
 variant		vt.ModifyOtherKeys.Off	48	ModifyOtherKeys.Off	One of the 3 values that `ModifyOtherKeys` can be.	pkg/vt/ops_m2_tests.blood:496
 variant		vt.ModifyOtherKeys.Other	49	ModifyOtherKeys.Other	One of the 3 values that `ModifyOtherKeys` can be.	pkg/vt/ops_m2_tests.blood:498
 variant		vt.ModifyOtherKeys.All	50	ModifyOtherKeys.All	One of the 3 values that `ModifyOtherKeys` can be.	pkg/vt/ops_m2_tests.blood:500
-enum		vt.DecrqmStatus	55	enum DecrqmStatus { Unknown, Set, Reset, PermanentlySet, PermanentlyReset }	`DECRQM` (`CSI ? Pm $ p`) reply status (`CSI ? Pm ; Ps $ y`).	pkg/vt/ops.blood:2642
+enum		vt.DecrqmStatus	55	enum DecrqmStatus { Unknown, Set, Reset, PermanentlySet, PermanentlyReset }	`DECRQM` (`CSI ? Pm $ p`) reply status (`CSI ? Pm ; Ps $ y`).	pkg/vt/ops.blood:2702
 variant		vt.DecrqmStatus.Unknown	56	DecrqmStatus.Unknown	One of the 5 values that `DecrqmStatus` can be.	
 variant		vt.DecrqmStatus.Set	57	DecrqmStatus.Set	One of the 5 values that `DecrqmStatus` can be.	
 variant		vt.DecrqmStatus.Reset	58	DecrqmStatus.Reset	One of the 5 values that `DecrqmStatus` can be.	
 variant		vt.DecrqmStatus.PermanentlySet	59	DecrqmStatus.PermanentlySet	One of the 5 values that `DecrqmStatus` can be.	
 variant		vt.DecrqmStatus.PermanentlyReset	60	DecrqmStatus.PermanentlyReset	One of the 5 values that `DecrqmStatus` can be.	
 fn		vt.DecrqmStatus.code	64	fn DecrqmStatus.code(s: DecrqmStatus) -> u64		
-fn		vt.DecrqmStatus.from_bool	75	fn DecrqmStatus.from_bool(on: bool) -> DecrqmStatus		pkg/vt/ops.blood:2644
+fn		vt.DecrqmStatus.from_bool	75	fn DecrqmStatus.from_bool(on: bool) -> DecrqmStatus		pkg/vt/ops.blood:2704
 enum		vt.KittyModeOp	81	enum KittyModeOp { Replace, Set, Clear }	Update operation for `CSI = flags ; mode u` in the Kitty keyboard protocol.	
 variant		vt.KittyModeOp.Replace	82	KittyModeOp.Replace	One of the 3 values that `KittyModeOp` can be.	
 variant		vt.KittyModeOp.Set	83	KittyModeOp.Set	One of the 3 values that `KittyModeOp` can be.	
 variant		vt.KittyModeOp.Clear	84	KittyModeOp.Clear	One of the 3 values that `KittyModeOp` can be.	
-const		vt.KITTY_DISAMBIGUATE	87	const KITTY_DISAMBIGUATE: u8 = 1u8		pkg/vt/vt_tests.blood:1366
+const		vt.KITTY_DISAMBIGUATE	87	const KITTY_DISAMBIGUATE: u8 = 1u8		pkg/vt/vt_tests.blood:1410
 const		vt.KITTY_EVENT_TYPES	88	const KITTY_EVENT_TYPES: u8 = 2u8		pkg/vt/roundtrip_tests.blood:153
 const		vt.KITTY_ALTERNATE_KEYS	89	const KITTY_ALTERNATE_KEYS: u8 = 4u8		pkg/vt/roundtrip_tests.blood:154
 const		vt.KITTY_REPORT_ALL	90	const KITTY_REPORT_ALL: u8 = 8u8		pkg/vt/roundtrip_tests.blood:155
-const		vt.KITTY_REPORT_TEXT	91	const KITTY_REPORT_TEXT: u8 = 16u8		apps/bterm/inspector.blood:509
-const		vt.KITTY_ALL_MASK	92	const KITTY_ALL_MASK: u8 = 31u8		apps/bterm/inspector.blood:499
+const		vt.KITTY_REPORT_TEXT	91	const KITTY_REPORT_TEXT: u8 = 16u8		apps/bterm/inspector.blood:496
+const		vt.KITTY_ALL_MASK	92	const KITTY_ALL_MASK: u8 = 31u8		apps/bterm/inspector.blood:486
 struct		vt.KittyFlags	96	struct KittyFlags { .. }	Sealed 5-bit Kitty keyboard protocol progressive-enhancement mask.	pkg/vt/encode_tests.blood:19
-fn		vt.KittyFlags.empty	101	fn KittyFlags.empty() -> KittyFlags		pkg/vt/vt_tests.blood:1827
+fn		vt.KittyFlags.empty	101	fn KittyFlags.empty() -> KittyFlags		pkg/vt/vt_tests.blood:1871
 fn		vt.KittyFlags.from_bits	106	fn KittyFlags.from_bits(bits: u8) -> KittyFlags		pkg/vt/encode_tests.blood:19
 fn		vt.KittyFlags.bits	111	fn KittyFlags.bits(f: KittyFlags) -> u8		
 fn		vt.KittyFlags.is_empty	116	fn KittyFlags.is_empty(f: KittyFlags) -> bool		
@@ -377,8 +377,8 @@ fn		vt.Modes.has_mouse_encoding_bit	406	fn Modes.has_mouse_encoding_bit(m: Modes
 fn		vt.Modes.width_method	413	fn Modes.width_method(m: Modes) -> ui.tokens.WidthMethod	Effective display-width method derived from DEC mode 2027 (`grapheme_cluster`).	
 > pkg/vt/ops.blood
 namespace		vt	4	namespace vt	Core VT500/xterm screen operations: cell printing (including wide & combining), C0 controls, ESC/CSI/SGR/OSC dispatch, erase/insert/delete, scroll regions, cursor save/restore, modes, replies, reset, and resize.	
-struct		vt.ResizeMap	19	struct ResizeMap { old_sb: u64, src_start: u64, new_sb: u64, old_cols: u64 }	Row-index mapping returned by `screen_resize` so saved cursors shift with scrollback.	pkg/vt/vt_tests.blood:1031
-fn		vt.screen_resize	3801	fn screen_resize(mut s: Screen, new_rows_in: u64, new_cols_in: u64, modes: Modes) -> ResizeMap	Resize `s` to `(new_rows, new_cols)` preserving recent rows (crop/pad; soft-wrap reflow lives in `screen_reflow_resize`).	pkg/vt/vt_tests.blood:790
+struct		vt.ResizeMap	19	struct ResizeMap { old_sb: u64, src_start: u64, new_sb: u64, old_cols: u64 }	Row-index mapping returned by `screen_resize` so saved cursors shift with scrollback.	pkg/vt/vt_tests.blood:1075
+fn		vt.screen_resize	3838	fn screen_resize(mut s: Screen, new_rows_in: u64, new_cols_in: u64, modes: Modes) -> ResizeMap	Resize `s` to `(new_rows, new_cols)` preserving recent rows (crop/pad; soft-wrap reflow lives in `screen_reflow_resize`).	pkg/vt/vt_tests.blood:834
 > pkg/vt/page/compress.blood
 namespace		vt	39	namespace vt	Pure-Blood incremental idle scrollback compression (`BVTP` v1 codec over RFC 8878 Zstd).	
 struct		vt.ColdPage	66	struct ColdPage { row_count: u64, cols: u64, rows_cap: u64, live_bytes: u64, data: std.bytes.Bytes }	Compressed backing payload for a single cold scrollback `Page`.	pkg/vt/compress_tests.blood:68
@@ -403,13 +403,13 @@ fn		vt.Screen.compress_cold_scrollback	1184	fn Screen.compress_cold_scrollback(m
 fn		vt.Screen.scrollback_stats	1282	fn Screen.scrollback_stats(s: Screen) -> ScrollbackStats	Compute residency and compression statistics across `s`'s active page ring.	
 > pkg/vt/page/pool.blood
 namespace		vt	3	namespace vt	Per-page side tables for multi-scalar grapheme clusters and OSC 8 hyperlinks. Both tables stay empty (zero heap allocations) on plain ASCII/SGR pages.	
-const		vt.MAX_OSC_BYTES	6	const MAX_OSC_BYTES: u64 = 16384u64	Maximum OSC payload / hyperlink URI length accepted (matches 16 KiB cap).	pkg/vt/osc_ext_tests.blood:1142
-const		vt.MAX_HYPERLINK_ID_BYTES	7	const MAX_HYPERLINK_ID_BYTES: u64 = 1024u64		pkg/vt/ops.blood:3328
+const		vt.MAX_OSC_BYTES	6	const MAX_OSC_BYTES: u64 = 16384u64	Maximum OSC payload / hyperlink URI length accepted (matches 16 KiB cap).	pkg/vt/osc_ext_tests.blood:1174
+const		vt.MAX_HYPERLINK_ID_BYTES	7	const MAX_HYPERLINK_ID_BYTES: u64 = 1024u64		pkg/vt/ops.blood:3380
 const		vt.MAX_GRAPHEME_SCALARS	8	const MAX_GRAPHEME_SCALARS: u64 = 16u64		pkg/vt/compress_tests.blood:1156
 const		vt.MAX_PAGE_GRAPHEMES	9	const MAX_PAGE_GRAPHEMES: u64 = 65535u64		pkg/vt/compress_tests.blood:1265
-const		vt.MAX_PAGE_LINKS	10	const MAX_PAGE_LINKS: u64 = 4096u64		pkg/vt/vt_tests.blood:1599
+const		vt.MAX_PAGE_LINKS	10	const MAX_PAGE_LINKS: u64 = 4096u64		pkg/vt/vt_tests.blood:1643
 const		vt.MAX_PAGE_LINK_BYTES	11	const MAX_PAGE_LINK_BYTES: u64 = 1_048_576u64		pkg/vt/compress_tests.blood:895
-struct		vt.GraphemePool	21	struct GraphemePool { scalars: Vec<u32>, spans: Vec<GraphemeSpan> }	Per-page storage for multi-scalar grapheme clusters referenced by `TAG_GRAPHEME` cells.	pkg/vt/ops.blood:1681
+struct		vt.GraphemePool	21	struct GraphemePool { scalars: Vec<u32>, spans: Vec<GraphemeSpan> }	Per-page storage for multi-scalar grapheme clusters referenced by `TAG_GRAPHEME` cells.	pkg/vt/ops.blood:1722
 fn		vt.GraphemePool.new	26	fn GraphemePool.new() -> GraphemePool		pkg/vt/page/compress.blood:581
 fn		vt.GraphemePool.clear	33	fn GraphemePool.clear(mut p: GraphemePool)		
 fn		vt.GraphemePool.len	38	fn GraphemePool.len(p: GraphemePool) -> u64		
@@ -433,18 +433,18 @@ fn		vt.LinkPool.get_for_cell	468	fn LinkPool.get_for_cell(p: LinkPool, cell_off:
 namespace		vt	8	namespace vt	Fixed 256 KiB paged SoA cell storage with byte-capped ring reuse.	
 const		vt.PAGE_CELLS	10	const PAGE_CELLS: u64 = 32768u64		pkg/vt/compress_tests.blood:297
 const		vt.PAGE_CELL_BYTES	11	const PAGE_CELL_BYTES: u64 = PAGE_CELLS * 8u64		pkg/vt/compress_tests.blood:525
-const		vt.MIN_DIM	12	const MIN_DIM: u64 = 1u64		pkg/vt/ops.blood:78
-const		vt.MAX_COLS	13	const MAX_COLS: u64 = 4096u64		pkg/vt/vt_tests.blood:1730
-const		vt.MAX_ROWS	14	const MAX_ROWS: u64 = 4096u64		pkg/vt/ops.blood:78
+const		vt.MIN_DIM	12	const MIN_DIM: u64 = 1u64		pkg/vt/ops.blood:81
+const		vt.MAX_COLS	13	const MAX_COLS: u64 = 4096u64		pkg/vt/vt_tests.blood:1774
+const		vt.MAX_ROWS	14	const MAX_ROWS: u64 = 4096u64		pkg/vt/ops.blood:81
 const		vt.DEFAULT_SCROLLBACK_LINES	15	const DEFAULT_SCROLLBACK_LINES: u64 = 10000u64		
 const		vt.DEFAULT_SCROLLBACK_LINES_WASM	16	const DEFAULT_SCROLLBACK_LINES_WASM: u64 = 2000u64		
-fn		vt.default_scrollback_lines	24	fn default_scrollback_lines() -> u64	Default primary-screen scrollback line target (`2,000` on `wasm32`, `10,000` elsewhere).	pkg/vt/vt_tests.blood:1721
+fn		vt.default_scrollback_lines	24	fn default_scrollback_lines() -> u64	Default primary-screen scrollback line target (`2,000` on `wasm32`, `10,000` elsewhere).	pkg/vt/vt_tests.blood:1765
 const		vt.MAX_SCROLLBACK_LINES	27	const MAX_SCROLLBACK_LINES: u64 = 10_000_000u64		
-const		vt.MAX_SCROLLBACK_BYTES	28	const MAX_SCROLLBACK_BYTES: u64 = 1_073_741_824u64		pkg/vt/vt_tests.blood:780
+const		vt.MAX_SCROLLBACK_BYTES	28	const MAX_SCROLLBACK_BYTES: u64 = 1_073_741_824u64		pkg/vt/vt_tests.blood:824
 fn		vt.wrap_add_u64	43	fn wrap_add_u64(a: u64, b: u64) -> u64		pkg/vt/dcs_tests.blood:724
 fn		vt.wrap_sub_u64	49	fn wrap_sub_u64(a: u64, b: u64) -> u64		pkg/vt/ops_m2_tests.blood:93
-fn		vt.row_budget_bytes	63	fn row_budget_bytes(cols: u64) -> u64	Exact per-row byte budget (`size_of<RowMeta>() + size_of<Cell>() * cols`), with `cols` clamped to `MAX_COLS` to avoid overflow.	pkg/vt/ops_m2_tests.blood:1403
-fn		vt.default_scrollback_bytes	70	fn default_scrollback_bytes(rows: u64, cols: u64, scrollback_lines: u64) -> u64	Compute the scrollback byte budget from `rows`, `cols`, and desired `scrollback_lines` (clamping width multiplier to `80..=240` and total budget to `MAX_SCROLLBACK_BYTES`).	pkg/vt/vt_tests.blood:783
+fn		vt.row_budget_bytes	63	fn row_budget_bytes(cols: u64) -> u64	Exact per-row byte budget (`size_of<RowMeta>() + size_of<Cell>() * cols`), with `cols` clamped to `MAX_COLS` to avoid overflow.	pkg/vt/ops_m2_tests.blood:1424
+fn		vt.default_scrollback_bytes	70	fn default_scrollback_bytes(rows: u64, cols: u64, scrollback_lines: u64) -> u64	Compute the scrollback byte budget from `rows`, `cols`, and desired `scrollback_lines` (clamping width multiplier to `80..=240` and total budget to `MAX_SCROLLBACK_BYTES`).	pkg/vt/vt_tests.blood:827
 struct		vt.RowLoc	90	struct RowLoc { page_id: u32, row_in_page: u32, cell_off: u64 }	Address of a single row inside `PageList`.	pkg/vt/compress_tests.blood:742
 struct		vt.Page	97	struct Page { cells: buf<u64>, meta: buf<RowMeta>, start_row: u64, row_count: u64, styles: StyleTable, graphemes: GraphemePool, links: LinkPool, epoch: u64, storage: PageStorage, .. }	One 256 KiB cell slab with row headers and per-page side tables.	pkg/vt/compress_tests.blood:598
 fn		vt.Page.new	121	fn Page.new(rows_cap: u64) -> Page		pkg/vt/compress_tests.blood:1967
@@ -475,14 +475,14 @@ fn		vt.copy_row_between	1321	fn copy_row_between(mut dst: PageList, dst_abs: u64
 fn		vt.PageList.copy_row_within	1346	fn PageList.copy_row_within(mut pl: PageList, dst_abs: u64, src_abs: u64)	Copy row `src_abs` to `dst_abs` within the same `PageList` (`src_abs != dst_abs`).	
 > pkg/vt/parser.blood
 namespace		vt	3	namespace vt	Paul Williams VT500/xterm state machine state, capped CSI parameter buffer, and streaming UTF-8 decoder (strict RFC 3629 maximal-subpart replacement).	
-const		vt.MAX_CSI_PARAMS	5	const MAX_CSI_PARAMS: u64 = 32u64		pkg/vt/feed.blood:881
-const		vt.MAX_INTERMEDIATES	6	const MAX_INTERMEDIATES: u64 = 4u64		pkg/vt/feed.blood:751
+const		vt.MAX_CSI_PARAMS	5	const MAX_CSI_PARAMS: u64 = 32u64		pkg/vt/feed.blood:772
+const		vt.MAX_INTERMEDIATES	6	const MAX_INTERMEDIATES: u64 = 4u64		pkg/vt/feed.blood:684
 const		vt.MAX_PARAM_VALUE	7	const MAX_PARAM_VALUE: u16 = 65535u16		
 enum		vt.OscTerminator	11	enum OscTerminator { Bel, St }	Terminator that ended an OSC sequence (used when echoing color-query replies).	pkg/vt/ops_m2_tests.blood:600
 variant		vt.OscTerminator.Bel	12	OscTerminator.Bel	One of the 2 values that `OscTerminator` can be.	pkg/vt/osc_ext_tests.blood:334
 variant		vt.OscTerminator.St	13	OscTerminator.St	One of the 2 values that `OscTerminator` can be.	pkg/vt/osc_ext_tests.blood:488
-enum		vt.ParserState	19	enum ParserState { Ground, Escape, EscapeIntermediate, CsiEntry, CsiParam, CsiIntermediate, CsiIgnore, OscString, DcsEntry, DcsParam, DcsIntermediate, DcsPassthrough, DcsIgnore, DcsEsc, SosPmApcString, SosPmApcEsc }	Parser states matching Paul Williams' VT500 model (OSC dispatches on `BEL` or exit via `ESC`, matching `libghostty-vt` 1.1.0; `CAN`/`SUB` cancels without dispatch).	pkg/ui/terminal/session.blood:927
-variant		vt.ParserState.Ground	20	ParserState.Ground	One of the 16 values that `ParserState` can be.	pkg/ui/terminal/session.blood:2395
+enum		vt.ParserState	19	enum ParserState { Ground, Escape, EscapeIntermediate, CsiEntry, CsiParam, CsiIntermediate, CsiIgnore, OscString, DcsEntry, DcsParam, DcsIntermediate, DcsPassthrough, DcsIgnore, DcsEsc, SosPmApcString, SosPmApcEsc }	Parser states matching Paul Williams' VT500 model (OSC dispatches on `BEL` or exit via `ESC`, matching `libghostty-vt` 1.1.0; `CAN`/`SUB` cancels without dispatch).	pkg/ui/terminal/session.blood:933
+variant		vt.ParserState.Ground	20	ParserState.Ground	One of the 16 values that `ParserState` can be.	pkg/ui/terminal/session.blood:2442
 variant		vt.ParserState.Escape	21	ParserState.Escape	One of the 16 values that `ParserState` can be.	
 variant		vt.ParserState.EscapeIntermediate	22	ParserState.EscapeIntermediate	One of the 16 values that `ParserState` can be.	
 variant		vt.ParserState.CsiEntry	23	ParserState.CsiEntry	One of the 16 values that `ParserState` can be.	
@@ -551,32 +551,32 @@ fn		vt.dcs_xtgettcap_lookup	365	fn dcs_xtgettcap_lookup(name: str) -> Option<str
 fn		vt.dcs_handle_xtgettcap	458	fn dcs_handle_xtgettcap(body: [u8]) -> std.bytes.Bytes	Handle an `XTGETTCAP` payload (`<hex>[;<hex>]*`), emitting one `ESC P 1 + r ... ESC \` reply per known capability with uppercased hex keys and uppercase hex values.	pkg/vt/dcs_tests.blood:43
 struct		vt.DcsStateSnapshot	482	struct DcsStateSnapshot { style: Style, scroll_top: u64, scroll_bottom: u64, scroll_left: u64, scroll_right: u64, left_right_margin: bool, cursor_shape: CursorShape, cursor_blink: bool, modify_other_keys: ModifyOtherKeys }	Terminal state snapshot queried by `DECRQSS` (`DCS $ q <Pt> ST`).	pkg/vt/dcs_tests.blood:18
 fn		vt.dcs_handle_decrqss	529	fn dcs_handle_decrqss(body: [u8], st: DcsStateSnapshot) -> std.bytes.Bytes	Encode the `DECRPSS` response for a `DECRQSS` payload (`m`, `r`, `s`, ` q`, and `>4m`), returning `ESC P 0 $ r ESC \` for unsupported queries or for `s` when `DECLRMM` (`left_right_margin`) is disabled.	pkg/vt/dcs_tests.blood:286
-fn		vt.tmux_cc_unescape_octal	596	fn tmux_cc_unescape_octal(raw: [u8]) -> std.bytes.Bytes	Decode `tmux -CC` 3-digit octal escapes (`\000`..`\377`) in `raw`.	pkg/vt/dcs_tests.blood:45
-enum		vt.TmuxCcEvent	625	enum TmuxCcEvent { Enter, Exit(str), Begin { time: u64, number: u64, flags: u64 }, End { time: u64, number: u64, flags: u64 }, Error { time: u64, number: u64, flags: u64 }, Output { pane_id: u64, data: std.bytes.Bytes }, WindowAdd(u64), WindowClose(u64), UnlinkedWindowAdd(u64), .. }	Parsed `tmux -CC` control-mode notification or raw command-output line.	pkg/vt/dcs_tests.blood:32
-variant		vt.TmuxCcEvent.Enter	626	TmuxCcEvent.Enter	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:567
-variant		vt.TmuxCcEvent.Exit	627	TmuxCcEvent.Exit(str)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:511
-variant		vt.TmuxCcEvent.Begin	628	TmuxCcEvent.Begin { time: u64, number: u64, flags: u64 }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:431
-variant		vt.TmuxCcEvent.End	629	TmuxCcEvent.End { time: u64, number: u64, flags: u64 }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:433
-variant		vt.TmuxCcEvent.Error	630	TmuxCcEvent.Error { time: u64, number: u64, flags: u64 }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:435
-variant		vt.TmuxCcEvent.Output	631	TmuxCcEvent.Output { pane_id: u64, data: std.bytes.Bytes }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:438
-variant		vt.TmuxCcEvent.ExtendedOutput	632	TmuxCcEvent.ExtendedOutput { pane_id: u64, age_ms: u64, data: std.bytes.Bytes }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:445
-variant		vt.TmuxCcEvent.LayoutChange	633	TmuxCcEvent.LayoutChange { window_id: u64, layout: str, visible_layout: str, raw_flags: str }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:453
-variant		vt.TmuxCcEvent.WindowAdd	634	TmuxCcEvent.WindowAdd(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:481
-variant		vt.TmuxCcEvent.WindowClose	635	TmuxCcEvent.WindowClose(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:482
-variant		vt.TmuxCcEvent.UnlinkedWindowAdd	636	TmuxCcEvent.UnlinkedWindowAdd(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:483
-variant		vt.TmuxCcEvent.UnlinkedWindowClose	637	TmuxCcEvent.UnlinkedWindowClose(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:484
-variant		vt.TmuxCcEvent.WindowRenamed	638	TmuxCcEvent.WindowRenamed { window_id: u64, name: str }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:486
-variant		vt.TmuxCcEvent.WindowPaneChanged	639	TmuxCcEvent.WindowPaneChanged { window_id: u64, pane_id: u64 }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:488
-variant		vt.TmuxCcEvent.SessionChanged	640	TmuxCcEvent.SessionChanged { id: u64, name: str }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:490
-variant		vt.TmuxCcEvent.SessionRenamed	641	TmuxCcEvent.SessionRenamed(str)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:492
-variant		vt.TmuxCcEvent.SessionWindowChanged	642	TmuxCcEvent.SessionWindowChanged { session_id: u64, window_id: u64 }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:494
-variant		vt.TmuxCcEvent.SessionsChanged	643	TmuxCcEvent.SessionsChanged	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:53
-variant		vt.TmuxCcEvent.ClientDetached	644	TmuxCcEvent.ClientDetached(str)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:498
-variant		vt.TmuxCcEvent.ClientSessionChanged	645	TmuxCcEvent.ClientSessionChanged { client: str, session_id: u64, name: str }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:502
-variant		vt.TmuxCcEvent.Pause	646	TmuxCcEvent.Pause(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:509
-variant		vt.TmuxCcEvent.Continue	647	TmuxCcEvent.Continue(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:510
-variant		vt.TmuxCcEvent.Line	648	TmuxCcEvent.Line(str)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:515
-fn		vt.tmux_cc_parse_line	1006	fn tmux_cc_parse_line(line: [u8]) -> TmuxCcEvent	Parse one `\n`-delimited `tmux -CC` line (stripping a single trailing `\r`).	pkg/vt/dcs_tests.blood:46
+fn		vt.tmux_cc_unescape_octal	590	fn tmux_cc_unescape_octal(raw: [u8]) -> std.bytes.Bytes	Decode `tmux -CC` 3-digit octal escapes (`\000`..`\377`) in `raw`.	pkg/vt/dcs_tests.blood:45
+enum		vt.TmuxCcEvent	619	enum TmuxCcEvent { Enter, Exit(str), Begin { time: u64, number: u64, flags: u64 }, End { time: u64, number: u64, flags: u64 }, Error { time: u64, number: u64, flags: u64 }, Output { pane_id: u64, data: std.bytes.Bytes }, WindowAdd(u64), WindowClose(u64), UnlinkedWindowAdd(u64), .. }	Parsed `tmux -CC` control-mode notification or raw command-output line.	pkg/vt/dcs_tests.blood:32
+variant		vt.TmuxCcEvent.Enter	620	TmuxCcEvent.Enter	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:567
+variant		vt.TmuxCcEvent.Exit	621	TmuxCcEvent.Exit(str)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:511
+variant		vt.TmuxCcEvent.Begin	622	TmuxCcEvent.Begin { time: u64, number: u64, flags: u64 }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:431
+variant		vt.TmuxCcEvent.End	623	TmuxCcEvent.End { time: u64, number: u64, flags: u64 }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:433
+variant		vt.TmuxCcEvent.Error	624	TmuxCcEvent.Error { time: u64, number: u64, flags: u64 }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:435
+variant		vt.TmuxCcEvent.Output	625	TmuxCcEvent.Output { pane_id: u64, data: std.bytes.Bytes }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:438
+variant		vt.TmuxCcEvent.ExtendedOutput	626	TmuxCcEvent.ExtendedOutput { pane_id: u64, age_ms: u64, data: std.bytes.Bytes }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:445
+variant		vt.TmuxCcEvent.LayoutChange	627	TmuxCcEvent.LayoutChange { window_id: u64, layout: str, visible_layout: str, raw_flags: str }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:453
+variant		vt.TmuxCcEvent.WindowAdd	628	TmuxCcEvent.WindowAdd(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:481
+variant		vt.TmuxCcEvent.WindowClose	629	TmuxCcEvent.WindowClose(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:482
+variant		vt.TmuxCcEvent.UnlinkedWindowAdd	630	TmuxCcEvent.UnlinkedWindowAdd(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:483
+variant		vt.TmuxCcEvent.UnlinkedWindowClose	631	TmuxCcEvent.UnlinkedWindowClose(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:484
+variant		vt.TmuxCcEvent.WindowRenamed	632	TmuxCcEvent.WindowRenamed { window_id: u64, name: str }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:486
+variant		vt.TmuxCcEvent.WindowPaneChanged	633	TmuxCcEvent.WindowPaneChanged { window_id: u64, pane_id: u64 }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:488
+variant		vt.TmuxCcEvent.SessionChanged	634	TmuxCcEvent.SessionChanged { id: u64, name: str }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:490
+variant		vt.TmuxCcEvent.SessionRenamed	635	TmuxCcEvent.SessionRenamed(str)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:492
+variant		vt.TmuxCcEvent.SessionWindowChanged	636	TmuxCcEvent.SessionWindowChanged { session_id: u64, window_id: u64 }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:494
+variant		vt.TmuxCcEvent.SessionsChanged	637	TmuxCcEvent.SessionsChanged	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:53
+variant		vt.TmuxCcEvent.ClientDetached	638	TmuxCcEvent.ClientDetached(str)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:498
+variant		vt.TmuxCcEvent.ClientSessionChanged	639	TmuxCcEvent.ClientSessionChanged { client: str, session_id: u64, name: str }	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:502
+variant		vt.TmuxCcEvent.Pause	640	TmuxCcEvent.Pause(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:509
+variant		vt.TmuxCcEvent.Continue	641	TmuxCcEvent.Continue(u64)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:510
+variant		vt.TmuxCcEvent.Line	642	TmuxCcEvent.Line(str)	One of the 23 values that `TmuxCcEvent` can be.	pkg/vt/dcs_tests.blood:515
+fn		vt.tmux_cc_parse_line	915	fn tmux_cc_parse_line(line: [u8]) -> TmuxCcEvent	Parse one `\n`-delimited `tmux -CC` line (stripping a single trailing `\r`).	pkg/vt/dcs_tests.blood:46
 > pkg/vt/protocol/glyph.blood
 namespace		vt	5	namespace vt	Ghostty / Rio Custom Glyph Protocol (`ESC _ 25a1 ; ... ST`).	
 const		vt.GLYPH_APC_PREFIX	8	const GLYPH_APC_PREFIX: str = "25a1"	APC identifier prefix (`U+25A1` WHITE SQUARE, lowercase hex).	pkg/vt/glyph_protocol_tests.blood:113
@@ -587,20 +587,20 @@ variant		vt.GlyphFormat.Glyf	31	GlyphFormat.Glyf	One of the 3 values that `Glyph
 variant		vt.GlyphFormat.ColrV0	32	GlyphFormat.ColrV0	One of the 3 values that `GlyphFormat` can be.	
 variant		vt.GlyphFormat.ColrV1	33	GlyphFormat.ColrV1	One of the 3 values that `GlyphFormat` can be.	
 enum		vt.GlyphSizeMode	38	enum GlyphSizeMode { Height, Advance, Contain, Cover, Stretch }	Scale policy declared by `size=`.	pkg/ui/terminal/glyph_raster_tests.blood:22
-variant		vt.GlyphSizeMode.Height	39	GlyphSizeMode.Height	One of the 5 values that `GlyphSizeMode` can be.	pkg/ui/terminal/glyph_raster_tests.blood:502
-variant		vt.GlyphSizeMode.Advance	40	GlyphSizeMode.Advance	One of the 5 values that `GlyphSizeMode` can be.	pkg/ui/terminal/glyph_raster_tests.blood:522
-variant		vt.GlyphSizeMode.Contain	41	GlyphSizeMode.Contain	One of the 5 values that `GlyphSizeMode` can be.	pkg/ui/terminal/glyph_raster_tests.blood:365
-variant		vt.GlyphSizeMode.Cover	42	GlyphSizeMode.Cover	One of the 5 values that `GlyphSizeMode` can be.	pkg/ui/terminal/glyph_raster_tests.blood:468
-variant		vt.GlyphSizeMode.Stretch	43	GlyphSizeMode.Stretch	One of the 5 values that `GlyphSizeMode` can be.	pkg/ui/terminal/glyph_raster_tests.blood:165
+variant		vt.GlyphSizeMode.Height	39	GlyphSizeMode.Height	One of the 5 values that `GlyphSizeMode` can be.	pkg/vt/glyph_protocol_tests.blood:168
+variant		vt.GlyphSizeMode.Advance	40	GlyphSizeMode.Advance	One of the 5 values that `GlyphSizeMode` can be.	
+variant		vt.GlyphSizeMode.Contain	41	GlyphSizeMode.Contain	One of the 5 values that `GlyphSizeMode` can be.	pkg/vt/glyph_protocol_tests.blood:204
+variant		vt.GlyphSizeMode.Cover	42	GlyphSizeMode.Cover	One of the 5 values that `GlyphSizeMode` can be.	
+variant		vt.GlyphSizeMode.Stretch	43	GlyphSizeMode.Stretch	One of the 5 values that `GlyphSizeMode` can be.	pkg/ui/terminal/glyph_raster_tests.blood:115
 enum		vt.GlyphAlignX	48	enum GlyphAlignX { Start, Center, End }	Horizontal placement within the render span declared by `align=<x>,<y>`.	pkg/ui/terminal/glyph_raster_tests.blood:23
-variant		vt.GlyphAlignX.Start	49	GlyphAlignX.Start	One of the 3 values that `GlyphAlignX` can be.	pkg/ui/terminal/glyph_raster_tests.blood:503
-variant		vt.GlyphAlignX.Center	50	GlyphAlignX.Center	One of the 3 values that `GlyphAlignX` can be.	pkg/ui/terminal/glyph_raster_tests.blood:166
-variant		vt.GlyphAlignX.End	51	GlyphAlignX.End	One of the 3 values that `GlyphAlignX` can be.	pkg/ui/terminal/glyph_raster_tests.blood:558
+variant		vt.GlyphAlignX.Start	49	GlyphAlignX.Start	One of the 3 values that `GlyphAlignX` can be.	
+variant		vt.GlyphAlignX.Center	50	GlyphAlignX.Center	One of the 3 values that `GlyphAlignX` can be.	pkg/ui/terminal/glyph_raster_tests.blood:108
+variant		vt.GlyphAlignX.End	51	GlyphAlignX.End	One of the 3 values that `GlyphAlignX` can be.	pkg/vt/glyph_protocol_tests.blood:205
 enum		vt.GlyphAlignY	56	enum GlyphAlignY { Start, Center, End, Baseline }	Vertical placement within the render span declared by `align=<x>,<y>`.	pkg/ui/terminal/glyph_raster_tests.blood:24
-variant		vt.GlyphAlignY.Start	57	GlyphAlignY.Start	One of the 4 values that `GlyphAlignY` can be.	pkg/ui/terminal/glyph_raster_tests.blood:504
-variant		vt.GlyphAlignY.Center	58	GlyphAlignY.Center	One of the 4 values that `GlyphAlignY` can be.	pkg/ui/terminal/glyph_raster_tests.blood:167
-variant		vt.GlyphAlignY.End	59	GlyphAlignY.End	One of the 4 values that `GlyphAlignY` can be.	pkg/ui/terminal/glyph_raster_tests.blood:524
-variant		vt.GlyphAlignY.Baseline	60	GlyphAlignY.Baseline	One of the 4 values that `GlyphAlignY` can be.	pkg/ui/terminal/glyph_raster_tests.blood:593
+variant		vt.GlyphAlignY.Start	57	GlyphAlignY.Start	One of the 4 values that `GlyphAlignY` can be.	
+variant		vt.GlyphAlignY.Center	58	GlyphAlignY.Center	One of the 4 values that `GlyphAlignY` can be.	pkg/ui/terminal/glyph_raster_tests.blood:108
+variant		vt.GlyphAlignY.End	59	GlyphAlignY.End	One of the 4 values that `GlyphAlignY` can be.	
+variant		vt.GlyphAlignY.Baseline	60	GlyphAlignY.Baseline	One of the 4 values that `GlyphAlignY` can be.	pkg/vt/glyph_protocol_tests.blood:206
 enum		vt.GlyphReplyMode	65	enum GlyphReplyMode { None, All, ErrorsOnly }	Register reply verbosity declared by `reply=` (`0` = `None`, `1` = `All`, `2` = `ErrorsOnly`).	pkg/vt/glyph_protocol_tests.blood:522
 variant		vt.GlyphReplyMode.None	66	GlyphReplyMode.None	One of the 3 values that `GlyphReplyMode` can be.	pkg/vt/glyph_protocol_tests.blood:522
 variant		vt.GlyphReplyMode.All	67	GlyphReplyMode.All	One of the 3 values that `GlyphReplyMode` can be.	
@@ -648,7 +648,7 @@ enum		vt.PromptPhase	9	enum PromptPhase { Prompt, Input, Output { exit_code: Opt
 variant		vt.PromptPhase.Prompt	10	PromptPhase.Prompt	One of the 3 values that `PromptPhase` can be.	pkg/ui/terminal/shell_hooks_tests.blood:69
 variant		vt.PromptPhase.Input	11	PromptPhase.Input	One of the 3 values that `PromptPhase` can be.	pkg/ui/terminal/shell_hooks_tests.blood:70
 variant		vt.PromptPhase.Output	12	PromptPhase.Output { exit_code: Option<i32> }	One of the 3 values that `PromptPhase` can be.	pkg/ui/terminal/shell_hooks_tests.blood:71
-enum		vt.PromptEvent	17	enum PromptEvent { PromptStart, CommandStart, CommandExecuted, CommandEnd { exit_code: Option<i32> } }	Outbound `Event.PromptMark` payload corresponding to `OSC 133 ; A/B/C/D`.	pkg/vt/terminal.blood:69
+enum		vt.PromptEvent	17	enum PromptEvent { PromptStart, CommandStart, CommandExecuted, CommandEnd { exit_code: Option<i32> } }	Outbound `Event.PromptMark` payload corresponding to `OSC 133 ; A/B/C/D`.	pkg/vt/terminal.blood:65
 variant		vt.PromptEvent.PromptStart	18	PromptEvent.PromptStart	One of the 4 values that `PromptEvent` can be.	
 variant		vt.PromptEvent.CommandStart	19	PromptEvent.CommandStart	One of the 4 values that `PromptEvent` can be.	
 variant		vt.PromptEvent.CommandExecuted	20	PromptEvent.CommandExecuted	One of the 4 values that `PromptEvent` can be.	
@@ -678,7 +678,7 @@ variant		vt.KittyColorSpecial.Cursor	59	KittyColorSpecial.Cursor	One of the 8 va
 variant		vt.KittyColorSpecial.CursorText	60	KittyColorSpecial.CursorText	One of the 8 values that `KittyColorSpecial` can be.	
 variant		vt.KittyColorSpecial.VisualBell	61	KittyColorSpecial.VisualBell	One of the 8 values that `KittyColorSpecial` can be.	
 variant		vt.KittyColorSpecial.SecondTransparentBackground	62	KittyColorSpecial.SecondTransparentBackground	One of the 8 values that `KittyColorSpecial` can be.	
-enum		vt.KittyColorKey	67	enum KittyColorKey { Palette(u8), Special(KittyColorSpecial) }	Key addressed by an OSC 21 entry (palette index `0..=255` or a special slot).	pkg/vt/ops.blood:3676
+enum		vt.KittyColorKey	67	enum KittyColorKey { Palette(u8), Special(KittyColorSpecial) }	Key addressed by an OSC 21 entry (palette index `0..=255` or a special slot).	pkg/vt/ops.blood:3713
 variant		vt.KittyColorKey.Palette	68	KittyColorKey.Palette(u8)	One of the 2 values that `KittyColorKey` can be.	
 variant		vt.KittyColorKey.Special	69	KittyColorKey.Special(KittyColorSpecial)	One of the 2 values that `KittyColorKey` can be.	
 enum		vt.KittyColorOp	74	enum KittyColorOp { Query(KittyColorKey), Set { key: KittyColorKey, color: Rgb }, Reset(KittyColorKey) }	Single parsed operation inside an OSC 21 sequence.	pkg/vt/osc_ext_tests.blood:77
@@ -715,59 +715,59 @@ variant		vt.ProgramStatus.Query	168	ProgramStatus.Query	One of the 2 values that
 variant		vt.ProgramStatus.Report	169	ProgramStatus.Report { state: ProgramState, fields: Vec<KittyKv> }	One of the 2 values that `ProgramStatus` can be.	
 struct		vt.ContextSignal	177	struct ContextSignal { id: str, fields: Vec<KittyKv> }	Parsed OSC 3008 (UAPI hierarchical context signalling) record.	
 struct		vt.KittyClipboard	187	struct KittyClipboard { kind: str, metadata: Vec<KittyKv>, payload: Option<std.bytes.Bytes> }	Parsed OSC 5522 (Kitty multi-MIME clipboard) packet.	pkg/vt/osc_ext_tests.blood:51
-enum		vt.SelectionColorSlot	228	enum SelectionColorSlot { Background, Foreground }	Selection highlight color slot addressed by OSC 17/19/117/119.	
-variant		vt.SelectionColorSlot.Background	229	SelectionColorSlot.Background	One of the 2 values that `SelectionColorSlot` can be.	
-variant		vt.SelectionColorSlot.Foreground	230	SelectionColorSlot.Foreground	One of the 2 values that `SelectionColorSlot` can be.	
-enum		vt.SelectionColorOp	235	enum SelectionColorOp { Query(SelectionColorSlot), Set { slot: SelectionColorSlot, color: Rgb }, Reset(SelectionColorSlot) }	Parsed OSC 17/19 (query/set) or OSC 117/119 (reset) selection color operation.	pkg/vt/osc_ext_tests.blood:932
-variant		vt.SelectionColorOp.Query	236	SelectionColorOp.Query(SelectionColorSlot)	One of the 3 values that `SelectionColorOp` can be.	pkg/vt/osc_ext_tests.blood:932
-variant		vt.SelectionColorOp.Set	237	SelectionColorOp.Set { slot: SelectionColorSlot, color: Rgb }	One of the 3 values that `SelectionColorOp` can be.	pkg/vt/osc_ext_tests.blood:940
-variant		vt.SelectionColorOp.Reset	238	SelectionColorOp.Reset(SelectionColorSlot)	One of the 3 values that `SelectionColorOp` can be.	pkg/vt/osc_ext_tests.blood:972
-enum		vt.FontOp	243	enum FontOp { Query, Set(str) }	Parsed OSC 50 font query or font-change request.	pkg/vt/osc_ext_tests.blood:989
-variant		vt.FontOp.Query	244	FontOp.Query	One of the 2 values that `FontOp` can be.	pkg/vt/osc_ext_tests.blood:989
-variant		vt.FontOp.Set	245	FontOp.Set(str)	One of the 2 values that `FontOp` can be.	pkg/vt/osc_ext_tests.blood:997
-enum		vt.Osc133Redraw	250	enum Osc133Redraw { True, False, Last }	Prompt redraw policy reported by OSC 133 `redraw=` (`0`, `1`, or `last`).	
-variant		vt.Osc133Redraw.True	251	Osc133Redraw.True	One of the 3 values that `Osc133Redraw` can be.	
-variant		vt.Osc133Redraw.False	252	Osc133Redraw.False	One of the 3 values that `Osc133Redraw` can be.	
-variant		vt.Osc133Redraw.Last	253	Osc133Redraw.Last	One of the 3 values that `Osc133Redraw` can be.	
-enum		vt.Osc133ClickEvents	258	enum Osc133ClickEvents { Absolute, Relative }	Mouse click reporting mode requested by OSC 133 `click_events=` (`1` or `2`).	
-variant		vt.Osc133ClickEvents.Absolute	259	Osc133ClickEvents.Absolute	One of the 2 values that `Osc133ClickEvents` can be.	
-variant		vt.Osc133ClickEvents.Relative	260	Osc133ClickEvents.Relative	One of the 2 values that `Osc133ClickEvents` can be.	
-struct		vt.Osc133Meta	269	struct Osc133Meta { kind: str, aid: str, cl: str, redraw: Option<Osc133Redraw>, special_key: Option<bool>, click_events: Option<Osc133ClickEvents>, cmdline: str, cmdline_url: str, err: str, exit_code: Option<i32> }	Optional metadata fields parsed from an OSC 133 semantic prompt sequence.	pkg/vt/osc_ext_tests.blood:1011
-enum		vt.ProgressState	288	enum ProgressState { Hidden, Normal, Error, Indeterminate, Paused }	ConEmu / Windows Terminal / Ghostty `OSC 9;4` progress bar state.	apps/bterm/chrome.blood:156
-variant		vt.ProgressState.Hidden	289	ProgressState.Hidden	One of the 5 values that `ProgressState` can be.	
-variant		vt.ProgressState.Normal	290	ProgressState.Normal	One of the 5 values that `ProgressState` can be.	
-variant		vt.ProgressState.Error	291	ProgressState.Error	One of the 5 values that `ProgressState` can be.	
-variant		vt.ProgressState.Indeterminate	292	ProgressState.Indeterminate	One of the 5 values that `ProgressState` can be.	
-variant		vt.ProgressState.Paused	293	ProgressState.Paused	One of the 5 values that `ProgressState` can be.	
-enum		vt.OscExtEvent	298	enum OscExtEvent { KittyColor { ops: Vec<KittyColorOp>, term: OscTerminator }, TextSizing(TextSizing), KittyNotification { notification: KittyNotification, term: OscTerminator }, Iterm2(Iterm2Command), ProgramStatus { status: ProgramStatus, term: OscTerminator }, .. }	Unified event returned by `osc_ext_parse` (and by `Terminal` dispatch for `OSC 9;4` / `OSC 9;<body>`) for extended OSC commands.	pkg/ui/terminal/protocol_render_tests.blood:508
-variant		vt.OscExtEvent.KittyColor	299	OscExtEvent.KittyColor { ops: Vec<KittyColorOp>, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	apps/bterm/main_tests.blood:379
-variant		vt.OscExtEvent.TextSizing	300	OscExtEvent.TextSizing(TextSizing)	One of the 13 values that `OscExtEvent` can be.	
-variant		vt.OscExtEvent.KittyNotification	301	OscExtEvent.KittyNotification { notification: KittyNotification, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	pkg/ui/terminal/protocol_render_tests.blood:508
-variant		vt.OscExtEvent.Iterm2	302	OscExtEvent.Iterm2(Iterm2Command)	One of the 13 values that `OscExtEvent` can be.	
-variant		vt.OscExtEvent.ProgramStatus	303	OscExtEvent.ProgramStatus { status: ProgramStatus, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	
-variant		vt.OscExtEvent.ContextSignal	304	OscExtEvent.ContextSignal(ContextSignal)	One of the 13 values that `OscExtEvent` can be.	
-variant		vt.OscExtEvent.KittyClipboard	305	OscExtEvent.KittyClipboard { clipboard: KittyClipboard, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	
-variant		vt.OscExtEvent.SelectionColor	306	OscExtEvent.SelectionColor { op: SelectionColorOp, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	
-variant		vt.OscExtEvent.Font	307	OscExtEvent.Font { op: FontOp, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	
-variant		vt.OscExtEvent.Clipboard	312	OscExtEvent.Clipboard { selection: str, data: Option<std.bytes.Bytes>, term: OscTerminator }	`OSC 52 ; Pc ; Pd` clipboard write or query. `selection` is empty (default) or up to 12 xterm selection bytes (`c`, `p`, `q`, `s`, `0`..`7`). One of the 13 values that `OscExtEvent` can be.	pkg/vt/osc_ext_tests.blood:1328
-variant		vt.OscExtEvent.Progress	316	OscExtEvent.Progress { state: ProgressState, progress: Option<u8> }	`OSC 9 ; 4 ; state [; progress]` progress indicator (emitted via `Terminal` dispatch). `progress` is clamped to `0..=100`, `.None` when omitted or empty (`9;4;st` / `9;4;st;`), and normalized to `.None` for `Hidden` and `Indeterminate` after validating any digits. One of the 13 values that `OscExtEvent` can be.	pkg/vt/osc_ext_tests.blood:1340
-variant		vt.OscExtEvent.Notification	320	OscExtEvent.Notification { title: str, body: str }	`OSC 9 ; <body>` (via `Terminal` dispatch, excluding ConEmu numeric subcommands) or `OSC 777 ; notify ; <title> ; <body>`. Each field is control-free UTF-8 up to 2048 bytes, and all-empty notifications are ignored. One of the 13 values that `OscExtEvent` can be.	pkg/vt/osc_ext_tests.blood:1345
-variant		vt.OscExtEvent.PointerShape	323	OscExtEvent.PointerShape(Option<str>)	`OSC 22 ; <name>` requested mouse pointer shape: `.None` resets to the host default (empty `OSC 22;`), and `.Some(name)` is 1..=64 ASCII `[a-zA-Z0-9_-]` bytes. One of the 13 values that `OscExtEvent` can be.	pkg/vt/osc_ext_tests.blood:1349
-fn		vt.osc_ext_parse_color	790	fn osc_ext_parse_color(raw: [u8]) -> Option<Rgb>	Parse a color specification matching `terminal/color.zig:RGB.parse` and `terminal/x11_color.zig`: - `#rgb`, `#rrggbb`, `#rrrgggbbb`, `#rrrrggggbbbb`, and `rgb:r/g/b` (via `op_parse_osc_color`), - X11 named colors (all 782 `rgb.txt` entries, ASCII case-insensitive), - bare 3- or 6-hex-digit RGB…	pkg/vt/osc_ext_tests.blood:185
-fn		vt.osc_ext_parse_kitty_color	856	fn osc_ext_parse_kitty_color(rest: [u8]) -> Option<Vec<KittyColorOp>>	Parse the body of OSC 21 (everything after `21;`).	pkg/vt/osc_ext_tests.blood:84
-fn		vt.osc_ext_format_kitty_color_reply	894	fn osc_ext_format_kitty_color_reply(entries: [KittyColorOp], term: OscTerminator) -> std.bytes.Bytes	Format an OSC 21 reply (`ESC ] 21 ; key=rgb:rrrr/gggg/bbbb ; ... ST|BEL`).	pkg/vt/osc_ext_tests.blood:78
-fn		vt.osc_ext_apply_kitty_color	937	fn osc_ext_apply_kitty_color(mut pal: Palette, ops: [KittyColorOp], term: OscTerminator) -> (Option<std.bytes.Bytes>, Vec<KittyColorOp>)	Apply `ops` for palette/foreground/background/cursor directly to `pal`, format a single combined reply for queries against those slots, and return all `Set`/`Reset` operations plus unhandled special-slot queries for the host.	pkg/vt/osc_ext_tests.blood:82
-fn		vt.osc_ext_parse_text_sizing	987	fn osc_ext_parse_text_sizing(rest: [u8]) -> Option<TextSizing>	Parse the body of OSC 66 (everything after `66;`).	pkg/vt/osc_ext_tests.blood:345
-fn		vt.osc_ext_parse_kitty_notif	1069	fn osc_ext_parse_kitty_notif(rest: [u8]) -> Option<KittyNotification>	Parse the body of OSC 99 (everything after `99;`).	pkg/vt/osc_ext_tests.blood:409
-fn		vt.osc_ext_parse_iterm2	1241	fn osc_ext_parse_iterm2(rest: [u8]) -> Option<Iterm2Command>	Parse the body of OSC 1337 (everything after `1337;`).	pkg/vt/osc_ext_tests.blood:500
-fn		vt.osc_ext_parse_program_status	1343	fn osc_ext_parse_program_status(rest: [u8]) -> Option<ProgramStatus>	Parse the body of OSC 7501 (everything after `7501;`).	pkg/vt/osc_ext_tests.blood:58
-fn		vt.osc_ext_format_program_status_reply	1453	fn osc_ext_format_program_status_reply(term: OscTerminator) -> std.bytes.Bytes	Format the OSC 7501 support-query reply using `term`.	pkg/vt/osc_ext_tests.blood:549
-fn		vt.osc_ext_unescape_3008	1469	fn osc_ext_unescape_3008(raw: [u8]) -> str	Decode OSC 3008 `\x3b` (`;`) and `\x5c` (`\`) escape sequences.	pkg/vt/osc_ext_tests.blood:776
-fn		vt.osc_ext_parse_context	1500	fn osc_ext_parse_context(rest: [u8]) -> Option<ContextSignal>	Parse the body of OSC 3008 (`start=<id>[;<k>=<v>]*` or `end=<id>[;<k>=<v>]*`).	pkg/vt/osc_ext_tests.blood:784
-fn		vt.osc_ext_parse_kitty_clipboard	1543	fn osc_ext_parse_kitty_clipboard(rest: [u8]) -> Option<KittyClipboard>	Parse the body of OSC 5522 (`type=...:mime=...[;payload]`).	pkg/vt/osc_ext_tests.blood:825
-fn		vt.osc_ext_parse_133_meta	1655	fn osc_ext_parse_133_meta(rest: [u8]) -> Osc133Meta	Parse optional metadata from an OSC 133 body (everything after `133;`), e.g. `A;aid=14;cl=line;k=i;redraw=last;special_key=1;click_events=2` or `D;0;err=msg`.	pkg/vt/osc_ext_tests.blood:1023
-fn		vt.osc_ext_handles_cmd	1929	fn osc_ext_handles_cmd(cmd: u64) -> bool	Fast predicate reporting whether `osc_ext_parse` handles OSC number `cmd`.	pkg/vt/osc_ext_tests.blood:86
-fn		vt.osc_ext_parse	1940	fn osc_ext_parse(cmd: u64, rest: [u8], term: OscTerminator) -> Option<OscExtEvent>	Dispatch an extended OSC command (`rest` is the slice after the leading `cmd;`). Rejects `rest` longer than `MAX_OSC_BYTES` before allocating so direct callers share the `Terminal` parser's ceiling.	pkg/vt/osc_ext_tests.blood:113
+enum		vt.SelectionColorSlot	231	enum SelectionColorSlot { Background, Foreground }	Selection highlight color slot addressed by OSC 17/19/117/119.	
+variant		vt.SelectionColorSlot.Background	232	SelectionColorSlot.Background	One of the 2 values that `SelectionColorSlot` can be.	
+variant		vt.SelectionColorSlot.Foreground	233	SelectionColorSlot.Foreground	One of the 2 values that `SelectionColorSlot` can be.	
+enum		vt.SelectionColorOp	238	enum SelectionColorOp { Query(SelectionColorSlot), Set { slot: SelectionColorSlot, color: Rgb }, Reset(SelectionColorSlot) }	Parsed OSC 17/19 (query/set) or OSC 117/119 (reset) selection color operation.	pkg/vt/osc_ext_tests.blood:964
+variant		vt.SelectionColorOp.Query	239	SelectionColorOp.Query(SelectionColorSlot)	One of the 3 values that `SelectionColorOp` can be.	pkg/vt/osc_ext_tests.blood:964
+variant		vt.SelectionColorOp.Set	240	SelectionColorOp.Set { slot: SelectionColorSlot, color: Rgb }	One of the 3 values that `SelectionColorOp` can be.	pkg/vt/osc_ext_tests.blood:972
+variant		vt.SelectionColorOp.Reset	241	SelectionColorOp.Reset(SelectionColorSlot)	One of the 3 values that `SelectionColorOp` can be.	pkg/vt/osc_ext_tests.blood:1004
+enum		vt.FontOp	246	enum FontOp { Query, Set(str) }	Parsed OSC 50 font query or font-change request.	pkg/vt/osc_ext_tests.blood:1021
+variant		vt.FontOp.Query	247	FontOp.Query	One of the 2 values that `FontOp` can be.	pkg/vt/osc_ext_tests.blood:1021
+variant		vt.FontOp.Set	248	FontOp.Set(str)	One of the 2 values that `FontOp` can be.	pkg/vt/osc_ext_tests.blood:1029
+enum		vt.Osc133Redraw	253	enum Osc133Redraw { True, False, Last }	Prompt redraw policy reported by OSC 133 `redraw=` (`0`, `1`, or `last`).	
+variant		vt.Osc133Redraw.True	254	Osc133Redraw.True	One of the 3 values that `Osc133Redraw` can be.	
+variant		vt.Osc133Redraw.False	255	Osc133Redraw.False	One of the 3 values that `Osc133Redraw` can be.	
+variant		vt.Osc133Redraw.Last	256	Osc133Redraw.Last	One of the 3 values that `Osc133Redraw` can be.	
+enum		vt.Osc133ClickEvents	261	enum Osc133ClickEvents { Absolute, Relative }	Mouse click reporting mode requested by OSC 133 `click_events=` (`1` or `2`).	
+variant		vt.Osc133ClickEvents.Absolute	262	Osc133ClickEvents.Absolute	One of the 2 values that `Osc133ClickEvents` can be.	
+variant		vt.Osc133ClickEvents.Relative	263	Osc133ClickEvents.Relative	One of the 2 values that `Osc133ClickEvents` can be.	
+struct		vt.Osc133Meta	272	struct Osc133Meta { kind: str, aid: str, cl: str, redraw: Option<Osc133Redraw>, special_key: Option<bool>, click_events: Option<Osc133ClickEvents>, cmdline: str, cmdline_url: str, err: str, exit_code: Option<i32> }	Optional metadata fields parsed from an OSC 133 semantic prompt sequence.	pkg/vt/osc_ext_tests.blood:1043
+enum		vt.ProgressState	291	enum ProgressState { Hidden, Normal, Error, Indeterminate, Paused }	ConEmu / Windows Terminal / Ghostty `OSC 9;4` progress bar state.	apps/bterm/chrome.blood:210
+variant		vt.ProgressState.Hidden	292	ProgressState.Hidden	One of the 5 values that `ProgressState` can be.	
+variant		vt.ProgressState.Normal	293	ProgressState.Normal	One of the 5 values that `ProgressState` can be.	
+variant		vt.ProgressState.Error	294	ProgressState.Error	One of the 5 values that `ProgressState` can be.	
+variant		vt.ProgressState.Indeterminate	295	ProgressState.Indeterminate	One of the 5 values that `ProgressState` can be.	
+variant		vt.ProgressState.Paused	296	ProgressState.Paused	One of the 5 values that `ProgressState` can be.	
+enum		vt.OscExtEvent	301	enum OscExtEvent { KittyColor { ops: Vec<KittyColorOp>, term: OscTerminator }, TextSizing(TextSizing), KittyNotification { notification: KittyNotification, term: OscTerminator }, Iterm2(Iterm2Command), ProgramStatus { status: ProgramStatus, term: OscTerminator }, .. }	Unified event returned by `osc_ext_parse` (and by `Terminal` dispatch for `OSC 9;4` / `OSC 9;<body>`) for extended OSC commands.	pkg/ui/terminal/protocol_render_tests.blood:508
+variant		vt.OscExtEvent.KittyColor	302	OscExtEvent.KittyColor { ops: Vec<KittyColorOp>, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	apps/bterm/main_tests.blood:376
+variant		vt.OscExtEvent.TextSizing	303	OscExtEvent.TextSizing(TextSizing)	One of the 13 values that `OscExtEvent` can be.	
+variant		vt.OscExtEvent.KittyNotification	304	OscExtEvent.KittyNotification { notification: KittyNotification, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	pkg/ui/terminal/protocol_render_tests.blood:508
+variant		vt.OscExtEvent.Iterm2	305	OscExtEvent.Iterm2(Iterm2Command)	One of the 13 values that `OscExtEvent` can be.	
+variant		vt.OscExtEvent.ProgramStatus	306	OscExtEvent.ProgramStatus { status: ProgramStatus, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	
+variant		vt.OscExtEvent.ContextSignal	307	OscExtEvent.ContextSignal(ContextSignal)	One of the 13 values that `OscExtEvent` can be.	
+variant		vt.OscExtEvent.KittyClipboard	308	OscExtEvent.KittyClipboard { clipboard: KittyClipboard, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	
+variant		vt.OscExtEvent.SelectionColor	309	OscExtEvent.SelectionColor { op: SelectionColorOp, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	
+variant		vt.OscExtEvent.Font	310	OscExtEvent.Font { op: FontOp, term: OscTerminator }	One of the 13 values that `OscExtEvent` can be.	
+variant		vt.OscExtEvent.Clipboard	315	OscExtEvent.Clipboard { selection: str, data: Option<std.bytes.Bytes>, term: OscTerminator }	`OSC 52 ; Pc ; Pd` clipboard write or query. `selection` is empty (default) or up to 12 xterm selection bytes (`c`, `p`, `q`, `s`, `0`..`7`). One of the 13 values that `OscExtEvent` can be.	pkg/vt/osc_ext_tests.blood:1360
+variant		vt.OscExtEvent.Progress	319	OscExtEvent.Progress { state: ProgressState, progress: Option<u8> }	`OSC 9 ; 4 ; state [; progress]` progress indicator (emitted via `Terminal` dispatch). `progress` is clamped to `0..=100`, `.None` when omitted or empty (`9;4;st` / `9;4;st;`), and normalized to `.None` for `Hidden` and `Indeterminate` after validating any digits. One of the 13 values that `OscExtEvent` can be.	pkg/vt/osc_ext_tests.blood:1372
+variant		vt.OscExtEvent.Notification	323	OscExtEvent.Notification { title: str, body: str }	`OSC 9 ; <body>` (via `Terminal` dispatch, excluding ConEmu numeric subcommands) or `OSC 777 ; notify ; <title> ; <body>`. Each field is control-free UTF-8 up to 2048 bytes, and all-empty notifications are ignored. One of the 13 values that `OscExtEvent` can be.	pkg/vt/osc_ext_tests.blood:1377
+variant		vt.OscExtEvent.PointerShape	326	OscExtEvent.PointerShape(Option<str>)	`OSC 22 ; <name>` requested mouse pointer shape: `.None` resets to the host default (empty `OSC 22;`), and `.Some(name)` is 1..=64 ASCII `[a-zA-Z0-9_-]` bytes. One of the 13 values that `OscExtEvent` can be.	pkg/vt/osc_ext_tests.blood:1381
+fn		vt.osc_ext_parse_color	689	fn osc_ext_parse_color(raw: [u8]) -> Option<Rgb>	Parse a color specification matching `terminal/color.zig:RGB.parse` and `terminal/x11_color.zig`: - `#rgb`, `#rrggbb`, `#rrrgggbbb`, `#rrrrggggbbbb`, and `rgb:r/g/b` (via `op_parse_osc_color`), - X11 named colors (all 782 `rgb.txt` entries, ASCII case-insensitive), - bare 3- or 6-hex-digit RGB…	pkg/vt/osc_ext_tests.blood:185
+fn		vt.osc_ext_parse_kitty_color	755	fn osc_ext_parse_kitty_color(rest: [u8]) -> Option<Vec<KittyColorOp>>	Parse the body of OSC 21 (everything after `21;`).	pkg/vt/osc_ext_tests.blood:84
+fn		vt.osc_ext_format_kitty_color_reply	793	fn osc_ext_format_kitty_color_reply(entries: [KittyColorOp], term: OscTerminator) -> std.bytes.Bytes	Format an OSC 21 reply (`ESC ] 21 ; key=rgb:rrrr/gggg/bbbb ; ... ST|BEL`).	pkg/vt/osc_ext_tests.blood:78
+fn		vt.osc_ext_apply_kitty_color	836	fn osc_ext_apply_kitty_color(mut pal: Palette, ops: [KittyColorOp], term: OscTerminator) -> (Option<std.bytes.Bytes>, Vec<KittyColorOp>)	Apply `ops` for palette/foreground/background/cursor directly to `pal`, format a single combined reply for queries against those slots, and return all `Set`/`Reset` operations plus unhandled special-slot queries for the host.	pkg/vt/osc_ext_tests.blood:82
+fn		vt.osc_ext_parse_text_sizing	886	fn osc_ext_parse_text_sizing(rest: [u8]) -> Option<TextSizing>	Parse the body of OSC 66 (everything after `66;`).	pkg/vt/osc_ext_tests.blood:345
+fn		vt.osc_ext_parse_kitty_notif	968	fn osc_ext_parse_kitty_notif(rest: [u8]) -> Option<KittyNotification>	Parse the body of OSC 99 (everything after `99;`).	pkg/vt/osc_ext_tests.blood:409
+fn		vt.osc_ext_parse_iterm2	1090	fn osc_ext_parse_iterm2(rest: [u8]) -> Option<Iterm2Command>	Parse the body of OSC 1337 (everything after `1337;`).	pkg/vt/osc_ext_tests.blood:500
+fn		vt.osc_ext_parse_program_status	1192	fn osc_ext_parse_program_status(rest: [u8]) -> Option<ProgramStatus>	Parse the body of OSC 7501 (everything after `7501;`).	pkg/vt/osc_ext_tests.blood:58
+fn		vt.osc_ext_format_program_status_reply	1282	fn osc_ext_format_program_status_reply(term: OscTerminator) -> std.bytes.Bytes	Format the OSC 7501 support-query reply using `term`.	pkg/vt/osc_ext_tests.blood:549
+fn		vt.osc_ext_unescape_3008	1298	fn osc_ext_unescape_3008(raw: [u8]) -> str	Decode OSC 3008 `\x3b` (`;`) and `\x5c` (`\`) escape sequences.	pkg/vt/osc_ext_tests.blood:808
+fn		vt.osc_ext_parse_context	1329	fn osc_ext_parse_context(rest: [u8]) -> Option<ContextSignal>	Parse the body of OSC 3008 (`start=<id>[;<k>=<v>]*` or `end=<id>[;<k>=<v>]*`).	pkg/vt/osc_ext_tests.blood:816
+fn		vt.osc_ext_parse_kitty_clipboard	1372	fn osc_ext_parse_kitty_clipboard(rest: [u8]) -> Option<KittyClipboard>	Parse the body of OSC 5522 (`type=...:mime=...[;payload]`).	pkg/vt/osc_ext_tests.blood:857
+fn		vt.osc_ext_parse_133_meta	1480	fn osc_ext_parse_133_meta(rest: [u8]) -> Osc133Meta	Parse optional metadata from an OSC 133 body (everything after `133;`), e.g. `A;aid=14;cl=line;k=i;redraw=last;special_key=1;click_events=2` or `D;0;err=msg`.	pkg/vt/osc_ext_tests.blood:1055
+fn		vt.osc_ext_handles_cmd	1704	fn osc_ext_handles_cmd(cmd: u64) -> bool	Fast predicate reporting whether `osc_ext_parse` handles OSC number `cmd`.	pkg/vt/osc_ext_tests.blood:86
+fn		vt.osc_ext_parse	1715	fn osc_ext_parse(cmd: u64, rest: [u8], term: OscTerminator) -> Option<OscExtEvent>	Dispatch an extended OSC command (`rest` is the slice after the leading `cmd;`). Rejects `rest` longer than `MAX_OSC_BYTES` before allocating so direct callers share the `Terminal` parser's ceiling.	pkg/vt/osc_ext_tests.blood:113
 > pkg/vt/protocol/sixel.blood
 namespace		vt	14	namespace vt	Pure-Blood DEC Sixel graphics decoder (VT340 / xterm compatible).	
 const		vt.MAX_SIXEL_DIM	17	const MAX_SIXEL_DIM: u32 = 4096u32	Maximum supported image width or height in pixels (`4096`).	pkg/vt/sixel_tests.blood:54
@@ -790,11 +790,11 @@ fn		vt.sixel_decode	193	fn sixel_decode(payload: [u8], options: SixelOptions) ->
 namespace		vt	6	namespace vt	VT100 double-width and double-height line attributes (`DECDHL`, `DECDWL`, `DECSWL`).	
 const		vt.ROW_SIZE_SHIFT	9	const ROW_SIZE_SHIFT: u16 = 5u16	Bit offset of the 2-bit `LineSize` field inside `RowMeta.flags`.	pkg/vt/line_size_tests.blood:63
 const		vt.ROW_SIZE_MASK	12	const ROW_SIZE_MASK: u16 = 3u16 << 5u16	Bit mask covering the 2-bit `LineSize` field (bits `5..=6`, `0x0060`) inside `RowMeta.flags`.	pkg/vt/line_size_tests.blood:64
-enum		vt.LineSize	16	enum LineSize { Single, DoubleWidth, DoubleHeightTop, DoubleHeightBottom }	Per-row VT100 character width/height attribute (`ESC # 3` / `4` / `5` / `6`).	pkg/ui/terminal/glyph_raster_tests.blood:178
-variant		vt.LineSize.Single	17	LineSize.Single	One of the 4 values that `LineSize` can be.	pkg/ui/terminal/glyph_raster_tests.blood:178
+enum		vt.LineSize	16	enum LineSize { Single, DoubleWidth, DoubleHeightTop, DoubleHeightBottom }	Per-row VT100 character width/height attribute (`ESC # 3` / `4` / `5` / `6`).	pkg/ui/terminal/glyph_raster_tests.blood:126
+variant		vt.LineSize.Single	17	LineSize.Single	One of the 4 values that `LineSize` can be.	pkg/ui/terminal/glyph_raster_tests.blood:148
 variant		vt.LineSize.DoubleWidth	18	LineSize.DoubleWidth	One of the 4 values that `LineSize` can be.	pkg/ui/terminal/protocol_render_tests.blood:350
-variant		vt.LineSize.DoubleHeightTop	19	LineSize.DoubleHeightTop	One of the 4 values that `LineSize` can be.	pkg/ui/terminal/glyph_raster_tests.blood:734
-variant		vt.LineSize.DoubleHeightBottom	20	LineSize.DoubleHeightBottom	One of the 4 values that `LineSize` can be.	pkg/ui/terminal/glyph_raster_tests.blood:743
+variant		vt.LineSize.DoubleHeightTop	19	LineSize.DoubleHeightTop	One of the 4 values that `LineSize` can be.	pkg/ui/terminal/protocol_render_tests.blood:351
+variant		vt.LineSize.DoubleHeightBottom	20	LineSize.DoubleHeightBottom	One of the 4 values that `LineSize` can be.	pkg/ui/terminal/glyph_raster_tests.blood:456
 fn		vt.LineSize.to_bits	25	fn LineSize.to_bits(sz: LineSize) -> u16	Encode `sz` as a 2-bit integer in `0..=3`.	pkg/vt/line_size_tests.blood:66
 fn		vt.LineSize.from_bits	36	fn LineSize.from_bits(bits: u16) -> LineSize	Decode a 2-bit `LineSize` value (any value outside `1..=3` maps to `.Single`).	pkg/vt/line_size_tests.blood:71
 fn		vt.LineSize.is_double_width	47	fn LineSize.is_double_width(sz: LineSize) -> bool	Return `true` when `sz` renders glyphs at double column width (`DECDWL` or `DECDHL`).	pkg/vt/line_size_tests.blood:66
@@ -804,8 +804,8 @@ fn		vt.line_size_effective_cols	71	fn line_size_effective_cols(cols: u64, sz: Li
 fn		vt.Terminal.row_line_size	190	fn Terminal.row_line_size(t: Terminal, row: u64) -> LineSize	Return the `LineSize` of visible viewport row `row` on the active screen, honoring `scroll_offset`.	
 > pkg/vt/screen/reflow.blood
 namespace		vt	3	namespace vt	Soft-wrap resize reflow preserving logical lines, wide cells, styles, graphemes, hyperlinks, cursor, saved cursors, viewport anchor, prompt marks, and active selection.	
-fn		vt.screen_reflow_resize	1809	fn screen_reflow_resize(mut s: Screen, new_rows: u64, new_cols: u64, modes: Modes, mut saved_ext: Option<SavedCursor>)	Resize `s` to `(new_rows, new_cols)` using soft-wrap reflow when the width changes. Remaps `s.cursor`, `s.saved`, `saved_ext`, `s.marks`, and `s.selection`.	pkg/vt/reflow_tests.blood:339
-fn		vt.screen_reflow_resize_with_kitty	1822	fn screen_reflow_resize_with_kitty(mut s: Screen, new_rows: u64, new_cols: u64, modes: Modes, mut saved_ext: Option<SavedCursor>, mut kitty: KittyGraphicsStore)	Resize `s` to `(new_rows, new_cols)` using soft-wrap reflow when the width changes, also remapping (or pruning) primary-screen `.Absolute` anchors in `kitty`.	pkg/vt/terminal.blood:380
+fn		vt.screen_reflow_resize	1771	fn screen_reflow_resize(mut s: Screen, new_rows: u64, new_cols: u64, modes: Modes, mut saved_ext: Option<SavedCursor>)	Resize `s` to `(new_rows, new_cols)` using soft-wrap reflow when the width changes. Remaps `s.cursor`, `s.saved`, `saved_ext`, `s.marks`, and `s.selection`.	pkg/vt/reflow_tests.blood:339
+fn		vt.screen_reflow_resize_with_kitty	1784	fn screen_reflow_resize_with_kitty(mut s: Screen, new_rows: u64, new_cols: u64, modes: Modes, mut saved_ext: Option<SavedCursor>, mut kitty: KittyGraphicsStore)	Resize `s` to `(new_rows, new_cols)` using soft-wrap reflow when the width changes, also remapping (or pruning) primary-screen `.Absolute` anchors in `kitty`.	pkg/vt/terminal.blood:387
 > pkg/vt/screen/search.blood
 namespace		vt	4	namespace vt	Incremental and batch literal substring search across a `Screen`'s rows. Uses a streaming KMP matcher with a bounded `O(needle_len)` circular ring of source cell positions so search runs in strictly `O(text_len + needle_len)` time and `O(needle_len)` memory.	
 struct		vt.SearchMatch	8	struct SearchMatch { abs_row: u64, start_col: u64, end_col: u64 }	One literal match on `abs_row` covering half-open display columns `[start_col, end_col)`.	pkg/ui/terminal/next_tick_tests.blood:57
@@ -823,9 +823,9 @@ struct		vt.AbsPoint	6	struct AbsPoint { abs_row: u64, col: u64 }	0-based grid co
 fn		vt.AbsPoint.new	12	fn AbsPoint.new(abs_row: u64, col: u64) -> AbsPoint		pkg/ui/terminal/protocol_render_tests.blood:406
 enum		vt.SelectionKind	18	enum SelectionKind { Char, Word, Line, Block }	Selection granularity/shape.	pkg/vt/reflow_tests.blood:387
 variant		vt.SelectionKind.Char	19	SelectionKind.Char	One of the 4 values that `SelectionKind` can be.	pkg/vt/reflow_tests.blood:387
-variant		vt.SelectionKind.Word	20	SelectionKind.Word	One of the 4 values that `SelectionKind` can be.	pkg/ui/terminal/session.blood:2111
-variant		vt.SelectionKind.Line	21	SelectionKind.Line	One of the 4 values that `SelectionKind` can be.	pkg/ui/terminal/render.blood:372
-variant		vt.SelectionKind.Block	22	SelectionKind.Block	One of the 4 values that `SelectionKind` can be.	pkg/ui/terminal/session.blood:1005
+variant		vt.SelectionKind.Word	20	SelectionKind.Word	One of the 4 values that `SelectionKind` can be.	pkg/ui/terminal/session.blood:2125
+variant		vt.SelectionKind.Line	21	SelectionKind.Line	One of the 4 values that `SelectionKind` can be.	pkg/ui/terminal/render.blood:368
+variant		vt.SelectionKind.Block	22	SelectionKind.Block	One of the 4 values that `SelectionKind` can be.	pkg/ui/terminal/session.blood:1011
 struct		vt.Selection	27	struct Selection { anchor: AbsPoint, focus: AbsPoint, kind: SelectionKind }	Active inclusive-endpoint selection spanning `anchor` to `focus`.	pkg/ui/terminal/protocol_render_tests.blood:405
 fn		vt.Selection.ordered	35	fn Selection.ordered(s: Selection) -> (AbsPoint, AbsPoint)	Return `(start, end)` ordered lexicographically by `(abs_row, col)`.	
 fn		vt.Screen.selection_line_range	175	fn Screen.selection_line_range(s: Screen, sel: Selection) -> Option<(u64, u64)>	Return the inclusive `(lo, hi)` absolute row range of the soft-wrapped logical lines covering `sel`, regardless of `sel.kind` (endpoint columns are ignored).	
@@ -836,84 +836,84 @@ fn		vt.selection_remap	431	fn selection_remap(sel: Selection, new_anchor: Option
 > pkg/vt/screen.blood
 namespace		vt	2	namespace vt	Screen grid, cursor, tab stops, dirty-row bitset, charset state, and per-screen caches.	
 enum		vt.CursorShape	5	enum CursorShape { Block, Underline, Bar }		pkg/vt/format_tests.blood:186
-variant		vt.CursorShape.Block	6	CursorShape.Block	One of the 3 values that `CursorShape` can be.	pkg/vt/ops_m2_tests.blood:1242
+variant		vt.CursorShape.Block	6	CursorShape.Block	One of the 3 values that `CursorShape` can be.	pkg/vt/ops_m2_tests.blood:1263
 variant		vt.CursorShape.Underline	7	CursorShape.Underline	One of the 3 values that `CursorShape` can be.	pkg/vt/format_tests.blood:191
 variant		vt.CursorShape.Bar	8	CursorShape.Bar	One of the 3 values that `CursorShape` can be.	pkg/vt/format_tests.blood:186
 enum		vt.Charset	12	enum Charset { Ascii, DecSpecial }		
 variant		vt.Charset.Ascii	13	Charset.Ascii	One of the 2 values that `Charset` can be.	
 variant		vt.Charset.DecSpecial	14	Charset.DecSpecial	One of the 2 values that `Charset` can be.	
-enum		vt.SingleShift	19	enum SingleShift { G2, G3 }	Pending single-shift (`SS2` / `SS3`) charset override consumed by the next printable scalar.	pkg/vt/format.blood:1388
+enum		vt.SingleShift	19	enum SingleShift { G2, G3 }	Pending single-shift (`SS2` / `SS3`) charset override consumed by the next printable scalar.	pkg/vt/format.blood:1364
 variant		vt.SingleShift.G2	20	SingleShift.G2	One of the 2 values that `SingleShift` can be.	
 variant		vt.SingleShift.G3	21	SingleShift.G3	One of the 2 values that `SingleShift` can be.	
-enum		vt.LinkCache	26	enum LinkCache { Empty, Bound(u16), Full }	Cached outcome of binding `Screen.active_link` onto `(cached_link_page_id, cached_link_epoch)`.	
-variant		vt.LinkCache.Empty	27	LinkCache.Empty	One of the 3 values that `LinkCache` can be.	
-variant		vt.LinkCache.Bound	28	LinkCache.Bound(u16)	One of the 3 values that `LinkCache` can be.	
-variant		vt.LinkCache.Full	29	LinkCache.Full	One of the 3 values that `LinkCache` can be.	
-struct		vt.Cursor	33	struct Cursor { row: u64, col: u64, shape: CursorShape, pending_wrap: bool, visible: bool, blink: bool }		pkg/vt/format_tests.blood:21
-fn		vt.Cursor.default	42	fn Cursor.default() -> Cursor		
-struct		vt.SavedCursor	56	struct SavedCursor { row: u64, col: u64, style: Style, protected: bool, origin: bool, pending_wrap: bool, g0: Charset, g1: Charset, g2: Charset, g3: Charset, active_charset: CharsetSlot, single_shift: Option<SingleShift> }	Cursor snapshot captured by `DECSC` / `CSI ? 1048 h` / `CSI ? 1049 h`. Stored inside `Option<SavedCursor>` so an unsaved state is `.None`.	pkg/vt/reflow_tests.blood:30
-struct		vt.Screen	83	struct Screen { pages: PageList, rows: u64, cols: u64, max_bytes: u64, has_scrollback: bool, cursor: Cursor, saved: Option<SavedCursor>, scroll_top: u64, scroll_bottom: u64, scroll_left: u64, scroll_right: u64, scroll_offset: u64, dirty: Vec<u64>, dirty_any: bool, style: Style, .. }	One terminal screen buffer (primary with scrollback, or alternate with zero scrollback).	pkg/vt/line_size_tests.blood:4
-fn		vt.Screen.new	143	fn Screen.new(rows: u64, cols: u64, max_bytes: u64, has_scrollback: bool, initial_row_id: u64) -> Screen		pkg/vt/marks_tests.blood:500
-fn		vt.Screen.scrollback_len	205	fn Screen.scrollback_len(s: Screen) -> u64		
-fn		vt.Screen.effective_left	211	fn Screen.effective_left(s: Screen, modes: Modes) -> u64	Active left column margin (`0` unless `DECLRMM` is enabled).	
-fn		vt.Screen.effective_right	217	fn Screen.effective_right(s: Screen, modes: Modes) -> u64	Active inclusive right column margin (`cols - 1` unless `DECLRMM` is enabled).	
-fn		vt.Screen.dirty_state	223	fn Screen.dirty_state(s: Screen) -> DirtyState	Coarse dirty summary for snapshot builders.	
-fn		vt.Screen.row_meta	235	fn Screen.row_meta(s: Screen, abs_row: u64) -> RowMeta	Read the `RowMeta` header for an in-bounds `abs_row`; on a cold page this decodes the page per call, so scan large cold ranges with `format_terminal_plain`/`format_terminal_vt`/`search_step` or call `decompress_all_scrollback` first.	
-fn		vt.Screen.viewport_abs_row	247	fn Screen.viewport_abs_row(s: Screen, row: u64) -> u64	Convert a visible viewport row `0..s.rows` (accounting for `scroll_offset`) into an absolute row index in `s.pages`.	
-fn		vt.Screen.live_abs_row	256	fn Screen.live_abs_row(s: Screen, row: u64) -> u64	Convert a live active-screen row `0..s.rows` (ignoring `scroll_offset`) to absolute row.	
-fn		vt.Screen.invalidate_row_cache	263	fn Screen.invalidate_row_cache(mut s: Screen)		
-fn		vt.Screen.invalidate_style_cache	268	fn Screen.invalidate_style_cache(mut s: Screen)		
-fn		vt.Screen.active_is_dec_graphics	281	fn Screen.active_is_dec_graphics(s: Screen) -> bool		
-fn		vt.Screen.has_single_shift	294	fn Screen.has_single_shift(s: Screen) -> bool	Reports whether a one-shot `SS2` or `SS3` charset override is pending.	
-fn		vt.Screen.has_active_link	299	fn Screen.has_active_link(s: Screen) -> bool		
-fn		vt.Screen.cursor_row_loc	311	fn Screen.cursor_row_loc(mut s: Screen) -> RowLoc		
-fn		vt.Screen.flush_sb0_ring	324	fn Screen.flush_sb0_ring(mut s: Screen)	Flush any deferred single-page non-scrollback ring scrolls back into slot order, restoring stable `RowId`s, advancing `RowGen`s, and clearing `cached_row`.	
-fn		vt.Screen.resolve_style_for_page	366	fn Screen.resolve_style_for_page(mut s: Screen, page_id: u32) -> u16	Ensure `cached_style_id` and `cached_ascii_base` are valid for `page_id`.	
-fn		vt.Screen.bind_active_link_at	391	fn Screen.bind_active_link_at(mut s: Screen, page_id: u32, cell_off: u32) -> bool	Atomically bind `s.active_link` to `cell_off` on `page_id`, caching positive and negative lookups against `(page_id, links.epoch)` (which bumps whenever a link slot is freed or cleared).	
-fn		vt.Screen.mark_dirty	451	fn Screen.mark_dirty(mut s: Screen, row: u64)		
-fn		vt.Screen.mark_dirty_loc_n	481	fn Screen.mark_dirty_loc_n(mut s: Screen, row: u64, loc: RowLoc, extra_flags: u16, end_col: u64, steps: u64)		
-fn		vt.Screen.mark_dirty_loc	489	fn Screen.mark_dirty_loc(mut s: Screen, row: u64, loc: RowLoc, extra_flags: u16, end_col: u64)		
-fn		vt.Screen.mark_all_dirty	495	fn Screen.mark_all_dirty(mut s: Screen)		
-fn		vt.Screen.clear_dirty	512	fn Screen.clear_dirty(mut s: Screen)		
-fn		vt.Screen.is_dirty	524	fn Screen.is_dirty(s: Screen, row: u64) -> bool		
-fn		vt.Screen.reset_tabs	529	fn Screen.reset_tabs(mut s: Screen)		
-fn		vt.Screen.clear_all_tabs	533	fn Screen.clear_all_tabs(mut s: Screen)		
-fn		vt.Screen.set_tab	541	fn Screen.set_tab(mut s: Screen, col: u64)		
-fn		vt.Screen.clear_tab	546	fn Screen.clear_tab(mut s: Screen, col: u64)		
-fn		vt.Screen.has_tab	551	fn Screen.has_tab(s: Screen, col: u64) -> bool		
+enum		vt.LinkCache	34	enum LinkCache { Empty, Bound(u16), Full }	Cached outcome of binding `Screen.active_link` onto `(cached_link_page_id, cached_link_epoch)`.	
+variant		vt.LinkCache.Empty	35	LinkCache.Empty	One of the 3 values that `LinkCache` can be.	
+variant		vt.LinkCache.Bound	36	LinkCache.Bound(u16)	One of the 3 values that `LinkCache` can be.	
+variant		vt.LinkCache.Full	37	LinkCache.Full	One of the 3 values that `LinkCache` can be.	
+struct		vt.Cursor	41	struct Cursor { row: u64, col: u64, shape: CursorShape, pending_wrap: bool, visible: bool, blink: bool }		pkg/vt/format_tests.blood:21
+fn		vt.Cursor.default	50	fn Cursor.default() -> Cursor		
+struct		vt.SavedCursor	64	struct SavedCursor { row: u64, col: u64, style: Style, protected: bool, origin: bool, pending_wrap: bool, g0: Charset, g1: Charset, g2: Charset, g3: Charset, active_charset: CharsetSlot, single_shift: Option<SingleShift> }	Cursor snapshot captured by `DECSC` / `CSI ? 1048 h` / `CSI ? 1049 h`. Stored inside `Option<SavedCursor>` so an unsaved state is `.None`.	pkg/vt/reflow_tests.blood:30
+struct		vt.Screen	91	struct Screen { pages: PageList, rows: u64, cols: u64, max_bytes: u64, has_scrollback: bool, cursor: Cursor, saved: Option<SavedCursor>, scroll_top: u64, scroll_bottom: u64, scroll_left: u64, scroll_right: u64, scroll_offset: u64, dirty: Vec<u64>, dirty_any: bool, style: Style, .. }	One terminal screen buffer (primary with scrollback, or alternate with zero scrollback).	pkg/vt/line_size_tests.blood:4
+fn		vt.Screen.new	153	fn Screen.new(rows: u64, cols: u64, max_bytes: u64, has_scrollback: bool, initial_row_id: u64) -> Screen		pkg/vt/marks_tests.blood:500
+fn		vt.Screen.scrollback_len	216	fn Screen.scrollback_len(s: Screen) -> u64		
+fn		vt.Screen.effective_left	222	fn Screen.effective_left(s: Screen, modes: Modes) -> u64	Active left column margin (`0` unless `DECLRMM` is enabled).	
+fn		vt.Screen.effective_right	228	fn Screen.effective_right(s: Screen, modes: Modes) -> u64	Active inclusive right column margin (`cols - 1` unless `DECLRMM` is enabled).	
+fn		vt.Screen.dirty_state	234	fn Screen.dirty_state(s: Screen) -> DirtyState	Coarse dirty summary for snapshot builders.	
+fn		vt.Screen.row_meta	246	fn Screen.row_meta(s: Screen, abs_row: u64) -> RowMeta	Read the `RowMeta` header for an in-bounds `abs_row`; on a cold page this decodes the page per call, so scan large cold ranges with `format_terminal_plain`/`format_terminal_vt`/`search_step` or call `decompress_all_scrollback` first.	
+fn		vt.Screen.viewport_abs_row	258	fn Screen.viewport_abs_row(s: Screen, row: u64) -> u64	Convert a visible viewport row `0..s.rows` (accounting for `scroll_offset`) into an absolute row index in `s.pages`.	
+fn		vt.Screen.live_abs_row	267	fn Screen.live_abs_row(s: Screen, row: u64) -> u64	Convert a live active-screen row `0..s.rows` (ignoring `scroll_offset`) to absolute row.	
+fn		vt.Screen.invalidate_row_cache	274	fn Screen.invalidate_row_cache(mut s: Screen)		
+fn		vt.Screen.invalidate_style_cache	279	fn Screen.invalidate_style_cache(mut s: Screen)		
+fn		vt.Screen.active_is_dec_graphics	292	fn Screen.active_is_dec_graphics(s: Screen) -> bool		
+fn		vt.Screen.has_single_shift	305	fn Screen.has_single_shift(s: Screen) -> bool	Reports whether a one-shot `SS2` or `SS3` charset override is pending.	
+fn		vt.Screen.has_active_link	310	fn Screen.has_active_link(s: Screen) -> bool		
+fn		vt.Screen.cursor_row_loc	322	fn Screen.cursor_row_loc(mut s: Screen) -> RowLoc		
+fn		vt.Screen.flush_sb0_ring	335	fn Screen.flush_sb0_ring(mut s: Screen)	Flush any deferred single-page non-scrollback ring scrolls back into slot order, restoring stable `RowId`s, advancing `RowGen`s, and clearing `cached_row`.	
+fn		vt.Screen.resolve_style_for_page	377	fn Screen.resolve_style_for_page(mut s: Screen, page_id: u32) -> u16	Ensure `cached_style_id` and `cached_ascii_base` are valid for `page_id`.	
+fn		vt.Screen.bind_active_link_at	402	fn Screen.bind_active_link_at(mut s: Screen, page_id: u32, cell_off: u32) -> bool	Atomically bind `s.active_link` to `cell_off` on `page_id`, caching positive and negative lookups against `(page_id, links.epoch)` (which bumps whenever a link slot is freed or cleared).	
+fn		vt.Screen.mark_dirty	462	fn Screen.mark_dirty(mut s: Screen, row: u64)		
+fn		vt.Screen.mark_dirty_loc_n	492	fn Screen.mark_dirty_loc_n(mut s: Screen, row: u64, loc: RowLoc, extra_flags: u16, end_col: u64, steps: u64)		
+fn		vt.Screen.mark_dirty_loc	500	fn Screen.mark_dirty_loc(mut s: Screen, row: u64, loc: RowLoc, extra_flags: u16, end_col: u64)		
+fn		vt.Screen.mark_all_dirty	506	fn Screen.mark_all_dirty(mut s: Screen)		
+fn		vt.Screen.clear_dirty	523	fn Screen.clear_dirty(mut s: Screen)		
+fn		vt.Screen.is_dirty	535	fn Screen.is_dirty(s: Screen, row: u64) -> bool		
+fn		vt.Screen.reset_tabs	540	fn Screen.reset_tabs(mut s: Screen)		
+fn		vt.Screen.clear_all_tabs	544	fn Screen.clear_all_tabs(mut s: Screen)		
+fn		vt.Screen.set_tab	552	fn Screen.set_tab(mut s: Screen, col: u64)		
+fn		vt.Screen.clear_tab	557	fn Screen.clear_tab(mut s: Screen, col: u64)		
+fn		vt.Screen.has_tab	562	fn Screen.has_tab(s: Screen, col: u64) -> bool		
 > pkg/vt/snapshot.blood
 namespace		vt	2	namespace vt	Renderer-ready viewport snapshot with merged background, style, and hyperlink runs.	
-enum		vt.DirtyState	6	enum DirtyState { Clean, Partial, Full }	Coarse viewport dirty classification for incremental rendering.	pkg/vt/screen.blood:223
+enum		vt.DirtyState	6	enum DirtyState { Clean, Partial, Full }	Coarse viewport dirty classification for incremental rendering.	pkg/vt/screen.blood:234
 variant		vt.DirtyState.Clean	7	DirtyState.Clean	One of the 3 values that `DirtyState` can be.	
 variant		vt.DirtyState.Partial	8	DirtyState.Partial	One of the 3 values that `DirtyState` can be.	
 variant		vt.DirtyState.Full	9	DirtyState.Full	One of the 3 values that `DirtyState` can be.	
-enum		vt.CursorSnapshot	14	enum CursorSnapshot { Hidden, ScrolledAway, Visible { row: u64, col: u64, shape: CursorShape, blink: bool } }	Visibility and viewport-relative location of the cursor in a rendered frame.	pkg/ui/terminal/render.blood:1676
+enum		vt.CursorSnapshot	14	enum CursorSnapshot { Hidden, ScrolledAway, Visible { row: u64, col: u64, shape: CursorShape, blink: bool } }	Visibility and viewport-relative location of the cursor in a rendered frame.	pkg/ui/terminal/render.blood:1702
 variant		vt.CursorSnapshot.Hidden	15	CursorSnapshot.Hidden	One of the 3 values that `CursorSnapshot` can be.	
 variant		vt.CursorSnapshot.ScrolledAway	16	CursorSnapshot.ScrolledAway	One of the 3 values that `CursorSnapshot` can be.	
-variant		vt.CursorSnapshot.Visible	17	CursorSnapshot.Visible { row: u64, col: u64, shape: CursorShape, blink: bool }	One of the 3 values that `CursorSnapshot` can be.	pkg/ui/terminal/render.blood:1676
+variant		vt.CursorSnapshot.Visible	17	CursorSnapshot.Visible { row: u64, col: u64, shape: CursorShape, blink: bool }	One of the 3 values that `CursorSnapshot` can be.	pkg/ui/terminal/render.blood:1702
 struct		vt.BgSpan	22	struct BgSpan { start_col: u64, end_col: u64, color: Color }	Contiguous half-open `[start_col, end_col)` background color span on a row.	pkg/vt/snapshot_tests.blood:227
-struct		vt.LinkSpan	30	struct LinkSpan { start_col: u64, end_col: u64, id: str, uri: str }	Contiguous half-open `[start_col, end_col)` OSC 8 hyperlink span on a row.	pkg/ui/terminal/session.blood:1960
-struct		vt.CellRun	39	struct CellRun { start_col: u64, end_col: u64, text: str, style: Style, pinned: bool }	Contiguous half-open `[start_col, end_col)` styled text run (`pinned` when non-ASCII/wide/grapheme).	pkg/ui/terminal/render.blood:1094
+struct		vt.LinkSpan	30	struct LinkSpan { start_col: u64, end_col: u64, id: str, uri: str }	Contiguous half-open `[start_col, end_col)` OSC 8 hyperlink span on a row.	pkg/ui/terminal/session.blood:1974
+struct		vt.CellRun	39	struct CellRun { start_col: u64, end_col: u64, text: str, style: Style, pinned: bool }	Contiguous half-open `[start_col, end_col)` styled text run (`pinned` when non-ASCII/wide/grapheme).	pkg/ui/terminal/render.blood:1118
 struct		vt.RowSnapshot	49	struct RowSnapshot { key: RowKey, wrapped: bool, line_size: LineSize, dirty: bool, bg_spans: Vec<BgSpan>, runs: Vec<CellRun>, links: Vec<LinkSpan> }	Rendered representation of one visible viewport row.	pkg/vt/compress_tests.blood:1466
-struct		vt.ScrollInfo	63	struct ScrollInfo { scrollback_len: u64, viewport_offset: u64, viewport_rows: u64 }	Scrollbar geometry of the active screen at snapshot time.	pkg/ui/terminal/render_tests.blood:1487
+struct		vt.ScrollInfo	63	struct ScrollInfo { scrollback_len: u64, viewport_offset: u64, viewport_rows: u64 }	Scrollbar geometry of the active screen at snapshot time.	pkg/ui/terminal/render_tests.blood:1489
 struct		vt.Snapshot	71	struct Snapshot { size: GridSize, generation: u64, screen: ActiveScreen, cursor: CursorSnapshot, sync_output: bool, dirty: DirtyState, scroll: ScrollInfo, rows: Vec<RowSnapshot>, .. }	Reusable snapshot of the active viewport; pass back to `Terminal.snapshot_into` to reuse unchanged rows. Callers reusing a `Snapshot` must leave cached `RowSnapshot` contents unmodified (or pass `Snapshot.empty()`).	pkg/vt/compress_tests.blood:279
-fn		vt.Snapshot.empty	83	fn Snapshot.empty() -> Snapshot		pkg/vt/ops_m2_tests.blood:1443
-fn		vt.build_snapshot_into	104	fn build_snapshot_into(t: Terminal, mut out: Snapshot)	Populate `out` from `t`'s active viewport, reusing unchanged `RowSnapshot`s when `key` matches.	pkg/vt/terminal.blood:958
+fn		vt.Snapshot.empty	83	fn Snapshot.empty() -> Snapshot		pkg/vt/ops_m2_tests.blood:1464
+fn		vt.build_snapshot_into	104	fn build_snapshot_into(t: Terminal, mut out: Snapshot)	Populate `out` from `t`'s active viewport, reusing unchanged `RowSnapshot`s when `key` matches.	pkg/vt/terminal.blood:885
 > pkg/vt/style.blood
 namespace		vt	6	namespace vt	Terminal colors, SGR attribute bits, `Style`, per-page deduplicated `StyleTable`, and the 256-color + default foreground/background/cursor `Palette`.	
-const		vt.COLOR_TAG_DEFAULT	8	const COLOR_TAG_DEFAULT: u32 = ui.tokens.COLOR_TAG_DEFAULT		pkg/vt/vt_tests.blood:1894
-const		vt.COLOR_TAG_ANSI	9	const COLOR_TAG_ANSI: u32 = ui.tokens.COLOR_TAG_ANSI		pkg/vt/compress_tests.blood:2015
-const		vt.COLOR_TAG_PALETTE	10	const COLOR_TAG_PALETTE: u32 = ui.tokens.COLOR_TAG_PALETTE		pkg/vt/compress_tests.blood:2016
-const		vt.COLOR_TAG_RGB	11	const COLOR_TAG_RGB: u32 = ui.tokens.COLOR_TAG_RGB		pkg/vt/vt_tests.blood:1897
+const		vt.COLOR_TAG_DEFAULT	8	const COLOR_TAG_DEFAULT: u32 = ui.tokens.COLOR_TAG_DEFAULT		pkg/vt/vt_tests.blood:1938
+const		vt.COLOR_TAG_ANSI	9	const COLOR_TAG_ANSI: u32 = ui.tokens.COLOR_TAG_ANSI		pkg/vt/compress_tests.blood:2028
+const		vt.COLOR_TAG_PALETTE	10	const COLOR_TAG_PALETTE: u32 = ui.tokens.COLOR_TAG_PALETTE		pkg/vt/compress_tests.blood:2029
+const		vt.COLOR_TAG_RGB	11	const COLOR_TAG_RGB: u32 = ui.tokens.COLOR_TAG_RGB		pkg/vt/vt_tests.blood:1941
 const		vt.ATTR_BOLD	13	const ATTR_BOLD: u16 = ui.tokens.ATTR_BOLD		pkg/vt/compress_tests.blood:519
 const		vt.ATTR_DIM	14	const ATTR_DIM: u16 = ui.tokens.ATTR_DIM		pkg/vt/oracle_golden_tests.blood:86
 const		vt.ATTR_ITALIC	15	const ATTR_ITALIC: u16 = ui.tokens.ATTR_ITALIC		pkg/vt/compress_tests.blood:1982
-const		vt.ATTR_UNDERLINE	16	const ATTR_UNDERLINE: u16 = ui.tokens.ATTR_UNDERLINE		pkg/vt/compress_tests.blood:2031
+const		vt.ATTR_UNDERLINE	16	const ATTR_UNDERLINE: u16 = ui.tokens.ATTR_UNDERLINE		pkg/vt/compress_tests.blood:2044
 const		vt.ATTR_BLINK	17	const ATTR_BLINK: u16 = ui.tokens.ATTR_BLINK		pkg/vt/oracle_golden_tests.blood:88
-const		vt.ATTR_REVERSE	18	const ATTR_REVERSE: u16 = ui.tokens.ATTR_REVERSE		pkg/vt/oracle_golden_tests.blood:89
+const		vt.ATTR_REVERSE	18	const ATTR_REVERSE: u16 = ui.tokens.ATTR_REVERSE		pkg/vt/ops_m2_tests.blood:2230
 const		vt.ATTR_HIDDEN	19	const ATTR_HIDDEN: u16 = ui.tokens.ATTR_HIDDEN		pkg/vt/oracle_golden_tests.blood:90
 const		vt.ATTR_STRIKE	20	const ATTR_STRIKE: u16 = ui.tokens.ATTR_STRIKE		pkg/vt/oracle_golden_tests.blood:91
-const		vt.ATTR_UNDERCURL	21	const ATTR_UNDERCURL: u16 = ui.tokens.ATTR_UNDERCURL		pkg/vt/compress_tests.blood:2031
+const		vt.ATTR_UNDERCURL	21	const ATTR_UNDERCURL: u16 = ui.tokens.ATTR_UNDERCURL		pkg/vt/compress_tests.blood:2044
 const		vt.ATTR_OVERLINE	22	const ATTR_OVERLINE: u16 = ui.tokens.ATTR_OVERLINE		pkg/vt/dcs_tests.blood:303
 const		vt.STYLE_ATTR_MASK	25	const STYLE_ATTR_MASK: u16 = ATTR_BOLD	Attribute bits stored in `Style.attrs` (underline lives exclusively in `Style.underline`).	pkg/vt/compress_tests.blood:1975
 struct		vt.Rgb	36	struct Rgb { r: u8, g: u8, b: u8 }	24-bit sRGB color triplet.	pkg/vt/format_html_tests.blood:214
@@ -926,185 +926,178 @@ variant		vt.Underline.Curly	53	Underline.Curly	One of the 6 values that `Underli
 variant		vt.Underline.Dotted	54	Underline.Dotted	One of the 6 values that `Underline` can be.	pkg/vt/format_tests.blood:91
 variant		vt.Underline.Dashed	55	Underline.Dashed	One of the 6 values that `Underline` can be.	pkg/vt/format_tests.blood:92
 fn		vt.Underline.to_u64	59	fn Underline.to_u64(u: Underline) -> u64		
-fn		vt.Underline.from_sgr	72	fn Underline.from_sgr(code: u64) -> Underline	Map an SGR `4:<subparam>` code (`0..=5`) to `Underline` (unknown codes fall back to `Single`).	pkg/vt/ops.blood:2381
-struct		vt.PackedColor	86	struct PackedColor { .. }	Terminal color packed into a `u32` (high byte = tag, low 24 bits = index or RGB).	pkg/vt/compress_tests.blood:1972
-enum		vt.Color	92	enum Color { Default, Indexed(u8), Rgb { r: u8, g: u8, b: u8 } }	Unpacked color representation for callers inspecting styles.	pkg/vt/format_tests.blood:93
-variant		vt.Color.Default	93	Color.Default	One of the 3 values that `Color` can be.	pkg/vt/format_tests.blood:232
-variant		vt.Color.Indexed	94	Color.Indexed(u8)	One of the 3 values that `Color` can be.	pkg/vt/format_tests.blood:93
-variant		vt.Color.Rgb	95	Color.Rgb { r: u8, g: u8, b: u8 }	One of the 3 values that `Color` can be.	pkg/vt/format_tests.blood:156
-fn		vt.PackedColor.default	99	fn PackedColor.default() -> PackedColor		pkg/vt/compress_tests.blood:1974
-fn		vt.PackedColor.from_raw	104	fn PackedColor.from_raw(raw: u32) -> PackedColor		pkg/vt/select_tests.blood:219
-fn		vt.PackedColor.raw	109	fn PackedColor.raw(c: PackedColor) -> u32		
-fn		vt.PackedColor.indexed	114	fn PackedColor.indexed(idx: u8) -> PackedColor		pkg/vt/compress_tests.blood:1972
-fn		vt.PackedColor.rgb	120	fn PackedColor.rgb(r: u8, g: u8, b: u8) -> PackedColor		pkg/vt/compress_tests.blood:1981
-fn		vt.PackedColor.from_color	126	fn PackedColor.from_color(c: Color) -> PackedColor		pkg/vt/page/compress.blood:213
-fn		vt.PackedColor.is_default	135	fn PackedColor.is_default(c: PackedColor) -> bool		
-fn		vt.PackedColor.to_color	140	fn PackedColor.to_color(c: PackedColor) -> Color		
-struct		vt.Style	159	struct Style { fg: PackedColor = PackedColor.default(), bg: PackedColor = PackedColor.default(), underline_color: PackedColor = PackedColor.default(), attrs: u16 = 0u16, underline: Underline = .None }	Complete 16-byte SGR cell style stored in a per-page `StyleTable` (index `0` is default).	pkg/vt/compress_tests.blood:1971
-fn		vt.Style.default	168	fn Style.default() -> Style		pkg/vt/compress_tests.blood:2144
-fn		vt.Style.is_default	179	fn Style.is_default(s: Style) -> bool		
-fn		vt.Style.fg	184	fn Style.fg(s: Style) -> Color		
-fn		vt.Style.bg	189	fn Style.bg(s: Style) -> Color		
-fn		vt.Style.underline_color	194	fn Style.underline_color(s: Style) -> Color		
-fn		vt.Style.underline	199	fn Style.underline(s: Style) -> Underline		
-fn		vt.Style.set_underline	204	fn Style.set_underline(mut s: Style, kind: Underline)		
-fn		vt.Style.with_underline	209	fn Style.with_underline(s: Style, kind: Underline) -> Style		
-fn		vt.Style.has_attr	214	fn Style.has_attr(s: Style, bit: u16) -> bool		
-fn		vt.Style.erase_cell_raw	220	fn Style.erase_cell_raw(s: Style) -> u64	Raw `Cell` word used to fill erased cells under background color erase (BCE).	
-fn		vt.resolve_cell_style	234	fn resolve_cell_style(c: Cell, base: Style) -> Style	Resolve an effective `Style` for any cell, including inline `BgPalette`/`BgRgb` cells.	pkg/vt/verify_tests.blood:158
-const		vt.DEFAULT_ANSI_COLORS	251	const DEFAULT_ANSI_COLORS: [Rgb; 16]	Standard 16 xterm ANSI palette entries (0..=15).	pkg/vt/ops_m2_tests.blood:564
-const		vt.DEFAULT_FG_DARK	270	const DEFAULT_FG_DARK: Rgb = Rgb { r: 0xE5u8, g: 0xE5u8, b: 0xE5u8 }		pkg/vt/ops_m2_tests.blood:584
-const		vt.DEFAULT_BG_DARK	271	const DEFAULT_BG_DARK: Rgb = Rgb { r: 0x00u8, g: 0x00u8, b: 0x00u8 }		pkg/vt/ops_m2_tests.blood:585
-const		vt.DEFAULT_CURSOR_DARK	272	const DEFAULT_CURSOR_DARK: Rgb = Rgb { r: 0xFFu8, g: 0xFFu8, b: 0xFFu8 }		pkg/vt/ops_m2_tests.blood:586
-fn		vt.default_palette_rgb	280	fn default_palette_rgb(ansi: [Rgb; 16], idx: u8) -> Rgb	Derive the default xterm 256-color entry for `idx` (using `ansi` for `0..16`).	pkg/vt/protocol/sixel.blood:638
-enum		vt.ColorTarget	301	enum ColorTarget { Palette(u8), Foreground, Background, Cursor }	Target color slot addressed by `OSC 4/10/11/12` and `OSC 104/110/111/112`.	pkg/ui/terminal/session.blood:1325
-variant		vt.ColorTarget.Palette	302	ColorTarget.Palette(u8)	One of the 4 values that `ColorTarget` can be.	
-variant		vt.ColorTarget.Foreground	303	ColorTarget.Foreground	One of the 4 values that `ColorTarget` can be.	pkg/ui/terminal/session.blood:1325
-variant		vt.ColorTarget.Background	304	ColorTarget.Background	One of the 4 values that `ColorTarget` can be.	
-variant		vt.ColorTarget.Cursor	305	ColorTarget.Cursor	One of the 4 values that `ColorTarget` can be.	
-struct		vt.Palette	310	struct Palette { base_ansi: [Rgb; 16], base_fg: Rgb, base_bg: Rgb, base_cursor: Rgb, overrides: Vec<Option<Rgb>>, fg_override: Option<Rgb>, bg_override: Option<Rgb>, cursor_override: Option<Rgb> }	Dynamic 256-color + foreground/background/cursor palette with lazy override storage. Stays heap-allocation-free until `Palette.set(.Palette(_), _)` is called.	pkg/vt/format_html_tests.blood:213
-fn		vt.Palette.default_dark	321	fn Palette.default_dark() -> Palette		pkg/vt/format_html_tests.blood:213
-fn		vt.Palette.get	334	fn Palette.get(p: Palette, target: ColorTarget) -> Rgb		
-fn		vt.Palette.set	351	fn Palette.set(mut p: Palette, target: ColorTarget, color: Rgb)		
-fn		vt.Palette.reset	365	fn Palette.reset(mut p: Palette, target: ColorTarget)		
-fn		vt.Palette.reset_all	379	fn Palette.reset_all(mut p: Palette)		
-const		vt.MAX_STYLE_ID	386	const MAX_STYLE_ID: u64 = 65535u64		pkg/vt/page/compress.blood:534
-struct		vt.StyleTable	402	struct StyleTable { entries: Vec<Style>, buckets: Vec<u16> }	Per-page deduplicated style table. Slot `0` is always `Style.default()` and is stored implicitly when `entries` is empty so plain-ASCII pages perform zero heap allocations. Open-addressed hash table maps `Style -> style_id` (`1..=65535`).	pkg/vt/compress_tests.blood:2141
-fn		vt.StyleTable.new	407	fn StyleTable.new() -> StyleTable		pkg/vt/compress_tests.blood:2141
-fn		vt.StyleTable.len	414	fn StyleTable.len(t: StyleTable) -> u64		
-fn		vt.StyleTable.clear	418	fn StyleTable.clear(mut t: StyleTable)		
-fn		vt.StyleTable.get	433	fn StyleTable.get(t: StyleTable, id: u16) -> Style		
-fn		vt.StyleTable.rebuild_buckets	474	fn StyleTable.rebuild_buckets(mut t: StyleTable) -> bool	Rebuild the open-addressed lookup buckets from `t.entries` (used after deserializing a page). Returns `false` without modifying `t.buckets` if any two entries in `1..t.entries.len()` are equal.	
-fn		vt.StyleTable.try_intern	514	fn StyleTable.try_intern(mut t: StyleTable, s: Style) -> Option<u16>	Look up `s` or insert it. Returns `Option.None` only if all `65535` slots are full (callers then compact live styles on the page and retry).	
+fn		vt.Underline.from_sgr	72	fn Underline.from_sgr(code: u64) -> Underline	Map an SGR `4:<subparam>` code (`0..=5`) to `Underline` (unknown codes fall back to `Single`).	pkg/vt/ops.blood:2427
+enum		vt.Color	86	enum Color { Default, Indexed(u8), Rgb { r: u8, g: u8, b: u8 } }	Unpacked color representation for callers inspecting styles.	pkg/vt/format_tests.blood:93
+variant		vt.Color.Default	87	Color.Default	One of the 3 values that `Color` can be.	pkg/vt/format_tests.blood:232
+variant		vt.Color.Indexed	88	Color.Indexed(u8)	One of the 3 values that `Color` can be.	pkg/vt/format_tests.blood:93
+variant		vt.Color.Rgb	89	Color.Rgb { r: u8, g: u8, b: u8 }	One of the 3 values that `Color` can be.	pkg/vt/format_tests.blood:156
+fn		vt.Color.to_packed	94	fn Color.to_packed(c: Color) -> ui.tokens.PackedColor	Encodes `c` into the canonical 32-bit `ui.tokens.PackedColor` lane.	
+fn		vt.Color.from_packed	105	fn Color.from_packed(c: ui.tokens.PackedColor) -> Color	Decodes a `ui.tokens.PackedColor` into `Color`; default and unknown tags (`>= 4`) yield `.Default`.	pkg/vt/vt_tests.blood:1998
+struct		vt.Style	125	struct Style { fg: ui.tokens.PackedColor = ui.tokens.PackedColor.default(), bg: ui.tokens.PackedColor = ui.tokens.PackedColor.default(), underline_color: ui.tokens.PackedColor = ui.tokens.PackedColor.default(), attrs: u16 = 0u16, underline: Underline = .None }	Complete 16-byte SGR cell style stored in a per-page `StyleTable` (index `0` is default).	pkg/vt/compress_tests.blood:1971
+fn		vt.Style.default	134	fn Style.default() -> Style		pkg/vt/compress_tests.blood:2157
+fn		vt.Style.is_default	145	fn Style.is_default(s: Style) -> bool		
+fn		vt.Style.fg	150	fn Style.fg(s: Style) -> Color		
+fn		vt.Style.bg	155	fn Style.bg(s: Style) -> Color		
+fn		vt.Style.underline_color	160	fn Style.underline_color(s: Style) -> Color		
+fn		vt.Style.underline	165	fn Style.underline(s: Style) -> Underline		
+fn		vt.Style.set_underline	170	fn Style.set_underline(mut s: Style, kind: Underline)		
+fn		vt.Style.with_underline	175	fn Style.with_underline(s: Style, kind: Underline) -> Style		
+fn		vt.Style.has_attr	180	fn Style.has_attr(s: Style, bit: u16) -> bool		
+fn		vt.Style.erase_cell_raw	186	fn Style.erase_cell_raw(s: Style) -> u64	Raw `Cell` word used to fill erased cells under background color erase (BCE).	
+fn		vt.resolve_cell_style	196	fn resolve_cell_style(c: Cell, base: Style) -> Style	Resolve an effective `Style` for any cell, including inline `BgPalette`/`BgRgb` cells.	pkg/vt/verify_tests.blood:158
+const		vt.DEFAULT_ANSI_COLORS	213	const DEFAULT_ANSI_COLORS: [Rgb; 16]	Standard 16 xterm ANSI palette entries (0..=15).	pkg/vt/ops_m2_tests.blood:564
+const		vt.DEFAULT_FG_DARK	232	const DEFAULT_FG_DARK: Rgb = Rgb { r: 0xE5u8, g: 0xE5u8, b: 0xE5u8 }		pkg/vt/ops_m2_tests.blood:584
+const		vt.DEFAULT_BG_DARK	233	const DEFAULT_BG_DARK: Rgb = Rgb { r: 0x00u8, g: 0x00u8, b: 0x00u8 }		pkg/vt/ops_m2_tests.blood:585
+const		vt.DEFAULT_CURSOR_DARK	234	const DEFAULT_CURSOR_DARK: Rgb = Rgb { r: 0xFFu8, g: 0xFFu8, b: 0xFFu8 }		pkg/vt/ops_m2_tests.blood:586
+fn		vt.default_palette_rgb	242	fn default_palette_rgb(ansi: [Rgb; 16], idx: u8) -> Rgb	Derive the default xterm 256-color entry for `idx` (using `ansi` for `0..16`).	pkg/ui/terminal/theme_tests.blood:9
+enum		vt.ColorTarget	263	enum ColorTarget { Palette(u8), Foreground, Background, Cursor }	Target color slot addressed by `OSC 4/10/11/12` and `OSC 104/110/111/112`.	pkg/ui/terminal/session.blood:1331
+variant		vt.ColorTarget.Palette	264	ColorTarget.Palette(u8)	One of the 4 values that `ColorTarget` can be.	
+variant		vt.ColorTarget.Foreground	265	ColorTarget.Foreground	One of the 4 values that `ColorTarget` can be.	pkg/ui/terminal/session.blood:1331
+variant		vt.ColorTarget.Background	266	ColorTarget.Background	One of the 4 values that `ColorTarget` can be.	
+variant		vt.ColorTarget.Cursor	267	ColorTarget.Cursor	One of the 4 values that `ColorTarget` can be.	
+struct		vt.Palette	272	struct Palette { base_ansi: [Rgb; 16], base_fg: Rgb, base_bg: Rgb, base_cursor: Rgb, overrides: Vec<Option<Rgb>>, fg_override: Option<Rgb>, bg_override: Option<Rgb>, cursor_override: Option<Rgb> }	Dynamic 256-color + foreground/background/cursor palette with lazy override storage. Stays heap-allocation-free until `Palette.set(.Palette(_), _)` is called.	pkg/vt/format_html_tests.blood:213
+fn		vt.Palette.default_dark	283	fn Palette.default_dark() -> Palette		pkg/vt/format_html_tests.blood:213
+fn		vt.Palette.get	296	fn Palette.get(p: Palette, target: ColorTarget) -> Rgb		
+fn		vt.Palette.set	313	fn Palette.set(mut p: Palette, target: ColorTarget, color: Rgb)		
+fn		vt.Palette.reset	327	fn Palette.reset(mut p: Palette, target: ColorTarget)		
+fn		vt.Palette.reset_all	341	fn Palette.reset_all(mut p: Palette)		
+const		vt.MAX_STYLE_ID	348	const MAX_STYLE_ID: u64 = 65535u64		pkg/vt/page/compress.blood:534
+struct		vt.StyleTable	364	struct StyleTable { entries: Vec<Style>, buckets: Vec<u16> }	Per-page deduplicated style table. Slot `0` is always `Style.default()` and is stored implicitly when `entries` is empty so plain-ASCII pages perform zero heap allocations. Open-addressed hash table maps `Style -> style_id` (`1..=65535`).	pkg/vt/compress_tests.blood:2154
+fn		vt.StyleTable.new	369	fn StyleTable.new() -> StyleTable		pkg/vt/compress_tests.blood:2154
+fn		vt.StyleTable.len	376	fn StyleTable.len(t: StyleTable) -> u64		
+fn		vt.StyleTable.clear	380	fn StyleTable.clear(mut t: StyleTable)		
+fn		vt.StyleTable.get	395	fn StyleTable.get(t: StyleTable, id: u16) -> Style		
+fn		vt.StyleTable.rebuild_buckets	436	fn StyleTable.rebuild_buckets(mut t: StyleTable) -> bool	Rebuild the open-addressed lookup buckets from `t.entries` (used after deserializing a page). Returns `false` without modifying `t.buckets` if any two entries in `1..t.entries.len()` are equal.	
+fn		vt.StyleTable.try_intern	478	fn StyleTable.try_intern(mut t: StyleTable, s: Style) -> Option<u16>	Look up `s` or insert it, canonicalizing its three color lanes through `Color` so low `PackedColor.palette(0..=15)` and non-canonical/unknown-tag words deduplicate and roundtrip through page compression.	
 > pkg/vt/terminal.blood
 namespace		vt	2	namespace vt	Public `Terminal` emulator entry point and `Config` / `Event` contract.	
 enum		vt.Scrollback	6	enum Scrollback { Disabled, Lines(u64), Bytes(u64) }	Scrollback retention policy for the primary screen buffer.	pkg/vt/compress_tests.blood:1519
 variant		vt.Scrollback.Disabled	7	Scrollback.Disabled	One of the 3 values that `Scrollback` can be.	pkg/ui/terminal/session_tests.blood:1039
-variant		vt.Scrollback.Lines	8	Scrollback.Lines(u64)	One of the 3 values that `Scrollback` can be.	pkg/ui/terminal/session.blood:317
+variant		vt.Scrollback.Lines	8	Scrollback.Lines(u64)	One of the 3 values that `Scrollback` can be.	pkg/ui/terminal/session.blood:296
 variant		vt.Scrollback.Bytes	9	Scrollback.Bytes(u64)	One of the 3 values that `Scrollback` can be.	pkg/vt/compress_tests.blood:1519
 struct		vt.GridSize	14	struct GridSize { rows: u64, cols: u64 }	Terminal viewport dimensions in cells.	pkg/vt/compress_tests.blood:111
 fn		vt.GridSize.new	20	fn GridSize.new(rows: u64, cols: u64) -> GridSize		pkg/vt/compress_tests.blood:111
 struct		vt.PixelSize	26	struct PixelSize { width: u32, height: u32 }	Terminal viewport dimensions in physical or logical pixels (for `CSI ? 2048` / `CSI 14 t`).	pkg/vt/dcs_tests.blood:594
-fn		vt.PixelSize.new	32	fn PixelSize.new(width: u32, height: u32) -> PixelSize		pkg/vt/encode_tests.blood:335
-enum		vt.ScrollTarget	38	enum ScrollTarget { Delta(i64), Top, Bottom, PageUp, PageDown }	Viewport scroll command applied to the primary screen (`Delta` > 0 scrolls up into history).	pkg/vt/ops_m2_tests.blood:1440
-variant		vt.ScrollTarget.Delta	39	ScrollTarget.Delta(i64)	One of the 5 values that `ScrollTarget` can be.	pkg/vt/ops_m2_tests.blood:1440
+fn		vt.PixelSize.new	32	fn PixelSize.new(width: u32, height: u32) -> PixelSize		pkg/vt/encode_tests.blood:341
+enum		vt.ScrollTarget	38	enum ScrollTarget { Delta(i64), Top, Bottom, PageUp, PageDown }	Viewport scroll command applied to the primary screen (`Delta` > 0 scrolls up into history).	pkg/vt/ops_m2_tests.blood:1461
+variant		vt.ScrollTarget.Delta	39	ScrollTarget.Delta(i64)	One of the 5 values that `ScrollTarget` can be.	pkg/vt/ops_m2_tests.blood:1461
 variant		vt.ScrollTarget.Top	40	ScrollTarget.Top	One of the 5 values that `ScrollTarget` can be.	
-variant		vt.ScrollTarget.Bottom	41	ScrollTarget.Bottom	One of the 5 values that `ScrollTarget` can be.	pkg/vt/ops_m2_tests.blood:1467
+variant		vt.ScrollTarget.Bottom	41	ScrollTarget.Bottom	One of the 5 values that `ScrollTarget` can be.	pkg/vt/ops_m2_tests.blood:1488
 variant		vt.ScrollTarget.PageUp	42	ScrollTarget.PageUp	One of the 5 values that `ScrollTarget` can be.	
 variant		vt.ScrollTarget.PageDown	43	ScrollTarget.PageDown	One of the 5 values that `ScrollTarget` can be.	
 struct		vt.Config	48	struct Config { size: GridSize = GridSize { rows: 24u64, cols: 80u64 }, scrollback: Scrollback = .Lines(default_scrollback_lines()), color_scheme: ColorScheme = .Dark }	Terminal creation parameters (defaults to 24 rows x 80 cols, `Scrollback.Lines(default_scrollback_lines())`, and `ColorScheme.Dark`).	pkg/vt/compress_tests.blood:110
-fn		vt.Config.new	54	fn Config.new(rows: u64, cols: u64) -> Config		pkg/vt/vt_tests.blood:1238
-enum		vt.Event	63	enum Event { Bell, Title(str), IconTitle(str), Cwd(str), Reply(std.bytes.Bytes), PromptMark(PromptEvent), PaletteChanged { target: ColorTarget, color: Option<Rgb> }, OscExt(OscExtEvent), TmuxControl(TmuxCcEvent) }	Outbound events produced while feeding VT bytes or updating host state.	pkg/vt/dcs_tests.blood:614
-variant		vt.Event.Bell	64	Event.Bell	One of the 9 values that `Event` can be.	
-variant		vt.Event.Title	65	Event.Title(str)	One of the 9 values that `Event` can be.	
-variant		vt.Event.IconTitle	66	Event.IconTitle(str)	One of the 9 values that `Event` can be.	
-variant		vt.Event.Cwd	67	Event.Cwd(str)	One of the 9 values that `Event` can be.	pkg/vt/ops_m2_tests.blood:804
-variant		vt.Event.Reply	68	Event.Reply(std.bytes.Bytes)	One of the 9 values that `Event` can be.	
-variant		vt.Event.PromptMark	69	Event.PromptMark(PromptEvent)	One of the 9 values that `Event` can be.	pkg/vt/ops_m2_tests.blood:861
-variant		vt.Event.PaletteChanged	70	Event.PaletteChanged { target: ColorTarget, color: Option<Rgb> }	One of the 9 values that `Event` can be.	pkg/vt/ops_m2_tests.blood:542
-variant		vt.Event.OscExt	71	Event.OscExt(OscExtEvent)	One of the 9 values that `Event` can be.	pkg/vt/protocol_wiring_tests.blood:802
-variant		vt.Event.TmuxControl	72	Event.TmuxControl(TmuxCcEvent)	One of the 9 values that `Event` can be.	pkg/vt/protocol_wiring_tests.blood:710
-const		vt.MAX_QUEUED_EVENTS	125	const MAX_QUEUED_EVENTS: u64 = 1024u64		
-const		vt.MAX_QUEUED_REPLIES	126	const MAX_QUEUED_REPLIES: u64 = 256u64		pkg/vt/ops.blood:3460
-const		vt.MAX_QUEUED_TMUX	127	const MAX_QUEUED_TMUX: u64 = 65_536u64		pkg/vt/protocol_wiring_tests.blood:1168
-enum		vt.ScreenAction	135	enum ScreenAction { None, EnterAlt { save_cursor: bool, clear_alt: bool }, LeaveAlt { restore_cursor: bool, clear_alt: bool }, HardReset, ResetInactiveMargins { include_vertical: bool }, PauseForKittyTransfer }	Control transfer requested by an active-screen sequence (screen swap or hard reset).	pkg/vt/ops.blood:4116
-variant		vt.ScreenAction.None	136	ScreenAction.None	One of the 6 values that `ScreenAction` can be.	
-variant		vt.ScreenAction.EnterAlt	137	ScreenAction.EnterAlt { save_cursor: bool, clear_alt: bool }	One of the 6 values that `ScreenAction` can be.	
-variant		vt.ScreenAction.LeaveAlt	138	ScreenAction.LeaveAlt { restore_cursor: bool, clear_alt: bool }	One of the 6 values that `ScreenAction` can be.	
-variant		vt.ScreenAction.HardReset	139	ScreenAction.HardReset	One of the 6 values that `ScreenAction` can be.	
-variant		vt.ScreenAction.ResetInactiveMargins	140	ScreenAction.ResetInactiveMargins { include_vertical: bool }	One of the 6 values that `ScreenAction` can be.	
-variant		vt.ScreenAction.PauseForKittyTransfer	141	ScreenAction.PauseForKittyTransfer	One of the 6 values that `ScreenAction` can be.	
-struct		vt.TermSink	145	struct TermSink { title_str: str, icon_str: str, cwd_str: str, events: Vec<Event>, reply_count: u64, other_count: u64, tmux_count: u64, kitty_last_pruned: u64, action: ScreenAction, pending_dec: [u16; 32], pending_dec_len: u8, pending_dec_on: bool, kitty: KittyGraphicsStore, .. }	Shared non-screen terminal state passed alongside the active `Screen` during `feed`.	pkg/vt/protocol_wiring_tests.blood:60
-fn		vt.TermSink.new	169	fn TermSink.new() -> TermSink		pkg/vt/protocol_wiring_tests.blood:60
-fn		vt.TermSink.push_event	203	fn TermSink.push_event(mut sink: TermSink, move ev: Event)	Queue an event with reserved capacity for `Reply` and `TmuxControl` so bursts of bells or titles cannot crowd out protocol responses (`CPR`, `DA`, `DECRQM`, `XTVERSION`) or `tmux -CC` control-mode frames (`Enter`/`Exit` lifecycle events are never dropped).	
-struct		vt.Terminal	235	struct Terminal { primary: Screen, alt: Screen, modes: Modes, parser: Parser, sink: TermSink, palette: Palette, pixel_size: Option<PixelSize>, scrollback_bytes: u64, generation: u64, .. }	Pure-Blood VT500/xterm terminal emulator.	pkg/vt/compress_tests.blood:115
-fn		vt.Terminal.new	248	fn Terminal.new(rows: u64, cols: u64) -> Terminal		pkg/vt/compress_tests.blood:514
-fn		vt.Terminal.with_config	252	fn Terminal.with_config(config: Config) -> Terminal		pkg/vt/compress_tests.blood:115
-fn		vt.Terminal.set_palette	276	fn Terminal.set_palette(mut t: Terminal, move palette: Palette)	Replace the terminal's active palette (both base theme and any dynamic overrides).	
-fn		vt.Terminal.palette_color	280	fn Terminal.palette_color(t: Terminal, target: ColorTarget) -> Rgb		
-fn		vt.Terminal.set_color_scheme	285	fn Terminal.set_color_scheme(mut t: Terminal, scheme: ColorScheme)	Update the host color scheme; queues a `CSI ? 997` reply when mode `?2031` is enabled.	
-fn		vt.Terminal.feed	297	fn Terminal.feed(mut t: Terminal, data: [u8])		
-fn		vt.Terminal.feed_until_kitty_transfer	304	fn Terminal.feed_until_kitty_transfer(mut t: Terminal, data: [u8]) -> KittyFeedStep	Feed `data` like `Terminal.feed`, pausing immediately after the terminator of the first non-direct Kitty transmission command (`t=f`, `t=t`, or `t=s`) so a local host can safely load the referenced bytes and call `Terminal.complete_kitty_transfer` before resuming from `consumed`.	
-fn		vt.Terminal.complete_kitty_transfer	309	fn Terminal.complete_kitty_transfer(mut t: Terminal, move payload: Result<Vec<u8>, KittyTransferError>)	Complete the paused external Kitty transfer returned by `Terminal.feed_until_kitty_transfer`.	
-fn		vt.Terminal.feed_str	313	fn Terminal.feed_str(mut t: Terminal, s: str)		
-fn		vt.Terminal.resize	317	fn Terminal.resize(mut t: Terminal, rows: u64, cols: u64)		
-fn		vt.Terminal.resize_with_pixels	368	fn Terminal.resize_with_pixels(mut t: Terminal, size: GridSize, pixel_size: Option<PixelSize>)	Resize the terminal grid (reflowing `primary`, cropping/padding `alt`) and update `pixel_size`. Queues an in-band resize report (`CSI 48 ; ... t`) when mode `?2048` is enabled.	
-fn		vt.Terminal.reset	399	fn Terminal.reset(mut t: Terminal)		
-fn		vt.Terminal.clear_scrollback	403	fn Terminal.clear_scrollback(mut t: Terminal)		
-fn		vt.Terminal.instance_id	428	fn Terminal.instance_id(t: Terminal) -> u64	Process-unique nonzero identifier for this `Terminal` instance (preserved across `RIS`).	
-fn		vt.Terminal.size	433	fn Terminal.size(t: Terminal) -> GridSize		
-fn		vt.Terminal.pixel_size	438	fn Terminal.pixel_size(t: Terminal) -> Option<PixelSize>		
-fn		vt.Terminal.rows	443	fn Terminal.rows(t: Terminal) -> u64		
-fn		vt.Terminal.cols	448	fn Terminal.cols(t: Terminal) -> u64		
-fn		vt.Terminal.is_alt_screen	453	fn Terminal.is_alt_screen(t: Terminal) -> bool		
-fn		vt.Terminal.modes	458	fn Terminal.modes(t: Terminal) -> Modes		
-fn		vt.Terminal.kitty_flags	463	fn Terminal.kitty_flags(t: Terminal) -> KittyFlags		
-fn		vt.Terminal.width_method	471	fn Terminal.width_method(t: Terminal) -> ui.tokens.WidthMethod		
-fn		vt.Terminal.cursor	476	fn Terminal.cursor(t: Terminal) -> Cursor		
-fn		vt.Terminal.title	483	fn Terminal.title(t: Terminal) -> str		
-fn		vt.Terminal.icon_title	487	fn Terminal.icon_title(t: Terminal) -> str		
-fn		vt.Terminal.cwd	491	fn Terminal.cwd(t: Terminal) -> str		
-fn		vt.Terminal.drain_events	495	fn Terminal.drain_events(mut t: Terminal, mut out: Vec<Event>)		
-fn		vt.Terminal.scrollback_len	507	fn Terminal.scrollback_len(t: Terminal) -> u64		
-fn		vt.Terminal.total_rows	514	fn Terminal.total_rows(t: Terminal) -> u64		
-fn		vt.Terminal.viewport_offset	521	fn Terminal.viewport_offset(t: Terminal) -> u64		
-fn		vt.Terminal.scroll	529	fn Terminal.scroll(mut t: Terminal, target: ScrollTarget)	Adjust the primary viewport scroll offset (no-op on the alternate screen).	
-fn		vt.Terminal.cell	671	fn Terminal.cell(t: Terminal, row: u64, col: u64) -> Cell		
-fn		vt.Terminal.scrollback_cell	679	fn Terminal.scrollback_cell(t: Terminal, sb_row: u64, col: u64) -> Cell	Read one scrollback cell; on a cold page this decodes the page per call, so scan large cold ranges with `format_terminal_plain`/`format_terminal_vt`/`search_step` or call `decompress_all_scrollback` first.	
-fn		vt.Terminal.style_at	686	fn Terminal.style_at(t: Terminal, row: u64, col: u64) -> Style		
-fn		vt.Terminal.hyperlink_at	693	fn Terminal.hyperlink_at(t: Terminal, row: u64, col: u64) -> Option<Hyperlink>		
-fn		vt.Terminal.grapheme_at	700	fn Terminal.grapheme_at(t: Terminal, row: u64, col: u64) -> str		
-fn		vt.Terminal.row_text	707	fn Terminal.row_text(t: Terminal, row: u64) -> str		
-fn		vt.Terminal.scrollback_row_text	715	fn Terminal.scrollback_row_text(t: Terminal, sb_row: u64) -> str	Read one trimmed scrollback row; on a cold page this decodes the page per call, so scan large cold ranges with `format_terminal_plain`/`format_terminal_vt`/`search_step` or call `decompress_all_scrollback` first.	
-fn		vt.Terminal.row_id	722	fn Terminal.row_id(t: Terminal, row: u64) -> RowId		
-fn		vt.Terminal.row_gen	726	fn Terminal.row_gen(t: Terminal, row: u64) -> RowGen		
-fn		vt.Terminal.row_key	730	fn Terminal.row_key(t: Terminal, row: u64) -> RowKey		
-fn		vt.Terminal.row_wrapped	734	fn Terminal.row_wrapped(t: Terminal, row: u64) -> bool		
-fn		vt.Terminal.is_dirty	738	fn Terminal.is_dirty(t: Terminal, row: u64) -> bool		
-fn		vt.Terminal.has_dirty	745	fn Terminal.has_dirty(t: Terminal) -> bool		
-fn		vt.Terminal.clear_dirty	752	fn Terminal.clear_dirty(mut t: Terminal)		
-fn		vt.Terminal.dirty_words	759	fn Terminal.dirty_words(t: Terminal) -> [u64]		
-fn		vt.Terminal.generation	766	fn Terminal.generation(t: Terminal) -> u64		
-fn		vt.Terminal.page_count	770	fn Terminal.page_count(t: Terminal) -> u64		
-fn		vt.Terminal.allocated_cell_bytes	774	fn Terminal.allocated_cell_bytes(t: Terminal) -> u64		
-fn		vt.Terminal.max_pages	789	fn Terminal.max_pages(t: Terminal) -> u64		
-fn		vt.Terminal.compress_cold_scrollback	796	fn Terminal.compress_cold_scrollback(mut t: Terminal, max_pages: u64) -> CompressReport	Incrementally compress up to `max_pages` oldest eligible cold scrollback pages on the primary screen (leaving the alternate screen, live viewport, visible viewport, and their immediate guard pages hot).	
-fn		vt.Terminal.decompress_all_scrollback	801	fn Terminal.decompress_all_scrollback(mut t: Terminal)	Materialize every cold primary-screen scrollback page back into uncompressed `Live` storage.	
-fn		vt.Terminal.scrollback_stats	806	fn Terminal.scrollback_stats(t: Terminal) -> ScrollbackStats	Return active primary-screen page counts and cold-scrollback compression byte totals.	
-fn		vt.Terminal.encode_key	810	fn Terminal.encode_key(t: Terminal, ev: KeyEvent, option_as_alt: OptionAsAlt) -> std.bytes.Bytes		
-fn		vt.Terminal.encode_mouse	821	fn Terminal.encode_mouse(t: Terminal, ev: MouseEvent) -> std.bytes.Bytes		
-fn		vt.Terminal.encode_paste	827	fn Terminal.encode_paste(t: Terminal, text: str) -> std.bytes.Bytes		
-fn		vt.Terminal.encode_focus	833	fn Terminal.encode_focus(t: Terminal, focused: bool) -> std.bytes.Bytes		
-fn		vt.Terminal.check_paste	839	fn Terminal.check_paste(t: Terminal, text: str) -> PasteCheck		
-fn		vt.Terminal.encode_resize_report	844	fn Terminal.encode_resize_report(t: Terminal) -> std.bytes.Bytes		
-fn		vt.Terminal.encode_color_scheme_report	850	fn Terminal.encode_color_scheme_report(t: Terminal) -> std.bytes.Bytes		
-fn		vt.Terminal.set_selection	856	fn Terminal.set_selection(mut t: Terminal, sel: Selection)		
-fn		vt.Terminal.clear_selection	863	fn Terminal.clear_selection(mut t: Terminal)		
-fn		vt.Terminal.selection	870	fn Terminal.selection(t: Terminal) -> Option<Selection>		
-fn		vt.Terminal.selected_text	877	fn Terminal.selected_text(t: Terminal) -> str		
-fn		vt.Terminal.selected_html	884	fn Terminal.selected_html(t: Terminal) -> str		
-fn		vt.Terminal.find_all	891	fn Terminal.find_all(t: Terminal, needle: str) -> Vec<SearchMatch>		
-fn		vt.Terminal.search_start	898	fn Terminal.search_start(t: Terminal, needle: str) -> SearchState		
-fn		vt.Terminal.search_step	905	fn Terminal.search_step(t: Terminal, mut state: SearchState, max_rows: u64, mut out: Vec<SearchMatch>) -> SearchStep		
-fn		vt.Terminal.format_vt	912	fn Terminal.format_vt(t: Terminal, max_scrollback_rows: u64) -> str		
-fn		vt.Terminal.format_plain	916	fn Terminal.format_plain(t: Terminal, max_scrollback_rows: u64) -> str		
-fn		vt.Terminal.prompt_marks	921	fn Terminal.prompt_marks(t: Terminal) -> view PromptMarks from { t }	Borrow the active screen's OSC 133 prompt marks in sorted `(abs_row, col, seq)` order.	
-fn		vt.Terminal.prompt_marks_len	928	fn Terminal.prompt_marks_len(t: Terminal) -> u64		
-fn		vt.Terminal.prompt_mark_at	935	fn Terminal.prompt_mark_at(t: Terminal, idx: u64) -> Option<PromptMark>		
-fn		vt.Terminal.prev_prompt_row	942	fn Terminal.prev_prompt_row(t: Terminal, abs_row: u64) -> Option<u64>		
-fn		vt.Terminal.next_prompt_row	949	fn Terminal.next_prompt_row(t: Terminal, abs_row: u64) -> Option<u64>		
-fn		vt.Terminal.snapshot	956	fn Terminal.snapshot(t: Terminal) -> Snapshot		
-fn		vt.Terminal.snapshot_into	962	fn Terminal.snapshot_into(t: Terminal, mut out: Snapshot)		
-fn		vt.Terminal.kitty_revision	968	fn Terminal.kitty_revision(t: Terminal) -> u64	Return the monotonic Kitty graphics revision counter (bumped on image/placement/frame mutations).	
-fn		vt.Terminal.kitty_has_pending	973	fn Terminal.kitty_has_pending(t: Terminal) -> bool	Returns `true` while an incomplete multi-chunk (`m=1`) Kitty graphics upload is pending.	
-fn		vt.Terminal.kitty_image_count	979	fn Terminal.kitty_image_count(t: Terminal) -> u64	Return the number of stored Kitty graphics images across primary and alternate screens.	
-fn		vt.Terminal.kitty_placement_count	985	fn Terminal.kitty_placement_count(t: Terminal) -> u64	Return the number of active Kitty graphics placements across primary and alternate screens.	
-fn		vt.Terminal.kitty_used_bytes	991	fn Terminal.kitty_used_bytes(t: Terminal) -> u64	Return total retained payload bytes across all Kitty graphics images and animation frames.	
-fn		vt.Terminal.kitty_placements_sorted	997	fn Terminal.kitty_placements_sorted(t: Terminal, alt_screen: bool) -> Vec<KittyPlacement>	Return all Kitty graphics placements on `alt_screen` sorted by `(z_index, image_id, placement_id)`. Primary-screen `.Absolute.abs_row` anchors record the monotonic lifetime row (`evicted_rows + live_abs_row`).	
-fn		vt.Terminal.kitty_advance_frame	1002	fn Terminal.kitty_advance_frame(mut t: Terminal, image_id: u32) -> Option<u32>	Advance the active animation frame for Kitty `image_id`, returning the new 1-based frame number if changed.	
-fn		vt.Terminal.kitty_viewport_placeholders	1007	fn Terminal.kitty_viewport_placeholders(t: Terminal) -> Vec<KittyVirtualRun>	Scan the active viewport for coalesced Kitty Unicode placeholder (`U+10EEEE`) runs.	
-fn		vt.Terminal.glyph_revision	1013	fn Terminal.glyph_revision(t: Terminal) -> u64	Return the monotonic custom-glyph glossary revision counter.	
-fn		vt.Terminal.glyph_count	1019	fn Terminal.glyph_count(t: Terminal) -> u64	Return the number of custom glyphs currently registered in the terminal's glossary.	
-fn		vt.Terminal.glyph_contains	1024	fn Terminal.glyph_contains(t: Terminal, cp: u32) -> bool	Return `true` when PUA scalar `cp` has a registered custom glyph in the terminal's glossary.	
-fn		vt.Terminal.glyph_width_override	1029	fn Terminal.glyph_width_override(t: Terminal, cp: u32) -> Option<u8>	Return the registered cell-width override (`1` or `2`) for PUA scalar `cp`, or `.None` if absent.	
-fn		vt.Terminal.has_double_width	1035	fn Terminal.has_double_width(t: Terminal) -> bool	Return `true` when the active screen may contain double-width or double-height rows.	
+fn		vt.Config.new	54	fn Config.new(rows: u64, cols: u64) -> Config		pkg/vt/vt_tests.blood:1282
+enum		vt.Event	59	enum Event { Bell, Title(str), IconTitle(str), Cwd(str), Reply(std.bytes.Bytes), PromptMark(PromptEvent), PaletteChanged { target: ColorTarget, color: Option<Rgb> }, OscExt(OscExtEvent), TmuxControl(TmuxCcEvent) }	Outbound events produced while feeding VT bytes or updating host state.	pkg/vt/dcs_tests.blood:614
+variant		vt.Event.Bell	60	Event.Bell	One of the 9 values that `Event` can be.	
+variant		vt.Event.Title	61	Event.Title(str)	One of the 9 values that `Event` can be.	
+variant		vt.Event.IconTitle	62	Event.IconTitle(str)	One of the 9 values that `Event` can be.	
+variant		vt.Event.Cwd	63	Event.Cwd(str)	One of the 9 values that `Event` can be.	pkg/vt/ops_m2_tests.blood:804
+variant		vt.Event.Reply	64	Event.Reply(std.bytes.Bytes)	One of the 9 values that `Event` can be.	
+variant		vt.Event.PromptMark	65	Event.PromptMark(PromptEvent)	One of the 9 values that `Event` can be.	pkg/vt/ops_m2_tests.blood:861
+variant		vt.Event.PaletteChanged	66	Event.PaletteChanged { target: ColorTarget, color: Option<Rgb> }	One of the 9 values that `Event` can be.	pkg/vt/ops_m2_tests.blood:542
+variant		vt.Event.OscExt	67	Event.OscExt(OscExtEvent)	One of the 9 values that `Event` can be.	pkg/vt/protocol_wiring_tests.blood:802
+variant		vt.Event.TmuxControl	68	Event.TmuxControl(TmuxCcEvent)	One of the 9 values that `Event` can be.	pkg/vt/protocol_wiring_tests.blood:710
+const		vt.MAX_QUEUED_EVENTS	132	const MAX_QUEUED_EVENTS: u64 = 1024u64		
+const		vt.MAX_QUEUED_REPLIES	133	const MAX_QUEUED_REPLIES: u64 = 256u64		pkg/vt/ops.blood:3497
+const		vt.MAX_QUEUED_TMUX	134	const MAX_QUEUED_TMUX: u64 = 65_536u64		pkg/vt/protocol_wiring_tests.blood:1168
+enum		vt.ScreenAction	142	enum ScreenAction { None, EnterAlt { save_cursor: bool, clear_alt: bool }, LeaveAlt { restore_cursor: bool, clear_alt: bool }, HardReset, ResetInactiveMargins { include_vertical: bool }, PauseForKittyTransfer }	Control transfer requested by an active-screen sequence (screen swap or hard reset).	pkg/vt/ops.blood:4155
+variant		vt.ScreenAction.None	143	ScreenAction.None	One of the 6 values that `ScreenAction` can be.	
+variant		vt.ScreenAction.EnterAlt	144	ScreenAction.EnterAlt { save_cursor: bool, clear_alt: bool }	One of the 6 values that `ScreenAction` can be.	
+variant		vt.ScreenAction.LeaveAlt	145	ScreenAction.LeaveAlt { restore_cursor: bool, clear_alt: bool }	One of the 6 values that `ScreenAction` can be.	
+variant		vt.ScreenAction.HardReset	146	ScreenAction.HardReset	One of the 6 values that `ScreenAction` can be.	
+variant		vt.ScreenAction.ResetInactiveMargins	147	ScreenAction.ResetInactiveMargins { include_vertical: bool }	One of the 6 values that `ScreenAction` can be.	
+variant		vt.ScreenAction.PauseForKittyTransfer	148	ScreenAction.PauseForKittyTransfer	One of the 6 values that `ScreenAction` can be.	
+struct		vt.TermSink	152	struct TermSink { title_str: str, icon_str: str, cwd_str: str, events: Vec<Event>, reply_count: u64, other_count: u64, tmux_count: u64, kitty_last_pruned: u64, action: ScreenAction, pending_dec: [u16; 32], pending_dec_len: u8, pending_dec_on: bool, kitty: KittyGraphicsStore, .. }	Shared non-screen terminal state passed alongside the active `Screen` during `feed`.	pkg/vt/protocol_wiring_tests.blood:60
+fn		vt.TermSink.new	176	fn TermSink.new() -> TermSink		pkg/vt/protocol_wiring_tests.blood:60
+fn		vt.TermSink.push_event	210	fn TermSink.push_event(mut sink: TermSink, move ev: Event)	Queue an event with reserved capacity for `Reply` and `TmuxControl` so bursts of bells or titles cannot crowd out protocol responses (`CPR`, `DA`, `DECRQM`, `XTVERSION`) or `tmux -CC` control-mode frames (`Enter`/`Exit` lifecycle events are never dropped).	
+struct		vt.Terminal	242	struct Terminal { primary: Screen, alt: Screen, modes: Modes, parser: Parser, sink: TermSink, palette: Palette, pixel_size: Option<PixelSize>, scrollback_bytes: u64, generation: u64, .. }	Pure-Blood VT500/xterm terminal emulator.	pkg/vt/compress_tests.blood:115
+fn		vt.Terminal.new	255	fn Terminal.new(rows: u64, cols: u64) -> Terminal		pkg/vt/compress_tests.blood:514
+fn		vt.Terminal.with_config	259	fn Terminal.with_config(config: Config) -> Terminal		pkg/vt/compress_tests.blood:115
+fn		vt.Terminal.set_palette	283	fn Terminal.set_palette(mut t: Terminal, move palette: Palette)	Replace the terminal's active palette (both base theme and any dynamic overrides).	
+fn		vt.Terminal.palette_color	287	fn Terminal.palette_color(t: Terminal, target: ColorTarget) -> Rgb		
+fn		vt.Terminal.set_color_scheme	292	fn Terminal.set_color_scheme(mut t: Terminal, scheme: ColorScheme)	Update the host color scheme; queues a `CSI ? 997` reply when mode `?2031` is enabled.	
+fn		vt.Terminal.feed	304	fn Terminal.feed(mut t: Terminal, data: [u8])		
+fn		vt.Terminal.feed_until_kitty_transfer	311	fn Terminal.feed_until_kitty_transfer(mut t: Terminal, data: [u8]) -> KittyFeedStep	Feed `data` like `Terminal.feed`, pausing immediately after the terminator of the first non-direct Kitty transmission command (`t=f`, `t=t`, or `t=s`) so a local host can safely load the referenced bytes and call `Terminal.complete_kitty_transfer` before resuming from `consumed`.	
+fn		vt.Terminal.complete_kitty_transfer	316	fn Terminal.complete_kitty_transfer(mut t: Terminal, move payload: Result<Vec<u8>, KittyTransferError>)	Complete the paused external Kitty transfer returned by `Terminal.feed_until_kitty_transfer`.	
+fn		vt.Terminal.feed_str	320	fn Terminal.feed_str(mut t: Terminal, s: str)		
+fn		vt.Terminal.resize	324	fn Terminal.resize(mut t: Terminal, rows: u64, cols: u64)		
+fn		vt.Terminal.resize_with_pixels	375	fn Terminal.resize_with_pixels(mut t: Terminal, size: GridSize, pixel_size: Option<PixelSize>)	Resize the terminal grid (reflowing `primary`, cropping/padding `alt`) and update `pixel_size`. Queues an in-band resize report (`CSI 48 ; ... t`) when mode `?2048` is enabled.	
+fn		vt.Terminal.reset	406	fn Terminal.reset(mut t: Terminal)		
+fn		vt.Terminal.clear_scrollback	410	fn Terminal.clear_scrollback(mut t: Terminal)		
+fn		vt.Terminal.instance_id	435	fn Terminal.instance_id(t: Terminal) -> u64	Process-unique nonzero identifier for this `Terminal` instance (preserved across `RIS`).	
+fn		vt.Terminal.size	440	fn Terminal.size(t: Terminal) -> GridSize		
+fn		vt.Terminal.pixel_size	445	fn Terminal.pixel_size(t: Terminal) -> Option<PixelSize>		
+fn		vt.Terminal.rows	450	fn Terminal.rows(t: Terminal) -> u64		
+fn		vt.Terminal.cols	455	fn Terminal.cols(t: Terminal) -> u64		
+fn		vt.Terminal.is_alt_screen	460	fn Terminal.is_alt_screen(t: Terminal) -> bool		
+fn		vt.Terminal.modes	465	fn Terminal.modes(t: Terminal) -> Modes		
+fn		vt.Terminal.kitty_flags	478	fn Terminal.kitty_flags(t: Terminal) -> KittyFlags		
+fn		vt.Terminal.width_method	483	fn Terminal.width_method(t: Terminal) -> ui.tokens.WidthMethod		
+fn		vt.Terminal.cursor	488	fn Terminal.cursor(t: Terminal) -> Cursor		
+fn		vt.Terminal.title	492	fn Terminal.title(t: Terminal) -> str		
+fn		vt.Terminal.icon_title	496	fn Terminal.icon_title(t: Terminal) -> str		
+fn		vt.Terminal.cwd	500	fn Terminal.cwd(t: Terminal) -> str		
+fn		vt.Terminal.drain_events	504	fn Terminal.drain_events(mut t: Terminal, mut out: Vec<Event>)		
+fn		vt.Terminal.scrollback_len	516	fn Terminal.scrollback_len(t: Terminal) -> u64		
+fn		vt.Terminal.total_rows	523	fn Terminal.total_rows(t: Terminal) -> u64		
+fn		vt.Terminal.viewport_offset	527	fn Terminal.viewport_offset(t: Terminal) -> u64		
+fn		vt.Terminal.scroll	535	fn Terminal.scroll(mut t: Terminal, target: ScrollTarget)	Adjust the primary viewport scroll offset (no-op on the alternate screen).	
+fn		vt.Terminal.cell	650	fn Terminal.cell(t: Terminal, row: u64, col: u64) -> Cell		
+fn		vt.Terminal.scrollback_cell	656	fn Terminal.scrollback_cell(t: Terminal, sb_row: u64, col: u64) -> Cell	Read one scrollback cell; on a cold page this decodes the page per call, so scan large cold ranges with `format_terminal_plain`/`format_terminal_vt`/`search_step` or call `decompress_all_scrollback` first.	
+fn		vt.Terminal.style_at	663	fn Terminal.style_at(t: Terminal, row: u64, col: u64) -> Style		
+fn		vt.Terminal.hyperlink_at	668	fn Terminal.hyperlink_at(t: Terminal, row: u64, col: u64) -> Option<Hyperlink>		
+fn		vt.Terminal.grapheme_at	673	fn Terminal.grapheme_at(t: Terminal, row: u64, col: u64) -> str		
+fn		vt.Terminal.row_text	678	fn Terminal.row_text(t: Terminal, row: u64) -> str		
+fn		vt.Terminal.scrollback_row_text	684	fn Terminal.scrollback_row_text(t: Terminal, sb_row: u64) -> str	Read one trimmed scrollback row; on a cold page this decodes the page per call, so scan large cold ranges with `format_terminal_plain`/`format_terminal_vt`/`search_step` or call `decompress_all_scrollback` first.	
+fn		vt.Terminal.row_id	691	fn Terminal.row_id(t: Terminal, row: u64) -> RowId		
+fn		vt.Terminal.row_gen	695	fn Terminal.row_gen(t: Terminal, row: u64) -> RowGen		
+fn		vt.Terminal.row_key	699	fn Terminal.row_key(t: Terminal, row: u64) -> RowKey		
+fn		vt.Terminal.row_wrapped	703	fn Terminal.row_wrapped(t: Terminal, row: u64) -> bool		
+fn		vt.Terminal.is_dirty	707	fn Terminal.is_dirty(t: Terminal, row: u64) -> bool		
+fn		vt.Terminal.has_dirty	711	fn Terminal.has_dirty(t: Terminal) -> bool		
+fn		vt.Terminal.clear_dirty	715	fn Terminal.clear_dirty(mut t: Terminal)		
+fn		vt.Terminal.dirty_words	722	fn Terminal.dirty_words(t: Terminal) -> [u64]		
+fn		vt.Terminal.generation	727	fn Terminal.generation(t: Terminal) -> u64		
+fn		vt.Terminal.page_count	731	fn Terminal.page_count(t: Terminal) -> u64		
+fn		vt.Terminal.allocated_cell_bytes	743	fn Terminal.allocated_cell_bytes(t: Terminal) -> u64		
+fn		vt.Terminal.max_pages	747	fn Terminal.max_pages(t: Terminal) -> u64		
+fn		vt.Terminal.compress_cold_scrollback	754	fn Terminal.compress_cold_scrollback(mut t: Terminal, max_pages: u64) -> CompressReport	Incrementally compress up to `max_pages` oldest eligible cold scrollback pages on the primary screen (leaving the alternate screen, live viewport, visible viewport, and their immediate guard pages hot).	
+fn		vt.Terminal.decompress_all_scrollback	759	fn Terminal.decompress_all_scrollback(mut t: Terminal)	Materialize every cold primary-screen scrollback page back into uncompressed `Live` storage.	
+fn		vt.Terminal.scrollback_stats	764	fn Terminal.scrollback_stats(t: Terminal) -> ScrollbackStats	Return active primary-screen page counts and cold-scrollback compression byte totals.	
+fn		vt.Terminal.encode_key	768	fn Terminal.encode_key(t: Terminal, ev: KeyEvent, option_as_alt: OptionAsAlt) -> std.bytes.Bytes		
+fn		vt.Terminal.encode_mouse	779	fn Terminal.encode_mouse(t: Terminal, ev: MouseEvent) -> std.bytes.Bytes		
+fn		vt.Terminal.encode_paste	785	fn Terminal.encode_paste(t: Terminal, text: str) -> std.bytes.Bytes		
+fn		vt.Terminal.encode_focus	791	fn Terminal.encode_focus(t: Terminal, focused: bool) -> std.bytes.Bytes		
+fn		vt.Terminal.check_paste	797	fn Terminal.check_paste(t: Terminal, text: str) -> PasteCheck		
+fn		vt.Terminal.encode_resize_report	802	fn Terminal.encode_resize_report(t: Terminal) -> std.bytes.Bytes		
+fn		vt.Terminal.encode_color_scheme_report	808	fn Terminal.encode_color_scheme_report(t: Terminal) -> std.bytes.Bytes		
+fn		vt.Terminal.set_selection	814	fn Terminal.set_selection(mut t: Terminal, sel: Selection)		
+fn		vt.Terminal.clear_selection	821	fn Terminal.clear_selection(mut t: Terminal)		
+fn		vt.Terminal.selection	828	fn Terminal.selection(t: Terminal) -> Option<Selection>		
+fn		vt.Terminal.selected_text	832	fn Terminal.selected_text(t: Terminal) -> str		
+fn		vt.Terminal.selected_html	837	fn Terminal.selected_html(t: Terminal) -> str		
+fn		vt.Terminal.find_all	842	fn Terminal.find_all(t: Terminal, needle: str) -> Vec<SearchMatch>		
+fn		vt.Terminal.search_start	846	fn Terminal.search_start(t: Terminal, needle: str) -> SearchState		
+fn		vt.Terminal.search_step	850	fn Terminal.search_step(t: Terminal, mut state: SearchState, max_rows: u64, mut out: Vec<SearchMatch>) -> SearchStep		
+fn		vt.Terminal.format_vt	854	fn Terminal.format_vt(t: Terminal, max_scrollback_rows: u64) -> str		
+fn		vt.Terminal.format_plain	858	fn Terminal.format_plain(t: Terminal, max_scrollback_rows: u64) -> str		
+fn		vt.Terminal.prompt_marks	863	fn Terminal.prompt_marks(t: Terminal) -> view PromptMarks from { t }	Borrow the active screen's OSC 133 prompt marks in sorted `(abs_row, col, seq)` order.	
+fn		vt.Terminal.prompt_marks_len	867	fn Terminal.prompt_marks_len(t: Terminal) -> u64		
+fn		vt.Terminal.prompt_mark_at	871	fn Terminal.prompt_mark_at(t: Terminal, idx: u64) -> Option<PromptMark>		
+fn		vt.Terminal.prev_prompt_row	875	fn Terminal.prev_prompt_row(t: Terminal, abs_row: u64) -> Option<u64>		
+fn		vt.Terminal.next_prompt_row	879	fn Terminal.next_prompt_row(t: Terminal, abs_row: u64) -> Option<u64>		
+fn		vt.Terminal.snapshot	883	fn Terminal.snapshot(t: Terminal) -> Snapshot		
+fn		vt.Terminal.snapshot_into	889	fn Terminal.snapshot_into(t: Terminal, mut out: Snapshot)		
+fn		vt.Terminal.kitty_revision	895	fn Terminal.kitty_revision(t: Terminal) -> u64	Return the monotonic Kitty graphics revision counter (bumped on image/placement/frame mutations).	
+fn		vt.Terminal.kitty_has_pending	900	fn Terminal.kitty_has_pending(t: Terminal) -> bool	Returns `true` while an incomplete multi-chunk (`m=1`) Kitty graphics upload is pending.	
+fn		vt.Terminal.kitty_image_count	906	fn Terminal.kitty_image_count(t: Terminal) -> u64	Return the number of stored Kitty graphics images across primary and alternate screens.	
+fn		vt.Terminal.kitty_placement_count	912	fn Terminal.kitty_placement_count(t: Terminal) -> u64	Return the number of active Kitty graphics placements across primary and alternate screens.	
+fn		vt.Terminal.kitty_used_bytes	918	fn Terminal.kitty_used_bytes(t: Terminal) -> u64	Return total retained payload bytes across all Kitty graphics images and animation frames.	
+fn		vt.Terminal.kitty_placements_sorted	924	fn Terminal.kitty_placements_sorted(t: Terminal, alt_screen: bool) -> Vec<KittyPlacement>	Return all Kitty graphics placements on `alt_screen` sorted by `(z_index, image_id, placement_id)`. Primary-screen `.Absolute.abs_row` anchors record the monotonic lifetime row (`evicted_rows + live_abs_row`).	
+fn		vt.Terminal.kitty_advance_frame	929	fn Terminal.kitty_advance_frame(mut t: Terminal, image_id: u32) -> Option<u32>	Advance the active animation frame for Kitty `image_id`, returning the new 1-based frame number if changed.	
+fn		vt.Terminal.kitty_viewport_placeholders	934	fn Terminal.kitty_viewport_placeholders(t: Terminal) -> Vec<KittyVirtualRun>	Scan the active viewport for coalesced Kitty Unicode placeholder (`U+10EEEE`) runs.	
+fn		vt.Terminal.glyph_revision	940	fn Terminal.glyph_revision(t: Terminal) -> u64	Return the monotonic custom-glyph glossary revision counter.	
+fn		vt.Terminal.glyph_count	946	fn Terminal.glyph_count(t: Terminal) -> u64	Return the number of custom glyphs currently registered in the terminal's glossary.	
+fn		vt.Terminal.glyph_contains	951	fn Terminal.glyph_contains(t: Terminal, cp: u32) -> bool	Return `true` when PUA scalar `cp` has a registered custom glyph in the terminal's glossary.	
+fn		vt.Terminal.glyph_width_override	956	fn Terminal.glyph_width_override(t: Terminal, cp: u32) -> Option<u8>	Return the registered cell-width override (`1` or `2`) for PUA scalar `cp`, or `.None` if absent.	
+fn		vt.Terminal.has_double_width	962	fn Terminal.has_double_width(t: Terminal) -> bool	Return `true` when the active screen may contain double-width or double-height rows.	

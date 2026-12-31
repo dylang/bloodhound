@@ -25,29 +25,29 @@ fn		sketch.Bloom.from_bytes	450	fn Bloom.from_bytes(bytes: [u8]) -> Bloom fails 
 > pkg/sketch/count_min.blood
 namespace		sketch	13	namespace sketch	Count-Min Sketch for streaming frequency estimation.	
 struct		sketch.CountMin	24	struct CountMin { .. }	Count-Min Sketch with `depth × width` saturating `u64` counters.	pkg/sketch/count_min_tests.blood:6
-fn		sketch.CountMin.with_dimensions	40	fn CountMin.with_dimensions(width: u64, depth: u64, seed: u64) -> CountMin fails { Error }	Creates a Count-Min Sketch with explicit `width` (buckets per row) and `depth` (rows).	pkg/sketch/count_min_tests.blood:60
-fn		sketch.CountMin.with_error	54	fn CountMin.with_error(eps: f64, delta: f64, seed: u64) -> CountMin fails { Error }	Creates a Count-Min Sketch sized for additive error bound `eps * N` with failure probability at most `delta` (`width = ceil(e / eps)`, `depth = ceil(ln(1 / delta))`).	pkg/sketch/count_min_tests.blood:6
-fn		sketch.CountMin.width	70	fn CountMin.width(cm: CountMin) -> u64		
-fn		sketch.CountMin.depth	73	fn CountMin.depth(cm: CountMin) -> u64		
-fn		sketch.CountMin.total_count	76	fn CountMin.total_count(cm: CountMin) -> u64		
-fn		sketch.CountMin.seed	79	fn CountMin.seed(cm: CountMin) -> u64		
-fn		sketch.CountMin.is_empty	82	fn CountMin.is_empty(cm: CountMin) -> bool		
-fn		sketch.CountMin.memory_bytes	86	fn CountMin.memory_bytes(cm: CountMin) -> u64	Heap memory occupied by the counter table in bytes (`width * depth * 8`).	
-fn		sketch.CountMin.relative_error	90	fn CountMin.relative_error(cm: CountMin) -> f64	Relative additive error parameter `e / width`.	
-fn		sketch.CountMin.clear	93	fn CountMin.clear(mut cm: CountMin)	Resets all counters and total count to zero without reallocating.	
-fn		sketch.CountMin.add_hash	172	fn CountMin.add_hash(mut cm: CountMin, h1: u64, h2: u64, count: u64)	Standard linear Count-Min increment using a precomputed 128-bit hash `(h1, h2)`.	
-fn		sketch.CountMin.add_conservative_hash	182	fn CountMin.add_conservative_hash(mut cm: CountMin, h1: u64, h2: u64, count: u64)	Conservative update (Estan & Varghese) using a precomputed 128-bit hash `(h1, h2)`.	
-fn		sketch.CountMin.estimate_hash	189	fn CountMin.estimate_hash(cm: CountMin, h1: u64, h2: u64) -> u64	Point-frequency estimate using a precomputed 128-bit hash `(h1, h2)`.	
-fn		sketch.CountMin.add_u64	194	fn CountMin.add_u64(mut cm: CountMin, key: u64, count: u64)		
-fn		sketch.CountMin.add_conservative_u64	200	fn CountMin.add_conservative_u64(mut cm: CountMin, key: u64, count: u64)		
-fn		sketch.CountMin.estimate_u64	206	fn CountMin.estimate_u64(cm: CountMin, key: u64) -> u64		
-fn		sketch.CountMin.add_bytes	212	fn CountMin.add_bytes(mut cm: CountMin, data: [u8], count: u64)		
-fn		sketch.CountMin.add_conservative_bytes	218	fn CountMin.add_conservative_bytes(mut cm: CountMin, data: [u8], count: u64)		
-fn		sketch.CountMin.estimate_bytes	224	fn CountMin.estimate_bytes(cm: CountMin, data: [u8]) -> u64		
-fn		sketch.CountMin.merge	230	fn CountMin.merge(mut cm: CountMin, other: CountMin) fails { Error }	Element-wise saturating sum `cm += other`. Both sketches must share `width`, `depth`, and `seed`.	
-fn		sketch.CountMin.inner_product	243	fn CountMin.inner_product(cm: CountMin, other: CountMin) -> u64 fails { Error }	Estimates the inner product `sum_x f_A(x) * f_B(x)` of two compatible Count-Min Sketches (`min_r sum_c A[r, c] * B[r, c]`, saturating on overflow).	
-fn		sketch.CountMin.to_bytes	264	fn CountMin.to_bytes(cm: CountMin) -> Vec<u8>	Serializes the Count-Min Sketch into its canonical little-endian binary format.	
-fn		sketch.CountMin.from_bytes	286	fn CountMin.from_bytes(bytes: [u8]) -> CountMin fails { Error }	Deserializes a Count-Min Sketch from bytes produced by `CountMin.to_bytes`.	pkg/sketch/count_min_tests.blood:90
+fn		sketch.CountMin.with_dimensions	33	fn CountMin.with_dimensions(width: u64, depth: u64, seed: u64) -> CountMin fails { Error }	Creates a Count-Min Sketch with explicit `width` (buckets per row) and `depth` (rows).	pkg/sketch/count_min_tests.blood:60
+fn		sketch.CountMin.with_error	47	fn CountMin.with_error(eps: f64, delta: f64, seed: u64) -> CountMin fails { Error }	Creates a Count-Min Sketch sized for additive error bound `eps * N` with failure probability at most `delta` (`width = ceil(e / eps)`, `depth = ceil(ln(1 / delta))`).	pkg/sketch/count_min_tests.blood:6
+fn		sketch.CountMin.width	63	fn CountMin.width(cm: CountMin) -> u64		
+fn		sketch.CountMin.depth	66	fn CountMin.depth(cm: CountMin) -> u64		
+fn		sketch.CountMin.total_count	69	fn CountMin.total_count(cm: CountMin) -> u64		
+fn		sketch.CountMin.seed	72	fn CountMin.seed(cm: CountMin) -> u64		
+fn		sketch.CountMin.is_empty	75	fn CountMin.is_empty(cm: CountMin) -> bool		
+fn		sketch.CountMin.memory_bytes	79	fn CountMin.memory_bytes(cm: CountMin) -> u64	Heap memory occupied by the counter table in bytes (`width * depth * 8`).	
+fn		sketch.CountMin.relative_error	83	fn CountMin.relative_error(cm: CountMin) -> f64	Relative additive error parameter `e / width`.	
+fn		sketch.CountMin.clear	86	fn CountMin.clear(mut cm: CountMin)	Resets all counters and total count to zero without reallocating.	
+fn		sketch.CountMin.add_hash	156	fn CountMin.add_hash(mut cm: CountMin, h1: u64, h2: u64, count: u64)	Standard linear Count-Min increment using a precomputed 128-bit hash `(h1, h2)`.	
+fn		sketch.CountMin.add_conservative_hash	166	fn CountMin.add_conservative_hash(mut cm: CountMin, h1: u64, h2: u64, count: u64)	Conservative update (Estan & Varghese) using a precomputed 128-bit hash `(h1, h2)`.	
+fn		sketch.CountMin.estimate_hash	173	fn CountMin.estimate_hash(cm: CountMin, h1: u64, h2: u64) -> u64	Point-frequency estimate using a precomputed 128-bit hash `(h1, h2)`.	
+fn		sketch.CountMin.add_u64	178	fn CountMin.add_u64(mut cm: CountMin, key: u64, count: u64)		
+fn		sketch.CountMin.add_conservative_u64	184	fn CountMin.add_conservative_u64(mut cm: CountMin, key: u64, count: u64)		
+fn		sketch.CountMin.estimate_u64	190	fn CountMin.estimate_u64(cm: CountMin, key: u64) -> u64		
+fn		sketch.CountMin.add_bytes	196	fn CountMin.add_bytes(mut cm: CountMin, data: [u8], count: u64)		
+fn		sketch.CountMin.add_conservative_bytes	202	fn CountMin.add_conservative_bytes(mut cm: CountMin, data: [u8], count: u64)		
+fn		sketch.CountMin.estimate_bytes	208	fn CountMin.estimate_bytes(cm: CountMin, data: [u8]) -> u64		
+fn		sketch.CountMin.merge	214	fn CountMin.merge(mut cm: CountMin, other: CountMin) fails { Error }	Element-wise saturating sum `cm += other`. Both sketches must share `width`, `depth`, and `seed`.	
+fn		sketch.CountMin.inner_product	227	fn CountMin.inner_product(cm: CountMin, other: CountMin) -> u64 fails { Error }	Estimates the inner product `sum_x f_A(x) * f_B(x)` of two compatible Count-Min Sketches (`min_r sum_c A[r, c] * B[r, c]`, saturating on overflow).	
+fn		sketch.CountMin.to_bytes	248	fn CountMin.to_bytes(cm: CountMin) -> Vec<u8>	Serializes the Count-Min Sketch into its canonical little-endian binary format.	
+fn		sketch.CountMin.from_bytes	270	fn CountMin.from_bytes(bytes: [u8]) -> CountMin fails { Error }	Deserializes a Count-Min Sketch from bytes produced by `CountMin.to_bytes`.	pkg/sketch/count_min_tests.blood:90
 > pkg/sketch/cuckoo.blood
 namespace		sketch	14	namespace sketch	SWAR-accelerated Cuckoo filter supporting dynamic insertion, membership queries, and deletion.	
 enum		sketch.FingerprintBits	29	enum FingerprintBits { Bits8, Bits12, Bits16 }	Fingerprint bit width per slot (4 slots per bucket).	pkg/sketch/cuckoo_tests.blood:35
@@ -56,27 +56,27 @@ variant		sketch.FingerprintBits.Bits12	33	FingerprintBits.Bits12	12-bit fingerpr
 variant		sketch.FingerprintBits.Bits16	35	FingerprintBits.Bits16	16-bit fingerprints (~0.012% FPR at 95% load, 8 bytes/bucket). One of the 3 values that `FingerprintBits` can be.	pkg/sketch/cuckoo_tests.blood:35
 struct		sketch.Cuckoo	39	struct Cuckoo { .. }	SWAR-accelerated Cuckoo filter with deletion and transactional rollback on overflow.	pkg/sketch/cuckoo_tests.blood:10
 fn		sketch.Cuckoo.with_fingerprint	93	fn Cuckoo.with_fingerprint(capacity: u64, fp_bits: FingerprintBits, seed: u64) -> Cuckoo fails { Error }	Creates a Cuckoo filter sized to hold at least `capacity` items with explicit fingerprint width and deterministic `seed`.	pkg/sketch/cuckoo_tests.blood:10
-fn		sketch.Cuckoo.with_fpr	154	fn Cuckoo.with_fpr(capacity: u64, target_fpr: f64, seed: u64) -> Cuckoo fails { Error }	Creates a Cuckoo filter selecting the narrowest `FingerprintBits` (`Bits8`, `Bits12`, or `Bits16`) whose theoretical upper-bound FPR (`8 / 2^f`) is at or below `target_fpr`.	pkg/sketch/cuckoo_tests.blood:34
-fn		sketch.Cuckoo.len	171	fn Cuckoo.len(c: Cuckoo) -> u64		
-fn		sketch.Cuckoo.is_empty	174	fn Cuckoo.is_empty(c: Cuckoo) -> bool		
-fn		sketch.Cuckoo.bucket_count	177	fn Cuckoo.bucket_count(c: Cuckoo) -> u64		
-fn		sketch.Cuckoo.capacity	181	fn Cuckoo.capacity(c: Cuckoo) -> u64	Total slot capacity (`bucket_count * 4`).	
-fn		sketch.Cuckoo.fingerprint_bits	184	fn Cuckoo.fingerprint_bits(c: Cuckoo) -> FingerprintBits		
-fn		sketch.Cuckoo.seed	187	fn Cuckoo.seed(c: Cuckoo) -> u64		
-fn		sketch.Cuckoo.load_factor	191	fn Cuckoo.load_factor(c: Cuckoo) -> f64	Current occupancy ratio (`len / capacity`).	
-fn		sketch.Cuckoo.memory_bytes	197	fn Cuckoo.memory_bytes(c: Cuckoo) -> u64	Exact table memory in bytes (excluding any guard tail).	
-fn		sketch.Cuckoo.clear	202	fn Cuckoo.clear(mut c: Cuckoo)	Removes all fingerprints and resets the deterministic eviction state.	
-fn		sketch.Cuckoo.insert_hash	472	fn Cuckoo.insert_hash(mut c: Cuckoo, h: u64) fails { Error }	Inserts a precomputed 64-bit hash `h` into the Cuckoo filter.	
-fn		sketch.Cuckoo.contains_hash	492	fn Cuckoo.contains_hash(c: Cuckoo, h: u64) -> bool	Tests whether a precomputed 64-bit hash `h` may be in the Cuckoo filter.	
-fn		sketch.Cuckoo.remove_hash	557	fn Cuckoo.remove_hash(mut c: Cuckoo, h: u64) -> bool	Removes one occurrence of a precomputed 64-bit hash `h`, returning `true` if a matching fingerprint was removed.	
-fn		sketch.Cuckoo.insert_u64	572	fn Cuckoo.insert_u64(mut c: Cuckoo, key: u64) fails { Error }		
-fn		sketch.Cuckoo.contains_u64	577	fn Cuckoo.contains_u64(c: Cuckoo, key: u64) -> bool		
-fn		sketch.Cuckoo.remove_u64	582	fn Cuckoo.remove_u64(mut c: Cuckoo, key: u64) -> bool		
-fn		sketch.Cuckoo.insert_bytes	587	fn Cuckoo.insert_bytes(mut c: Cuckoo, data: [u8]) fails { Error }		
-fn		sketch.Cuckoo.contains_bytes	592	fn Cuckoo.contains_bytes(c: Cuckoo, data: [u8]) -> bool		
-fn		sketch.Cuckoo.remove_bytes	597	fn Cuckoo.remove_bytes(mut c: Cuckoo, data: [u8]) -> bool		
-fn		sketch.Cuckoo.to_bytes	602	fn Cuckoo.to_bytes(c: Cuckoo) -> Vec<u8>	Serializes the Cuckoo filter into its canonical little-endian binary format.	
-fn		sketch.Cuckoo.from_bytes	638	fn Cuckoo.from_bytes(bytes: [u8]) -> Cuckoo fails { Error }	Deserializes a Cuckoo filter from bytes produced by `Cuckoo.to_bytes`.	pkg/sketch/cuckoo_tests.blood:123
+fn		sketch.Cuckoo.with_fpr	128	fn Cuckoo.with_fpr(capacity: u64, target_fpr: f64, seed: u64) -> Cuckoo fails { Error }	Creates a Cuckoo filter selecting the narrowest `FingerprintBits` (`Bits8`, `Bits12`, or `Bits16`) whose theoretical upper-bound FPR (`8 / 2^f`) is at or below `target_fpr`.	pkg/sketch/cuckoo_tests.blood:34
+fn		sketch.Cuckoo.len	145	fn Cuckoo.len(c: Cuckoo) -> u64		
+fn		sketch.Cuckoo.is_empty	148	fn Cuckoo.is_empty(c: Cuckoo) -> bool		
+fn		sketch.Cuckoo.bucket_count	151	fn Cuckoo.bucket_count(c: Cuckoo) -> u64		
+fn		sketch.Cuckoo.capacity	155	fn Cuckoo.capacity(c: Cuckoo) -> u64	Total slot capacity (`bucket_count * 4`).	
+fn		sketch.Cuckoo.fingerprint_bits	158	fn Cuckoo.fingerprint_bits(c: Cuckoo) -> FingerprintBits		
+fn		sketch.Cuckoo.seed	161	fn Cuckoo.seed(c: Cuckoo) -> u64		
+fn		sketch.Cuckoo.load_factor	165	fn Cuckoo.load_factor(c: Cuckoo) -> f64	Current occupancy ratio (`len / capacity`).	
+fn		sketch.Cuckoo.memory_bytes	171	fn Cuckoo.memory_bytes(c: Cuckoo) -> u64	Exact table memory in bytes (excluding any guard tail).	
+fn		sketch.Cuckoo.clear	176	fn Cuckoo.clear(mut c: Cuckoo)	Removes all fingerprints and resets the deterministic eviction state.	
+fn		sketch.Cuckoo.insert_hash	441	fn Cuckoo.insert_hash(mut c: Cuckoo, h: u64) fails { Error }	Inserts a precomputed 64-bit hash `h` into the Cuckoo filter.	
+fn		sketch.Cuckoo.contains_hash	461	fn Cuckoo.contains_hash(c: Cuckoo, h: u64) -> bool	Tests whether a precomputed 64-bit hash `h` may be in the Cuckoo filter.	
+fn		sketch.Cuckoo.remove_hash	526	fn Cuckoo.remove_hash(mut c: Cuckoo, h: u64) -> bool	Removes one occurrence of a precomputed 64-bit hash `h`, returning `true` if a matching fingerprint was removed.	
+fn		sketch.Cuckoo.insert_u64	541	fn Cuckoo.insert_u64(mut c: Cuckoo, key: u64) fails { Error }		
+fn		sketch.Cuckoo.contains_u64	546	fn Cuckoo.contains_u64(c: Cuckoo, key: u64) -> bool		
+fn		sketch.Cuckoo.remove_u64	551	fn Cuckoo.remove_u64(mut c: Cuckoo, key: u64) -> bool		
+fn		sketch.Cuckoo.insert_bytes	556	fn Cuckoo.insert_bytes(mut c: Cuckoo, data: [u8]) fails { Error }		
+fn		sketch.Cuckoo.contains_bytes	561	fn Cuckoo.contains_bytes(c: Cuckoo, data: [u8]) -> bool		
+fn		sketch.Cuckoo.remove_bytes	566	fn Cuckoo.remove_bytes(mut c: Cuckoo, data: [u8]) -> bool		
+fn		sketch.Cuckoo.to_bytes	571	fn Cuckoo.to_bytes(c: Cuckoo) -> Vec<u8>	Serializes the Cuckoo filter into its canonical little-endian binary format.	
+fn		sketch.Cuckoo.from_bytes	607	fn Cuckoo.from_bytes(bytes: [u8]) -> Cuckoo fails { Error }	Deserializes a Cuckoo filter from bytes produced by `Cuckoo.to_bytes`.	pkg/sketch/cuckoo_tests.blood:123
 > pkg/sketch/hll.blood
 namespace		sketch	13	namespace sketch	HyperLogLog cardinality estimator with O(1) HIP estimation, Ertl's unbiased tau/sigma estimator for merged sketches, and SIMD `u8x16` merge.	
 const		sketch.HLL_MIN_PRECISION	22	const HLL_MIN_PRECISION: u8 = 4u8		
@@ -110,7 +110,7 @@ variant		sketch.RankKind.Exclusive	68	RankKind.Exclusive	Fraction of items `< va
 struct		sketch.Kll	72	struct Kll { .. }	KLL streaming quantile sketch over `f64` values (NaNs are ignored on `add`).	pkg/sketch/kll_tests.blood:7
 struct		sketch.KllView	88	struct KllView { .. }	Precomputed sorted weighted view of a `Kll` sketch for fast repeated quantile/rank queries.	pkg/sketch/kll_tests.blood:54
 fn		sketch.Kll.new	147	fn Kll.new(k: u16, seed: u64) -> Kll fails { Error }	Creates an empty KLL sketch with accuracy parameter `k` (`k >= 8`; default `200`) and deterministic compaction `seed`.	pkg/sketch/kll_tests.blood:7
-fn		sketch.Kll.with_error	179	fn Kll.with_error(rank_error: f64, seed: u64) -> Kll fails { Error }	Creates a KLL sketch sized for normalized rank error `<= rank_error` (99% confidence, `k = ceil(1.65 / rank_error)`, clamped below to `KLL_MIN_K` (`8`)).	pkg/sketch/kll_tests.blood:562
+fn		sketch.Kll.with_error	179	fn Kll.with_error(rank_error: f64, seed: u64) -> Kll fails { Error }	Creates a KLL sketch sized for normalized rank error `<= rank_error` (99% confidence, `k = ceil(1.65 / rank_error)`, clamped below to `KLL_MIN_K` (`8`)).	pkg/sketch/kll_tests.blood:628
 fn		sketch.Kll.k	192	fn Kll.k(s: Kll) -> u16		
 fn		sketch.Kll.count	195	fn Kll.count(s: Kll) -> u64		
 fn		sketch.Kll.is_empty	198	fn Kll.is_empty(s: Kll) -> bool		
@@ -150,7 +150,7 @@ variant		sketch.Error.EmptySketch	21	Error.EmptySketch	Query requires at least o
 variant		sketch.Error.InvalidQuantile	23	Error.InvalidQuantile	Quantile rank is outside `[0.0, 1.0]` or is NaN. One of the 8 values that `Error` can be.	pkg/sketch/kll_tests.blood:35
 variant		sketch.Error.InvalidSplitPoints	25	Error.InvalidSplitPoints	Split points passed to `cdf` / `pmf` are non-monotonic or contain NaN. One of the 8 values that `Error` can be.	pkg/sketch/kll_tests.blood:131
 variant		sketch.Error.MalformedEncoding	27	Error.MalformedEncoding { at: u64 }	Serialized byte buffer has an invalid magic/version, truncated payload, trailing bytes, or corrupted header. One of the 8 values that `Error` can be.	pkg/sketch/count_min_tests.blood:125
-variant		sketch.Error.CountOverflow	29	Error.CountOverflow	Operation would overflow the sketch's 64-bit observation counter (`u64.MAX`); state is unchanged. One of the 8 values that `Error` can be.	pkg/sketch/kll_tests.blood:396
+variant		sketch.Error.CountOverflow	29	Error.CountOverflow	Operation would overflow the sketch's 64-bit observation counter (`u64.MAX`); state is unchanged. One of the 8 values that `Error` can be.	pkg/sketch/kll_tests.blood:462
 fn		sketch.hash64_u64	52	fn hash64_u64(key: u64, seed: u64) -> u64	Fast, deterministic 64-bit hash of a `u64` key under `seed` with full avalanche.	pkg/sketch/cuckoo_tests.blood:276
 fn		sketch.hash128_u64	60	fn hash128_u64(key: u64, seed: u64) -> (u64, u64)	Fast, deterministic 128-bit hash `(h1, h2)` of a `u64` key under `seed`.	pkg/sketch/count_min_tests.blood:148
 fn		sketch.hash64_bytes	118	fn hash64_bytes(data: [u8], seed: u64) -> u64	Fast, deterministic 64-bit hash of a byte slice under `seed`.	pkg/sketch/sketch_tests.blood:22

@@ -1,93 +1,33 @@
 > pkg/log/file.blood
 namespace		log	2	namespace log	Append-mode RFC 8259 JSONL file sink with optional size-based rotation.	
-struct		log.File.Config	22	struct File.Config { path: str, min_level: std.log.Level = .Info, mode: u32 = 384u32, max_bytes: u64 = 0u64, keep: u8 = 0u8, create_parent_dir: bool = false }	Configuration for `log.File`.	pkg/log/jsonl_tests.blood:80
-service		log.File.Control	846	service File.Control	A service with 2 functions: `dropped` and `clear`. Code that calls them says `needs { File.Control }`, and its caller chooses what provides them.	
-op		log.File.Control.dropped	848	fn dropped() -> u64	Total number of records dropped by this sink. Part of the `File.Control` service.	
-op		log.File.Control.clear	855	fn clear() fails { std.sys.IoError }	Removes the active file and `.1`..`.<keep>` backups without changing `dropped`. Already-queued unflushed lines are discarded without changing `dropped`. Part of the `File.Control` service.	
-fn		log.File.dropped	943	fn File.dropped() -> u64 needs { File.Control }	Returns the number of records dropped by the active `log.File` layer.	pkg/log/jsonl_tests.blood:1047
-fn		log.File.clear	951	fn File.clear() needs { File.Control } fails { std.sys.IoError }	Removes the active `log.File` file and `.1`..`.<keep>` backups without changing `dropped`. Already-queued unflushed lines are discarded without changing `dropped`.	pkg/log/jsonl_tests.blood:1316
+struct		log.File.Config	8	struct File.Config { path: str, min_level: std.log.Level = .Info, mode: u32 = 384u32, max_bytes: u64 = 0u64, keep: u8 = 0u8, create_parent_dir: bool = false }	Configuration for `log.File`.	pkg/log/jsonl_tests.blood:80
+service		log.File.Control	913	service File.Control	A service with 2 functions: `dropped` and `clear`. Code that calls them says `needs { File.Control }`, and its caller chooses what provides them.	
+op		log.File.Control.dropped	915	fn dropped() -> u64	Total number of records dropped by this sink. Part of the `File.Control` service.	
+op		log.File.Control.clear	922	fn clear() fails { std.sys.IoError }	Removes the active file and `.1`..`.<keep>` backups without changing `dropped`. Already-queued unflushed lines are discarded without changing `dropped`. Part of the `File.Control` service.	
+fn		log.File.dropped	1036	fn File.dropped() -> u64 needs { File.Control }	Returns the number of records dropped by the active `log.File` layer.	pkg/log/jsonl_tests.blood:1158
+fn		log.File.clear	1044	fn File.clear() needs { File.Control } fails { std.sys.IoError }	Removes the active `log.File` file and `.1`..`.<keep>` backups without changing `dropped`. Already-queued unflushed lines are discarded without changing `dropped`.	pkg/log/jsonl_tests.blood:1518
 > pkg/log/filter.blood
 namespace		log	2	namespace log	Minimum-level and target-prefix filtering layers for `std.Log`.	
 struct		log.Filter.Rule	6	struct Filter.Rule { prefix: str, level: std.log.Level }	Target-prefix level override inside a `Filter.Spec`.	
-struct		log.Filter.Spec	13	struct Filter.Spec { default_level: std.log.Level, rules: Vec<Filter.Rule> }	Level filter with a default threshold and optional longest-prefix target rules.	pkg/log/log_tests.blood:125
-fn		log.Filter.Spec.level	19	fn Filter.Spec.level(min: std.log.Level) -> Filter.Spec	Constructs a `Filter.Spec` matching all targets at or above `min`.	pkg/log/log_tests.blood:731
+struct		log.Filter.Spec	13	struct Filter.Spec { default_level: std.log.Level, rules: Vec<Filter.Rule> }	Level filter with a default threshold and optional longest-prefix target rules.	pkg/log/log_tests.blood:188
+fn		log.Filter.Spec.level	19	fn Filter.Spec.level(min: std.log.Level) -> Filter.Spec	Constructs a `Filter.Spec` matching all targets at or above `min`.	pkg/log/log_tests.blood:812
 fn		log.Filter.Spec.with_rule	24	fn Filter.Spec.with_rule(move spec: Filter.Spec, prefix: str, level: std.log.Level) -> Filter.Spec	Returns `spec` with a target-prefix rule appended, for fluent chaining.	
-fn		log.Filter.Spec.from_env	32	fn Filter.Spec.from_env(name: str = "BLOOD_LOG") -> Filter.Spec needs { std.sys.Env }	Builds a `Filter.Spec` from environment variable `name` (default `"BLOOD_LOG"`): a present value parses via `Filter.Spec.parse`; an unset variable defaults to `Info`.	pkg/log/log_tests.blood:716
-fn		log.Filter.Spec.parse	41	fn Filter.Spec.parse(raw: str) -> Filter.Spec	Parses a comma-separated directive such as `"info,http=warn,db.sql=debug"`. Unrecognized directives are ignored; defaults to `Info` when no bare level is given.	pkg/log/log_tests.blood:125
+fn		log.Filter.Spec.from_env	32	fn Filter.Spec.from_env(name: str = "BLOOD_LOG") -> Filter.Spec needs { std.sys.Env }	Builds a `Filter.Spec` from environment variable `name` (default `"BLOOD_LOG"`): a present value parses via `Filter.Spec.parse`; an unset variable defaults to `Info`.	pkg/log/log_tests.blood:797
+fn		log.Filter.Spec.parse	41	fn Filter.Spec.parse(raw: str) -> Filter.Spec	Parses a comma-separated directive such as `"info,http=warn,db.sql=debug"`. Unrecognized directives are ignored; defaults to `Info` when no bare level is given.	pkg/log/log_tests.blood:188
 fn		log.Filter.Spec.matches	56	fn Filter.Spec.matches(spec: Filter.Spec, level: std.log.Level, target: str) -> bool	Returns whether `level` for `target` passes `spec` using longest-prefix matching.	
 > pkg/log/format.blood
 namespace		log	2	namespace log	Pure RFC 8259 JSONL and human-readable text formatters for `pkg/log`.	
 fn		log.push_jsonl	73	fn push_jsonl(mut out: std.bytes.Bytes, r: OwnedRecord)	Appends one RFC 8259 JSONL line (terminated by `\n`) for an owned record into `out`. All strings are escaped via `std.json.push_str`; non-finite floats serialize as `null`.	
 fn		log.format_jsonl	100	fn format_jsonl(r: OwnedRecord) -> str	Formats an `OwnedRecord` as a single JSONL line (including trailing newline).	pkg/log/jsonl_tests.blood:51
 fn		log.push_text	177	fn push_text(mut out: std.bytes.Bytes, r: OwnedRecord, color: bool)	Appends one human-readable log line (terminated by `\n`) into `out`. When `color` is true, wraps the level tag in an ANSI SGR color escape.	
-> pkg/log/internal/span.blood
-namespace		log.internal	5	namespace log.internal	Internal span ID generation and active-span tracking shared by `log` and `log.otlp`.	
-struct		log.internal.SpanMeta	13	struct SpanMeta { ctx: std.log.SpanContext, parent_id: Option<std.log.SpanId>, start_ns: u64 }	Copy projection of `std.log.SpanOpen` used inside `Mutex.with` / `Shared.with_mutex` closures.	pkg/log/jsonl_tests.blood:520
-fn		log.internal.span_meta_unpack	20	fn span_meta_unpack(move open: std.log.SpanOpen) -> SpanMeta	Unpacks an owned `std.log.SpanOpen` into a copyable `SpanMeta`.	pkg/log/file.blood:925
-fn		log.internal.span_meta_pack	26	fn span_meta_pack(m: SpanMeta) -> std.log.SpanOpen	Packs a `SpanMeta` back into `std.log.SpanOpen`.	pkg/log/file.blood:910
-fn		log.internal.span_meta_unpack_opt	31	fn span_meta_unpack_opt(move inner: Option<std.log.SpanOpen>) -> Option<SpanMeta>	Unpacks an optional `std.log.SpanOpen` into an optional `SpanMeta`.	pkg/log/file.blood:907
-fn		log.internal.span_meta_pack_opt	39	fn span_meta_pack_opt(m: Option<SpanMeta>) -> Option<std.log.SpanOpen>	Packs an optional `SpanMeta` back into an optional `std.log.SpanOpen`.	pkg/log/file.blood:920
-struct		log.internal.ActiveSpan	53	struct ActiveSpan { ctx: std.log.SpanContext, parent_id: Option<std.log.SpanId>, start_wall_ns: i64, start_ns: u64, level: std.log.Level, target: str, name: str, fields: Vec<log.OwnedField>, .. }	One active span entry held by `SpanTracker`.	pkg/log/otlp/exporter.blood:164
-struct		log.internal.IdGen	69	struct IdGen { .. }	Process-unique span and trace ID generator (monotonic or process-seeded hashed).	pkg/log/file.blood:98
-fn		log.internal.id_gen_monotonic	75	fn id_gen_monotonic() -> IdGen	Returns a monotonic ID generator for in-memory sinks (`[1, 2^63)`).	pkg/log/internal/span_tests.blood:64
-fn		log.internal.id_gen_seeded	81	fn id_gen_seeded(wall_ns: u64, mono_ns: u64) -> IdGen	Returns a hashed ID generator latched to the shared process-wide seed.	pkg/log/internal/span_tests.blood:51
-fn		log.internal.resolve_span_meta	157	fn resolve_span_meta(ids: IdGen, eff_parent: Option<std.log.SpanContext>, inner: Option<SpanMeta>, now_ns: u64) -> (SpanMeta, bool)	Reuses a downstream `SpanMeta` (inheriting `eff_parent` only within the same trace) or mints one.	pkg/log/log_tests.blood:619
-enum		log.internal.BeginPreflight	180	enum BeginPreflight { Full, Shadow(Option<std.log.SpanContext>), Ready(Option<std.log.SpanContext>) }	Outcome of checking active-span capacity and resolving the effective parent before `begin_span`.	pkg/log/file.blood:273
-variant		log.internal.BeginPreflight.Full	181	BeginPreflight.Full	One of the 3 values that `BeginPreflight` can be.	
-variant		log.internal.BeginPreflight.Shadow	182	BeginPreflight.Shadow(Option<std.log.SpanContext>)	One of the 3 values that `BeginPreflight` can be.	
-variant		log.internal.BeginPreflight.Ready	183	BeginPreflight.Ready(Option<std.log.SpanContext>)	One of the 3 values that `BeginPreflight` can be.	
-struct		log.internal.SpanTracker	200	struct SpanTracker { .. }	Active span stack for one sink, keyed by `span_owner_id()` (`std.tasks.job_id()`), so a forked job never inherits its caller's active span, whether it is stolen, helped during `join`, or run inline on the parent's OS thread.	pkg/log/otlp/otlp_tests.blood:619
-fn		log.internal.span_tracker_new	205	fn span_tracker_new() -> SpanTracker	Creates an empty `SpanTracker`.	pkg/log/otlp/otlp_tests.blood:619
-fn		log.internal.span_tracker_is_full	208	fn span_tracker_is_full(t: SpanTracker) -> bool	Returns whether `t` has reached `MAX_ACTIVE_SPANS`.	pkg/log/file.blood:334
-fn		log.internal.span_tracker_current	211	fn span_tracker_current(t: SpanTracker) -> Option<std.log.SpanContext>	Returns the innermost active span opened by the running job.	pkg/log/file.blood:312
-fn		log.internal.span_tracker_resolve_ctx	223	fn span_tracker_resolve_ctx(t: SpanTracker, ctx: Option<std.log.SpanContext>) -> Option<std.log.SpanContext>	Returns `ctx` when present, otherwise the running job's innermost active span.	pkg/log/file.blood:319
-fn		log.internal.span_tracker_begin_emitted	231	fn span_tracker_begin_emitted(mut t: SpanTracker, meta: SpanMeta, level: std.log.Level, target: str, name: str, downstream_opened: bool, start_wall_ns: i64, move fields: Vec<log.OwnedField>) -> bool	Records an emitted active span if capacity permits, returning `false` when full.	pkg/log/file.blood:349
-fn		log.internal.span_tracker_preflight	246	fn span_tracker_preflight(t: SpanTracker, enabled: bool, parent: Option<std.log.SpanContext>) -> BeginPreflight	Checks capacity and resolves the effective parent context for a new span.	pkg/log/file.blood:275
-fn		log.internal.span_tracker_enter_shadow	281	fn span_tracker_enter_shadow(mut t: SpanTracker, meta: SpanMeta, level: std.log.Level)	Records a downstream-only shadow span so nested events and spans still inherit its context.	pkg/log/file.blood:281
-fn		log.internal.span_tracker_demote_shadow	286	fn span_tracker_demote_shadow(mut t: SpanTracker, ctx: std.log.SpanContext)	Demotes the newest matching active span to a shadow entry so its end record is suppressed.	pkg/log/file.blood:650
-fn		log.internal.span_tracker_leave_emitted	309	fn span_tracker_leave_emitted(mut t: SpanTracker, ctx: std.log.SpanContext) -> (Option<ActiveSpan>, bool)	Removes the newest matching active span, returning `(emitted_entry, should_forward_downstream)`.	pkg/log/file.blood:356
-> pkg/log/otlp/config.blood
-namespace		log.otlp	2	namespace log.otlp	OTLP/HTTP exporter configuration, environment loading, validation, and endpoint helpers.	
-struct		log.otlp.Header	6	struct Header { name: str, value: std.Redacted<str> }	One HTTP header sent with every export request; its value stays redacted from `Show`.	pkg/log/otlp/otlp_tests.blood:205
-enum		log.otlp.ConfigError	10	enum ConfigError { InvalidEndpoint { endpoint: str }, UserinfoNotAllowed, InvalidHeader { name: str }, InvalidQueueCapacity, InvalidBatchSize }	Configuration validation failure. Never contains header values.	pkg/log/otlp/otlp_tests.blood:4
-variant		log.otlp.ConfigError.InvalidEndpoint	11	ConfigError.InvalidEndpoint { endpoint: str }	One of the 5 values that `ConfigError` can be.	pkg/log/otlp/otlp_tests.blood:191
-variant		log.otlp.ConfigError.UserinfoNotAllowed	11	ConfigError.UserinfoNotAllowed	One of the 5 values that `ConfigError` can be.	pkg/log/otlp/otlp_tests.blood:198
-variant		log.otlp.ConfigError.InvalidHeader	11	ConfigError.InvalidHeader { name: str }	One of the 5 values that `ConfigError` can be.	pkg/log/otlp/otlp_tests.blood:206
-variant		log.otlp.ConfigError.InvalidQueueCapacity	11	ConfigError.InvalidQueueCapacity	One of the 5 values that `ConfigError` can be.	pkg/log/otlp/otlp_tests.blood:189
-variant		log.otlp.ConfigError.InvalidBatchSize	11	ConfigError.InvalidBatchSize	One of the 5 values that `ConfigError` can be.	pkg/log/otlp/otlp_tests.blood:190
-struct		log.otlp.Config	16	struct Config { endpoint: str = "http://127.0.0.1:4318", service_name: str = "blood", headers: Vec<Header> = [], gzip: bool = true, min_level: std.log.Level = .Info, max_queue: u64 = 4096u64, batch_size: u64 = 256u64, flush_ms: u64 = 1000u64, shutdown_ms: u64 = 2000u64, .. }	Exporter settings. Header values are always redacted; `Config` derives `Show` safely.	pkg/log/otlp/otlp_tests.blood:4
-fn		log.otlp.Config.from_env	87	fn Config.from_env(default_service: str = "blood") -> Config needs { std.sys.Env }	Loads `Config` from standard `OTEL_EXPORTER_OTLP_*` environment variables. Non-empty endpoint/service values override defaults; compression accepts `"gzip"` or `"none"`; headers are comma-separated `name=value` pairs whose values are percent-decoded (`%XX`, keeping `+` literal).	pkg/log/otlp/otlp_tests.blood:234
-fn		log.otlp.Config.validate	137	fn Config.validate(config: Config) fails { ConfigError }	Validates endpoint URL, queue/batch sizes, and all header names/values without leaking values.	pkg/log/otlp/otlp_tests.blood:5
-fn		log.otlp.traces_url	150	fn traces_url(endpoint: str) -> str	OTLP/HTTP traces URL for `endpoint`, stripping trailing slashes before appending the path.	pkg/log/otlp/otlp_tests.blood:160
-fn		log.otlp.logs_url	155	fn logs_url(endpoint: str) -> str	OTLP/HTTP logs URL for `endpoint`, stripping trailing slashes before appending the path.	pkg/log/otlp/otlp_tests.blood:162
-fn		log.otlp.client_fetch_config	166	fn client_fetch_config(endpoint: str) -> http.ClientFetchConfig	Only the cleartext IPv4 loopback literal `127.0.0.1` (with a valid non-zero port when given, without userinfo, query, or fragment, and valid under `http.parse_url`) opts into HTTP and private addresses; every other endpoint keeps the fail-closed default policy because `http`'s live transports…	pkg/log/otlp/otlp_tests.blood:165
-> pkg/log/otlp/encode.blood
-namespace		log.otlp	2	namespace log.otlp	Pure OTLP/HTTP Protobuf v1 encoding for logs and complete spans.	
-fn		log.otlp.encode_logs	106	fn encode_logs(service_name: str, records: [log.OwnedRecord]) -> Vec<u8>	Encodes event records into an OTLP `ExportLogsServiceRequest`; empty input yields empty bytes.	pkg/log/otlp/otlp_tests.blood:272
-fn		log.otlp.encode_traces	109	fn encode_traces(service_name: str, records: [log.OwnedRecord]) -> Vec<u8>	Encodes span records into an OTLP `ExportTraceServiceRequest`; empty input yields empty bytes.	pkg/log/otlp/otlp_tests.blood:276
-> pkg/log/otlp/exporter.blood
-namespace		log.otlp	2	namespace log.otlp	Async-batched OTLP/HTTP exporter queue, span tracker, worker, and `std.Log` layer.	
-struct		log.otlp.Queue	22	struct Queue { .. }	Shared bounded export queue handle (structurally linear via `Channel` and `Shared`; consume with `close`).	pkg/log/otlp/otlp_tests.blood:375
-fn		log.otlp.Queue.new	29	fn Queue.new(capacity: u64 = 4096u64) -> Queue	Creates a bounded queue; capacity `0` is clamped to `1` so the channel stays bounded.	pkg/log/otlp/otlp_tests.blood:375
-fn		log.otlp.Queue.cap	39	fn Queue.cap(q: Queue) -> u64	Configured queue capacity.	pkg/log/otlp/otlp_tests.blood:376
-fn		log.otlp.Queue.len	41	fn Queue.len(q: Queue) -> u64	Number of items currently queued.	pkg/log/otlp/otlp_tests.blood:376
-fn		log.otlp.Queue.is_closed	43	fn Queue.is_closed(q: Queue) -> bool	Whether the queue is closed to new enqueues.	pkg/log/otlp/otlp_tests.blood:376
-fn		log.otlp.Queue.dropped	45	fn Queue.dropped(q: Queue) -> u64	Records dropped at enqueue because the queue was full or closed.	pkg/log/otlp/otlp_tests.blood:377
-fn		log.otlp.Queue.failed	49	fn Queue.failed(q: Queue) -> u64	Records whose HTTP export failed after retries or on an invalid header.	pkg/log/otlp/otlp_tests.blood:377
-fn		log.otlp.Queue.last_error	54	fn Queue.last_error(q: Queue) -> Option<str>	Last concise export failure message, or `None`. Never contains header values.	pkg/log/otlp/otlp_tests.blood:377
-fn		log.otlp.Queue.shutdown	61	fn Queue.shutdown(q: Queue)	Closes the queue without consuming the handle so callers can still inspect counters.	pkg/log/otlp/otlp_tests.blood:390
-fn		log.otlp.Queue.close	66	fn Queue.close(move q: Queue)	Closes and releases the queue, draining its linear channel payload.	
-fn		log.otlp.drain_once	423	fn drain_once(queue: Queue, config: Config) -> u64 needs { http.Client, std.sys.Clock }	Pops and exports one batch (up to `config.batch_size`, at least one) without blocking. Entire execution runs under `std.Log.Null` so a logging `http.Client` cannot recurse.	pkg/log/otlp/otlp_tests.blood:412
-fn		log.otlp.run_worker	429	fn run_worker(queue: Queue, config: Config, owner_tid: u64 = 0u64) needs { http.Client, std.sys.Clock }	Background worker loop wrapped in `std.Log.Null`. `owner_tid` guards against inline `fork`: the owner thread returns immediately and the caller drains queued items after shutdown.	
-fn		log.otlp.with_worker	515	fn with_worker<R: ?Discard>(queue: Queue, config: Config, body: || -> R from { body } fails E) -> R needs { http.Client, std.sys.Clock, std.tasks.Tasks } fails E	Runs `body` alongside a scoped background exporter worker (`run_worker`), shutting `queue` down, joining the worker, and draining any remaining items on `defer` (both on return and on failure), including when `fork` runs inline on the owner thread.	pkg/log/otlp/otlp_tests.blood:568
 > pkg/log/record.blood
 namespace		log	2	namespace log	Owned log/span records and shared formatting labels.	
 enum		log.Record.Kind	6	enum Record.Kind { Event, SpanBegin, SpanEnd }	Kind of entry captured by a `pkg/log` sink.	pkg/log/format.blood:4
 variant		log.Record.Kind.Event	6	Record.Kind.Event	One of the 3 values that `Record.Kind` can be.	
 variant		log.Record.Kind.SpanBegin	6	Record.Kind.SpanBegin	One of the 3 values that `Record.Kind` can be.	
 variant		log.Record.Kind.SpanEnd	6	Record.Kind.SpanEnd	One of the 3 values that `Record.Kind` can be.	
-enum		log.OwnedValue	10	enum OwnedValue { Str(str), Int(i64), Uint(u64), Float(f64), Bool(bool) }	Owned value portion of a `std.log.Field`.	apps/bterm/main_tests.blood:796
-variant		log.OwnedValue.Str	11	OwnedValue.Str(str)	One of the 5 values that `OwnedValue` can be.	apps/bterm/main_tests.blood:796
+enum		log.OwnedValue	10	enum OwnedValue { Str(str), Int(i64), Uint(u64), Float(f64), Bool(bool) }	Owned value portion of a `std.log.Field`.	apps/bterm/main_tests.blood:767
+variant		log.OwnedValue.Str	11	OwnedValue.Str(str)	One of the 5 values that `OwnedValue` can be.	apps/bterm/main_tests.blood:767
 variant		log.OwnedValue.Int	12	OwnedValue.Int(i64)	One of the 5 values that `OwnedValue` can be.	
 variant		log.OwnedValue.Uint	13	OwnedValue.Uint(u64)	One of the 5 values that `OwnedValue` can be.	
 variant		log.OwnedValue.Float	14	OwnedValue.Float(f64)	One of the 5 values that `OwnedValue` can be.	
@@ -98,15 +38,15 @@ fn		log.OwnedField.int	28	fn OwnedField.int(key: str, value: i64) -> OwnedField	
 fn		log.OwnedField.uint	30	fn OwnedField.uint(key: str, value: u64) -> OwnedField	Builds an owned unsigned-integer field.	pkg/log/jsonl_tests.blood:41
 fn		log.OwnedField.float	32	fn OwnedField.float(key: str, value: f64) -> OwnedField	Builds an owned floating-point field.	pkg/log/jsonl_tests.blood:42
 fn		log.OwnedField.bool	34	fn OwnedField.bool(key: str, value: bool) -> OwnedField	Builds an owned boolean field.	pkg/log/jsonl_tests.blood:46
-fn		log.OwnedField.from_field	37	fn OwnedField.from_field(f: std.log.Field) -> OwnedField	Copies a borrowed `std.log.Field` into an `OwnedField`.	pkg/log/otlp/exporter.blood:182
-fn		log.own_fields	48	fn own_fields(fields: [std.log.Field]) -> Vec<OwnedField>	Copies a slice of borrowed fields into an owned `Vec<OwnedField>`.	pkg/log/otlp/exporter.blood:153
+fn		log.OwnedField.from_field	37	fn OwnedField.from_field(f: std.log.Field) -> OwnedField	Copies a borrowed `std.log.Field` into an `OwnedField`.	pkg/otel/http/sink.blood:308
+fn		log.own_fields	48	fn own_fields(fields: [std.log.Field]) -> Vec<OwnedField>	Copies a slice of borrowed fields into an owned `Vec<OwnedField>`.	pkg/otel/http/sink.blood:262
 struct		log.OwnedRecord	56	struct OwnedRecord { kind: Record.Kind, level: std.log.Level, target: str, ts_ns: i64, ctx: Option<std.log.SpanContext>, parent_id: Option<std.log.SpanId>, msg: str, fields: Vec<OwnedField>, duration_ns: u64, status: std.log.SpanStatus }	Owned snapshot of a single event or span lifecycle record.	pkg/log/jsonl_tests.blood:29
-fn		log.level_at_least	83	fn level_at_least(level: std.log.Level, min: std.log.Level) -> bool	Returns whether `level` is at least `min`.	pkg/log/file.blood:891
+fn		log.level_at_least	83	fn level_at_least(level: std.log.Level, min: std.log.Level) -> bool	Returns whether `level` is at least `min`.	pkg/log/file.blood:977
 > pkg/log/ring.blood
 namespace		log	2	namespace log	Bounded in-memory ring-buffer sink for tests and diagnostics.	
 struct		log.Ring.Buffer	18	struct Ring.Buffer { .. }	Caller-owned bounded ring buffer passed by read borrow into `log.Ring`. Evicts the oldest record once full; tracks at most 1,024 concurrent active spans (additional spans return `.None` without emitting `SpanBegin`); consume via `Ring.Buffer.close`.	pkg/log/jsonl_tests.blood:303
 fn		log.Ring.Buffer.new	23	fn Ring.Buffer.new(capacity: u64) -> Ring.Buffer	Creates a `Ring.Buffer` holding at most `capacity` records (accepting all levels from `Trace`).	pkg/log/log_tests.blood:5
-const		log.MAX_RING_CAPACITY	26	const MAX_RING_CAPACITY: u64 = 1_048_576u64	Upper bound enforced on `Ring.Buffer` capacity.	pkg/log/log_tests.blood:582
+const		log.MAX_RING_CAPACITY	26	const MAX_RING_CAPACITY: u64 = 1_048_576u64	Upper bound enforced on `Ring.Buffer` capacity.	pkg/log/log_tests.blood:645
 fn		log.Ring.Buffer.with_min_level	30	fn Ring.Buffer.with_min_level(capacity: u64, min_level: std.log.Level) -> Ring.Buffer	Creates a `Ring.Buffer` holding at most `capacity` records (clamped to `MAX_RING_CAPACITY`) at or above `min_level`. Storage grows lazily on insert.	pkg/log/jsonl_tests.blood:303
 fn		log.Ring.Buffer.len	44	fn Ring.Buffer.len(buf: Ring.Buffer) -> u64	Number of records currently stored in `buf`.	
 fn		log.Ring.Buffer.cap	49	fn Ring.Buffer.cap(buf: Ring.Buffer) -> u64	Maximum number of records `buf` retains before evicting the oldest.	
@@ -114,10 +54,32 @@ fn		log.Ring.Buffer.dropped	54	fn Ring.Buffer.dropped(buf: Ring.Buffer) -> u64	T
 fn		log.Ring.Buffer.clear	59	fn Ring.Buffer.clear(buf: Ring.Buffer)	Removes all stored records from `buf` without resetting `dropped`.	
 fn		log.Ring.Buffer.snapshot	64	fn Ring.Buffer.snapshot(buf: Ring.Buffer) -> Vec<OwnedRecord>	Returns a cloned FIFO snapshot of all currently buffered records.	
 fn		log.Ring.Buffer.drain	76	fn Ring.Buffer.drain(buf: Ring.Buffer) -> Vec<OwnedRecord>	Moves all currently buffered records out in FIFO order, leaving `buf` empty.	
-fn		log.Ring.Buffer.close	85	fn Ring.Buffer.close(move buf: Ring.Buffer)	Releases a `Ring.Buffer`.	apps/bterm/main_tests.blood:873
+fn		log.Ring.Buffer.close	85	fn Ring.Buffer.close(move buf: Ring.Buffer)	Releases a `Ring.Buffer`.	apps/bterm/main_tests.blood:844
+> pkg/log/span.blood
+namespace		log	6	namespace log	Active-span tracking and process-unique span and trace ID generation for `std.Log` sinks.	
+struct		log.SpanTracker	17	struct SpanTracker { .. }	Active span stack for one sink, keyed by `std.tasks.job_id()`, so a forked job never inherits its caller's active span, whether it is stolen, helped during `join`, or run inline on the parent's OS thread.	pkg/log/jsonl_tests.blood:638
+struct		log.SpanTracker.Meta	27	struct SpanTracker.Meta { ctx: std.log.SpanContext, parent_id: Option<std.log.SpanId>, parent_is_remote: bool = false, start_ns: u64 }	Copy projection of `std.log.SpanOpen` used inside `Mutex.with` / `Shared.with_mutex` closures. `parent_is_remote` records whether `parent_id` came from a remote `std.log.SpanContext` (always `false` when `parent_id` is `.None`).	pkg/log/jsonl_tests.blood:638
+fn		log.SpanTracker.Meta.from_open	36	fn SpanTracker.Meta.from_open(move open: std.log.SpanOpen) -> SpanTracker.Meta	Unpacks an owned `std.log.SpanOpen` into a copyable `SpanTracker.Meta` (`parent_is_remote` starts `false` because `std.log.SpanOpen` omits it).	pkg/log/file.blood:995
+fn		log.SpanTracker.Meta.to_open	42	fn SpanTracker.Meta.to_open(m: SpanTracker.Meta) -> std.log.SpanOpen	Packs a `SpanTracker.Meta` back into `std.log.SpanOpen` (dropping `parent_is_remote`).	pkg/log/file.blood:997
+struct		log.SpanTracker.Active	53	struct SpanTracker.Active { ctx: std.log.SpanContext, parent_id: Option<std.log.SpanId>, parent_is_remote: bool = false, start_wall_ns: i64, start_ns: u64, level: std.log.Level, target: str, name: str, fields: Vec<OwnedField>, .. }	One active span entry held by `SpanTracker`.	pkg/otel/http/sink.blood:277
+enum		log.SpanTracker.Preflight	70	enum SpanTracker.Preflight { Full, Shadow(Option<std.log.SpanContext>), Ready(Option<std.log.SpanContext>) }	Outcome of checking active-span capacity and resolving the effective parent before `begin_span`.	pkg/log/file.blood:300
+variant		log.SpanTracker.Preflight.Full	71	SpanTracker.Preflight.Full	One of the 3 values that `SpanTracker.Preflight` can be.	
+variant		log.SpanTracker.Preflight.Shadow	72	SpanTracker.Preflight.Shadow(Option<std.log.SpanContext>)	One of the 3 values that `SpanTracker.Preflight` can be.	
+variant		log.SpanTracker.Preflight.Ready	73	SpanTracker.Preflight.Ready(Option<std.log.SpanContext>)	One of the 3 values that `SpanTracker.Preflight` can be.	
+struct		log.SpanTracker.IdGenerator	78	struct SpanTracker.IdGenerator { .. }	Process-unique span and trace ID generator (monotonic or process-seeded hashed).	pkg/log/log_tests.blood:682
+fn		log.SpanTracker.IdGenerator.monotonic	84	fn SpanTracker.IdGenerator.monotonic() -> SpanTracker.IdGenerator	Returns a monotonic ID generator for in-memory sinks (`[1, 2^63)`).	pkg/log/log_tests.blood:682
+fn		log.SpanTracker.IdGenerator.seeded	94	fn SpanTracker.IdGenerator.seeded(wall_ns: u64, mono_ns: u64) -> SpanTracker.IdGenerator	Returns a hashed ID generator latched to the shared process-wide seed.	pkg/log/span_tests.blood:51
+fn		log.SpanTracker.IdGenerator.resolve	179	fn SpanTracker.IdGenerator.resolve(ids: SpanTracker.IdGenerator, eff_parent: Option<std.log.SpanContext>, inner: Option<SpanTracker.Meta>, now_ns: u64) -> (SpanTracker.Meta, bool)	Reuses a downstream `SpanTracker.Meta` (inheriting `eff_parent` only within the same trace) or mints a new one.	pkg/log/log_tests.blood:682
+fn		log.SpanTracker.new	218	fn SpanTracker.new() -> SpanTracker	Creates an empty `SpanTracker`.	pkg/otel/http/sink_tests.blood:818
+fn		log.SpanTracker.is_full	221	fn SpanTracker.is_full(t: SpanTracker) -> bool	Returns whether `t` has reached the cap of 1024 concurrent active spans.	pkg/log/file.blood:364
+fn		log.SpanTracker.current	224	fn SpanTracker.current(t: SpanTracker) -> Option<std.log.SpanContext>	Returns the innermost active span opened by the running job.	pkg/log/file.blood:342
+fn		log.SpanTracker.preflight	244	fn SpanTracker.preflight(t: SpanTracker, enabled: bool, parent: Option<std.log.SpanContext>) -> SpanTracker.Preflight	Checks capacity and resolves the effective parent context for a new span.	pkg/log/file.blood:302
+fn		log.SpanTracker.begin_emitted	251	fn SpanTracker.begin_emitted(mut t: SpanTracker, meta: SpanTracker.Meta, level: std.log.Level, target: str, name: str, downstream_opened: bool, start_wall_ns: i64 = 0, move fields: Vec<OwnedField> = []) -> bool	Records an emitted active span if capacity permits, returning `false` when full.	pkg/log/file.blood:379
+fn		log.SpanTracker.enter_shadow	295	fn SpanTracker.enter_shadow(mut t: SpanTracker, meta: SpanTracker.Meta, level: std.log.Level)	Records a downstream-only shadow span so nested events and spans still inherit its context.	pkg/log/file.blood:308
+fn		log.SpanTracker.leave_emitted	327	fn SpanTracker.leave_emitted(mut t: SpanTracker, ctx: std.log.SpanContext) -> (Option<SpanTracker.Active>, bool)	Removes the newest matching active span and returns `(emitted_entry, forward_downstream)`.	pkg/log/file.blood:386
 > pkg/log/stderr.blood
 namespace		log	2	namespace log	Human-readable (and optional JSONL) `stderr` sink layer for `std.Log`.	
-enum		log.Stderr.Format	6	enum Stderr.Format { Text, Pretty, Json, Auto }	Output encoding used by `log.Stderr`.	pkg/log/log_tests.blood:843
+enum		log.Stderr.Format	6	enum Stderr.Format { Text, Pretty, Json, Auto }	Output encoding used by `log.Stderr`.	pkg/log/log_tests.blood:924
 variant		log.Stderr.Format.Text	8	Stderr.Format.Text	Plain human-readable key-value lines without ANSI escapes. One of the 4 values that `Stderr.Format` can be.	
 variant		log.Stderr.Format.Pretty	10	Stderr.Format.Pretty	Human-readable lines with ANSI color tags on severity labels. One of the 4 values that `Stderr.Format` can be.	
 variant		log.Stderr.Format.Json	12	Stderr.Format.Json	One RFC 8259 JSON object per line. One of the 4 values that `Stderr.Format` can be.	
@@ -125,6 +87,6 @@ variant		log.Stderr.Format.Auto	14	Stderr.Format.Auto	Chooses `Pretty` when stde
 struct		log.Stderr.Config	19	struct Stderr.Config { format: Stderr.Format = .Text, min_level: std.log.Level = .Info }	Configuration for `log.Stderr`.	pkg/log/jsonl_tests.blood:263
 service		log.Stderr.Control	25	service Stderr.Control	A service with 1 function: `dropped`. Code that calls them says `needs { Stderr.Control }`, and its caller chooses what provides them.	
 op		log.Stderr.Control.dropped	27	fn dropped() -> u64	Total number of formatted lines dropped because writing to stderr failed. Part of the `Stderr.Control` service.	
-fn		log.Stderr.dropped	31	fn Stderr.dropped() -> u64 needs { Stderr.Control }	Returns the number of lines dropped by the active `log.Stderr` layer.	pkg/log/log_tests.blood:780
+fn		log.Stderr.dropped	31	fn Stderr.dropped() -> u64 needs { Stderr.Control }	Returns the number of lines dropped by the active `log.Stderr` layer.	pkg/log/log_tests.blood:861
 > pkg/log/with.blood
 namespace		log	2	namespace log	Wrapping layer that attaches static contextual fields to inner events and spans.	

@@ -1,20 +1,25 @@
 > pkg/abi/bridge_derive.blood
 namespace		abi	6	namespace abi	One layout, multiple readers: `@derive(abi.C, abi.Metal, abi.Wgsl, abi.Hlsl)` spells a `@repr(C)` struct, a `@repr(transparent)` wrapper, a `@repr(uN)` enum or (for C11/Metal) a `@repr(C, uN)` tagged union, followed by static asserts on its size, alignment and every field's offset.	
-trait		abi.C	9	trait C	The C11 declaration of `Self` with its layout asserts: `abi.C.c_decl(Option<T>.None)`. A trait: types that have it provide `c_decl`.	skills/blood/examples/idioms.blood:64
-op		abi.C.c_decl	9	fn c_decl(probe: Option<Self>) -> str	Part of the `C` trait.	skills/blood/examples/idioms.blood:129
-trait		abi.Metal	12	trait Metal	The Metal Shading Language declaration of `Self` with its layout asserts. A trait: types that have it provide `metal_decl`.	skills/blood/examples/idioms.blood:64
-op		abi.Metal.metal_decl	12	fn metal_decl(probe: Option<Self>) -> str	Part of the `Metal` trait.	skills/blood/examples/idioms.blood:130
-trait		abi.Wgsl	15	trait Wgsl	The WGSL declaration of `Self` verified against Blood's layout (storage-buffer rules). A trait: types that have it provide `wgsl_decl`.	pkg/abi/shader_abi_tests.blood:19
-op		abi.Wgsl.wgsl_decl	15	fn wgsl_decl(probe: Option<Self>) -> str	Part of the `Wgsl` trait.	pkg/abi/shader_abi_tests.blood:64
-trait		abi.Hlsl	18	trait Hlsl	The HLSL declaration of `Self` verified against Blood's layout (SM 6.x `StructuredBuffer` / scalar-packed rules). A trait: types that have it provide `hlsl_decl`.	pkg/abi/shader_abi_tests.blood:19
-op		abi.Hlsl.hlsl_decl	18	fn hlsl_decl(probe: Option<Self>) -> str	Part of the `Hlsl` trait.	pkg/abi/shader_abi_tests.blood:65
-fn		abi.derive_c	239	fn derive_c(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:104
-fn		abi.derive_metal	242	fn derive_metal(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:105
-fn		abi.derive_wgsl	245	fn derive_wgsl(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:2917
-fn		abi.derive_hlsl	248	fn derive_hlsl(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/shader_abi_tests.blood:8
-trait		abi.Swift	255	trait Swift	The Swift binding declaration of `Self`, or of a function being derived: the one typed fact `blood_swift derive` reads to write the C wire shim and the Swift surface. A trait: types that have it provide `swift_decl`.	
-op		abi.Swift.swift_decl	255	fn swift_decl(probe: Option<Self>) -> str	Part of the `Swift` trait.	
-fn		abi.derive_swift	604	fn derive_swift(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:2221
+trait		abi.C	10	trait C	The C11 declaration of `Self` with its layout asserts: `abi.C.c_decl(Option<T>.None)`. Reserves the `_blood_abi_` prefix on declared identifiers for generated prelude binders. A trait: types that have it provide `c_decl`.	skills/blood/examples/idioms.blood:64
+op		abi.C.c_decl	10	fn c_decl(probe: Option<Self>) -> str	Part of the `C` trait.	skills/blood/examples/idioms.blood:129
+trait		abi.Metal	13	trait Metal	The Metal Shading Language declaration of `Self` with its layout asserts. A trait: types that have it provide `metal_decl`.	skills/blood/examples/idioms.blood:64
+op		abi.Metal.metal_decl	13	fn metal_decl(probe: Option<Self>) -> str	Part of the `Metal` trait.	skills/blood/examples/idioms.blood:130
+trait		abi.Wgsl	16	trait Wgsl	The WGSL declaration of `Self` verified against Blood's layout (storage-buffer rules). A trait: types that have it provide `wgsl_decl`.	pkg/abi/shader_abi_tests.blood:19
+op		abi.Wgsl.wgsl_decl	16	fn wgsl_decl(probe: Option<Self>) -> str	Part of the `Wgsl` trait.	pkg/abi/shader_abi_tests.blood:64
+trait		abi.Hlsl	19	trait Hlsl	The HLSL declaration of `Self` verified against Blood's layout (SM 6.x `StructuredBuffer` / scalar-packed rules). A trait: types that have it provide `hlsl_decl`.	pkg/abi/shader_abi_tests.blood:19
+op		abi.Hlsl.hlsl_decl	19	fn hlsl_decl(probe: Option<Self>) -> str	Part of the `Hlsl` trait.	pkg/abi/shader_abi_tests.blood:65
+fn		abi.derive_c	246	fn derive_c(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:104
+fn		abi.derive_metal	249	fn derive_metal(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:105
+fn		abi.derive_wgsl	252	fn derive_wgsl(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:2952
+fn		abi.derive_hlsl	255	fn derive_hlsl(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/c_proto_tests.blood:761
+trait		abi.Swift	262	trait Swift	The Swift binding declaration of `Self`, or of a function being derived: the one typed fact `blood_swift derive` reads to write the C wire shim and the Swift surface. A trait: types that have it provide `swift_decl`.	
+op		abi.Swift.swift_decl	262	fn swift_decl(probe: Option<Self>) -> str	Part of the `Swift` trait.	
+fn		abi.internal.is_swift_keyword	282	fn abi.internal.is_swift_keyword(name: str) -> bool	Whether `name` is a Swift keyword that a generated type cannot use and that `abi.internal.swift_name` escapes with a trailing `_`. Not public API and carries no stability promise; shared with `tools/blood-swift`.	pkg/abi/abi_bridge_tests.blood:2355
+fn		abi.internal.is_swift_reserved_type	298	fn abi.internal.is_swift_reserved_type(name: str) -> bool	Whether `name` is a Swift runtime or wrapper type referenced unqualified by the generated wrapper. Not public API and carries no stability promise; shared with `tools/blood-swift`.	pkg/abi/abi_bridge_tests.blood:2358
+fn		abi.internal.is_swift_reserved_value	314	fn abi.internal.is_swift_reserved_value(name: str) -> bool	Whether `name` is one of the file-scope names reserved by Blood's generated Swift wrapper (not Swift stdlib builtins). Not public API and carries no stability promise; shared with `tools/blood-swift`.	pkg/abi/abi_bridge_tests.blood:2361
+fn		abi.internal.is_swift_reserved_case	327	fn abi.internal.is_swift_reserved_case(name: str) -> bool	Whether `name` is a member every generated Swift raw-value enum already has. Not public API and carries no stability promise; shared with `tools/blood-swift`.	pkg/abi/abi_bridge_tests.blood:2363
+fn		abi.internal.swift_name	371	fn abi.internal.swift_name(name: str) -> str	Converts `snake_case` to `camelCase`: strips all `_` (including leading, repeated, and trailing), uppercases each ASCII `a..=z` after `_`, keeps the first byte's case when it is not `_` (`_x` -> `X`), and appends `_` on Swift keywords (`default` -> `default_`).	pkg/abi/abi_bridge_tests.blood:2365
+fn		abi.derive_swift	628	fn derive_swift(s: std.meta.Schema) -> std.meta.DerivePlan		pkg/abi/abi_bridge_tests.blood:2237
 > pkg/abi/c_header.blood
 namespace		abi	3	namespace abi	The header a bridge ships: the C include guard with each `#ifndef` prelude block emitted once (tolerating `#  ifndef`, CRLF and nested `#if`/`#elif`), and the Metal, WGSL and HLSL source preludes.	
 fn		abi.c_header	85	fn c_header(guard: str, decls: Vec<str>) -> str	A C header: the include guard, the C11 headers the declarations use, then `decls` in order, each type before any type that holds it.	pkg/abi/abi_bridge_tests.blood:107

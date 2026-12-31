@@ -1,49 +1,49 @@
 > pkg/tree_sitter/gss.blood
 namespace		tree_sitter	1	namespace tree_sitter		
-const		tree_sitter.GSS_NONE	3	const GSS_NONE: u32 = 4294967295		pkg/tree_sitter/tree_sitter_tests.blood:1415
-const		tree_sitter.MAX_VERSION_COUNT	4	const MAX_VERSION_COUNT: u32 = 6		pkg/tree_sitter/parser.blood:1416
-const		tree_sitter.MAX_VERSION_COUNT_OVERFLOW	5	const MAX_VERSION_COUNT_OVERFLOW: u32 = 4		pkg/tree_sitter/parser.blood:1416
-const		tree_sitter.MAX_LINK_COUNT	6	const MAX_LINK_COUNT: u64 = 8		pkg/tree_sitter/tree_sitter_tests.blood:403
+const		tree_sitter.GSS_NONE	3	const GSS_NONE: u32 = 4294967295		pkg/tree_sitter/tree_sitter_tests.blood:1440
+const		tree_sitter.MAX_VERSION_COUNT	4	const MAX_VERSION_COUNT: u32 = 6		pkg/tree_sitter/parser.blood:1380
+const		tree_sitter.MAX_VERSION_COUNT_OVERFLOW	5	const MAX_VERSION_COUNT_OVERFLOW: u32 = 4		pkg/tree_sitter/parser.blood:1380
+const		tree_sitter.MAX_LINK_COUNT	6	const MAX_LINK_COUNT: u64 = 8		pkg/tree_sitter/tree_sitter_tests.blood:422
 const		tree_sitter.MAX_ITERATOR_COUNT	7	const MAX_ITERATOR_COUNT: u64 = 64		
 const		tree_sitter.ERROR_COST_PER_RECOVERY	9	const ERROR_COST_PER_RECOVERY: u32 = 500		
-const		tree_sitter.ERROR_COST_PER_SKIPPED_TREE	10	const ERROR_COST_PER_SKIPPED_TREE: u32 = 100		pkg/tree_sitter/parser.blood:1215
-const		tree_sitter.MAX_COST_DIFFERENCE	11	const MAX_COST_DIFFERENCE: u32 = 1800		pkg/tree_sitter/parser.blood:1194
-const		tree_sitter.STATUS_ACTIVE	13	const STATUS_ACTIVE: u8 = 0		pkg/tree_sitter/tree_sitter_tests.blood:412
-const		tree_sitter.STATUS_PAUSED	14	const STATUS_PAUSED: u8 = 1		pkg/tree_sitter/tree_sitter_tests.blood:1755
-const		tree_sitter.STATUS_HALTED	15	const STATUS_HALTED: u8 = 2		pkg/tree_sitter/parser.blood:1751
-struct		tree_sitter.StackLink	22	struct StackLink { node: u32, subtree: u32, is_pending: bool }		pkg/tree_sitter/tree_sitter_tests.blood:400
+const		tree_sitter.ERROR_COST_PER_SKIPPED_TREE	10	const ERROR_COST_PER_SKIPPED_TREE: u32 = 100		pkg/tree_sitter/parser.blood:1197
+const		tree_sitter.MAX_COST_DIFFERENCE	11	const MAX_COST_DIFFERENCE: u32 = 1800		pkg/tree_sitter/parser.blood:1176
+const		tree_sitter.STATUS_ACTIVE	13	const STATUS_ACTIVE: u8 = 0		pkg/tree_sitter/tree_sitter_tests.blood:431
+const		tree_sitter.STATUS_PAUSED	14	const STATUS_PAUSED: u8 = 1		pkg/tree_sitter/tree_sitter_tests.blood:1780
+const		tree_sitter.STATUS_HALTED	15	const STATUS_HALTED: u8 = 2		pkg/tree_sitter/parser.blood:1691
+struct		tree_sitter.StackLink	22	struct StackLink { node: u32, subtree: u32, is_pending: bool }		pkg/tree_sitter/tree_sitter_tests.blood:419
 struct		tree_sitter.StackNode	29	struct StackNode { state: u16, link_count: u16, pos: u32, error_cost: u32, node_count: u32, dyn_prec: i32 }		
-struct		tree_sitter.StackHead	39	struct StackHead { node: u32, node_count_at_last_error: u32, last_ext_token: u32, lookahead_paused: u32, status: u8 }		pkg/tree_sitter/tree_sitter_tests.blood:412
+struct		tree_sitter.StackHead	39	struct StackHead { node: u32, node_count_at_last_error: u32, last_ext_token: u32, lookahead_paused: u32, status: u8 }		pkg/tree_sitter/tree_sitter_tests.blood:431
 struct		tree_sitter.GssSlice	62	struct GssSlice { version: u32, start: u32, len: u32 }		
-struct		tree_sitter.Gss	74	struct Gss { nodes: Vec<StackNode>, links: Vec<StackLink>, heads: Vec<StackHead>, slices: Vec<GssSlice>, slice_trees: Vec<u32>, .. }		pkg/tree_sitter/tree_sitter_tests.blood:400
-fn		tree_sitter.gss_new	89	fn gss_new() -> Gss		pkg/tree_sitter/tree_sitter_tests.blood:1412
-fn		tree_sitter.gss_clear	105	fn gss_clear(mut g: Gss)		pkg/tree_sitter/parser.blood:1228
-fn		tree_sitter.gss_alloc_node	143	fn gss_alloc_node(mut g: Gss, tree: Tree, prev: u32, subtree: u32, is_pending: bool, state: u16) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1431
-fn		tree_sitter.gss_push	173	fn gss_push(mut g: Gss, tree: Tree, version: u32, subtree: u32, is_pending: bool, state: u16)		pkg/tree_sitter/tree_sitter_tests.blood:1421
-fn		tree_sitter.gss_can_merge	414	fn gss_can_merge(g: Gss, tree: Tree, v1: u32, v2: u32) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1419
-fn		tree_sitter.gss_remove_version	432	fn gss_remove_version(mut g: Gss, version: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1414
-fn		tree_sitter.gss_renumber_version	446	fn gss_renumber_version(mut g: Gss, v1: u32, v2: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1416
-fn		tree_sitter.gss_swap_versions	455	fn gss_swap_versions(mut g: Gss, v1: u32, v2: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1418
-fn		tree_sitter.gss_merge	465	fn gss_merge(mut g: Gss, tree: Tree, v1: u32, v2: u32) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1420
-fn		tree_sitter.gss_pop_count	679	fn gss_pop_count(mut g: Gss, tree: Tree, version: u32, count: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1422
-fn		tree_sitter.gss_pop_pending	683	fn gss_pop_pending(mut g: Gss, tree: Tree, version: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1423
-fn		tree_sitter.gss_pop_all	702	fn gss_pop_all(mut g: Gss, tree: Tree, version: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1424
-fn		tree_sitter.gss_pause	706	fn gss_pause(mut g: Gss, version: u32, lookahead: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1425
-fn		tree_sitter.gss_halt	716	fn gss_halt(mut g: Gss, version: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1426
-fn		tree_sitter.gss_halted_count	725	fn gss_halted_count(g: Gss) -> u32		pkg/tree_sitter/parser.blood:1415
-fn		tree_sitter.gss_error_cost	737	fn gss_error_cost(g: Gss, version: u32) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1427
-fn		tree_sitter.gss_node_count_since_error	753	fn gss_node_count_since_error(mut g: Gss, version: u32) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1428
-fn		tree_sitter.gss_has_advanced_since_error	766	fn gss_has_advanced_since_error(g: Gss, tree: Tree, version: u32) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1429
+struct		tree_sitter.Gss	74	struct Gss { nodes: Vec<StackNode>, links: Vec<StackLink>, heads: Vec<StackHead>, slices: Vec<GssSlice>, slice_trees: Vec<u32>, .. }		pkg/tree_sitter/tree_sitter_tests.blood:419
+fn		tree_sitter.gss_new	89	fn gss_new() -> Gss		pkg/tree_sitter/tree_sitter_tests.blood:1437
+fn		tree_sitter.gss_clear	105	fn gss_clear(mut g: Gss)		pkg/tree_sitter/parser.blood:1210
+fn		tree_sitter.gss_alloc_node	143	fn gss_alloc_node(mut g: Gss, tree: Tree, prev: u32, subtree: u32, is_pending: bool, state: u16) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1456
+fn		tree_sitter.gss_push	173	fn gss_push(mut g: Gss, tree: Tree, version: u32, subtree: u32, is_pending: bool, state: u16)		pkg/tree_sitter/tree_sitter_tests.blood:1446
+fn		tree_sitter.gss_can_merge	414	fn gss_can_merge(g: Gss, tree: Tree, v1: u32, v2: u32) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1444
+fn		tree_sitter.gss_remove_version	432	fn gss_remove_version(mut g: Gss, version: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1439
+fn		tree_sitter.gss_renumber_version	436	fn gss_renumber_version(mut g: Gss, v1: u32, v2: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1441
+fn		tree_sitter.gss_swap_versions	445	fn gss_swap_versions(mut g: Gss, v1: u32, v2: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1443
+fn		tree_sitter.gss_merge	453	fn gss_merge(mut g: Gss, tree: Tree, v1: u32, v2: u32) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1445
+fn		tree_sitter.gss_pop_count	646	fn gss_pop_count(mut g: Gss, tree: Tree, version: u32, count: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1447
+fn		tree_sitter.gss_pop_pending	650	fn gss_pop_pending(mut g: Gss, tree: Tree, version: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1448
+fn		tree_sitter.gss_pop_all	669	fn gss_pop_all(mut g: Gss, tree: Tree, version: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1449
+fn		tree_sitter.gss_pause	673	fn gss_pause(mut g: Gss, version: u32, lookahead: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1450
+fn		tree_sitter.gss_halt	683	fn gss_halt(mut g: Gss, version: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1451
+fn		tree_sitter.gss_halted_count	692	fn gss_halted_count(g: Gss) -> u32		pkg/tree_sitter/parser.blood:1379
+fn		tree_sitter.gss_error_cost	704	fn gss_error_cost(g: Gss, version: u32) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1452
+fn		tree_sitter.gss_node_count_since_error	720	fn gss_node_count_since_error(mut g: Gss, version: u32) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1453
+fn		tree_sitter.gss_has_advanced_since_error	733	fn gss_has_advanced_since_error(g: Gss, tree: Tree, version: u32) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1454
 > pkg/tree_sitter/parser.blood
 namespace		tree_sitter	1	namespace tree_sitter		
 struct		tree_sitter.Parser	45	struct Parser { det_last_ext: u32, gss: Gss, scanner: ExtScanner, ext_buf: Vec<u8>, cache_token: u32, cache_pos: u32, cache_last_ext: u32, reuse_last_ext: u32, trailing_extras: Vec<u32>, trailing_extras2: Vec<u32>, tmp_children: Vec<u32>, bal_stack: Vec<u32>, cmp_left: Vec<u32>, .. }		
-fn		tree_sitter.parser_new	78	fn parser_new() -> Parser		pkg/tree_sitter/query_tests.blood:704
-fn		tree_sitter.parser_set_scanner	111	fn parser_set_scanner(mut p: Parser, lang: Language) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1119
-fn		tree_sitter.parser_edit_tree	2351	fn parser_edit_tree(mut p: Parser, mut tree: Tree, old_root: u32, edit: InputEdit) -> u32	Apply a persistent copy-on-write edit to `old_root` reusing `p`'s internal edit stack. `old_root` and all its descendants remain completely immutable; returns the edited root id.	pkg/tree_sitter/tree_sitter_tests.blood:1370
-fn		tree_sitter.parser_root_child_count	2356	fn parser_root_child_count(mut p: Parser, tree: Tree, lang: Language) -> u32	Count direct visible children of `tree.root` reusing `p`'s scratch buffer.	
-fn		tree_sitter.parse_fresh	2361	fn parse_fresh(mut p: Parser, lang: Language, src: [u8]) -> Tree	Fresh parse of `src` into a newly allocated flat-arena `Tree`.	pkg/tree_sitter/query_tests.blood:705
-fn		tree_sitter.parse_incremental_from	2375	fn parse_incremental_from(mut p: Parser, mut tree: Tree, lang: Language, src: [u8], edited_root: u32) -> u32	Incremental reparse reusing untouched subtrees from `edited_root`, keeping any previous persistent root untouched in `tree` (returns the new root id; does not compact or clear).	pkg/tree_sitter/tree_sitter_tests.blood:1371
-fn		tree_sitter.parse_incremental	2399	fn parse_incremental(mut p: Parser, mut tree: Tree, lang: Language, src: [u8], edited_root: u32, live_hint: u64)	Incremental reparse updating `tree.root` when the caller no longer retains prior snapshots (equivalent to C's `next = parse(tree); ts_tree_delete(tree); tree = next;`).	pkg/tree_sitter/tree_sitter_tests.blood:1869
+fn		tree_sitter.parser_new	78	fn parser_new() -> Parser		pkg/tree_sitter/query_tests.blood:706
+fn		tree_sitter.parser_set_scanner	111	fn parser_set_scanner(mut p: Parser, lang: Language) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1144
+fn		tree_sitter.parser_edit_tree	2234	fn parser_edit_tree(mut p: Parser, mut tree: Tree, old_root: u32, edit: InputEdit) -> u32	Apply a persistent copy-on-write edit to `old_root` reusing `p`'s internal edit stack. `old_root` and all its descendants remain completely immutable; returns the edited root id.	pkg/tree_sitter/tree_sitter_tests.blood:1395
+fn		tree_sitter.parser_root_child_count	2239	fn parser_root_child_count(mut p: Parser, tree: Tree, lang: Language) -> u32	Count direct visible children of `tree.root` reusing `p`'s scratch buffer.	
+fn		tree_sitter.parse_fresh	2249	fn parse_fresh(mut p: Parser, lang: Language, src: [u8]) -> Tree	Fresh parse of `src` into a newly allocated flat-arena `Tree`.	pkg/tree_sitter/query_tests.blood:707
+fn		tree_sitter.parse_incremental_from	2260	fn parse_incremental_from(mut p: Parser, mut tree: Tree, lang: Language, src: [u8], edited_root: u32) -> u32	Incremental reparse reusing untouched subtrees from `edited_root`, keeping any previous persistent root untouched in `tree` (returns the new root id; does not compact or clear).	pkg/tree_sitter/tree_sitter_tests.blood:1396
+fn		tree_sitter.parse_incremental	2275	fn parse_incremental(mut p: Parser, mut tree: Tree, lang: Language, src: [u8], edited_root: u32, live_hint: u64)	Incremental reparse updating `tree.root` when the caller no longer retains prior snapshots (equivalent to C's `next = parse(tree); ts_tree_delete(tree); tree = next;`).	pkg/tree_sitter/tree_sitter_tests.blood:1894
 > pkg/tree_sitter/query.blood
 namespace		tree_sitter	5	namespace tree_sitter	Tree-sitter `.scm` query compiler, bytecode representation, and `Language`/`Tree` inspection getters. Pure Blood: `deps: []`, zero `unsafe`, iterative compilation with explicit bounds on depth, steps, patterns, captures, and predicate strings.	
 const		tree_sitter.META_SUPERTYPE	8	const META_SUPERTYPE: u8 = 4	Symbol metadata bit identifying a hidden supertype node in `Language.symbol_meta`.	pkg/tree_sitter/query_tests.blood:94
@@ -77,46 +77,46 @@ enum		tree_sitter.PropertyKind	114	enum PropertyKind { Set, AssertTrue, AssertFa
 variant		tree_sitter.PropertyKind.Set	115	PropertyKind.Set	One of the 3 values that `PropertyKind` can be.	
 variant		tree_sitter.PropertyKind.AssertTrue	116	PropertyKind.AssertTrue	One of the 3 values that `PropertyKind` can be.	
 variant		tree_sitter.PropertyKind.AssertFalse	117	PropertyKind.AssertFalse	One of the 3 values that `PropertyKind` can be.	
-struct		tree_sitter.QueryProperty	122	struct QueryProperty { kind: PropertyKind, key: StringId, value: Option<StringId>, capture: Option<CaptureId> }	Parsed `#set!`, `#is?`, or `#is-not?` property predicate entry.	pkg/tree_sitter/query_tests.blood:1215
+struct		tree_sitter.QueryProperty	122	struct QueryProperty { kind: PropertyKind, key: StringId, value: Option<StringId>, capture: Option<CaptureId> }	Parsed `#set!`, `#is?`, or `#is-not?` property predicate entry.	pkg/tree_sitter/query_tests.blood:1217
 fn		tree_sitter.PatternId.index	131	fn PatternId.index(id: PatternId) -> u64	Return the numeric index of `id`.	
 fn		tree_sitter.PatternId.raw_u16	137	fn PatternId.raw_u16(id: PatternId) -> u16	Return the raw `u16` pattern index.	
-fn		tree_sitter.PatternId.from_u16	143	fn PatternId.from_u16(raw: u16) -> PatternId	Construct a `PatternId` from a raw `u16` index.	pkg/tree_sitter/query_tests.blood:330
+fn		tree_sitter.PatternId.from_u16	143	fn PatternId.from_u16(raw: u16) -> PatternId	Construct a `PatternId` from a raw `u16` index.	pkg/tree_sitter/query_tests.blood:332
 fn		tree_sitter.CaptureId.index	149	fn CaptureId.index(id: CaptureId) -> u64	Return the numeric index of `id`.	
 fn		tree_sitter.CaptureId.raw_u32	155	fn CaptureId.raw_u32(id: CaptureId) -> u32	Return the raw `u32` capture index.	
-fn		tree_sitter.CaptureId.from_u32	161	fn CaptureId.from_u32(raw: u32) -> CaptureId	Construct a `CaptureId` from a raw `u32` index.	pkg/tree_sitter/query_tests.blood:454
+fn		tree_sitter.CaptureId.from_u32	161	fn CaptureId.from_u32(raw: u32) -> CaptureId	Construct a `CaptureId` from a raw `u32` index.	pkg/tree_sitter/query_tests.blood:456
 fn		tree_sitter.StringId.index	167	fn StringId.index(id: StringId) -> u64	Return the numeric index of `id`.	
 fn		tree_sitter.StringId.raw_u32	173	fn StringId.raw_u32(id: StringId) -> u32	Return the raw `u32` string index.	
-fn		tree_sitter.StringId.from_u32	179	fn StringId.from_u32(raw: u32) -> StringId	Construct a `StringId` from a raw `u32` index.	pkg/tree_sitter/query_tests.blood:460
-fn		tree_sitter.tree_root	189	fn tree_root(tree: Tree) -> Option<u32>	Return the root node id of `tree`, or `.None` when empty.	pkg/tree_sitter/query_tests.blood:559
-fn		tree_sitter.lang_abi_version	199	fn lang_abi_version(lang: Language) -> u32	Return the Tree-sitter ABI version of `lang` (14 or 15).	pkg/tree_sitter/query_tests.blood:519
-fn		tree_sitter.lang_name	205	fn lang_name(lang: Language) -> [u8] from { lang }	Return the grammar's UTF-8 name bytes.	pkg/tree_sitter/query_tests.blood:520
-fn		tree_sitter.lang_symbol_count	211	fn lang_symbol_count(lang: Language) -> u32	Return `symbol_count + alias_count` (matches `ts_language_symbol_count`).	pkg/tree_sitter/query_tests.blood:463
-fn		tree_sitter.lang_symbol_name	216	fn lang_symbol_name(lang: Language, sym: u16) -> Option<[u8]> from { lang }	Return the decoded name bytes of `sym`, including `"ERROR"` and `"_ERROR"`.	pkg/tree_sitter/query_tests.blood:531
-fn		tree_sitter.lang_symbol_type	251	fn lang_symbol_type(lang: Language, sym: u16) -> SymbolType	Return the `SymbolType` of `sym` (matches `ts_language_symbol_type`).	pkg/tree_sitter/query_tests.blood:172
-fn		tree_sitter.lang_symbol_for_name	266	fn lang_symbol_for_name(lang: Language, name: [u8], is_named: bool) -> Option<u16>	Look up a visible or supertype symbol by `(name, is_named)`, returning the lowest-index canonical symbol id (matches `ts_language_symbol_for_name`).	pkg/tree_sitter/query_tests.blood:175
-fn		tree_sitter.lang_field_count	289	fn lang_field_count(lang: Language) -> u32	Return the number of named fields in `lang` (excluding slot 0).	pkg/tree_sitter/query_tests.blood:522
-fn		tree_sitter.lang_field_name	294	fn lang_field_name(lang: Language, id: u16) -> Option<[u8]> from { lang }	Return the field name bytes for 1-based `id`, or `.None` if `id == 0` or out of range.	pkg/tree_sitter/query_tests.blood:540
-fn		tree_sitter.lang_field_id_for_name	305	fn lang_field_id_for_name(lang: Language, name: [u8]) -> Option<u16>	Look up a 1-based field id by `name` (matches `ts_language_field_id_for_name`).	pkg/tree_sitter/query_tests.blood:178
-struct		tree_sitter.Query	397	struct Query { .. }	Compiled Tree-sitter query. Reusable across trees and cursors; mutate only via `query_disable_pattern` and `query_disable_capture`.	pkg/tree_sitter/query_tests.blood:39
-fn		tree_sitter.query_new_bytes_with_key	2313	fn query_new_bytes_with_key(lang: Language, src: [u8], key: std.crypto.SipKey) -> Query fails { BadQuery }	Compile a UTF-8 `.scm` query byte slice against `lang` using an explicit 128-bit `SipKey` for temporary intern and symbol-canonicalization tables (deterministic; requires no capabilities).	pkg/tree_sitter/query_tests.blood:379
-fn		tree_sitter.query_new_bytes	2550	fn query_new_bytes(lang: Language, src: [u8]) -> Query needs { std.sys.Random } fails { BadQuery, std.sys.IoError }	Compile a UTF-8 `.scm` query byte slice against `lang`, drawing a fresh 128-bit `SipKey` from `std.sys.Random` to key temporary intern and symbol-canonicalization tables. For deterministic compilation or callers without `std.sys.Random`, use `query_new_bytes_with_key`.	pkg/tree_sitter/query_tests.blood:680
-fn		tree_sitter.query_new_with_key	2557	fn query_new_with_key(lang: Language, src: str, key: std.crypto.SipKey) -> Query fails { BadQuery }	Compile a `.scm` query string against `lang` using an explicit 128-bit `SipKey` (deterministic; requires no capabilities).	pkg/tree_sitter/query_tests.blood:263
-fn		tree_sitter.query_new	2565	fn query_new(lang: Language, src: str) -> Query needs { std.sys.Random } fails { BadQuery, std.sys.IoError }	Compile a `.scm` query string against `lang`, drawing a fresh 128-bit `SipKey` from `std.sys.Random` to key temporary intern and symbol-canonicalization tables. For deterministic compilation or callers without `std.sys.Random`, use `query_new_with_key`.	pkg/tree_sitter/query_tests.blood:679
-fn		tree_sitter.query_public_symbol	2576	fn query_public_symbol(q: Query, sym: u16) -> u16	Return the canonical public symbol id synthesized for `sym` (matches `ts_language_public_symbol`).	pkg/tree_sitter/query_tests.blood:465
-fn		tree_sitter.query_pattern_count	2582	fn query_pattern_count(q: Query) -> u32	Return the number of compiled patterns in `q`.	pkg/tree_sitter/query_tests.blood:440
-fn		tree_sitter.query_capture_count	2588	fn query_capture_count(q: Query) -> u32	Return the number of distinct capture names in `q`.	pkg/tree_sitter/query_tests.blood:441
-fn		tree_sitter.query_string_count	2594	fn query_string_count(q: Query) -> u32	Return the number of distinct predicate string values in `q`.	pkg/tree_sitter/query_tests.blood:442
-fn		tree_sitter.query_capture_name	2599	fn query_capture_name(q: Query, id: CaptureId) -> [u8] from { q }	Return the name bytes of capture `id` (without the leading `@`).	pkg/tree_sitter/query_tests.blood:455
-fn		tree_sitter.query_capture_index_for_name	2610	fn query_capture_index_for_name(q: Query, name: [u8]) -> Option<CaptureId>	Look up the `CaptureId` for `name` (without the leading `@`).	pkg/tree_sitter/query_tests.blood:181
-fn		tree_sitter.query_capture_quantifier	2625	fn query_capture_quantifier(q: Query, pat: PatternId, cap: CaptureId) -> Quantifier	Return the static quantifier of `cap` within `pat`.	pkg/tree_sitter/query_tests.blood:184
-fn		tree_sitter.query_string_value	2644	fn query_string_value(q: Query, id: StringId) -> [u8] from { q }	Return the decoded bytes of predicate string `id`.	pkg/tree_sitter/query_tests.blood:461
-fn		tree_sitter.query_predicates_for_pattern	2655	fn query_predicates_for_pattern(q: Query, pat: PatternId) -> [QueryPredicateStep] from { q }	Return the raw predicate step slice attached to `pat`.	pkg/tree_sitter/query_cursor.blood:2703
-fn		tree_sitter.query_pattern_byte_range	2666	fn query_pattern_byte_range(q: Query, pat: PatternId) -> (u32, u32)	Return `(start_byte, end_byte)` of `pat` in the original query source.	pkg/tree_sitter/query_tests.blood:448
-fn		tree_sitter.query_is_pattern_rooted	2676	fn query_is_pattern_rooted(q: Query, pat: PatternId) -> bool	Return whether every entry branch of `pat` has a single root node.	pkg/tree_sitter/query_tests.blood:802
-fn		tree_sitter.query_is_pattern_non_local	2688	fn query_is_pattern_non_local(q: Query, pat: PatternId) -> bool	Return whether `pat` may span multiple sibling nodes across a range boundary. Conservatively returns `!is_rooted` (regardless of disable state, matching `ts_query_is_pattern_non_local`; static reachability analysis is deferred).	pkg/tree_sitter/query_tests.blood:803
-fn		tree_sitter.query_disable_pattern	2697	fn query_disable_pattern(mut q: Query, pat: PatternId)	Disable `pat` so future cursor executions skip it with zero runtime dispatch cost.	pkg/tree_sitter/query_tests.blood:953
-fn		tree_sitter.query_disable_capture	2713	fn query_disable_capture(mut q: Query, name: [u8])	Remove capture `name` from all steps while keeping existing `CaptureId` indices stable.	pkg/tree_sitter/query_tests.blood:951
-fn		tree_sitter.query_pattern_properties_into	2747	fn query_pattern_properties_into(q: Query, pat: PatternId, mut out: Vec<QueryProperty>)	Append all valid `#set!`, `#is?`, and `#is-not?` property directives for `pat` into `out`. Matches Rust `tree-sitter` `parse_property`: requires 1–3 arguments, at most one capture, and 1–2 string arguments (`key` and optional `value`); malformed directives are skipped.	pkg/tree_sitter/query_tests.blood:1216
+fn		tree_sitter.StringId.from_u32	179	fn StringId.from_u32(raw: u32) -> StringId	Construct a `StringId` from a raw `u32` index.	pkg/tree_sitter/query_tests.blood:462
+fn		tree_sitter.tree_root	189	fn tree_root(tree: Tree) -> Option<u32>	Return the root node id of `tree`, or `.None` when empty.	pkg/tree_sitter/query_tests.blood:561
+fn		tree_sitter.lang_abi_version	199	fn lang_abi_version(lang: Language) -> u32	Return the Tree-sitter ABI version of `lang` (14 or 15).	pkg/tree_sitter/query_tests.blood:521
+fn		tree_sitter.lang_name	205	fn lang_name(lang: Language) -> [u8] from { lang }	Return the grammar's UTF-8 name bytes.	pkg/tree_sitter/query_tests.blood:522
+fn		tree_sitter.lang_symbol_count	211	fn lang_symbol_count(lang: Language) -> u32	Return `symbol_count + alias_count` (matches `ts_language_symbol_count`).	pkg/tree_sitter/query_tests.blood:465
+fn		tree_sitter.lang_symbol_name	230	fn lang_symbol_name(lang: Language, sym: u16) -> Option<[u8]> from { lang }	Return the decoded name bytes of `sym`, including `"ERROR"` and `"_ERROR"`.	pkg/tree_sitter/query_tests.blood:533
+fn		tree_sitter.lang_symbol_type	262	fn lang_symbol_type(lang: Language, sym: u16) -> SymbolType	Return the `SymbolType` of `sym` (matches `ts_language_symbol_type`).	pkg/tree_sitter/query_tests.blood:172
+fn		tree_sitter.lang_symbol_for_name	277	fn lang_symbol_for_name(lang: Language, name: [u8], is_named: bool) -> Option<u16>	Look up a visible or supertype symbol by `(name, is_named)`, returning the lowest-index canonical symbol id (matches `ts_language_symbol_for_name`).	pkg/tree_sitter/query_tests.blood:175
+fn		tree_sitter.lang_field_count	298	fn lang_field_count(lang: Language) -> u32	Return the number of named fields in `lang` (excluding slot 0).	pkg/tree_sitter/query_tests.blood:524
+fn		tree_sitter.lang_field_name	303	fn lang_field_name(lang: Language, id: u16) -> Option<[u8]> from { lang }	Return the field name bytes for 1-based `id`, or `.None` if `id == 0` or out of range.	pkg/tree_sitter/query_tests.blood:542
+fn		tree_sitter.lang_field_id_for_name	311	fn lang_field_id_for_name(lang: Language, name: [u8]) -> Option<u16>	Look up a 1-based field id by `name` (matches `ts_language_field_id_for_name`).	pkg/tree_sitter/query_tests.blood:178
+struct		tree_sitter.Query	388	struct Query { .. }	Compiled Tree-sitter query. Reusable across trees and cursors; mutate only via `query_disable_pattern` and `query_disable_capture`.	pkg/tree_sitter/query_tests.blood:39
+fn		tree_sitter.query_new_bytes_with_key	2154	fn query_new_bytes_with_key(lang: Language, src: [u8], key: std.crypto.SipKey) -> Query fails { BadQuery }	Compile a UTF-8 `.scm` query byte slice against `lang` using an explicit 128-bit `SipKey` for temporary intern and symbol-canonicalization tables (deterministic; requires no capabilities).	pkg/tree_sitter/query_tests.blood:381
+fn		tree_sitter.query_new_bytes	2382	fn query_new_bytes(lang: Language, src: [u8]) -> Query needs { std.sys.Random } fails { BadQuery, std.sys.IoError }	Compile a UTF-8 `.scm` query byte slice against `lang`, drawing a fresh 128-bit `SipKey` from `std.sys.Random` to key temporary intern and symbol-canonicalization tables. For deterministic compilation or callers without `std.sys.Random`, use `query_new_bytes_with_key`.	pkg/tree_sitter/query_tests.blood:682
+fn		tree_sitter.query_new_with_key	2389	fn query_new_with_key(lang: Language, src: str, key: std.crypto.SipKey) -> Query fails { BadQuery }	Compile a `.scm` query string against `lang` using an explicit 128-bit `SipKey` (deterministic; requires no capabilities).	pkg/tree_sitter/query_tests.blood:263
+fn		tree_sitter.query_new	2397	fn query_new(lang: Language, src: str) -> Query needs { std.sys.Random } fails { BadQuery, std.sys.IoError }	Compile a `.scm` query string against `lang`, drawing a fresh 128-bit `SipKey` from `std.sys.Random` to key temporary intern and symbol-canonicalization tables. For deterministic compilation or callers without `std.sys.Random`, use `query_new_with_key`.	pkg/tree_sitter/query_tests.blood:681
+fn		tree_sitter.query_public_symbol	2408	fn query_public_symbol(q: Query, sym: u16) -> u16	Return the canonical public symbol id synthesized for `sym` (matches `ts_language_public_symbol`).	pkg/tree_sitter/query_tests.blood:467
+fn		tree_sitter.query_pattern_count	2414	fn query_pattern_count(q: Query) -> u32	Return the number of compiled patterns in `q`.	pkg/tree_sitter/query_tests.blood:442
+fn		tree_sitter.query_capture_count	2420	fn query_capture_count(q: Query) -> u32	Return the number of distinct capture names in `q`.	pkg/tree_sitter/query_tests.blood:443
+fn		tree_sitter.query_string_count	2426	fn query_string_count(q: Query) -> u32	Return the number of distinct predicate string values in `q`.	pkg/tree_sitter/query_tests.blood:444
+fn		tree_sitter.query_capture_name	2431	fn query_capture_name(q: Query, id: CaptureId) -> [u8] from { q }	Return the name bytes of capture `id` (without the leading `@`).	pkg/tree_sitter/query_tests.blood:457
+fn		tree_sitter.query_capture_index_for_name	2436	fn query_capture_index_for_name(q: Query, name: [u8]) -> Option<CaptureId>	Look up the `CaptureId` for `name` (without the leading `@`).	pkg/tree_sitter/query_tests.blood:181
+fn		tree_sitter.query_capture_quantifier	2447	fn query_capture_quantifier(q: Query, pat: PatternId, cap: CaptureId) -> Quantifier	Return the static quantifier of `cap` within `pat`.	pkg/tree_sitter/query_tests.blood:184
+fn		tree_sitter.query_string_value	2466	fn query_string_value(q: Query, id: StringId) -> [u8] from { q }	Return the decoded bytes of predicate string `id`.	pkg/tree_sitter/query_tests.blood:463
+fn		tree_sitter.query_predicates_for_pattern	2471	fn query_predicates_for_pattern(q: Query, pat: PatternId) -> [QueryPredicateStep] from { q }	Return the raw predicate step slice attached to `pat`.	pkg/tree_sitter/query_cursor.blood:2452
+fn		tree_sitter.query_pattern_byte_range	2482	fn query_pattern_byte_range(q: Query, pat: PatternId) -> (u32, u32)	Return `(start_byte, end_byte)` of `pat` in the original query source.	pkg/tree_sitter/query_tests.blood:450
+fn		tree_sitter.query_is_pattern_rooted	2492	fn query_is_pattern_rooted(q: Query, pat: PatternId) -> bool	Return whether every entry branch of `pat` has a single root node.	pkg/tree_sitter/query_tests.blood:804
+fn		tree_sitter.query_is_pattern_non_local	2504	fn query_is_pattern_non_local(q: Query, pat: PatternId) -> bool	Return whether `pat` may span multiple sibling nodes across a range boundary. Conservatively returns `!is_rooted` (regardless of disable state, matching `ts_query_is_pattern_non_local`; static reachability analysis is deferred).	pkg/tree_sitter/query_tests.blood:805
+fn		tree_sitter.query_disable_pattern	2513	fn query_disable_pattern(mut q: Query, pat: PatternId)	Disable `pat` so future cursor executions skip it with zero runtime dispatch cost.	pkg/tree_sitter/query_tests.blood:955
+fn		tree_sitter.query_disable_capture	2529	fn query_disable_capture(mut q: Query, name: [u8])	Remove capture `name` from all steps while keeping existing `CaptureId` indices stable.	pkg/tree_sitter/query_tests.blood:953
+fn		tree_sitter.query_pattern_properties_into	2563	fn query_pattern_properties_into(q: Query, pat: PatternId, mut out: Vec<QueryProperty>)	Append all valid `#set!`, `#is?`, and `#is-not?` property directives for `pat` into `out`. Matches Rust `tree-sitter` `parse_property`: requires 1–3 arguments, at most one capture, and 1–2 string arguments (`key` and optional `value`); malformed directives are skipped.	pkg/tree_sitter/query_tests.blood:1218
 > pkg/tree_sitter/query_cursor.blood
 namespace		tree_sitter	5	namespace tree_sitter	Lazy Tree-sitter query execution engine (`QueryCursor`), embedded `TreeCursor` with inherited fields / aliases / supertypes, bounded `CapChunk` freelist pool, and zero-dep predicate evaluator with `TextMatcher` and `PropertyProvider` hooks. Pure Blood: `deps: []`, zero `unsafe`.	
 struct		tree_sitter.QueryNode	20	struct QueryNode { id: u32, start_byte: u32, end_byte: u32, start_point: Point, end_point: Point, symbol: u16, alias_symbol: u16, flags: u16, .. }	Resolved, copyable handle to one visible CST node occurrence (analogous to C `TSNode`). Valid while `tree` is not cleared or compacted (`parse_incremental_from` preserves frozen ids).	pkg/tree_sitter/query_tests.blood:193
@@ -126,34 +126,34 @@ fn		tree_sitter.QueryNode.is_extra	47	fn QueryNode.is_extra(n: QueryNode) -> boo
 fn		tree_sitter.QueryNode.is_error	53	fn QueryNode.is_error(n: QueryNode) -> bool	Return whether `n` is an `ERROR` node.	
 fn		tree_sitter.QueryNode.kind_symbol	60	fn QueryNode.kind_symbol(n: QueryNode) -> u16	Return `n.alias_symbol` when aliased, or `n.symbol` otherwise (matches `ts_node_symbol` prior to `public_symbol` canonicalization).	
 struct		tree_sitter.QueryCapture	66	struct QueryCapture { node: QueryNode, capture: CaptureId }	One captured node within a `QueryMatch`.	pkg/tree_sitter/query_tests.blood:196
-struct		tree_sitter.QueryMatch	74	struct QueryMatch { id: u32, pattern: PatternId, capture_count: u16, .. }	One completed (or definite in-progress) match returned by `query_cursor_next_match` or wrapped inside `QueryCaptureHit`. Read its captures with `query_cursor_captures(c, m)`.	pkg/tree_sitter/query_tests.blood:347
-struct		tree_sitter.QueryCaptureHit	83	struct QueryCaptureHit { info: QueryMatch, capture_index: u16 }	One capture returned in document order by `query_cursor_next_capture`.	pkg/tree_sitter/query_tests.blood:370
-struct		tree_sitter.QueryCursor	199	struct QueryCursor { .. }	Reusable stateful cursor executing compiled `Query` objects against `Tree`s. Holds no borrowed references; callers must pass the same `(q, tree, lang)` throughout an `exec`..exhaustion run without clearing or compacting `tree`.	pkg/tree_sitter/query_tests.blood:274
-fn		tree_sitter.query_cursor_new	2134	fn query_cursor_new() -> QueryCursor	Allocate a new reusable `QueryCursor` with unbounded range, depth, and match limit.	pkg/tree_sitter/query_tests.blood:498
-fn		tree_sitter.query_cursor_exec	2186	fn query_cursor_exec(mut c: QueryCursor, tree: Tree, root_id: u32)	Begin iterating matches rooted at `root_id` (assumed at tree root offset `0`; use `query_cursor_exec_at` for a non-root `QueryNode` so coordinates remain absolute).	
-fn		tree_sitter.query_cursor_exec_root	2217	fn query_cursor_exec_root(mut c: QueryCursor, tree: Tree)	Begin iterating matches starting at `tree`'s root node.	pkg/tree_sitter/query_tests.blood:291
-fn		tree_sitter.query_cursor_exec_at	2222	fn query_cursor_exec_at(mut c: QueryCursor, tree: Tree, node: QueryNode)	Begin iterating matches rooted at `node`, preserving its absolute byte/point position and alias.	pkg/tree_sitter/query_tests.blood:714
-fn		tree_sitter.query_cursor_set_byte_range	2250	fn query_cursor_set_byte_range(mut c: QueryCursor, start: u32, end: u32) -> bool	Restrict returned matches/captures to intersect `[start, end)`. Passing `end == 0` removes the upper bound (`std.u32.MAX`). Returns `false` if `start > end`.	pkg/tree_sitter/query_tests.blood:933
-fn		tree_sitter.query_cursor_set_point_range	2262	fn query_cursor_set_point_range(mut c: QueryCursor, start: Point, end: Point) -> bool	Restrict returned matches/captures to intersect `[start, end)`. Passing `end == (0, 0)` removes the upper bound. Returns `false` if `start > end`.	pkg/tree_sitter/query_tests.blood:937
-fn		tree_sitter.query_cursor_set_containing_byte_range	2273	fn query_cursor_set_containing_byte_range(mut c: QueryCursor, start: u32, end: u32) -> bool	Restrict matching nodes to lie completely within `[start, end)`. Passing `end == 0` unbounds.	pkg/tree_sitter/query_tests.blood:777
-fn		tree_sitter.query_cursor_set_containing_point_range	2284	fn query_cursor_set_containing_point_range(mut c: QueryCursor, start: Point, end: Point) -> bool	Restrict matching nodes to lie completely within `[start, end)`. Passing `end == (0, 0)` unbounds.	pkg/tree_sitter/query_tests.blood:1611
-fn		tree_sitter.query_cursor_set_match_limit	2297	fn query_cursor_set_match_limit(mut c: QueryCursor, limit: u32)	Set the maximum number of simultaneous in-progress/pending capture lists tracked by `c`. When finite, total in-progress states added or copied without captures are also capped at `limit * 64 + 64` (clamped to `1_048_576`) to prevent unbounded memory growth on uncaptured branching queries.	pkg/tree_sitter/query_tests.blood:945
-fn		tree_sitter.query_cursor_match_limit	2303	fn query_cursor_match_limit(c: QueryCursor) -> u32	Return the active match limit for `c`.	pkg/tree_sitter/query_tests.blood:946
-fn		tree_sitter.query_cursor_did_exceed_match_limit	2309	fn query_cursor_did_exceed_match_limit(c: QueryCursor) -> bool	Return whether `c` evicted an in-progress match due to `match_limit` during the latest run.	pkg/tree_sitter/query_tests.blood:948
-fn		tree_sitter.query_cursor_set_max_start_depth	2314	fn query_cursor_set_max_start_depth(mut c: QueryCursor, depth: Option<u32>)	Cap the visible depth at which new patterns may begin (`Some(0)` matches only at the root).	pkg/tree_sitter/query_tests.blood:906
-fn		tree_sitter.query_cursor_captures	2320	fn query_cursor_captures(c: QueryCursor, m: QueryMatch) -> [QueryCapture] from { c }	Return the borrowed capture slice for `m`, valid until the next `next_match`, `next_capture`, or `exec` call on `c`.	pkg/tree_sitter/query_tests.blood:278
-fn		tree_sitter.query_cursor_remove_match	2331	fn query_cursor_remove_match(mut c: QueryCursor, match_id: u32)	Remove a pending or in-progress match with `match_id` so none of its remaining captures yield.	pkg/tree_sitter/query_tests.blood:930
-fn		tree_sitter.query_cursor_next_match	2365	fn query_cursor_next_match(mut c: QueryCursor, q: Query, tree: Tree, lang: Language) -> Option<QueryMatch>	Return the next completed match in FIFO discovery order (matches `ts_query_cursor_next_match`). Each match retains at most `65,535` captures (`std.u16.MAX`).	pkg/tree_sitter/query_tests.blood:277
-fn		tree_sitter.query_cursor_next_capture	2412	fn query_cursor_next_capture(mut c: QueryCursor, q: Query, tree: Tree, lang: Language) -> Option<QueryCaptureHit>	Return the next capture ordered by `(start_byte, pattern_index, discovery_order)` (matches `ts_query_cursor_next_capture`). Each match retains at most `65,535` captures (`std.u16.MAX`).	pkg/tree_sitter/query_tests.blood:282
-trait		tree_sitter.TextMatcher	2523	trait TextMatcher	Caller-supplied regex matcher for `#match?`, `#not-match?`, `#any-match?`, `#any-not-match?`. `regex_id` is the interned `StringId` in `Query`, allowing callers to pre-compile matchers indexed by `regex_id.index()` before iterating. Matches are unanchored (substring search). A trait: types that have it provide `is_match`.	pkg/tree_sitter/query_tests.blood:52
-op		tree_sitter.TextMatcher.is_match	2524	fn is_match(mut s: Self, regex_id: StringId, text: [u8]) -> bool	Part of the `TextMatcher` trait.	
-struct		tree_sitter.NoRegexMatcher	2529	struct NoRegexMatcher {}	Default `TextMatcher` returning `false` for every regex predicate when no regex engine is wired.	pkg/tree_sitter/query_tests.blood:329
-trait		tree_sitter.PropertyProvider	2540	trait PropertyProvider	Caller-supplied property oracle for `#is?` and `#is-not?` predicates. `capture` carries the optional `@name` operand (e.g. `(#is? @x local)`). A trait: types that have it provide `has_property`.	pkg/tree_sitter/query_tests.blood:59
-op		tree_sitter.PropertyProvider.has_property	2541	fn has_property(s: Self, capture: Option<CaptureId>, key: [u8], value: Option<[u8]>) -> bool	Part of the `PropertyProvider` trait.	
-struct		tree_sitter.NoProperties	2546	struct NoProperties {}	Default `PropertyProvider` reporting all properties absent (`#is-not?` passes, `#is?` fails).	pkg/tree_sitter/query_tests.blood:330
-fn		tree_sitter.query_eval_predicates	2695	fn query_eval_predicates<M: TextMatcher, P: PropertyProvider>(q: Query, pat: PatternId, captures: [QueryCapture], src: [u8], mut matcher: M, props: P) -> bool	Evaluate all standard predicates attached to `pat` (`#eq?`, `#not-eq?`, `#any-eq?`, `#any-not-eq?`, `#match?`, `#not-match?`, `#any-match?`, `#any-not-match?`, `#any-of?`, `#not-any-of?`, `#is?`, `#is-not?`).	pkg/tree_sitter/query_tests.blood:330
-fn		tree_sitter.query_eval_text_predicates	2879	fn query_eval_text_predicates<M: TextMatcher>(q: Query, pat: PatternId, captures: [QueryCapture], src: [u8], mut matcher: M) -> bool	Evaluate predicates using `matcher` and `NoProperties` (`#is-not?` passes, `#is?` fails).	
-fn		tree_sitter.query_eval_exact_predicates	2890	fn query_eval_exact_predicates(q: Query, pat: PatternId, captures: [QueryCapture], src: [u8]) -> bool	Evaluate exact and property-less predicates (`NoRegexMatcher` + `NoProperties`).	pkg/tree_sitter/query_tests.blood:306
+struct		tree_sitter.QueryMatch	74	struct QueryMatch { id: u32, pattern: PatternId, capture_count: u16, .. }	One completed (or definite in-progress) match returned by `query_cursor_next_match` or wrapped inside `QueryCaptureHit`. Read its captures with `query_cursor_captures(c, m)`.	pkg/tree_sitter/query_tests.blood:349
+struct		tree_sitter.QueryCaptureHit	83	struct QueryCaptureHit { info: QueryMatch, capture_index: u16 }	One capture returned in document order by `query_cursor_next_capture`.	pkg/tree_sitter/query_tests.blood:372
+struct		tree_sitter.QueryCursor	195	struct QueryCursor { .. }	Reusable stateful cursor executing compiled `Query` objects against `Tree`s. Holds no borrowed references; callers must pass the same `(q, tree, lang)` throughout an `exec`..exhaustion run without clearing or compacting `tree`.	pkg/tree_sitter/query_tests.blood:276
+fn		tree_sitter.query_cursor_new	1961	fn query_cursor_new() -> QueryCursor	Allocate a new reusable `QueryCursor` with unbounded range, depth, and match limit.	pkg/tree_sitter/query_tests.blood:500
+fn		tree_sitter.query_cursor_exec	2014	fn query_cursor_exec(mut c: QueryCursor, tree: Tree, root_id: u32)	Begin iterating matches rooted at `root_id` (assumed at tree root offset `0`; use `query_cursor_exec_at` for a non-root `QueryNode` so coordinates remain absolute).	
+fn		tree_sitter.query_cursor_exec_root	2036	fn query_cursor_exec_root(mut c: QueryCursor, tree: Tree)	Begin iterating matches starting at `tree`'s root node.	pkg/tree_sitter/query_tests.blood:293
+fn		tree_sitter.query_cursor_exec_at	2041	fn query_cursor_exec_at(mut c: QueryCursor, tree: Tree, node: QueryNode)	Begin iterating matches rooted at `node`, preserving its absolute byte/point position and alias.	pkg/tree_sitter/query_tests.blood:716
+fn		tree_sitter.query_cursor_set_byte_range	2079	fn query_cursor_set_byte_range(mut c: QueryCursor, start: u32, end: u32) -> bool	Restrict returned matches/captures to intersect `[start, end)`. Passing `end == 0` removes the upper bound (`std.u32.MAX`). Returns `false` if `start > end`.	pkg/tree_sitter/query_tests.blood:935
+fn		tree_sitter.query_cursor_set_point_range	2085	fn query_cursor_set_point_range(mut c: QueryCursor, start: Point, end: Point) -> bool	Restrict returned matches/captures to intersect `[start, end)`. Passing `end == (0, 0)` removes the upper bound. Returns `false` if `start > end`.	pkg/tree_sitter/query_tests.blood:939
+fn		tree_sitter.query_cursor_set_containing_byte_range	2090	fn query_cursor_set_containing_byte_range(mut c: QueryCursor, start: u32, end: u32) -> bool	Restrict matching nodes to lie completely within `[start, end)`. Passing `end == 0` unbounds.	pkg/tree_sitter/query_tests.blood:779
+fn		tree_sitter.query_cursor_set_containing_point_range	2095	fn query_cursor_set_containing_point_range(mut c: QueryCursor, start: Point, end: Point) -> bool	Restrict matching nodes to lie completely within `[start, end)`. Passing `end == (0, 0)` unbounds.	pkg/tree_sitter/query_tests.blood:1613
+fn		tree_sitter.query_cursor_set_match_limit	2102	fn query_cursor_set_match_limit(mut c: QueryCursor, limit: u32)	Set the maximum number of simultaneous in-progress/pending capture lists tracked by `c`. When finite, total in-progress states added or copied without captures are also capped at `limit * 64 + 64` (clamped to `1_048_576`) to prevent unbounded memory growth on uncaptured branching queries.	pkg/tree_sitter/query_tests.blood:947
+fn		tree_sitter.query_cursor_match_limit	2108	fn query_cursor_match_limit(c: QueryCursor) -> u32	Return the active match limit for `c`.	pkg/tree_sitter/query_tests.blood:948
+fn		tree_sitter.query_cursor_did_exceed_match_limit	2114	fn query_cursor_did_exceed_match_limit(c: QueryCursor) -> bool	Return whether `c` evicted an in-progress match due to `match_limit` during the latest run.	pkg/tree_sitter/query_tests.blood:950
+fn		tree_sitter.query_cursor_set_max_start_depth	2119	fn query_cursor_set_max_start_depth(mut c: QueryCursor, depth: Option<u32>)	Cap the visible depth at which new patterns may begin (`Some(0)` matches only at the root).	pkg/tree_sitter/query_tests.blood:908
+fn		tree_sitter.query_cursor_captures	2125	fn query_cursor_captures(c: QueryCursor, m: QueryMatch) -> [QueryCapture] from { c }	Return the borrowed capture slice for `m`, valid until the next `next_match`, `next_capture`, or `exec` call on `c`.	pkg/tree_sitter/query_tests.blood:280
+fn		tree_sitter.query_cursor_remove_match	2136	fn query_cursor_remove_match(mut c: QueryCursor, match_id: u32)	Remove a pending or in-progress match with `match_id` so none of its remaining captures yield.	pkg/tree_sitter/query_tests.blood:932
+fn		tree_sitter.query_cursor_next_match	2171	fn query_cursor_next_match(mut c: QueryCursor, q: Query, tree: Tree, lang: Language) -> Option<QueryMatch>	Return the next completed match in FIFO discovery order (matches `ts_query_cursor_next_match`). Each match retains at most `65,535` captures (`std.u16.MAX`).	pkg/tree_sitter/query_tests.blood:279
+fn		tree_sitter.query_cursor_next_capture	2195	fn query_cursor_next_capture(mut c: QueryCursor, q: Query, tree: Tree, lang: Language) -> Option<QueryCaptureHit>	Return the next capture ordered by `(start_byte, pattern_index, discovery_order)` (matches `ts_query_cursor_next_capture`). Each match retains at most `65,535` captures (`std.u16.MAX`).	pkg/tree_sitter/query_tests.blood:284
+trait		tree_sitter.TextMatcher	2272	trait TextMatcher	Caller-supplied regex matcher for `#match?`, `#not-match?`, `#any-match?`, `#any-not-match?`. `regex_id` is the interned `StringId` in `Query`, allowing callers to pre-compile matchers indexed by `regex_id.index()` before iterating. Matches are unanchored (substring search). A trait: types that have it provide `is_match`.	pkg/tree_sitter/query_tests.blood:52
+op		tree_sitter.TextMatcher.is_match	2273	fn is_match(mut s: Self, regex_id: StringId, text: [u8]) -> bool	Part of the `TextMatcher` trait.	
+struct		tree_sitter.NoRegexMatcher	2278	struct NoRegexMatcher {}	Default `TextMatcher` returning `false` for every regex predicate when no regex engine is wired.	pkg/tree_sitter/query_tests.blood:331
+trait		tree_sitter.PropertyProvider	2289	trait PropertyProvider	Caller-supplied property oracle for `#is?` and `#is-not?` predicates. `capture` carries the optional `@name` operand (e.g. `(#is? @x local)`). A trait: types that have it provide `has_property`.	pkg/tree_sitter/query_tests.blood:59
+op		tree_sitter.PropertyProvider.has_property	2290	fn has_property(s: Self, capture: Option<CaptureId>, key: [u8], value: Option<[u8]>) -> bool	Part of the `PropertyProvider` trait.	
+struct		tree_sitter.NoProperties	2295	struct NoProperties {}	Default `PropertyProvider` reporting all properties absent (`#is-not?` passes, `#is?` fails).	pkg/tree_sitter/query_tests.blood:332
+fn		tree_sitter.query_eval_predicates	2444	fn query_eval_predicates<M: TextMatcher, P: PropertyProvider>(q: Query, pat: PatternId, captures: [QueryCapture], src: [u8], mut matcher: M, props: P) -> bool	Evaluate all standard predicates attached to `pat` (`#eq?`, `#not-eq?`, `#any-eq?`, `#any-not-eq?`, `#match?`, `#not-match?`, `#any-match?`, `#any-not-match?`, `#any-of?`, `#not-any-of?`, `#is?`, `#is-not?`).	pkg/tree_sitter/query_tests.blood:332
+fn		tree_sitter.query_eval_text_predicates	2559	fn query_eval_text_predicates<M: TextMatcher>(q: Query, pat: PatternId, captures: [QueryCapture], src: [u8], mut matcher: M) -> bool	Evaluate predicates using `matcher` and `NoProperties` (`#is-not?` passes, `#is?` fails).	
+fn		tree_sitter.query_eval_exact_predicates	2570	fn query_eval_exact_predicates(q: Query, pat: PatternId, captures: [QueryCapture], src: [u8]) -> bool	Evaluate exact and property-less predicates (`NoRegexMatcher` + `NoProperties`).	pkg/tree_sitter/query_tests.blood:308
 > pkg/tree_sitter/scanner.blood
 namespace		tree_sitter	1	namespace tree_sitter		
 struct		tree_sitter.Utf8Char	4	struct Utf8Char { cp: u32, width: u32, valid: bool }		pkg/tree_sitter/tree_sitter_tests.blood:97
@@ -163,129 +163,129 @@ enum		tree_sitter.ScannerKind	53	enum ScannerKind { None, JavaScript }
 variant		tree_sitter.ScannerKind.None	54	ScannerKind.None	One of the 2 values that `ScannerKind` can be.	
 variant		tree_sitter.ScannerKind.JavaScript	55	ScannerKind.JavaScript	One of the 2 values that `ScannerKind` can be.	
 struct		tree_sitter.ExtScanner	59	struct ExtScanner { .. }		pkg/tree_sitter/parser.blood:49
-fn		tree_sitter.ext_scanner_for_lang	63	fn ext_scanner_for_lang(lang: Language) -> ExtScanner		pkg/tree_sitter/tree_sitter_tests.blood:1113
-fn		tree_sitter.ext_scanner_is_supported	73	fn ext_scanner_is_supported(lang: Language) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1112
-fn		tree_sitter.ext_scanner_reset	81	fn ext_scanner_reset(mut _s: ExtScanner)		pkg/tree_sitter/parser.blood:2126
+fn		tree_sitter.ext_scanner_for_lang	63	fn ext_scanner_for_lang(lang: Language) -> ExtScanner		pkg/tree_sitter/tree_sitter_tests.blood:1138
+fn		tree_sitter.ext_scanner_is_supported	73	fn ext_scanner_is_supported(lang: Language) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1137
+fn		tree_sitter.ext_scanner_reset	81	fn ext_scanner_reset(mut _s: ExtScanner)		pkg/tree_sitter/parser.blood:2022
 fn		tree_sitter.ext_scanner_serialize	86	fn ext_scanner_serialize(s: ExtScanner, mut buf: Vec<u8>)		pkg/tree_sitter/parser.blood:421
 fn		tree_sitter.ext_scanner_deserialize	95	fn ext_scanner_deserialize(mut s: ExtScanner, _bytes: [u8])		pkg/tree_sitter/parser.blood:370
-fn		tree_sitter.ext_lexer_start	119	fn ext_lexer_start(src: [u8], start_pos: u32) -> ExtLexer		pkg/tree_sitter/tree_sitter_tests.blood:684
-fn		tree_sitter.ext_scanner_scan	563	fn ext_scanner_scan(mut s: ExtScanner, lang: Language, ext_lex_state: u16, mut lex: ExtLexer, src: [u8]) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1128
+fn		tree_sitter.ext_lexer_start	119	fn ext_lexer_start(src: [u8], start_pos: u32) -> ExtLexer		pkg/tree_sitter/tree_sitter_tests.blood:709
+fn		tree_sitter.ext_scanner_scan	550	fn ext_scanner_scan(mut s: ExtScanner, lang: Language, ext_lex_state: u16, mut lex: ExtLexer, src: [u8]) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1153
 > pkg/tree_sitter/sexp.blood
 namespace		tree_sitter	1	namespace tree_sitter		
-fn		tree_sitter.write_sexp_root	111	fn write_sexp_root(tree: Tree, root: u32, lang: Language, mut out: std.bytes.Bytes)	Format `root` as a single-line S-expression matching C `ts_node_string(root)`.	pkg/tree_sitter/tree_sitter_tests.blood:423
-fn		tree_sitter.write_sexp	209	fn write_sexp(tree: Tree, lang: Language, mut out: std.bytes.Bytes)		pkg/tree_sitter/tree_sitter_tests.blood:1937
-fn		tree_sitter.write_points_root	234	fn write_points_root(tree: Tree, root: u32, lang: Language, mut out: std.bytes.Bytes)	Emit `<type> <srow>:<scol>-<erow>:<ecol>\n` for every named visible node using 0-based row and byte-column points.	pkg/tree_sitter/tree_sitter_tests.blood:424
+fn		tree_sitter.write_sexp_root	111	fn write_sexp_root(tree: Tree, root: u32, lang: Language, mut out: std.bytes.Bytes)	Format `root` as a single-line S-expression matching C `ts_node_string(root)`.	pkg/tree_sitter/tree_sitter_tests.blood:442
+fn		tree_sitter.write_sexp	205	fn write_sexp(tree: Tree, lang: Language, mut out: std.bytes.Bytes)		pkg/tree_sitter/tree_sitter_tests.blood:1962
+fn		tree_sitter.write_points_root	230	fn write_points_root(tree: Tree, root: u32, lang: Language, mut out: std.bytes.Bytes)	Emit `<type> <srow>:<scol>-<erow>:<ecol>\n` for every named visible node using 0-based row and byte-column points.	pkg/tree_sitter/tree_sitter_tests.blood:443
 > pkg/tree_sitter/table.blood
 namespace		tree_sitter	1	namespace tree_sitter		
-const		tree_sitter.SYM_EOF	3	const SYM_EOF: u16 = 0		pkg/tree_sitter/tree_sitter_tests.blood:160
+const		tree_sitter.SYM_EOF	3	const SYM_EOF: u16 = 0		pkg/tree_sitter/tree_sitter_tests.blood:167
 const		tree_sitter.SYM_ERROR	4	const SYM_ERROR: u16 = 65535		pkg/tree_sitter/query_tests.blood:103
 const		tree_sitter.SYM_ERROR_REPEAT	5	const SYM_ERROR_REPEAT: u16 = 65534		pkg/tree_sitter/query_tests.blood:103
-const		tree_sitter.STATE_ERROR	6	const STATE_ERROR: u16 = 0		pkg/tree_sitter/gss.blood:485
-const		tree_sitter.STATE_NONE	7	const STATE_NONE: u16 = 65535		pkg/tree_sitter/tree_sitter_tests.blood:1288
-const		tree_sitter.LEX_NO_TRANS	9	const LEX_NO_TRANS: u16 = 65535		pkg/tree_sitter/tree_sitter_tests.blood:160
-const		tree_sitter.LEX_USE_RANGES	10	const LEX_USE_RANGES: u16 = 65534		pkg/tree_sitter/tree_sitter_tests.blood:912
-const		tree_sitter.LEX_SKIP_FLAG	11	const LEX_SKIP_FLAG: u16 = 32768		pkg/tree_sitter/tree_sitter_tests.blood:763
+const		tree_sitter.STATE_ERROR	6	const STATE_ERROR: u16 = 0		pkg/tree_sitter/gss.blood:473
+const		tree_sitter.STATE_NONE	7	const STATE_NONE: u16 = 65535		pkg/tree_sitter/tree_sitter_tests.blood:1313
+const		tree_sitter.LEX_NO_TRANS	9	const LEX_NO_TRANS: u16 = 65535		pkg/tree_sitter/tree_sitter_tests.blood:167
+const		tree_sitter.LEX_USE_RANGES	10	const LEX_USE_RANGES: u16 = 65534		pkg/tree_sitter/tree_sitter_tests.blood:937
+const		tree_sitter.LEX_SKIP_FLAG	11	const LEX_SKIP_FLAG: u16 = 32768		pkg/tree_sitter/tree_sitter_tests.blood:788
 const		tree_sitter.LEX_STATE_MASK	12	const LEX_STATE_MASK: u16 = 32767		pkg/tree_sitter/parser.blood:193
-const		tree_sitter.LEX_NO_ACCEPT	13	const LEX_NO_ACCEPT: u16 = 65535		pkg/tree_sitter/tree_sitter_tests.blood:267
+const		tree_sitter.LEX_NO_ACCEPT	13	const LEX_NO_ACCEPT: u16 = 65535		pkg/tree_sitter/tree_sitter_tests.blood:286
 const		tree_sitter.META_VISIBLE	15	const META_VISIBLE: u8 = 1		pkg/tree_sitter/query_tests.blood:93
 const		tree_sitter.META_NAMED	16	const META_NAMED: u8 = 2		pkg/tree_sitter/query_tests.blood:94
 struct		tree_sitter.FieldMapSlice	37	struct FieldMapSlice { index: u16, length: u16 }		
 struct		tree_sitter.FieldMapEntry	43	struct FieldMapEntry { field_id: u16, child_index: u8, inherited: u8 }		
-struct		tree_sitter.ActionEntry	50	struct ActionEntry { start: u32, count: u8, reusable: u8 }		pkg/tree_sitter/tree_sitter_tests.blood:575
+struct		tree_sitter.ActionEntry	50	struct ActionEntry { start: u32, count: u8, reusable: u8 }		pkg/tree_sitter/tree_sitter_tests.blood:594
 enum		tree_sitter.Action	57	enum Action { Shift { state: u16, extra: bool, repetition: bool }, Reduce { symbol: u16, child_count: u8, production_id: u16, dyn_prec: i16 }, Accept, Recover }		
 variant		tree_sitter.Action.Shift	58	Action.Shift { state: u16, extra: bool, repetition: bool }	One of the 4 values that `Action` can be.	
 variant		tree_sitter.Action.Reduce	59	Action.Reduce { symbol: u16, child_count: u8, production_id: u16, dyn_prec: i16 }	One of the 4 values that `Action` can be.	
 variant		tree_sitter.Action.Accept	60	Action.Accept	One of the 4 values that `Action` can be.	
 variant		tree_sitter.Action.Recover	61	Action.Recover	One of the 4 values that `Action` can be.	
-struct		tree_sitter.LexMode	65	struct LexMode { lex_state: u16, ext_lex_state: u16, reserved_word_set_id: u16 }		pkg/tree_sitter/parser.blood:797
+struct		tree_sitter.LexMode	65	struct LexMode { lex_state: u16, ext_lex_state: u16, reserved_word_set_id: u16 }		pkg/tree_sitter/parser.blood:794
 struct		tree_sitter.LexState	72	struct LexState { .. }		pkg/tree_sitter/tree_sitter_tests.blood:106
-struct		tree_sitter.LexRange	81	struct LexRange { .. }		pkg/tree_sitter/tree_sitter_tests.blood:1009
+struct		tree_sitter.LexRange	81	struct LexRange { .. }		pkg/tree_sitter/tree_sitter_tests.blood:1034
 struct		tree_sitter.LexDfa	94	struct LexDfa { .. }		pkg/tree_sitter/tree_sitter_tests.blood:106
-struct		tree_sitter.StrSpan	106	struct StrSpan { off: u32, len: u16 }		pkg/tree_sitter/sexp.blood:25
+struct		tree_sitter.StrSpan	106	struct StrSpan { off: u32, len: u16 }		pkg/tree_sitter/query.blood:216
 struct		tree_sitter.BadTable	111	struct BadTable { msg: str }		pkg/tree_sitter/query_tests.blood:205
 struct		tree_sitter.Language	144	struct Language { .. }		pkg/tree_sitter/query_tests.blood:172
-fn		tree_sitter.load_language	863	fn load_language(data: [u8]) -> Language fails { BadTable }		pkg/tree_sitter/query_tests.blood:223
-fn		tree_sitter.lang_name_eq	1044	fn lang_name_eq(lang: Language, expected: str) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:867
-fn		tree_sitter.lang_lookup	1095	fn lang_lookup(lang: Language, state: u16, symbol: u16) -> u16		pkg/tree_sitter/tree_sitter_tests.blood:998
-fn		tree_sitter.lang_action_entry	1104	fn lang_action_entry(lang: Language, state: u16, symbol: u16) -> ActionEntry		pkg/tree_sitter/tree_sitter_tests.blood:999
-fn		tree_sitter.lang_has_actions	1114	fn lang_has_actions(lang: Language, state: u16, symbol: u16) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1000
-fn		tree_sitter.lang_is_reserved_word	1123	fn lang_is_reserved_word(lang: Language, state: u16, symbol: u16) -> bool		pkg/tree_sitter/parser.blood:491
-fn		tree_sitter.lang_next_state	1162	fn lang_next_state(lang: Language, state: u16, symbol: u16) -> u16		pkg/tree_sitter/tree_sitter_tests.blood:112
-fn		tree_sitter.dfa_range_action	1176	fn dfa_range_action(dfa: LexDfa, ls: LexState, cp: u32) -> u16		pkg/tree_sitter/tree_sitter_tests.blood:106
-fn		tree_sitter.lang_ext_valid	1198	fn lang_ext_valid(lang: Language, ext_lex_state: u16, tok_idx: u16) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1023
+fn		tree_sitter.load_language	872	fn load_language(data: [u8]) -> Language fails { BadTable }		pkg/tree_sitter/query_tests.blood:223
+fn		tree_sitter.lang_name_eq	1033	fn lang_name_eq(lang: Language, expected: str) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:892
+fn		tree_sitter.lang_lookup	1073	fn lang_lookup(lang: Language, state: u16, symbol: u16) -> u16		pkg/tree_sitter/tree_sitter_tests.blood:1023
+fn		tree_sitter.lang_action_entry	1082	fn lang_action_entry(lang: Language, state: u16, symbol: u16) -> ActionEntry		pkg/tree_sitter/tree_sitter_tests.blood:1024
+fn		tree_sitter.lang_has_actions	1092	fn lang_has_actions(lang: Language, state: u16, symbol: u16) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1025
+fn		tree_sitter.lang_is_reserved_word	1101	fn lang_is_reserved_word(lang: Language, state: u16, symbol: u16) -> bool		pkg/tree_sitter/parser.blood:480
+fn		tree_sitter.lang_next_state	1140	fn lang_next_state(lang: Language, state: u16, symbol: u16) -> u16		pkg/tree_sitter/tree_sitter_tests.blood:112
+fn		tree_sitter.dfa_range_action	1154	fn dfa_range_action(dfa: LexDfa, ls: LexState, cp: u32) -> u16		pkg/tree_sitter/tree_sitter_tests.blood:106
+fn		tree_sitter.lang_ext_valid	1197	fn lang_ext_valid(lang: Language, ext_lex_state: u16, tok_idx: u16) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1048
 > pkg/tree_sitter/tree.blood
 namespace		tree_sitter	1	namespace tree_sitter		
 const		tree_sitter.NODE_NONE	3	const NODE_NONE: u32 = 4294967295		pkg/tree_sitter/query_tests.blood:226
-const		tree_sitter.CHILD_COUNT_WIDE	7	const CHILD_COUNT_WIDE: u16 = 65535	Sentinel stored in `Node.child_count` when a node has >= 65,535 children; the exact `u32` count is stored at `tree.children[node.children_start]`, followed immediately by the child node ids.	pkg/tree_sitter/parser.blood:596
-const		tree_sitter.FLAG_VISIBLE	9	const FLAG_VISIBLE: u16 = 1		pkg/tree_sitter/tree_sitter_tests.blood:1275
-const		tree_sitter.FLAG_NAMED	10	const FLAG_NAMED: u16 = 2		pkg/tree_sitter/tree_sitter_tests.blood:1275
-const		tree_sitter.FLAG_EXTRA	11	const FLAG_EXTRA: u16 = 4		pkg/tree_sitter/query_tests.blood:721
-const		tree_sitter.FLAG_HAS_CHANGES	12	const FLAG_HAS_CHANGES: u16 = 8		pkg/tree_sitter/parser.blood:881
-const		tree_sitter.FLAG_IS_ERROR	13	const FLAG_IS_ERROR: u16 = 16		pkg/tree_sitter/tree_sitter_tests.blood:1269
-const		tree_sitter.FLAG_IS_MISSING	14	const FLAG_IS_MISSING: u16 = 32		pkg/tree_sitter/query_tests.blood:756
-const		tree_sitter.FLAG_FRAGILE_LEFT	15	const FLAG_FRAGILE_LEFT: u16 = 64		pkg/tree_sitter/tree_sitter_tests.blood:1268
-const		tree_sitter.FLAG_HAS_ERROR	16	const FLAG_HAS_ERROR: u16 = 128		pkg/tree_sitter/tree_sitter_tests.blood:1282
-const		tree_sitter.FLAG_IS_KEYWORD	17	const FLAG_IS_KEYWORD: u16 = 256		pkg/tree_sitter/parser.blood:506
-const		tree_sitter.FLAG_HAS_EXT_TOKEN	18	const FLAG_HAS_EXT_TOKEN: u16 = 512		pkg/tree_sitter/tree_sitter_tests.blood:1193
-const		tree_sitter.FLAG_IS_EXT_LEAF	19	const FLAG_IS_EXT_LEAF: u16 = 1024		pkg/tree_sitter/tree_sitter_tests.blood:1193
-const		tree_sitter.FLAG_DEPENDS_ON_COL	20	const FLAG_DEPENDS_ON_COL: u16 = 2048		pkg/tree_sitter/tree_sitter_tests.blood:1268
-const		tree_sitter.FLAG_HAS_NEWLINE	25	const FLAG_HAS_NEWLINE: u16 = 4096	When set, a 4-`u32` `PointExtent` (pad_row, pad_col, size_row, size_col) is stored in `tree.children` (at `children_start` for leaves, or immediately after child ids for internal nodes). Nodes without this flag have single-line extents `(0, pad_bytes)` and `(0, size_bytes)` with zero extra storage.	pkg/tree_sitter/query_tests.blood:1075
-const		tree_sitter.FLAG_EXT_STATE_CHANGED	26	const FLAG_EXT_STATE_CHANGED: u16 = 8192		pkg/tree_sitter/parser.blood:461
+const		tree_sitter.CHILD_COUNT_WIDE	7	const CHILD_COUNT_WIDE: u16 = 65535	Sentinel stored in `Node.child_count` when a node has >= 65,535 children; the exact `u32` count is stored at `tree.children[node.children_start]`, followed immediately by the child node ids.	pkg/tree_sitter/parser.blood:581
+const		tree_sitter.FLAG_VISIBLE	9	const FLAG_VISIBLE: u16 = 1		pkg/tree_sitter/tree_sitter_tests.blood:1300
+const		tree_sitter.FLAG_NAMED	10	const FLAG_NAMED: u16 = 2		pkg/tree_sitter/tree_sitter_tests.blood:1300
+const		tree_sitter.FLAG_EXTRA	11	const FLAG_EXTRA: u16 = 4		pkg/tree_sitter/query_tests.blood:723
+const		tree_sitter.FLAG_HAS_CHANGES	12	const FLAG_HAS_CHANGES: u16 = 8		pkg/tree_sitter/parser.blood:878
+const		tree_sitter.FLAG_IS_ERROR	13	const FLAG_IS_ERROR: u16 = 16		pkg/tree_sitter/tree_sitter_tests.blood:1294
+const		tree_sitter.FLAG_IS_MISSING	14	const FLAG_IS_MISSING: u16 = 32		pkg/tree_sitter/query_tests.blood:758
+const		tree_sitter.FLAG_FRAGILE_LEFT	15	const FLAG_FRAGILE_LEFT: u16 = 64		pkg/tree_sitter/tree_sitter_tests.blood:1293
+const		tree_sitter.FLAG_HAS_ERROR	16	const FLAG_HAS_ERROR: u16 = 128		pkg/tree_sitter/tree_sitter_tests.blood:1307
+const		tree_sitter.FLAG_IS_KEYWORD	17	const FLAG_IS_KEYWORD: u16 = 256		pkg/tree_sitter/parser.blood:491
+const		tree_sitter.FLAG_HAS_EXT_TOKEN	18	const FLAG_HAS_EXT_TOKEN: u16 = 512		pkg/tree_sitter/tree_sitter_tests.blood:1218
+const		tree_sitter.FLAG_IS_EXT_LEAF	19	const FLAG_IS_EXT_LEAF: u16 = 1024		pkg/tree_sitter/tree_sitter_tests.blood:1218
+const		tree_sitter.FLAG_DEPENDS_ON_COL	20	const FLAG_DEPENDS_ON_COL: u16 = 2048		pkg/tree_sitter/tree_sitter_tests.blood:1293
+const		tree_sitter.FLAG_HAS_NEWLINE	25	const FLAG_HAS_NEWLINE: u16 = 4096	When set, a 4-`u32` `PointExtent` (pad_row, pad_col, size_row, size_col) is stored in `tree.children` (at `children_start` for leaves, or immediately after child ids for internal nodes). Nodes without this flag have single-line extents `(0, pad_bytes)` and `(0, size_bytes)` with zero extra storage.	pkg/tree_sitter/query_tests.blood:1077
+const		tree_sitter.FLAG_EXT_STATE_CHANGED	26	const FLAG_EXT_STATE_CHANGED: u16 = 8192		pkg/tree_sitter/parser.blood:454
 const		tree_sitter.FLAG_FRAGILE_RIGHT	27	const FLAG_FRAGILE_RIGHT: u16 = 16384		
-const		tree_sitter.FLAG_HAS_VIS_COUNT	31	const FLAG_HAS_VIS_COUNT: u16 = 32768	When set on a hidden internal node, one extra `u32` holding its cached visible child count is stored in `tree.children` right after its children (and after any 4-word `PointExtent` suffix when `FLAG_HAS_NEWLINE` is also set).	pkg/tree_sitter/tree_sitter_tests.blood:1322
-const		tree_sitter.FLAG_FRAGILE	32	const FLAG_FRAGILE: u16 = FLAG_FRAGILE_LEFT | FLAG_FRAGILE_RIGHT		pkg/tree_sitter/tree_sitter_tests.blood:1287
-struct		tree_sitter.Node	43	struct Node { .. }	Strictly 32-byte CST node (2 nodes per 64-byte cache line). For leaves without `FLAG_HAS_NEWLINE`, `children_start` stores the auxiliary word (`ext_span_idx` when `FLAG_IS_EXT_LEAF`, `lookahead_char` when `FLAG_IS_ERROR`, else `NODE_NONE`).	pkg/tree_sitter/tree_sitter_tests.blood:661
+const		tree_sitter.FLAG_HAS_VIS_COUNT	31	const FLAG_HAS_VIS_COUNT: u16 = 32768	When set on a hidden internal node, one extra `u32` holding its cached visible child count is stored in `tree.children` right after its children (and after any 4-word `PointExtent` suffix when `FLAG_HAS_NEWLINE` is also set).	pkg/tree_sitter/tree_sitter_tests.blood:1347
+const		tree_sitter.FLAG_FRAGILE	32	const FLAG_FRAGILE: u16 = FLAG_FRAGILE_LEFT | FLAG_FRAGILE_RIGHT		pkg/tree_sitter/tree_sitter_tests.blood:1312
+struct		tree_sitter.Node	43	struct Node { .. }	Strictly 32-byte CST node (2 nodes per 64-byte cache line). For leaves without `FLAG_HAS_NEWLINE`, `children_start` stores the auxiliary word (`ext_span_idx` when `FLAG_IS_EXT_LEAF`, `lookahead_char` when `FLAG_IS_ERROR`, else `NODE_NONE`).	pkg/tree_sitter/tree_sitter_tests.blood:686
 struct		tree_sitter.Point	59	struct Point { row: u32, col: u32 }		pkg/tree_sitter/query_tests.blood:42
-struct		tree_sitter.PointExtent	65	struct PointExtent { pad_row: u32, pad_col: u32, size_row: u32, size_col: u32 }		pkg/tree_sitter/tree_sitter_tests.blood:383
-struct		tree_sitter.InputEdit	73	struct InputEdit { start_byte: u32, old_end_byte: u32, new_end_byte: u32, start_point: Point, old_end_point: Point, new_end_point: Point }		pkg/tree_sitter/tree_sitter_tests.blood:385
+struct		tree_sitter.PointExtent	65	struct PointExtent { pad_row: u32, pad_col: u32, size_row: u32, size_col: u32 }		pkg/tree_sitter/tree_sitter_tests.blood:402
+struct		tree_sitter.InputEdit	73	struct InputEdit { start_byte: u32, old_end_byte: u32, new_end_byte: u32, start_point: Point, old_end_point: Point, new_end_point: Point }		pkg/tree_sitter/tree_sitter_tests.blood:404
 struct		tree_sitter.ExtSpan	83	struct ExtSpan { off: u32, len: u16 }		
 struct		tree_sitter.Tree	88	struct Tree { .. }		pkg/tree_sitter/query_tests.blood:226
 struct		tree_sitter.CompactScratch	105	struct CompactScratch { remap: Vec<u32>, work: Vec<u32>, nodes: Vec<Node>, children: Vec<u32>, dp: Vec<i32> }		pkg/tree_sitter/parser.blood:69
 fn		tree_sitter.compact_scratch_new	113	fn compact_scratch_new() -> CompactScratch		pkg/tree_sitter/parser.blood:103
-struct		tree_sitter.CowEditEntry	124	struct CowEditEntry { parent_child_slot: u64, node_id: u32, start_byte: u32, old_end_byte: u32, new_end_byte: u32, start_pt: Point, old_end_pt: Point, new_end_pt: Point }		pkg/tree_sitter/tree_sitter_tests.blood:1805
+struct		tree_sitter.CowEditEntry	124	struct CowEditEntry { parent_child_slot: u64, node_id: u32, start_byte: u32, old_end_byte: u32, new_end_byte: u32, start_pt: Point, old_end_pt: Point, new_end_pt: Point }		pkg/tree_sitter/tree_sitter_tests.blood:1830
 fn		tree_sitter.tree_new	137	fn tree_new(node_cap: u64, child_cap: u64, has_dyn_prec: bool) -> Tree		pkg/tree_sitter/query_tests.blood:232
-fn		tree_sitter.tree_freeze_base	153	fn tree_freeze_base(mut tree: Tree)		pkg/tree_sitter/parser.blood:2369
-fn		tree_sitter.tree_clear	159	fn tree_clear(mut tree: Tree)		pkg/tree_sitter/tree_sitter_tests.blood:1883
-fn		tree_sitter.point_zero	172	fn point_zero() -> Point		pkg/tree_sitter/query_tests.blood:940
+fn		tree_sitter.tree_freeze_base	153	fn tree_freeze_base(mut tree: Tree)		pkg/tree_sitter/parser.blood:2254
+fn		tree_sitter.tree_clear	159	fn tree_clear(mut tree: Tree)		pkg/tree_sitter/tree_sitter_tests.blood:1908
+fn		tree_sitter.point_zero	172	fn point_zero() -> Point		pkg/tree_sitter/query_tests.blood:942
 fn		tree_sitter.point_add	177	fn point_add(a: Point, b: Point) -> Point		pkg/tree_sitter/tree_sitter_tests.blood:85
 fn		tree_sitter.point_sub	186	fn point_sub(a: Point, b: Point) -> Point		pkg/tree_sitter/tree_sitter_tests.blood:88
 fn		tree_sitter.point_sat_sub	195	fn point_sat_sub(a_bytes: u32, a_pt: Point, b_bytes: u32, b_pt: Point) -> Point		pkg/tree_sitter/tree_sitter_tests.blood:91
-fn		tree_sitter.node_is_visible	204	fn node_is_visible(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:662
-fn		tree_sitter.node_is_named	209	fn node_is_named(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:663
+fn		tree_sitter.node_is_visible	204	fn node_is_visible(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:687
+fn		tree_sitter.node_is_named	209	fn node_is_named(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:688
 fn		tree_sitter.node_is_extra	214	fn node_is_extra(n: Node) -> bool		pkg/tree_sitter/gss.blood:220
-fn		tree_sitter.node_has_changes	219	fn node_has_changes(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1809
+fn		tree_sitter.node_has_changes	219	fn node_has_changes(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1834
 fn		tree_sitter.node_is_error	224	fn node_is_error(n: Node) -> bool		pkg/tree_sitter/gss.blood:124
 fn		tree_sitter.node_is_missing	229	fn node_is_missing(n: Node) -> bool		pkg/tree_sitter/sexp.blood:117
 fn		tree_sitter.node_is_fragile	234	fn node_is_fragile(n: Node) -> bool		
-fn		tree_sitter.node_has_error	239	fn node_has_error(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:746
-fn		tree_sitter.node_is_keyword	244	fn node_is_keyword(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1675
+fn		tree_sitter.node_has_error	239	fn node_has_error(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:771
+fn		tree_sitter.node_is_keyword	244	fn node_is_keyword(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1700
 fn		tree_sitter.node_has_ext_token	249	fn node_has_ext_token(n: Node) -> bool		pkg/tree_sitter/gss.blood:194
 fn		tree_sitter.node_is_ext_leaf	254	fn node_is_ext_leaf(n: Node) -> bool		
-fn		tree_sitter.node_depends_on_col	259	fn node_depends_on_col(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1321
+fn		tree_sitter.node_depends_on_col	259	fn node_depends_on_col(n: Node) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1346
 fn		tree_sitter.node_is_repetition	264	fn node_is_repetition(n: Node) -> bool		
-fn		tree_sitter.node_total_bytes	269	fn node_total_bytes(n: Node) -> u32		pkg/tree_sitter/gss.blood:782
-fn		tree_sitter.node_child_count	274	fn node_child_count(tree: Tree, n: Node) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:478
-fn		tree_sitter.node_children_start	283	fn node_children_start(n: Node) -> u64		pkg/tree_sitter/tree_sitter_tests.blood:477
+fn		tree_sitter.node_total_bytes	269	fn node_total_bytes(n: Node) -> u32		pkg/tree_sitter/gss.blood:749
+fn		tree_sitter.node_child_count	274	fn node_child_count(tree: Tree, n: Node) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:497
+fn		tree_sitter.node_children_start	283	fn node_children_start(n: Node) -> u64		pkg/tree_sitter/tree_sitter_tests.blood:496
 fn		tree_sitter.leaf_aux	293	fn leaf_aux(tree: Tree, n: Node) -> u32		pkg/tree_sitter/sexp.blood:46
-fn		tree_sitter.hidden_vis_child_count	334	fn hidden_vis_child_count(tree: Tree, n: Node) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1306
-fn		tree_sitter.node_point_extent	341	fn node_point_extent(tree: Tree, n: Node) -> PointExtent		pkg/tree_sitter/tree_sitter_tests.blood:1324
-fn		tree_sitter.node_dyn_prec	353	fn node_dyn_prec(tree: Tree, id: u32) -> i32		pkg/tree_sitter/tree_sitter_tests.blood:1225
-fn		tree_sitter.tree_store_ext_state	364	fn tree_store_ext_state(mut tree: Tree, bytes: [u8]) -> u32 requires bytes.len() <= std.u16.MAX.to_u64() && (bytes.len() == 0u64 || (tree.ext_blob.len() <= std.u32.MAX_U64 - bytes.len() && tree.ext_spans.len() < NODE_NONE.to_u64()))	Appends non-empty serialized external-scanner state to `tree.ext_blob` and returns its `tree.ext_spans` index, or `NODE_NONE` when `bytes` is empty. Guards against `ExtSpan.len` (`u16`) truncation, `ExtSpan.off` (`u32`) overflow, and `NODE_NONE` span-index aliasing.	pkg/tree_sitter/tree_sitter_tests.blood:1171
-fn		tree_sitter.tree_ext_span_of	381	fn tree_ext_span_of(tree: Tree, ext_leaf_id: u32) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1194
-fn		tree_sitter.tree_ext_state_eq_bytes	394	fn tree_ext_state_eq_bytes(tree: Tree, ext_leaf_id: u32, bytes: [u8]) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1195
+fn		tree_sitter.hidden_vis_child_count	334	fn hidden_vis_child_count(tree: Tree, n: Node) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1331
+fn		tree_sitter.node_point_extent	341	fn node_point_extent(tree: Tree, n: Node) -> PointExtent		pkg/tree_sitter/tree_sitter_tests.blood:1349
+fn		tree_sitter.node_dyn_prec	353	fn node_dyn_prec(tree: Tree, id: u32) -> i32		pkg/tree_sitter/tree_sitter_tests.blood:1250
+fn		tree_sitter.tree_store_ext_state	364	fn tree_store_ext_state(mut tree: Tree, bytes: [u8]) -> u32 requires bytes.len() <= std.u16.MAX.to_u64() && (bytes.len() == 0u64 || (tree.ext_blob.len() <= std.u32.MAX_U64 - bytes.len() && tree.ext_spans.len() < NODE_NONE.to_u64()))	Appends non-empty serialized external-scanner state to `tree.ext_blob` and returns its `tree.ext_spans` index, or `NODE_NONE` when `bytes` is empty. Guards against `ExtSpan.len` (`u16`) truncation, `ExtSpan.off` (`u32`) overflow, and `NODE_NONE` span-index aliasing.	pkg/tree_sitter/tree_sitter_tests.blood:1196
+fn		tree_sitter.tree_ext_span_of	381	fn tree_ext_span_of(tree: Tree, ext_leaf_id: u32) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1219
+fn		tree_sitter.tree_ext_state_eq_bytes	394	fn tree_ext_state_eq_bytes(tree: Tree, ext_leaf_id: u32, bytes: [u8]) -> bool		pkg/tree_sitter/tree_sitter_tests.blood:1220
 fn		tree_sitter.tree_ext_state_eq	409	fn tree_ext_state_eq(tree: Tree, a_id: u32, b_id: u32) -> bool		pkg/tree_sitter/gss.blood:224
 fn		tree_sitter.tree_last_external_token	433	fn tree_last_external_token(tree: Tree, node_id: u32) -> u32		pkg/tree_sitter/gss.blood:195
 fn		tree_sitter.tree_new_leaf	476	fn tree_new_leaf(mut tree: Tree, lang: Language, symbol: u16, parse_state: u16, pad_bytes: u32, size_bytes: u32, lookahead_bytes: u32, pe: PointExtent, extra_flags: u16, ext_span_idx: u32) -> u32		pkg/tree_sitter/query_tests.blood:226
-fn		tree_sitter.tree_new_error_leaf	513	fn tree_new_error_leaf(mut tree: Tree, parse_state: u16, pad_bytes: u32, size_bytes: u32, lookahead_bytes: u32, lookahead_char: u32, pe: PointExtent) -> u32		pkg/tree_sitter/query_tests.blood:757
-fn		tree_sitter.tree_clone_leaf_extra	547	fn tree_clone_leaf_extra(mut tree: Tree, leaf_id: u32, extra: bool) -> u32		pkg/tree_sitter/parser.blood:790
-fn		tree_sitter.tree_clone_leaf_symbol	562	fn tree_clone_leaf_symbol(mut tree: Tree, lang: Language, leaf_id: u32, new_sym: u16) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1216
-fn		tree_sitter.tree_summarize_node	846	fn tree_summarize_node(mut tree: Tree, lang: Language, node_id: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1278
-fn		tree_sitter.tree_new_node	871	fn tree_new_node(mut tree: Tree, lang: Language, symbol: u16, production_id: u16, parse_state: u16, children_start: u32, child_count: u32, extra_flags: u16, dyn_prec_delta: i32) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:397
-fn		tree_sitter.tree_edit_cow_with	1046	fn tree_edit_cow_with(mut tree: Tree, mut stack: Vec<CowEditEntry>, old_root: u32, edit: InputEdit) -> u32	Persistent copy-on-write edit of `old_root`, matching `ts_tree_copy` + `ts_subtree_edit` (including `TSPoint` extents and column-dependent invalidation). All nodes reachable from `old_root` remain completely immutable; returns the new root id.	pkg/tree_sitter/tree_sitter_tests.blood:1806
-fn		tree_sitter.tree_compare	1262	fn tree_compare(tree: Tree, left_root: u32, right_root: u32, mut pair_stack: Vec<u32>, mut left_items: Vec<u32>, mut right_items: Vec<u32>, mut rep_work: Vec<u32>) -> i32	Lexicographic structural comparison matching `ts_subtree_compare` (including repetition flattening). Returns -1 if `left` wins (earlier), 1 if `right` wins, 0 if identical.	pkg/tree_sitter/parser.blood:1180
-fn		tree_sitter.tree_visible_child_count_with	1336	fn tree_visible_child_count_with(tree: Tree, lang: Language, node_id: u32, mut work: Vec<u32>) -> u32	Count direct visible children of `node_id` (descending through hidden nodes, matching `ts_node_child_count`).	pkg/tree_sitter/tree_sitter_tests.blood:1361
-fn		tree_sitter.tree_compact	1509	fn tree_compact(mut tree: Tree, live_hint: u64)	Compact reachable nodes from `tree.root` into fresh arena buffers so long sequences of incremental edits keep memory strictly O(live nodes).	pkg/tree_sitter/tree_sitter_tests.blood:1204
-fn		tree_sitter.tree_compact_suffix	1538	fn tree_compact_suffix(mut tree: Tree, mut sc: CompactScratch)	Generational L1/L2-hot suffix compaction: compacts only nodes `>= base_nodes` and children `>= base_children`, reusing `sc` with zero heap allocations once warmed. Caller must ensure no snapshot root older than `tree.root` is retained and `tree.ext_spans.len() == tree.base_ext_spans`.	pkg/tree_sitter/parser.blood:2416
-struct		tree_sitter.TreeStats	1566	struct TreeStats { visible: u64, named: u64 }		pkg/tree_sitter/tree_sitter_tests.blood:656
-fn		tree_sitter.tree_stats	1572	fn tree_stats(tree: Tree, lang: Language) -> TreeStats	Count visible and named CST nodes matching `ts_tree_cursor` traversal in C libtree-sitter.	pkg/tree_sitter/tree_sitter_tests.blood:1360
-fn		tree_sitter.point_for_offset	1632	fn point_for_offset(src: [u8], offset: u32) -> Point		pkg/tree_sitter/tree_sitter_tests.blood:94
+fn		tree_sitter.tree_new_error_leaf	493	fn tree_new_error_leaf(mut tree: Tree, parse_state: u16, pad_bytes: u32, size_bytes: u32, lookahead_bytes: u32, lookahead_char: u32, pe: PointExtent) -> u32		pkg/tree_sitter/query_tests.blood:759
+fn		tree_sitter.tree_clone_leaf_extra	537	fn tree_clone_leaf_extra(mut tree: Tree, leaf_id: u32, extra: bool) -> u32		pkg/tree_sitter/parser.blood:787
+fn		tree_sitter.tree_clone_leaf_symbol	552	fn tree_clone_leaf_symbol(mut tree: Tree, lang: Language, leaf_id: u32, new_sym: u16) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:1241
+fn		tree_sitter.tree_summarize_node	836	fn tree_summarize_node(mut tree: Tree, lang: Language, node_id: u32)		pkg/tree_sitter/tree_sitter_tests.blood:1303
+fn		tree_sitter.tree_new_node	861	fn tree_new_node(mut tree: Tree, lang: Language, symbol: u16, production_id: u16, parse_state: u16, children_start: u32, child_count: u32, extra_flags: u16, dyn_prec_delta: i32) -> u32		pkg/tree_sitter/tree_sitter_tests.blood:416
+fn		tree_sitter.tree_edit_cow_with	1026	fn tree_edit_cow_with(mut tree: Tree, mut stack: Vec<CowEditEntry>, old_root: u32, edit: InputEdit) -> u32	Persistent copy-on-write edit of `old_root`, matching `ts_tree_copy` + `ts_subtree_edit` (including `TSPoint` extents and column-dependent invalidation). All nodes reachable from `old_root` remain completely immutable; returns the new root id.	pkg/tree_sitter/tree_sitter_tests.blood:1831
+fn		tree_sitter.tree_compare	1242	fn tree_compare(tree: Tree, left_root: u32, right_root: u32, mut pair_stack: Vec<u32>, mut left_items: Vec<u32>, mut right_items: Vec<u32>, mut rep_work: Vec<u32>) -> i32	Lexicographic structural comparison matching `ts_subtree_compare` (including repetition flattening). Returns -1 if `left` wins (earlier), 1 if `right` wins, 0 if identical.	pkg/tree_sitter/parser.blood:1162
+fn		tree_sitter.tree_visible_child_count_with	1316	fn tree_visible_child_count_with(tree: Tree, lang: Language, node_id: u32, mut work: Vec<u32>) -> u32	Count direct visible children of `node_id` (descending through hidden nodes, matching `ts_node_child_count`).	pkg/tree_sitter/tree_sitter_tests.blood:1386
+fn		tree_sitter.tree_compact	1484	fn tree_compact(mut tree: Tree, live_hint: u64)	Compact reachable nodes from `tree.root` into fresh arena buffers so long sequences of incremental edits keep memory strictly O(live nodes).	pkg/tree_sitter/tree_sitter_tests.blood:1229
+fn		tree_sitter.tree_compact_suffix	1513	fn tree_compact_suffix(mut tree: Tree, mut sc: CompactScratch)	Generational L1/L2-hot suffix compaction: compacts only nodes `>= base_nodes` and children `>= base_children`, reusing `sc` with zero heap allocations once warmed. Caller must ensure no snapshot root older than `tree.root` is retained and `tree.ext_spans.len() == tree.base_ext_spans`.	pkg/tree_sitter/parser.blood:2282
+struct		tree_sitter.TreeStats	1541	struct TreeStats { visible: u64, named: u64 }		pkg/tree_sitter/tree_sitter_tests.blood:681
+fn		tree_sitter.tree_stats	1547	fn tree_stats(tree: Tree, lang: Language) -> TreeStats	Count visible and named CST nodes matching `ts_tree_cursor` traversal in C libtree-sitter.	pkg/tree_sitter/tree_sitter_tests.blood:1385
+fn		tree_sitter.point_for_offset	1607	fn point_for_offset(src: [u8], offset: u32) -> Point		pkg/tree_sitter/tree_sitter_tests.blood:94

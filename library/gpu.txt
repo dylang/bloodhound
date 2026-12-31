@@ -6,24 +6,24 @@ fn		gpu.CacheKey.from_digest	20	fn CacheKey.from_digest(digest: [u8; 32]) -> Cac
 fn		gpu.CacheKey.hash_bytes	34	fn CacheKey.hash_bytes(bytes: [u8]) -> CacheKey	Domain-separated 128-bit BLAKE3 key for a single byte payload (zero heap allocation).	pkg/gpu/budget_tests.blood:14
 fn		gpu.CacheKey.hash_pair	43	fn CacheKey.hash_pair(first: [u8], second: [u8]) -> CacheKey	Domain-separated 128-bit BLAKE3 key for a pair of byte payloads (e.g. shader source + entry point). Length-prefixed and streamed with zero heap allocation so `("ab", "c")` and `("a", "bc")` never collide.	pkg/gpu/budget_tests.blood:15
 struct		gpu.LruIndex	67	struct LruIndex { .. }	Fixed-capacity LRU index with an optional `byte_budget` (`0` disables byte-budget eviction).	pkg/gpu/budget_tests.blood:5
-fn		gpu.LruIndex.new	250	fn LruIndex.new(entry_cap: u32, byte_budget: u64) -> LruIndex		pkg/gpu/budget_tests.blood:54
-fn		gpu.LruIndex.len	272	fn LruIndex.len(c: LruIndex) -> u32		
-fn		gpu.LruIndex.capacity	273	fn LruIndex.capacity(c: LruIndex) -> u32		
-fn		gpu.LruIndex.used_bytes	274	fn LruIndex.used_bytes(c: LruIndex) -> u64		
-fn		gpu.LruIndex.byte_budget	275	fn LruIndex.byte_budget(c: LruIndex) -> u64		
-fn		gpu.LruIndex.peek	278	fn LruIndex.peek(c: LruIndex, key: CacheKey) -> Option<u32>	Expected `O(1)`. Looks up `key` without modifying recency order.	
-fn		gpu.LruIndex.touch	285	fn LruIndex.touch(mut c: LruIndex, key: CacheKey) -> Option<u32>	Expected `O(1)`. Looks up `key` and marks its slot most-recently used.	
-fn		gpu.LruIndex.next_evict	295	fn LruIndex.next_evict(c: LruIndex, needed_bytes: u64) -> Option<u32>	Returns the least-recently-used occupied slot that must be evicted before inserting a new entry of `needed_bytes`, or `.None` when room already exists (or when the cache is empty / `needed_bytes` itself exceeds `byte_budget`).	
-fn		gpu.LruIndex.remove	308	fn LruIndex.remove(mut c: LruIndex, slot: u32) -> Option<CacheKey>	Clears `slot` and returns its former key, updating entry and byte counts. Expected `O(1)` for table deletion plus `O(log n)` to record the slot in the freed min-heap.	
-fn		gpu.LruIndex.insert	326	fn LruIndex.insert(mut c: LruIndex, key: CacheKey, bytes: u64) -> Option<u32>	Inserts a new unique `key` accounting for `bytes` into the lowest free slot. Returns `.None` if `key` is already present, no slot is free, `used_bytes + bytes` overflows, or `byte_budget` would be exceeded (check `peek`/`touch` first, then drain `next_evict` + `remove`).	
-fn		gpu.LruIndex.clear	345	fn LruIndex.clear(mut c: LruIndex)	Removes every entry in expected `O(1)` by advancing the generation stamp; stale table and slot entries become unreachable and are reused lazily by later inserts. If the stamp would wrap, all generation tags are reset to `0` in place in `O(table_cap + entry_cap)` and the stamp restarts at `1`.	
-const		gpu.CACHE_HEADER_BYTES	370	const CACHE_HEADER_BYTES: u64 = 48u64	Byte size of an encoded `CacheHeader`.	pkg/gpu/gpu_tests.blood:365
-struct		gpu.CacheHeader	375	struct CacheHeader { magic: u64, version: u64, device_hash: u64, source_hash: u64, payload_bytes: u64, payload_hash: u64 }	Fixed 48-byte versioned envelope for on-disk binary GPU caches (pipelines, LUTs, noise tables).	pkg/gpu/budget_tests.blood:41
-fn		gpu.CacheHeader.payload_digest	386	fn CacheHeader.payload_digest(payload: [u8]) -> u64	Computes the 64-bit integrity checksum stored in `CacheHeader.payload_hash`.	pkg/gpu/budget_tests.blood:41
-fn		gpu.CacheHeader.for_payload	390	fn CacheHeader.for_payload(magic: u64, version: u64, device_hash: u64, source_hash: u64, payload: [u8]) -> CacheHeader	Builds a `CacheHeader` matching `payload`.	pkg/gpu/budget_tests.blood:42
-fn		gpu.CacheHeader.encode_le	402	fn CacheHeader.encode_le(h: CacheHeader, mut dst: [u8]) -> bool	Encodes `h` as 48 little-endian bytes into `dst[0..48]`. Returns `false` if `dst` is too small.	
-fn		gpu.CacheHeader.decode_le	414	fn CacheHeader.decode_le(src: [u8]) -> Option<CacheHeader>	Decodes 48 little-endian bytes from `src[0..48]`, or `.None` if `src` is shorter.	pkg/gpu/budget_tests.blood:46
-fn		gpu.CacheHeader.matches	428	fn CacheHeader.matches(h: CacheHeader, magic: u64, version: u64, device_hash: u64, source_hash: u64, payload: [u8]) -> bool	Returns `true` iff every metadata field matches and `payload` matches `payload_bytes` and `payload_hash`.	
+fn		gpu.LruIndex.new	259	fn LruIndex.new(entry_cap: u32, byte_budget: u64) -> LruIndex	Creates an empty index with capacity `entry_cap` and optional `byte_budget` (`0` disables byte-budget eviction). Eagerly allocates backing storage proportional to `entry_cap`.	pkg/gpu/budget_tests.blood:54
+fn		gpu.LruIndex.len	280	fn LruIndex.len(c: LruIndex) -> u32		
+fn		gpu.LruIndex.capacity	281	fn LruIndex.capacity(c: LruIndex) -> u32		
+fn		gpu.LruIndex.used_bytes	282	fn LruIndex.used_bytes(c: LruIndex) -> u64		
+fn		gpu.LruIndex.byte_budget	283	fn LruIndex.byte_budget(c: LruIndex) -> u64		
+fn		gpu.LruIndex.peek	286	fn LruIndex.peek(c: LruIndex, key: CacheKey) -> Option<u32>	Expected `O(1)`. Looks up `key` without modifying recency order.	
+fn		gpu.LruIndex.touch	293	fn LruIndex.touch(mut c: LruIndex, key: CacheKey) -> Option<u32>	Expected `O(1)`. Looks up `key` and marks its slot most-recently used.	
+fn		gpu.LruIndex.next_evict	303	fn LruIndex.next_evict(c: LruIndex, needed_bytes: u64) -> Option<u32>	Returns the least-recently-used occupied slot that must be evicted before inserting a new entry of `needed_bytes`, or `.None` when room already exists (or when the cache is empty / `needed_bytes` itself exceeds `byte_budget`).	
+fn		gpu.LruIndex.remove	316	fn LruIndex.remove(mut c: LruIndex, slot: u32) -> Option<CacheKey>	Clears `slot` and returns its former key, updating entry and byte counts. Expected `O(1)` for table deletion plus `O(log n)` to record the slot in the freed min-heap.	
+fn		gpu.LruIndex.insert	334	fn LruIndex.insert(mut c: LruIndex, key: CacheKey, bytes: u64) -> Option<u32>	Inserts a new unique `key` accounting for `bytes` into the lowest free slot. Returns `.None` if `key` is already present, no slot is free, `used_bytes + bytes` overflows, or `byte_budget` would be exceeded (check `peek`/`touch` first, then drain `next_evict` + `remove`).	
+fn		gpu.LruIndex.clear	353	fn LruIndex.clear(mut c: LruIndex)	Removes every entry in expected `O(1)` by advancing the generation stamp; stale table and slot entries become unreachable and are reused lazily by later inserts. If the stamp would wrap, all generation tags are reset to `0` in place in `O(table_cap + entry_cap)` and the stamp restarts at `1`.	
+const		gpu.CACHE_HEADER_BYTES	375	const CACHE_HEADER_BYTES: u64 = 48u64	Byte size of an encoded `CacheHeader`.	pkg/gpu/gpu_tests.blood:365
+struct		gpu.CacheHeader	380	struct CacheHeader { magic: u64, version: u64, device_hash: u64, source_hash: u64, payload_bytes: u64, payload_hash: u64 }	Fixed 48-byte versioned envelope for on-disk binary GPU caches (pipelines, LUTs, noise tables).	pkg/gpu/budget_tests.blood:41
+fn		gpu.CacheHeader.payload_digest	391	fn CacheHeader.payload_digest(payload: [u8]) -> u64	Computes the 64-bit integrity checksum stored in `CacheHeader.payload_hash`.	pkg/gpu/budget_tests.blood:41
+fn		gpu.CacheHeader.for_payload	395	fn CacheHeader.for_payload(magic: u64, version: u64, device_hash: u64, source_hash: u64, payload: [u8]) -> CacheHeader	Builds a `CacheHeader` matching `payload`.	pkg/gpu/budget_tests.blood:42
+fn		gpu.CacheHeader.encode_le	407	fn CacheHeader.encode_le(h: CacheHeader, mut dst: [u8]) -> bool	Encodes `h` as 48 little-endian bytes into `dst[0..48]`. Returns `false` if `dst` is too small.	
+fn		gpu.CacheHeader.decode_le	419	fn CacheHeader.decode_le(src: [u8]) -> Option<CacheHeader>	Decodes 48 little-endian bytes from `src[0..48]`, or `.None` if `src` is shorter.	pkg/gpu/budget_tests.blood:46
+fn		gpu.CacheHeader.matches	433	fn CacheHeader.matches(h: CacheHeader, magic: u64, version: u64, device_hash: u64, source_hash: u64, payload: [u8]) -> bool	Returns `true` iff every metadata field matches and `payload` matches `payload_bytes` and `payload_hash`.	
 > pkg/gpu/handles.blood
 namespace		gpu	6	namespace gpu	Linear GPU resource handles, bitmask usages, descriptors, and error types.	
 struct		gpu.BufferUsage	11	struct BufferUsage { bits: u32 }	Bitmask declaring how a `Buffer` may be used. `UNIFORM` and `STORAGE` stay distinct so backends (such as Apple Silicon AGX) avoid routing divergent table gathers through constant-buffer paths.	pkg/gpu/budget_tests.blood:65
@@ -31,10 +31,10 @@ const		gpu.BUF_MAP_READ	15	const BUF_MAP_READ: u32 = 0x0001u32		pkg/gpu/budget_t
 const		gpu.BUF_MAP_WRITE	16	const BUF_MAP_WRITE: u32 = 0x0002u32		
 const		gpu.BUF_COPY_SRC	17	const BUF_COPY_SRC: u32 = 0x0004u32		pkg/gpu/budget_tests.blood:67
 const		gpu.BUF_COPY_DST	18	const BUF_COPY_DST: u32 = 0x0008u32		pkg/gpu/budget_tests.blood:69
-const		gpu.BUF_INDEX	19	const BUF_INDEX: u32 = 0x0010u32		pkg/gpu/sim_tests.blood:174
-const		gpu.BUF_VERTEX	20	const BUF_VERTEX: u32 = 0x0020u32		pkg/gpu/sim_tests.blood:172
-const		gpu.BUF_UNIFORM	21	const BUF_UNIFORM: u32 = 0x0040u32		pkg/gpu/sim_tests.blood:47
-const		gpu.BUF_STORAGE	22	const BUF_STORAGE: u32 = 0x0080u32		pkg/gpu/sim_tests.blood:169
+const		gpu.BUF_INDEX	19	const BUF_INDEX: u32 = 0x0010u32		pkg/gpu/sim_tests.blood:177
+const		gpu.BUF_VERTEX	20	const BUF_VERTEX: u32 = 0x0020u32		pkg/gpu/sim_tests.blood:175
+const		gpu.BUF_UNIFORM	21	const BUF_UNIFORM: u32 = 0x0040u32		pkg/gpu/sim_tests.blood:50
+const		gpu.BUF_STORAGE	22	const BUF_STORAGE: u32 = 0x0080u32		pkg/gpu/sim_tests.blood:172
 const		gpu.BUF_INDIRECT	23	const BUF_INDIRECT: u32 = 0x0100u32		
 fn		gpu.BufferUsage.empty	25	fn BufferUsage.empty() -> BufferUsage		pkg/gpu/budget_tests.blood:65
 fn		gpu.BufferUsage.from_bits	26	fn BufferUsage.from_bits(bits: u32) -> BufferUsage		pkg/gpu/budget_tests.blood:67
@@ -42,8 +42,8 @@ fn		gpu.BufferUsage.with	27	fn BufferUsage.with(u: BufferUsage, flag: u32) -> Bu
 fn		gpu.BufferUsage.has	28	fn BufferUsage.has(u: BufferUsage, flag: u32) -> bool		
 fn		gpu.BufferUsage.is_empty	29	fn BufferUsage.is_empty(u: BufferUsage) -> bool		
 struct		gpu.TextureUsage	33	struct TextureUsage { bits: u32 }	Bitmask declaring how a `Texture` may be used.	pkg/gpu/budget_tests.blood:74
-const		gpu.TEX_COPY_SRC	37	const TEX_COPY_SRC: u32 = 0x0001u32		pkg/gpu/sim_tests.blood:83
-const		gpu.TEX_COPY_DST	38	const TEX_COPY_DST: u32 = 0x0002u32		pkg/gpu/sim_tests.blood:83
+const		gpu.TEX_COPY_SRC	37	const TEX_COPY_SRC: u32 = 0x0001u32		pkg/gpu/sim_tests.blood:86
+const		gpu.TEX_COPY_DST	38	const TEX_COPY_DST: u32 = 0x0002u32		pkg/gpu/sim_tests.blood:86
 const		gpu.TEX_SAMPLED	39	const TEX_SAMPLED: u32 = 0x0004u32		pkg/gpu/budget_tests.blood:76
 const		gpu.TEX_STORAGE	40	const TEX_STORAGE: u32 = 0x0008u32		pkg/gpu/budget_tests.blood:78
 const		gpu.TEX_RENDER_ATTACHMENT	41	const TEX_RENDER_ATTACHMENT: u32 = 0x0010u32		pkg/gpu/budget_tests.blood:79
@@ -100,7 +100,7 @@ variant		gpu.CompareOp.NotEqual	118	CompareOp.NotEqual	One of the 8 values that 
 variant		gpu.CompareOp.GreaterEqual	118	CompareOp.GreaterEqual	One of the 8 values that `CompareOp` can be.	
 variant		gpu.CompareOp.Always	118	CompareOp.Always	One of the 8 values that `CompareOp` can be.	
 fn		gpu.IndexFormat.byte_size	121	fn IndexFormat.byte_size(f: IndexFormat) -> u64		
-struct		gpu.ClearColor	126	struct ClearColor { r: f32 = 0.0f32, g: f32 = 0.0f32, b: f32 = 0.0f32, a: f32 = 1.0f32 }		pkg/gpu/sim_tests.blood:192
+struct		gpu.ClearColor	126	struct ClearColor { r: f32 = 0.0f32, g: f32 = 0.0f32, b: f32 = 0.0f32, a: f32 = 1.0f32 }		pkg/gpu/sim_tests.blood:195
 struct		gpu.BufferDesc	134	struct BufferDesc { size: u64, usage: BufferUsage, memory: MemoryHint = .DevicePrivate }		pkg/gpu/budget_tests.blood:101
 fn		gpu.BufferDesc.validate	142	fn BufferDesc.validate(d: BufferDesc) fails { Error }	Checks WebGPU-compatible buffer creation invariants (`size > 0`, known non-empty usage, and no illegal combinations of `MAP_READ` / `MAP_WRITE` with other usages).	
 struct		gpu.TextureDesc	156	struct TextureDesc { width: u32, height: u32, format: TextureFormat, usage: TextureUsage, memory: MemoryHint = .DevicePrivate, mip_levels: u32 = 1u32, samples: u32 = 1u32 }		pkg/gpu/budget_tests.blood:106
@@ -122,8 +122,8 @@ variant		gpu.Error.InvalidPipeline	253	Error.InvalidPipeline	One of the 12 value
 variant		gpu.Error.InvalidHandle	254	Error.InvalidHandle	One of the 12 values that `Error` can be.	
 variant		gpu.Error.EncoderFailed	255	Error.EncoderFailed	One of the 12 values that `Error` can be.	
 variant		gpu.Error.SubmitFailed	256	Error.SubmitFailed	One of the 12 values that `Error` can be.	
-struct		gpu.Buffer	260	linear struct Buffer { .. }	Owned GPU buffer handle. Carries its issuing provider ID plus immutable `size`, `usage`, and `memory`.	pkg/gpu/sim_tests.blood:363
-struct		gpu.Texture	269	linear struct Texture { .. }	Owned 2D GPU texture handle. Carries its issuing provider ID plus immutable `desc`.	pkg/gpu/sim_tests.blood:369
+struct		gpu.Buffer	260	linear struct Buffer { .. }	Owned GPU buffer handle. Carries its issuing provider ID plus immutable `size`, `usage`, and `memory`.	pkg/gpu/sim_tests.blood:366
+struct		gpu.Texture	269	linear struct Texture { .. }	Owned 2D GPU texture handle. Carries its issuing provider ID plus immutable `desc`.	pkg/gpu/sim_tests.blood:372
 struct		gpu.Shader	276	linear struct Shader { .. }	Owned compiled shader module.	pkg/gpu/service.blood:27
 struct		gpu.Pipeline	278	linear struct Pipeline { .. }	Owned graphics pipeline state.	pkg/gpu/service.blood:32
 struct		gpu.ComputePipeline	280	linear struct ComputePipeline { .. }	Owned compute pipeline state.	pkg/gpu/service.blood:30
@@ -216,78 +216,78 @@ fn		gpu.FrameRing.finish_frame	95	fn FrameRing.finish_frame(mut r: FrameRing, fe
 fn		gpu.FrameRing.complete	108	fn FrameRing.complete(mut r: FrameRing, fence: Fence) -> bool	Releases the slot guarded by the exact `fence`. Returns `true` for a matching outstanding slot (including out-of-order completions), and `false` if no slot holds `fence`.	
 > pkg/gpu/service.blood
 namespace		gpu	8	namespace gpu	Capability-safe GPU device/queue service contract.	
-service		gpu.Gpu	10	service Gpu	A service with 43 functions: `device_gen`, `create_buffer`, `destroy_buffer`, `write_buffer`, `read_buffer` and 38 more. Code that calls them says `needs { Gpu }`, and its caller chooses what provides them.	pkg/gpu/sim_tests.blood:3
-op		gpu.Gpu.device_gen	12	fn device_gen() -> u64	Current monotonic device generation (increments on device loss / recovery). Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:146
-op		gpu.Gpu.create_buffer	14	fn create_buffer(desc: BufferDesc) -> Buffer fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:6
-op		gpu.Gpu.destroy_buffer	16	fn destroy_buffer(move b: Buffer)	Consumes and destroys `b`. Traps if `b` was issued by a different `Gpu` provider scope. Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:7
-op		gpu.Gpu.write_buffer	19	fn write_buffer(mut b: Buffer, offset: u64, bytes: [u8]) fails { Error }	Writes `bytes` at `offset` (both `offset` and `bytes.len()` must be multiples of `WEBGPU_COPY_ALIGN`, and `b` must carry `BUF_COPY_DST`). Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:14
-op		gpu.Gpu.read_buffer	22	fn read_buffer(b: Buffer, offset: u64, mut dst: [u8]) -> u64 fails { Error }	Reads `dst.len()` bytes starting at `offset` (both multiples of `WEBGPU_COPY_ALIGN`; `b` must carry `BUF_MAP_READ` or `BUF_COPY_SRC`). Returns the number of bytes read. Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:22
-op		gpu.Gpu.create_texture	24	fn create_texture(desc: TextureDesc) -> Texture fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:49
-op		gpu.Gpu.destroy_texture	25	fn destroy_texture(move t: Texture)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:49
-op		gpu.Gpu.compile_shader	27	fn compile_shader(format: ShaderFormat, bytes: [u8]) -> Shader fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:51
-op		gpu.Gpu.destroy_shader	28	fn destroy_shader(move s: Shader)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:51
-op		gpu.Gpu.create_compute_pipeline	30	fn create_compute_pipeline(shader: Shader, entry: str) -> ComputePipeline fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:121
-op		gpu.Gpu.destroy_compute_pipeline	31	fn destroy_compute_pipeline(move p: ComputePipeline)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:122
-op		gpu.Gpu.create_render_pipeline	32	fn create_render_pipeline(shader: Shader, vs_entry: str, fs_entry: str, desc: RenderPipelineDesc) -> Pipeline fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:182
-op		gpu.Gpu.destroy_render_pipeline	33	fn destroy_render_pipeline(move p: Pipeline)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:183
-op		gpu.Gpu.begin_bind_group	35	fn begin_bind_group() -> BindGroupBuilder fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:185
-op		gpu.Gpu.bind_buffer	36	fn bind_buffer(mut bg: BindGroupBuilder, binding: u32, b: Buffer, offset: u64, size: u64) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:186
-op		gpu.Gpu.bind_texture	37	fn bind_texture(mut bg: BindGroupBuilder, binding: u32, t: Texture) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:235
-op		gpu.Gpu.build_bind_group	38	fn build_bind_group(move bg: BindGroupBuilder) -> BindGroup fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:187
-op		gpu.Gpu.discard_bind_group	39	fn discard_bind_group(move bg: BindGroupBuilder)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:249
-op		gpu.Gpu.destroy_bind_group	40	fn destroy_bind_group(move g: BindGroup)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:188
-op		gpu.Gpu.begin_encoder	42	fn begin_encoder() -> Encoder fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:17
-op		gpu.Gpu.copy_buffer	43	fn copy_buffer(mut e: Encoder, src: Buffer, src_off: u64, dst: Buffer, dst_off: u64, len: u64) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:18
-op		gpu.Gpu.copy_buf_to_tex	44	fn copy_buf_to_tex(mut e: Encoder, src: Buffer, src_off: u64, layout: RowLayout, dst: Texture) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:94
-op		gpu.Gpu.copy_tex_to_buf	45	fn copy_tex_to_buf(mut e: Encoder, src: Texture, dst: Buffer, dst_off: u64, layout: RowLayout) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:96
-op		gpu.Gpu.finish	46	fn finish(move e: Encoder) -> CommandBuffer fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:28
-op		gpu.Gpu.discard_encoder	47	fn discard_encoder(move e: Encoder)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:19
+service		gpu.Gpu	10	service Gpu	A service with 43 functions: `device_gen`, `create_buffer`, `destroy_buffer`, `write_buffer`, `read_buffer` and 38 more. Code that calls them says `needs { Gpu }`, and its caller chooses what provides them.	pkg/gpu/sim_tests.blood:6
+op		gpu.Gpu.device_gen	12	fn device_gen() -> u64	Current monotonic device generation (increments on device loss / recovery). Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:149
+op		gpu.Gpu.create_buffer	14	fn create_buffer(desc: BufferDesc) -> Buffer fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:9
+op		gpu.Gpu.destroy_buffer	16	fn destroy_buffer(move b: Buffer)	Consumes and destroys `b`. Traps if `b` was issued by a different `Gpu` provider scope. Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:10
+op		gpu.Gpu.write_buffer	19	fn write_buffer(mut b: Buffer, offset: u64, bytes: [u8]) fails { Error }	Writes `bytes` at `offset` (both `offset` and `bytes.len()` must be multiples of `WEBGPU_COPY_ALIGN`, and `b` must carry `BUF_COPY_DST`). Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:17
+op		gpu.Gpu.read_buffer	22	fn read_buffer(b: Buffer, offset: u64, mut dst: [u8]) -> u64 fails { Error }	Reads `dst.len()` bytes starting at `offset` (both multiples of `WEBGPU_COPY_ALIGN`; `b` must carry `BUF_MAP_READ` or `BUF_COPY_SRC`). Returns the number of bytes read. Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:25
+op		gpu.Gpu.create_texture	24	fn create_texture(desc: TextureDesc) -> Texture fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:52
+op		gpu.Gpu.destroy_texture	25	fn destroy_texture(move t: Texture)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:52
+op		gpu.Gpu.compile_shader	27	fn compile_shader(format: ShaderFormat, bytes: [u8]) -> Shader fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:54
+op		gpu.Gpu.destroy_shader	28	fn destroy_shader(move s: Shader)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:54
+op		gpu.Gpu.create_compute_pipeline	30	fn create_compute_pipeline(shader: Shader, entry: str) -> ComputePipeline fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:124
+op		gpu.Gpu.destroy_compute_pipeline	31	fn destroy_compute_pipeline(move p: ComputePipeline)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:125
+op		gpu.Gpu.create_render_pipeline	32	fn create_render_pipeline(shader: Shader, vs_entry: str, fs_entry: str, desc: RenderPipelineDesc) -> Pipeline fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:185
+op		gpu.Gpu.destroy_render_pipeline	33	fn destroy_render_pipeline(move p: Pipeline)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:186
+op		gpu.Gpu.begin_bind_group	35	fn begin_bind_group() -> BindGroupBuilder fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:188
+op		gpu.Gpu.bind_buffer	36	fn bind_buffer(mut bg: BindGroupBuilder, binding: u32, b: Buffer, offset: u64, size: u64) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:189
+op		gpu.Gpu.bind_texture	37	fn bind_texture(mut bg: BindGroupBuilder, binding: u32, t: Texture) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:238
+op		gpu.Gpu.build_bind_group	38	fn build_bind_group(move bg: BindGroupBuilder) -> BindGroup fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:190
+op		gpu.Gpu.discard_bind_group	39	fn discard_bind_group(move bg: BindGroupBuilder)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:252
+op		gpu.Gpu.destroy_bind_group	40	fn destroy_bind_group(move g: BindGroup)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:191
+op		gpu.Gpu.begin_encoder	42	fn begin_encoder() -> Encoder fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:20
+op		gpu.Gpu.copy_buffer	43	fn copy_buffer(mut e: Encoder, src: Buffer, src_off: u64, dst: Buffer, dst_off: u64, len: u64) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:21
+op		gpu.Gpu.copy_buf_to_tex	44	fn copy_buf_to_tex(mut e: Encoder, src: Buffer, src_off: u64, layout: RowLayout, dst: Texture) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:97
+op		gpu.Gpu.copy_tex_to_buf	45	fn copy_tex_to_buf(mut e: Encoder, src: Texture, dst: Buffer, dst_off: u64, layout: RowLayout) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:99
+op		gpu.Gpu.finish	46	fn finish(move e: Encoder) -> CommandBuffer fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:31
+op		gpu.Gpu.discard_encoder	47	fn discard_encoder(move e: Encoder)	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:22
 op		gpu.Gpu.discard_commands	48	fn discard_commands(move cmd: CommandBuffer)	Part of the `Gpu` service.	
-op		gpu.Gpu.begin_compute	50	fn begin_compute(move e: Encoder) -> ComputePass fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:125
-op		gpu.Gpu.set_compute_pipeline	51	fn set_compute_pipeline(mut p: ComputePass, pipe: ComputePipeline) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:127
+op		gpu.Gpu.begin_compute	50	fn begin_compute(move e: Encoder) -> ComputePass fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:128
+op		gpu.Gpu.set_compute_pipeline	51	fn set_compute_pipeline(mut p: ComputePass, pipe: ComputePipeline) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:130
 op		gpu.Gpu.set_compute_bind_group	52	fn set_compute_bind_group(mut p: ComputePass, index: u32, group: BindGroup) fails { Error }	Part of the `Gpu` service.	
-op		gpu.Gpu.dispatch	53	fn dispatch(mut p: ComputePass, x: u32, y: u32, z: u32) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:126
-op		gpu.Gpu.end_compute	54	fn end_compute(move p: ComputePass) -> Encoder fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:129
-op		gpu.Gpu.begin_render	56	fn begin_render(move e: Encoder, target: Texture, load: LoadOp, store: StoreOp, clear: ClearColor) -> RenderPass fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:192
-op		gpu.Gpu.set_render_pipeline	57	fn set_render_pipeline(mut p: RenderPass, pipe: Pipeline) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:194
-op		gpu.Gpu.set_render_bind_group	58	fn set_render_bind_group(mut p: RenderPass, index: u32, group: BindGroup) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:195
-op		gpu.Gpu.set_vertex_buffer	59	fn set_vertex_buffer(mut p: RenderPass, slot: u32, b: Buffer, offset: u64, size: u64) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:196
-op		gpu.Gpu.set_index_buffer	60	fn set_index_buffer(mut p: RenderPass, b: Buffer, format: IndexFormat, offset: u64, size: u64) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:198
-op		gpu.Gpu.set_scissor	61	fn set_scissor(mut p: RenderPass, rect: DeviceBox) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:193
-op		gpu.Gpu.draw	62	fn draw(mut p: RenderPass, vertices: u32, instances: u32, first_vertex: u32, first_instance: u32) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:199
-op		gpu.Gpu.draw_indexed	63	fn draw_indexed(mut p: RenderPass, indices: u32, instances: u32, first_index: u32, base_vertex: i32, first_instance: u32) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:197
-op		gpu.Gpu.end_render	64	fn end_render(move p: RenderPass) -> Encoder fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:201
-op		gpu.Gpu.submit	66	fn submit(move cmd: CommandBuffer) -> Fence fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:29
-op		gpu.Gpu.poll_fence	67	fn poll_fence(fence: Fence) -> bool	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:30
-op		gpu.Gpu.wait_fence	68	fn wait_fence(fence: Fence) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:150
+op		gpu.Gpu.dispatch	53	fn dispatch(mut p: ComputePass, x: u32, y: u32, z: u32) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:129
+op		gpu.Gpu.end_compute	54	fn end_compute(move p: ComputePass) -> Encoder fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:132
+op		gpu.Gpu.begin_render	56	fn begin_render(move e: Encoder, target: Texture, load: LoadOp, store: StoreOp, clear: ClearColor) -> RenderPass fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:195
+op		gpu.Gpu.set_render_pipeline	57	fn set_render_pipeline(mut p: RenderPass, pipe: Pipeline) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:197
+op		gpu.Gpu.set_render_bind_group	58	fn set_render_bind_group(mut p: RenderPass, index: u32, group: BindGroup) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:198
+op		gpu.Gpu.set_vertex_buffer	59	fn set_vertex_buffer(mut p: RenderPass, slot: u32, b: Buffer, offset: u64, size: u64) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:199
+op		gpu.Gpu.set_index_buffer	60	fn set_index_buffer(mut p: RenderPass, b: Buffer, format: IndexFormat, offset: u64, size: u64) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:201
+op		gpu.Gpu.set_scissor	61	fn set_scissor(mut p: RenderPass, rect: DeviceBox) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:196
+op		gpu.Gpu.draw	62	fn draw(mut p: RenderPass, vertices: u32, instances: u32, first_vertex: u32, first_instance: u32) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:202
+op		gpu.Gpu.draw_indexed	63	fn draw_indexed(mut p: RenderPass, indices: u32, instances: u32, first_index: u32, base_vertex: i32, first_instance: u32) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:200
+op		gpu.Gpu.end_render	64	fn end_render(move p: RenderPass) -> Encoder fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:204
+op		gpu.Gpu.submit	66	fn submit(move cmd: CommandBuffer) -> Fence fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:32
+op		gpu.Gpu.poll_fence	67	fn poll_fence(fence: Fence) -> bool	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:33
+op		gpu.Gpu.wait_fence	68	fn wait_fence(fence: Fence) fails { Error }	Part of the `Gpu` service.	pkg/gpu/sim_tests.blood:153
 > pkg/gpu/sim/ops.blood
 namespace		gpu	4	namespace gpu	Internal `Gpu` operation implementations for the `Gpu.Sim` multi-service layer. Every `move`-consuming transition or destructor traps outside the mutex via `sim_require_owner` when handed a handle issued by a different `Gpu` provider scope.	
 > pkg/gpu/sim/sim.blood
 namespace		gpu	8	namespace gpu	Deterministic in-memory `Gpu` and `SimGpuTape` multi-service layer (`Gpu.Sim`), matching `pkg/http/client/stub.blood`'s `Client.Stub` pattern.	
-service		gpu.SimGpuTape	15	service SimGpuTape	Sealed test-control and inspection service provided alongside `Gpu` by `Gpu.Sim`. A service with 19 functions: `_seal`, `issuer_id`, `inject_fault`, `set_auto_complete`, `set_max_alloc_bytes` and 14 more. Code that calls them says `needs { SimGpuTape }`, and its caller chooses what provides them.	pkg/gpu/sim_tests.blood:3
+service		gpu.SimGpuTape	15	service SimGpuTape	Sealed test-control and inspection service provided alongside `Gpu` by `Gpu.Sim`. A service with 19 functions: `_seal`, `issuer_id`, `inject_fault`, `set_auto_complete`, `set_max_alloc_bytes` and 14 more. Code that calls them says `needs { SimGpuTape }`, and its caller chooses what provides them.	pkg/gpu/sim_tests.blood:6
 op		gpu.SimGpuTape._seal	16	fn _seal() -> SimGpuTapeSeal	Part of the `SimGpuTape` service.	
-op		gpu.SimGpuTape.issuer_id	18	fn issuer_id() -> u64	Unique `SIM_ISSUER_TAG`-tagged issuer ID for this `provide { Gpu.Sim }` scope. Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:217
-op		gpu.SimGpuTape.inject_fault	19	fn inject_fault(kind: SimFaultKind, skip: u32, count: u32)	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:117
-op		gpu.SimGpuTape.set_auto_complete	20	fn set_auto_complete(on: bool)	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:116
-op		gpu.SimGpuTape.set_max_alloc_bytes	21	fn set_max_alloc_bytes(bytes: u64)	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:168
-op		gpu.SimGpuTape.complete_fence	22	fn complete_fence(fence: Fence) -> bool	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:140
-op		gpu.SimGpuTape.trigger_device_loss	23	fn trigger_device_loss()	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:148
-op		gpu.SimGpuTape.recover_device	25	fn recover_device() -> bool	Recovers from a lost device, bumping `device_gen`. Returns `false` if not currently lost. Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:147
+op		gpu.SimGpuTape.issuer_id	18	fn issuer_id() -> u64	Unique `SIM_ISSUER_TAG`-tagged issuer ID for this `provide { Gpu.Sim }` scope. Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:220
+op		gpu.SimGpuTape.inject_fault	19	fn inject_fault(kind: SimFaultKind, skip: u32, count: u32)	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:120
+op		gpu.SimGpuTape.set_auto_complete	20	fn set_auto_complete(on: bool)	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:119
+op		gpu.SimGpuTape.set_max_alloc_bytes	21	fn set_max_alloc_bytes(bytes: u64)	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:171
+op		gpu.SimGpuTape.complete_fence	22	fn complete_fence(fence: Fence) -> bool	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:143
+op		gpu.SimGpuTape.trigger_device_loss	23	fn trigger_device_loss()	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:151
+op		gpu.SimGpuTape.recover_device	25	fn recover_device() -> bool	Recovers from a lost device, bumping `device_gen`. Returns `false` if not currently lost. Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:150
 op		gpu.SimGpuTape.ops	26	fn ops() -> Vec<SimOp>	Part of the `SimGpuTape` service.	
-op		gpu.SimGpuTape.op_count	27	fn op_count() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:41
+op		gpu.SimGpuTape.op_count	27	fn op_count() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:44
 op		gpu.SimGpuTape.clear_ops	28	fn clear_ops()	Part of the `SimGpuTape` service.	
-op		gpu.SimGpuTape.live_buffers	29	fn live_buffers() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:11
-op		gpu.SimGpuTape.live_textures	30	fn live_textures() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:71
-op		gpu.SimGpuTape.live_shaders	31	fn live_shaders() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:71
-op		gpu.SimGpuTape.live_pipelines	32	fn live_pipelines() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:163
-op		gpu.SimGpuTape.live_bind_builders	33	fn live_bind_builders() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:212
-op		gpu.SimGpuTape.live_bind_groups	34	fn live_bind_groups() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:189
-op		gpu.SimGpuTape.live_encoders	35	fn live_encoders() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:212
-op		gpu.SimGpuTape.in_flight_fences	36	fn in_flight_fences() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:133
+op		gpu.SimGpuTape.live_buffers	29	fn live_buffers() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:14
+op		gpu.SimGpuTape.live_textures	30	fn live_textures() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:74
+op		gpu.SimGpuTape.live_shaders	31	fn live_shaders() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:74
+op		gpu.SimGpuTape.live_pipelines	32	fn live_pipelines() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:166
+op		gpu.SimGpuTape.live_bind_builders	33	fn live_bind_builders() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:215
+op		gpu.SimGpuTape.live_bind_groups	34	fn live_bind_groups() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:192
+op		gpu.SimGpuTape.live_encoders	35	fn live_encoders() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:215
+op		gpu.SimGpuTape.in_flight_fences	36	fn in_flight_fences() -> u64	Part of the `SimGpuTape` service.	pkg/gpu/sim_tests.blood:136
 > pkg/gpu/sim/state.blood
 namespace		gpu	2	namespace gpu	Shared state, trace entries, command records, and deterministic validation helpers for `Gpu.Sim`.	
-const		gpu.SIM_ISSUER_TAG	8	const SIM_ISSUER_TAG: u64 = 0x8000_0000_0000_0000u64	Reserved top bit distinguishing `Gpu.Sim` issuers and handles from future native backend IDs (native backends reserve bit 63 = 0).	pkg/gpu/sim_tests.blood:217
-const		gpu.SIM_HANDLE_TAG	9	const SIM_HANDLE_TAG: u64 = 0x8000_0000_0000_0000u64		pkg/gpu/sim_tests.blood:303
+const		gpu.SIM_ISSUER_TAG	8	const SIM_ISSUER_TAG: u64 = 0x8000_0000_0000_0000u64	Reserved top bit distinguishing `Gpu.Sim` issuers and handles from future native backend IDs (native backends reserve bit 63 = 0).	pkg/gpu/sim_tests.blood:220
+const		gpu.SIM_HANDLE_TAG	9	const SIM_HANDLE_TAG: u64 = 0x8000_0000_0000_0000u64		pkg/gpu/sim_tests.blood:306
 const		gpu.SIM_DEFAULT_MAX_ALLOC	12	const SIM_DEFAULT_MAX_ALLOC: u64 = 64u64 * 1024u64 * 1024u64	Default per-allocation cap in `Gpu.Sim` (64 MiB) so huge test requests return `OutOfMemory`.	
 const		gpu.WEBGPU_UNIFORM_OFFSET_ALIGN	15	const WEBGPU_UNIFORM_OFFSET_ALIGN: u64 = 256u64	Minimum byte alignment for `BUF_UNIFORM` bindings (WebGPU default).	pkg/gpu/sim/ops.blood:82
 const		gpu.WEBGPU_STORAGE_OFFSET_ALIGN	17	const WEBGPU_STORAGE_OFFSET_ALIGN: u64 = 256u64	Minimum byte alignment for `BUF_STORAGE` bindings (WebGPU default).	pkg/gpu/sim/ops.blood:82

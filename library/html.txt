@@ -169,7 +169,7 @@ namespace		html	12	namespace html	Conservative CSS sub-lexer for `style` attribu
 > pkg/html/interpolator/js.blood
 namespace		html	17	namespace html	Conservative JavaScript sub-lexer for `<script>` elements in `Interpolator`.	
 > pkg/html/interpolator.blood
-namespace		html	6	namespace html	Context-aware `@interpolator` backing `html"..."` and `html"""..."""` (plus the strict twin in `strict.blood`).	
+namespace		html	6	namespace html	Context-aware `@interpolator` backing `html"..."` and `html"""..."""` (plus the strict twin in `strict/lib.blood`).	
 struct		html.Interpolator	195	struct Interpolator { .. }	Context-aware HTML template builder backing `html"..."` and `html"""..."""`.	pkg/html/interpolator_css_tests.blood:272
 fn		html.begin	231	fn begin(holes: u64, static_bytes: u64) -> Interpolator	Starts an HTML template for `holes` interpolated values and `static_bytes` UTF-8 bytes of static literal text. Initial capacity hints are clamped and skipped when both are zero; the buffer still grows as needed.	pkg/html/interpolator_css_tests.blood:163
 fn		html.Interpolator.lit	247	fn Interpolator.lit(mut b: Interpolator, chunk: str)	Appends and scans one trusted static literal template chunk. Empty chunks are accepted as a no-op (matching `@interpolator` lowering). Refused when called from inside `Render.render_into` (latching `Error.DisallowedHole("literal")`).	
@@ -186,7 +186,7 @@ trait		html.Render	17	trait Render	Pure, context-aware rendering into an `Interp
 op		html.Render.render_into	18	fn render_into(v: Self, mut b: Interpolator)	Part of the `Render` trait.	pkg/html/interpolator.blood:266
 struct		html.Json	34	struct Json { .. }	Sealed, already-encoded JSON text for context-aware rendering in `html"..."` and `html.strict"..."`.	
 fn		html.json	43	fn json<T: std.Json>(value: T) -> Json	Encodes `value` via `std.json.encode` (borrowing `value`) for context-aware JSON interpolation via `Render`. Assumes `T`'s `std.Json` impl emits valid JSON (not re-validated); see `escape_js_value_into` for the `JSON.parse` / `"__proto__"` contract in executable `<script>` blocks.	pkg/html/interpolator_css_tests.blood:51
-> pkg/html/strict.blood
+> pkg/html/strict/lib.blood
 namespace		html.strict	2	namespace html.strict	Strict `@interpolator` twin backing `html.strict"..."?` and `html.strict"""..."""?`.	
 struct		html.strict.Interpolator	6	struct Interpolator { .. }	Context-aware HTML template builder that surfaces the first latched `html.Error` in `Interpolator.finish` instead of returning fail-closed output.	
 fn		html.strict.begin	15	fn begin(holes: u64, static_bytes: u64) -> Interpolator	Starts a strict HTML template for `holes` interpolated values and `static_bytes` UTF-8 bytes of static literal text. Marked `@interpolator` so `html.strict"..."?` lowers directly to `html.strict.begin`, `Interpolator.lit`, `Interpolator.val`, and `Interpolator.finish`.	

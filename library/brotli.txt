@@ -1,27 +1,38 @@
 > pkg/brotli/brotli/decode.blood
 namespace		brotli	2	namespace brotli	Safe chunk stepping, command and meta-block decoding, and public decompress entry points.	
 fn		brotli.decompress	1008	fn decompress(input: [u8], max_out: u64) -> Vec<u8> fails { Error }	Decodes one RFC 7932 stream into a fresh buffer. `max_out` is a hard bound on its output: `0` admits only an empty stream; an uncapped caller passes `std.u64.MAX`.	pkg/brotli/brotli_tests.blood:103
-fn		brotli.decompress_into	1018	fn decompress_into(input: [u8], max_out: u64, mut out: Vec<u8>) -> u64 fails { Error }	Decodes one RFC 7932 stream onto the end of `out` (`mut out` last, matching `gzip`, `zstd`, and `snappy`), returning the bytes appended. A stream never refers to bytes that were already in `out`, `max_out` bounds only the bytes it appends, and `out` keeps its prior contents on error.	pkg/brotli/brotli_tests.blood:212
+fn		brotli.decompress_into	1018	fn decompress_into(input: [u8], max_out: u64, mut out: Vec<u8>) -> u64 fails { Error }	Decodes one RFC 7932 stream onto the end of `out` (`mut out` last, matching `gzip`, `zstd`, and `snappy`), returning the bytes appended. A stream never refers to bytes that were already in `out`, `max_out` bounds only the bytes it appends, and `out` keeps its prior contents on error.	pkg/brotli/brotli_tests.blood:205
+> pkg/brotli/brotli/encode.blood
+namespace		brotli	3	namespace brotli	Pure-Blood RFC 7932 encoder: LSB-first stream framing, uncompressed meta-blocks, greedy hash-chain LZ77 commands, and canonical simple/complex prefix codes.	
 > pkg/brotli/brotli/fast.blood
 namespace		brotli	2	namespace brotli	Chunk cursor state and specialized slack-guarded fast decode loops.	
 > pkg/brotli/brotli/huffman.blood
 namespace		brotli	2	namespace brotli	Canonical prefix-code tables, decoding helpers, and simple/complex code readers.	
-struct		brotli.Huffman	6	struct Huffman { table: buf<u32>, single: i32 }	A canonical prefix code: an eight-bit root table with per-prefix subtables, and `single >= 0` when the code has one symbol and consumes no bits at all.	pkg/brotli/brotli_tests.blood:312
+struct		brotli.Huffman	6	struct Huffman { table: buf<u32>, single: i32 }	A canonical prefix code: an eight-bit root table with per-prefix subtables, and `single >= 0` when the code has one symbol and consumes no bits at all.	pkg/brotli/brotli_tests.blood:305
 > pkg/brotli/brotli/state.blood
 namespace		brotli	2	namespace brotli	Block switching, meta-block and decoder state, context/distance helpers, and dictionary words.	
-struct		brotli.BlockState	7	struct BlockState { ntypes: u64, current: u64, previous: u64, count: u64, type_code: Huffman, len_code: Huffman }	One block category's switching state: how many block types exist, which is current, the type before it (a block type symbol of 0 returns to it), the items left in the block, and the two prefix codes a switch reads.	pkg/brotli/brotli_tests.blood:292
-struct		brotli.Decoder	139	struct Decoder { bits: Bits, window: u64, max_out: u64, base: u64, dist: [u64; 4], p1: u8, p2: u8 }	Decoding state shared by every meta-block: the bit reader, the window size in bytes, the caller's cap, the output byte the stream started at, and the four last distances (RFC 7932 section 4), newest first.	pkg/brotli/brotli_tests.blood:291
-fn		brotli.Decoder.new	150	fn Decoder.new(max_out: u64, base: u64) -> Decoder	A decoder over a stream that starts writing at byte `base` of its output buffer.	pkg/brotli/brotli_tests.blood:291
+struct		brotli.BlockState	7	struct BlockState { ntypes: u64, current: u64, previous: u64, count: u64, type_code: Huffman, len_code: Huffman }	One block category's switching state: how many block types exist, which is current, the type before it (a block type symbol of 0 returns to it), the items left in the block, and the two prefix codes a switch reads.	pkg/brotli/brotli_tests.blood:285
+struct		brotli.Decoder	139	struct Decoder { bits: Bits, window: u64, max_out: u64, base: u64, dist: [u64; 4], p1: u8, p2: u8 }	Decoding state shared by every meta-block: the bit reader, the window size in bytes, the caller's cap, the output byte the stream started at, and the four last distances (RFC 7932 section 4), newest first.	pkg/brotli/brotli_tests.blood:284
+fn		brotli.Decoder.new	150	fn Decoder.new(max_out: u64, base: u64) -> Decoder	A decoder over a stream that starts writing at byte `base` of its output buffer.	pkg/brotli/brotli_tests.blood:284
 > pkg/brotli/brotli/tables.blood
 namespace		brotli	2	namespace brotli	RFC 7932 transform specs, lookup tables, and the static dictionary.	
 struct		brotli.TrSpec	6	struct TrSpec { kind: u8, prefix: u16, prefix_len: u8, suffix: u16, suffix_len: u8 }	One RFC 7932 word transform: its elementary kind and its prefix/suffix slice of TR_STR.	pkg/brotli/brotli/state.blood:380
 > pkg/brotli/brotli.blood
-namespace		brotli	13	namespace brotli	RFC 7932 Brotli decoded in Blood: the stream header's window size (WBITS 10..24), metadata, uncompressed and compressed meta-blocks, block type and block count switching for literals, insert-and-copy lengths and distances, simple and complex prefix codes (flat packed root and second-level tables),…	
-const		brotli.DEFAULT_MAX_OUT	16	const DEFAULT_MAX_OUT: u64 = 67_108_864	Aggregate output cap used when a caller names none (64 MiB, like std.compress.gzip and zstd).	pkg/brotli/brotli_tests.blood:103
-enum		brotli.Error	20	enum Error { Truncated, InvalidStream, OutputTooLarge, TrailingGarbage }	Why a stream was refused; std.text.show writes the variant (e.g. Error.Truncated).	pkg/brotli/brotli_tests.blood:102
-variant		brotli.Error.Truncated	20	Error.Truncated	One of the 4 values that `Error` can be.	pkg/brotli/brotli_tests.blood:241
-variant		brotli.Error.InvalidStream	20	Error.InvalidStream	One of the 4 values that `Error` can be.	pkg/brotli/brotli_tests.blood:254
-variant		brotli.Error.OutputTooLarge	20	Error.OutputTooLarge	One of the 4 values that `Error` can be.	pkg/brotli/brotli_tests.blood:199
-variant		brotli.Error.TrailingGarbage	20	Error.TrailingGarbage	One of the 4 values that `Error` can be.	pkg/brotli/brotli_tests.blood:250
-struct		brotli.Bits	119	struct Bits { at: u64, buffer: u64, count: u64 }	LSB-first bit reader state: `at` is the cursor into input, `buffer` keeps prefetched bytes, and `count` stays in `0..=63` so branchless refills never shift by 64.	pkg/brotli/brotli_tests.blood:313
-fn		brotli.Bits.empty	121	fn Bits.empty() -> Bits		pkg/brotli/brotli_tests.blood:313
+namespace		brotli	17	namespace brotli	RFC 7932 Brotli decoding in Blood covers the stream header's window size (WBITS 10..=24), metadata, uncompressed and compressed meta-blocks, block type and block count switching for literals, insert-and-copy lengths and distances, simple and complex prefix codes (flat packed root and second-level…	
+const		brotli.DEFAULT_MAX_OUT	20	const DEFAULT_MAX_OUT: u64 = 67_108_864	Aggregate output cap used when a caller names none (64 MiB, like std.compress.gzip and zstd).	pkg/brotli/brotli_tests.blood:103
+struct		brotli.EncodeOptions	25	struct EncodeOptions { quality: u8 = 4, window_log: u8 = 22 }	Per-stream compression knobs. Quality zero stores bytes; qualities 1..=6 increase the hash-chain search depth. `window_log` selects the RFC window exponent (10..=24).	pkg/brotli/encode_tests.blood:8
+fn		brotli.EncodeOptions.default	31	fn EncodeOptions.default() -> EncodeOptions	Default RFC 7932 compression options (`quality = 4`, `window_log = 22`).	pkg/brotli/encode_tests.blood:319
+enum		brotli.EncodeError	35	enum EncodeError { InvalidQuality, InvalidWindowLog }	Why an encoder refused its options.	pkg/brotli/encode_tests.blood:7
+variant		brotli.EncodeError.InvalidQuality	35	EncodeError.InvalidQuality	One of the 2 values that `EncodeError` can be.	
+variant		brotli.EncodeError.InvalidWindowLog	35	EncodeError.InvalidWindowLog	One of the 2 values that `EncodeError` can be.	
+fn		brotli.compress	38	fn compress(input: [u8]) -> Vec<u8>	Compresses with `EncodeOptions.default()` into a fresh byte vector.	pkg/brotli/encode_tests.blood:321
+fn		brotli.compress_into	46	fn compress_into(input: [u8], mut out: Vec<u8>) -> u64	Appends a default-option stream to `out`, returning the bytes appended.	pkg/brotli/encode_tests.blood:326
+fn		brotli.compress_with	54	fn compress_with(input: [u8], options: EncodeOptions) -> Vec<u8> fails { EncodeError }	Compresses with explicit options into a fresh byte vector.	pkg/brotli/encode_tests.blood:8
+fn		brotli.compress_with_into	62	fn compress_with_into(input: [u8], options: EncodeOptions, mut out: Vec<u8>) -> u64 fails { EncodeError }	Appends an explicit-option stream to `out`, returning the bytes appended. Invalid options leave the entire destination unchanged.	pkg/brotli/encode_tests.blood:310
+enum		brotli.Error	72	enum Error { Truncated, InvalidStream, OutputTooLarge, TrailingGarbage }	Why a stream was refused; std.text.show writes the variant (e.g. Error.Truncated).	pkg/brotli/brotli_tests.blood:102
+variant		brotli.Error.Truncated	72	Error.Truncated	One of the 4 values that `Error` can be.	pkg/brotli/brotli_tests.blood:234
+variant		brotli.Error.InvalidStream	72	Error.InvalidStream	One of the 4 values that `Error` can be.	pkg/brotli/brotli_tests.blood:247
+variant		brotli.Error.OutputTooLarge	72	Error.OutputTooLarge	One of the 4 values that `Error` can be.	pkg/brotli/brotli_tests.blood:192
+variant		brotli.Error.TrailingGarbage	72	Error.TrailingGarbage	One of the 4 values that `Error` can be.	pkg/brotli/brotli_tests.blood:243
+struct		brotli.Bits	171	struct Bits { at: u64, buffer: u64, count: u64 }	LSB-first bit reader state: `at` is the cursor into input, `buffer` keeps prefetched bytes, and `count` stays in `0..=63` so branchless refills never shift by 64.	pkg/brotli/brotli_tests.blood:306
+fn		brotli.Bits.empty	173	fn Bits.empty() -> Bits		pkg/brotli/brotli_tests.blood:306

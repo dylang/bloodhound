@@ -43,7 +43,7 @@ namespace		jsonrpc	5	namespace jsonrpc	Direct, single-pass JSON-RPC 2.0 encoders
 fn		jsonrpc.write_json_value_into	25	fn write_json_value_into<T: std.Json>(value: T, mut out: std.bytes.Bytes)	Appends `value: T` encoded via `std.Json` directly into `out` without allocating an intermediate `str`.	pkg/jsonrpc/server.blood:80
 fn		jsonrpc.encode_id_into	165	fn encode_id_into(id: Id, mut out: std.bytes.Bytes)	Appends a JSON-RPC 2.0 `Id` as JSON into `out`.	pkg/jsonrpc/jsonrpc_tests.blood:894
 fn		jsonrpc.encode_id_view_into	175	fn encode_id_view_into(id: IdView, mut out: std.bytes.Bytes)	Appends a borrowed `IdView` as JSON into `out` with zero escape scanning or allocations.	
-fn		jsonrpc.encode_rpc_error_object_into	188	fn encode_rpc_error_object_into(err: RpcError, mut out: std.bytes.Bytes)	Appends a JSON-RPC 2.0 `RpcError` object (`{"code":...,"message":...[,"data":...]}`) into `out`.	pkg/mcp/session.blood:1582
+fn		jsonrpc.encode_rpc_error_object_into	188	fn encode_rpc_error_object_into(err: RpcError, mut out: std.bytes.Bytes)	Appends a JSON-RPC 2.0 `RpcError` object (`{"code":...,"message":...[,"data":...]}`) into `out`.	pkg/mcp/session.blood:1500
 fn		jsonrpc.encode_request_no_params_into	215	fn encode_request_no_params_into(id: Id, method: str, mut out: std.bytes.Bytes)	Appends a JSON-RPC 2.0 Request with no `params` into `out`.	pkg/jsonrpc/client.blood:302
 fn		jsonrpc.encode_request_typed_into	225	fn encode_request_typed_into<P: std.Json>(id: Id, method: str, params: P, mut out: std.bytes.Bytes) fails { Error }	Appends a JSON-RPC 2.0 Request with typed `params: P` into `out`.	pkg/jsonrpc/client.blood:284
 fn		jsonrpc.encode_request_raw_into	249	fn encode_request_raw_into(id: Id, method: str, params_json: Option<str>, mut out: std.bytes.Bytes) fails { Error }	Appends a JSON-RPC 2.0 Request with optional validated raw JSON `params` into `out`.	pkg/jsonrpc/client.blood:316
@@ -51,13 +51,13 @@ fn		jsonrpc.encode_request_into	269	fn encode_request_into(req: Request, mut out
 fn		jsonrpc.encode_request	274	fn encode_request(req: Request) -> str fails { Error }	Encodes an owned `Request` as a compact JSON string with exact pre-sized capacity.	pkg/jsonrpc/jsonrpc_tests.blood:1166
 fn		jsonrpc.encode_notification_no_params_into	282	fn encode_notification_no_params_into(method: str, mut out: std.bytes.Bytes)	Appends a JSON-RPC 2.0 Notification with no `params` into `out`.	pkg/jsonrpc/client.blood:383
 fn		jsonrpc.encode_notification_typed_into	289	fn encode_notification_typed_into<P: std.Json>(method: str, params: P, mut out: std.bytes.Bytes) fails { Error }	Appends a JSON-RPC 2.0 Notification with typed `params: P` into `out`.	pkg/jsonrpc/client.blood:377
-fn		jsonrpc.encode_notification_raw_into	312	fn encode_notification_raw_into(method: str, params_json: Option<str>, mut out: std.bytes.Bytes) fails { Error }	Appends a JSON-RPC 2.0 Notification with optional validated raw JSON `params` into `out`.	pkg/mcp/session.blood:485
+fn		jsonrpc.encode_notification_raw_into	312	fn encode_notification_raw_into(method: str, params_json: Option<str>, mut out: std.bytes.Bytes) fails { Error }	Appends a JSON-RPC 2.0 Notification with optional validated raw JSON `params` into `out`.	pkg/mcp/session.blood:493
 fn		jsonrpc.encode_notification_into	331	fn encode_notification_into(note: Notification, mut out: std.bytes.Bytes) fails { Error }	Appends an owned `Notification` as compact JSON into `out`.	
 fn		jsonrpc.encode_notification	336	fn encode_notification(note: Notification) -> str fails { Error }	Encodes an owned `Notification` as a compact JSON string with exact pre-sized capacity.	pkg/jsonrpc/jsonrpc_tests.blood:1222
 fn		jsonrpc.encode_result_into	491	fn encode_result_into<R: std.Json>(id: Id, result: R, mut out: std.bytes.Bytes)	Appends a successful JSON-RPC 2.0 Response carrying typed `result: R` directly into `out`.	pkg/jsonrpc/jsonrpc_tests.blood:688
 fn		jsonrpc.encode_result_null_into	499	fn encode_result_null_into(id: Id, mut out: std.bytes.Bytes)	Appends a successful JSON-RPC 2.0 Response carrying `result: null` into `out`.	
-fn		jsonrpc.encode_result_raw_into	506	fn encode_result_raw_into(id: Id, result_json: str, mut out: std.bytes.Bytes) fails { Error }	Appends a successful JSON-RPC 2.0 Response carrying validated raw JSON `result_json` into `out`.	pkg/mcp/session.blood:1486
-fn		jsonrpc.encode_error_into	514	fn encode_error_into(id: Id, err: RpcError, mut out: std.bytes.Bytes)	Appends an error JSON-RPC 2.0 Response into `out`.	pkg/mcp/session.blood:1489
+fn		jsonrpc.encode_result_raw_into	506	fn encode_result_raw_into(id: Id, result_json: str, mut out: std.bytes.Bytes) fails { Error }	Appends a successful JSON-RPC 2.0 Response carrying validated raw JSON `result_json` into `out`.	pkg/mcp/session.blood:1404
+fn		jsonrpc.encode_error_into	514	fn encode_error_into(id: Id, err: RpcError, mut out: std.bytes.Bytes)	Appends an error JSON-RPC 2.0 Response into `out`.	pkg/mcp/session.blood:1407
 fn		jsonrpc.encode_error_view_into	521	fn encode_error_view_into(id: IdView, err: RpcError, mut out: std.bytes.Bytes)	Appends an error JSON-RPC 2.0 Response using a borrowed `IdView` directly into `out`.	pkg/jsonrpc/server.blood:194
 fn		jsonrpc.encode_response_into	528	fn encode_response_into(resp: Response, mut out: std.bytes.Bytes) fails { Error }	Appends an owned `Response` as compact JSON into `out`.	
 fn		jsonrpc.encode_response	536	fn encode_response(resp: Response) -> str fails { Error }	Encodes an owned `Response` as a compact JSON string with exact pre-sized capacity.	
@@ -135,7 +135,7 @@ variant		jsonrpc.Id.Str	62	Id.Str { value: str }	One of the 3 values that `Id` c
 variant		jsonrpc.Id.Null	63	Id.Null	One of the 3 values that `Id` can be.	pkg/jsonrpc/client_batch_tests.blood:14
 fn		jsonrpc.Id.int	68	fn Id.int(value: i64) -> Id	Constructs an integer `Id`.	pkg/jsonrpc/client_batch_tests.blood:77
 fn		jsonrpc.Id.str	74	fn Id.str(move value: str) -> Id	Constructs a string `Id`.	pkg/jsonrpc/client_batch_tests.blood:208
-fn		jsonrpc.Id.null	80	fn Id.null() -> Id	Constructs a `null` `Id`.	pkg/mcp/session.blood:276
+fn		jsonrpc.Id.null	80	fn Id.null() -> Id	Constructs a `null` `Id`.	pkg/mcp/session.blood:284
 fn		jsonrpc.Id.is_null	86	fn Id.is_null(id: Id) -> bool	Reports whether `id` is `Id.Null`.	
 fn		jsonrpc.Id.as_i64	92	fn Id.as_i64(id: Id) -> Option<i64>	Returns the integer value when `id` is `Id.Int`, or `.None`.	
 fn		jsonrpc.Id.as_str_bytes	101	fn Id.as_str_bytes(id: Id) -> Option<[u8]> from { id }	Returns a borrowed byte view of the string value when `id` is `Id.Str`, or `.None`.	
@@ -154,11 +154,11 @@ fn		jsonrpc.RpcError.parse_error	188	fn RpcError.parse_error() -> RpcError	Stand
 fn		jsonrpc.RpcError.invalid_request	194	fn RpcError.invalid_request() -> RpcError	Standard `-32600` Invalid Request error.	pkg/jsonrpc/jsonrpc_tests.blood:171
 fn		jsonrpc.RpcError.invalid_request_msg	200	fn RpcError.invalid_request_msg(move message: str) -> RpcError	Standard `-32600` Invalid Request error with a custom message.	pkg/jsonrpc/server.blood:245
 fn		jsonrpc.RpcError.method_not_found	206	fn RpcError.method_not_found() -> RpcError	Standard `-32601` Method not found error.	pkg/jsonrpc/jsonrpc_tests.blood:92
-fn		jsonrpc.RpcError.method_not_found_name	211	fn RpcError.method_not_found_name(method: str) -> RpcError	Standard `-32601` Method not found error naming `method`.	pkg/mcp/session.blood:742
+fn		jsonrpc.RpcError.method_not_found_name	211	fn RpcError.method_not_found_name(method: str) -> RpcError	Standard `-32601` Method not found error naming `method`.	pkg/mcp/session.blood:750
 fn		jsonrpc.RpcError.invalid_params	217	fn RpcError.invalid_params(move message: str) -> RpcError	Standard `-32602` Invalid params error.	pkg/jsonrpc/jsonrpc_tests.blood:44
 fn		jsonrpc.RpcError.internal_error	223	fn RpcError.internal_error(move message: str) -> RpcError	Standard `-32603` Internal error.	pkg/jsonrpc/jsonrpc_tests.blood:75
 fn		jsonrpc.RpcError.decode_data	228	fn RpcError.decode_data<T: std.Json>(e: RpcError) -> Option<T> fails { std.json.Bad }	Decodes `e.data` as `T`, returning `.None` when `data` is absent.	
-enum		jsonrpc.ErrorKind	237	enum ErrorKind { ParseError, InvalidRequest, InvalidResponse, InvalidMessage, InvalidParams, InvalidData, PayloadTooLarge, BatchEmpty, BatchTooLarge, DuplicateId, UnknownId, PendingLimitExceeded, RemoteError }	Classification of protocol, codec, and client errors returned by `pkg/jsonrpc`.	pkg/mcp/session.blood:593
+enum		jsonrpc.ErrorKind	237	enum ErrorKind { ParseError, InvalidRequest, InvalidResponse, InvalidMessage, InvalidParams, InvalidData, PayloadTooLarge, BatchEmpty, BatchTooLarge, DuplicateId, UnknownId, PendingLimitExceeded, RemoteError }	Classification of protocol, codec, and client errors returned by `pkg/jsonrpc`.	pkg/mcp/session.blood:601
 variant		jsonrpc.ErrorKind.ParseError	238	ErrorKind.ParseError	One of the 13 values that `ErrorKind` can be.	
 variant		jsonrpc.ErrorKind.InvalidRequest	239	ErrorKind.InvalidRequest	One of the 13 values that `ErrorKind` can be.	
 variant		jsonrpc.ErrorKind.InvalidResponse	240	ErrorKind.InvalidResponse	One of the 13 values that `ErrorKind` can be.	

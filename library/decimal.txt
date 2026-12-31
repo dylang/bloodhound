@@ -1,52 +1,52 @@
 > pkg/decimal/arith.blood
 namespace		decimal	8	namespace decimal	Exact base-10 arithmetic, scale alignment, rounding, division, remainder, and money helpers for `decimal.Decimal`.	
-fn		decimal.Decimal.add_with	776	fn Decimal.add_with(a: Decimal, b: Decimal, rounding: Rounding) -> Decimal fails { std.Overflow }	Exact/checked addition with explicit rounding policy when scale reduction is needed.	
-fn		decimal.Decimal.sub_with	782	fn Decimal.sub_with(a: Decimal, b: Decimal, rounding: Rounding) -> Decimal fails { std.Overflow }	Exact/checked subtraction with explicit rounding policy when scale reduction is needed.	
-fn		decimal.Decimal.checked_add	788	fn Decimal.checked_add(a: Decimal, b: Decimal) -> Decimal fails { std.Overflow }	Checked addition (banker's rounding `HalfEven` if intermediate scale reduction is needed).	
-fn		decimal.Decimal.checked_sub	794	fn Decimal.checked_sub(a: Decimal, b: Decimal) -> Decimal fails { std.Overflow }	Checked subtraction (banker's rounding `HalfEven` if intermediate scale reduction is needed).	
-fn		decimal.Decimal.saturating_add	799	fn Decimal.saturating_add(a: Decimal, b: Decimal) -> Decimal	Saturating addition (clamps to `Decimal.MIN` / `Decimal.MAX` on overflow).	
-fn		decimal.Decimal.saturating_sub	806	fn Decimal.saturating_sub(a: Decimal, b: Decimal) -> Decimal	Saturating subtraction (clamps to `Decimal.MIN` / `Decimal.MAX` on overflow).	
-fn		decimal.Decimal.mul_with	826	fn Decimal.mul_with(a: Decimal, b: Decimal, rounding: Rounding) -> Decimal fails { std.Overflow }	Checked multiplication with explicit rounding policy when scale > 28 or mantissa > 96 bits.	
-fn		decimal.Decimal.checked_mul	845	fn Decimal.checked_mul(a: Decimal, b: Decimal) -> Decimal fails { std.Overflow }	Checked multiplication (banker's rounding `HalfEven` when scale reduction is needed).	
-fn		decimal.Decimal.saturating_mul	850	fn Decimal.saturating_mul(a: Decimal, b: Decimal) -> Decimal	Saturating multiplication (clamps to `Decimal.MIN` / `Decimal.MAX` on overflow).	
-fn		decimal.Decimal.mul_rounded	858	fn Decimal.mul_rounded(a: Decimal, b: Decimal, target_scale: u8, rounding: Rounding) -> Decimal fails { InvalidScale, std.Overflow }	Single-rounding multiplication directly to `target_scale` (`0..=28`), avoiding double-rounding.	
-fn		decimal.Decimal.div_with	1623	fn Decimal.div_with(a: Decimal, b: Decimal, rounding: Rounding) -> Decimal fails { std.DivByZero, std.Overflow }	Checked division with explicit rounding policy when the quotient has > 28 fractional digits or exceeds 96-bit mantissa precision.	
-fn		decimal.Decimal.checked_div	1643	fn Decimal.checked_div(a: Decimal, b: Decimal) -> Decimal fails { std.DivByZero, std.Overflow }	Checked division (banker's rounding `HalfEven` at maximum 96-bit / 28-dp precision).	
-fn		decimal.Decimal.div_exact	1650	fn Decimal.div_exact(a: Decimal, b: Decimal) -> Decimal fails { std.DivByZero, std.Overflow, Inexact }	Exact division that fails `Inexact` if the exact quotient does not terminate within 96 bits and `scale <= 28`.	
-fn		decimal.Decimal.div_rounded	1694	fn Decimal.div_rounded(a: Decimal, b: Decimal, target_scale: u8, rounding: Rounding) -> Decimal fails { InvalidScale, std.DivByZero, std.Overflow }	Single-rounding division directly to `target_scale` (`0..=28`), avoiding double-rounding.	
-fn		decimal.Decimal.checked_rem	1793	fn Decimal.checked_rem(a: Decimal, b: Decimal) -> Decimal fails { std.DivByZero }	Exact truncated remainder `a - trunc(a / b) * b` at scale `max(a.scale(), b.scale())`. Never overflows: mathematically guaranteed `|a % b| < min(|a| + eps, |b|) < 2^96 * 10^(-max_scale)`.	
-fn		decimal.Decimal.round_dp_with	1832	fn Decimal.round_dp_with(x: Decimal, dp: u8, rounding: Rounding) -> Decimal fails { std.Overflow }	Rounds `x` to at most `dp` fractional decimal places using `rounding`. If `x.scale() <= dp`, returns `x` unchanged.	
-fn		decimal.Decimal.round_dp	1883	fn Decimal.round_dp(x: Decimal, dp: u8) -> Decimal fails { std.Overflow }	Rounds `x` to `dp` decimal places with banker's rounding (`HalfEven`).	
-fn		decimal.Decimal.round	1889	fn Decimal.round(x: Decimal) -> Decimal fails { std.Overflow }	Rounds `x` to an integer (0 decimal places) with banker's rounding (`HalfEven`).	
-fn		decimal.Decimal.floor	1895	fn Decimal.floor(x: Decimal) -> Decimal fails { std.Overflow }	Largest integer `<= x` (scale 0).	
-fn		decimal.Decimal.ceil	1901	fn Decimal.ceil(x: Decimal) -> Decimal fails { std.Overflow }	Smallest integer `>= x` (scale 0).	
-fn		decimal.Decimal.rescale	1908	fn Decimal.rescale(x: Decimal, target_scale: u8, rounding: Rounding) -> Decimal fails { InvalidScale, std.Overflow }	Rescales `x` to have exact scale `target_scale` (`0..=28`). Pads trailing zeros when `target_scale > x.scale()`, or rounds with `rounding` when smaller.	
-fn		decimal.Decimal.rescale_exact	1927	fn Decimal.rescale_exact(x: Decimal, target_scale: u8) -> Decimal fails { InvalidScale, std.Overflow, Inexact }	Exact rescale: sets `x`'s scale to `target_scale` without rounding. Fails `Inexact` if reducing scale would discard any non-zero digit.	
-fn		decimal.Decimal.quantize	1947	fn Decimal.quantize(x: Decimal, template: Decimal, rounding: Rounding) -> Decimal fails { std.Overflow }	Rescales `x` to match `template.scale()` using `rounding` (e.g. `x.quantize(Decimal.parse("0.01")?, .HalfEven)`).	
-fn		decimal.Decimal.sum	1958	fn Decimal.sum(xs: [Decimal]) -> Decimal fails { std.Overflow }	Sums `xs` with a fast homogeneous-scale accumulator when all items share the same scale.	pkg/decimal/decimal_tests.blood:222
-fn		decimal.Decimal.allocate	2012	fn Decimal.allocate(amount: Decimal, weights: [u64], scale: u8) -> Vec<Decimal> fails { InvalidScale, std.Malformed, Inexact, std.Overflow }	Penny-exact largest-remainder allocation (Hamilton method): splits `amount` across `weights` at `scale` decimal places so every share has scale `scale` and `Decimal.sum(shares) == amount` (after rescaling `amount` to `scale` via `rescale_exact`).	pkg/decimal/decimal_tests.blood:227
+fn		decimal.Decimal.add_with	763	fn Decimal.add_with(a: Decimal, b: Decimal, rounding: Rounding) -> Decimal fails { std.Overflow }	Exact/checked addition with explicit rounding policy when scale reduction is needed.	
+fn		decimal.Decimal.sub_with	769	fn Decimal.sub_with(a: Decimal, b: Decimal, rounding: Rounding) -> Decimal fails { std.Overflow }	Exact/checked subtraction with explicit rounding policy when scale reduction is needed.	
+fn		decimal.Decimal.checked_add	775	fn Decimal.checked_add(a: Decimal, b: Decimal) -> Decimal fails { std.Overflow }	Checked addition (banker's rounding `HalfEven` if intermediate scale reduction is needed).	
+fn		decimal.Decimal.checked_sub	781	fn Decimal.checked_sub(a: Decimal, b: Decimal) -> Decimal fails { std.Overflow }	Checked subtraction (banker's rounding `HalfEven` if intermediate scale reduction is needed).	
+fn		decimal.Decimal.saturating_add	786	fn Decimal.saturating_add(a: Decimal, b: Decimal) -> Decimal	Saturating addition (clamps to `Decimal.MIN` / `Decimal.MAX` on overflow).	
+fn		decimal.Decimal.saturating_sub	793	fn Decimal.saturating_sub(a: Decimal, b: Decimal) -> Decimal	Saturating subtraction (clamps to `Decimal.MIN` / `Decimal.MAX` on overflow).	
+fn		decimal.Decimal.mul_with	813	fn Decimal.mul_with(a: Decimal, b: Decimal, rounding: Rounding) -> Decimal fails { std.Overflow }	Checked multiplication with explicit rounding policy when scale > 28 or mantissa > 96 bits.	
+fn		decimal.Decimal.checked_mul	832	fn Decimal.checked_mul(a: Decimal, b: Decimal) -> Decimal fails { std.Overflow }	Checked multiplication (banker's rounding `HalfEven` when scale reduction is needed).	
+fn		decimal.Decimal.saturating_mul	837	fn Decimal.saturating_mul(a: Decimal, b: Decimal) -> Decimal	Saturating multiplication (clamps to `Decimal.MIN` / `Decimal.MAX` on overflow).	
+fn		decimal.Decimal.mul_rounded	845	fn Decimal.mul_rounded(a: Decimal, b: Decimal, target_scale: u8, rounding: Rounding) -> Decimal fails { InvalidScale, std.Overflow }	Single-rounding multiplication directly to `target_scale` (`0..=28`), avoiding double-rounding.	
+fn		decimal.Decimal.div_with	1471	fn Decimal.div_with(a: Decimal, b: Decimal, rounding: Rounding) -> Decimal fails { std.DivByZero, std.Overflow }	Checked division with explicit rounding policy when the quotient has > 28 fractional digits or exceeds 96-bit mantissa precision.	
+fn		decimal.Decimal.checked_div	1491	fn Decimal.checked_div(a: Decimal, b: Decimal) -> Decimal fails { std.DivByZero, std.Overflow }	Checked division (banker's rounding `HalfEven` at maximum 96-bit / 28-dp precision).	
+fn		decimal.Decimal.div_exact	1498	fn Decimal.div_exact(a: Decimal, b: Decimal) -> Decimal fails { std.DivByZero, std.Overflow, Inexact }	Exact division that fails `Inexact` if the exact quotient does not terminate within 96 bits and `scale <= 28`.	
+fn		decimal.Decimal.div_rounded	1523	fn Decimal.div_rounded(a: Decimal, b: Decimal, target_scale: u8, rounding: Rounding) -> Decimal fails { InvalidScale, std.DivByZero, std.Overflow }	Single-rounding division directly to `target_scale` (`0..=28`), avoiding double-rounding.	
+fn		decimal.Decimal.checked_rem	1591	fn Decimal.checked_rem(a: Decimal, b: Decimal) -> Decimal fails { std.DivByZero }	Exact truncated remainder `a - trunc(a / b) * b` at scale `max(a.scale(), b.scale())`. Never overflows: mathematically guaranteed `|a % b| < min(|a| + eps, |b|) < 2^96 * 10^(-max_scale)`.	
+fn		decimal.Decimal.round_dp_with	1630	fn Decimal.round_dp_with(x: Decimal, dp: u8, rounding: Rounding) -> Decimal fails { std.Overflow }	Rounds `x` to at most `dp` fractional decimal places using `rounding`. If `x.scale() <= dp`, returns `x` unchanged.	
+fn		decimal.Decimal.round_dp	1644	fn Decimal.round_dp(x: Decimal, dp: u8) -> Decimal fails { std.Overflow }	Rounds `x` to `dp` decimal places with banker's rounding (`HalfEven`).	
+fn		decimal.Decimal.round	1650	fn Decimal.round(x: Decimal) -> Decimal fails { std.Overflow }	Rounds `x` to an integer (0 decimal places) with banker's rounding (`HalfEven`).	
+fn		decimal.Decimal.floor	1656	fn Decimal.floor(x: Decimal) -> Decimal fails { std.Overflow }	Largest integer `<= x` (scale 0).	
+fn		decimal.Decimal.ceil	1662	fn Decimal.ceil(x: Decimal) -> Decimal fails { std.Overflow }	Smallest integer `>= x` (scale 0).	
+fn		decimal.Decimal.rescale	1669	fn Decimal.rescale(x: Decimal, target_scale: u8, rounding: Rounding) -> Decimal fails { InvalidScale, std.Overflow }	Rescales `x` to have exact scale `target_scale` (`0..=28`). Pads trailing zeros when `target_scale > x.scale()`, or rounds with `rounding` when smaller.	
+fn		decimal.Decimal.rescale_exact	1686	fn Decimal.rescale_exact(x: Decimal, target_scale: u8) -> Decimal fails { InvalidScale, std.Overflow, Inexact }	Exact rescale: sets `x`'s scale to `target_scale` without rounding. Fails `Inexact` if reducing scale would discard any non-zero digit.	
+fn		decimal.Decimal.quantize	1699	fn Decimal.quantize(x: Decimal, template: Decimal, rounding: Rounding) -> Decimal fails { std.Overflow }	Rescales `x` to match `template.scale()` using `rounding` (e.g. `x.quantize(Decimal.parse("0.01")?, .HalfEven)`).	
+fn		decimal.Decimal.sum	1710	fn Decimal.sum(xs: [Decimal]) -> Decimal fails { std.Overflow }	Sums `xs` with a fast homogeneous-scale accumulator when all items share the same scale.	pkg/decimal/decimal_tests.blood:222
+fn		decimal.Decimal.allocate	1788	fn Decimal.allocate(amount: Decimal, weights: [u64], scale: u8) -> Vec<Decimal> fails { InvalidScale, std.Malformed, Inexact, std.Overflow }	Penny-exact largest-remainder allocation (Hamilton method): splits `amount` across `weights` at `scale` decimal places so every share has scale `scale` and `Decimal.sum(shares) == amount` (after rescaling `amount` to `scale` via `rescale_exact`).	pkg/decimal/decimal_tests.blood:227
 > pkg/decimal/codec.blood
 namespace		decimal	3	namespace decimal	Zero-allocation text, scientific, 16-byte binary wire (LE & BE), and RFC 8259 JSON codecs for `decimal.Decimal`.	
 fn		decimal.Decimal.format_into	86	fn Decimal.format_into(x: Decimal, mut out: [u8]) -> u64 fails { std.Overflow }	Formats `x` in canonical decimal notation into `out` (at most `Decimal.MAX_STR_LEN` = 31 bytes), preserving `x.scale()`. Returns the number of bytes written. Fails `std.Overflow` if `out` is too small without partially modifying `out`.	
 fn		decimal.Decimal.format_fixed_into	145	fn Decimal.format_fixed_into(x: Decimal, dp: u8, rounding: Rounding, mut out: [u8]) -> u64 fails { InvalidScale, std.Overflow }	Formats `x` rounded or zero-padded to exact `dp` fractional digits (`0..=28`) into `out` (at most 59 bytes, e.g. `Decimal.MIN` at `dp == 28`).	
 fn		decimal.Decimal.format_scientific_into	170	fn Decimal.format_scientific_into(x: Decimal, mut out: [u8]) -> u64 fails { std.Overflow }	Formats `x` in normalized scientific notation (`"1.2345e2"`, `"-5e-3"`, `"0e0"`) into `out`.	
-fn		decimal.Decimal.to_str	215	fn Decimal.to_str(x: Decimal) -> str	Formats `x` as an owned `str` (inline SSO with zero heap allocation for lengths `<= 23`).	
-fn		decimal.Decimal.parse_bytes_with	551	fn Decimal.parse_bytes_with(src: [u8], rounding: Rounding) -> Decimal fails { std.Malformed, std.Overflow }	Parses ASCII bytes as a decimal (plain or scientific notation), rounding excess fractional digits beyond 96-bit / 28-dp precision using `rounding`.	
-fn		decimal.Decimal.parse_bytes	566	fn Decimal.parse_bytes(src: [u8]) -> Decimal fails { std.Malformed, std.Overflow }	Parses ASCII bytes as a decimal (plain or scientific notation) using banker's rounding (`HalfEven`) on excess fractional digits.	pkg/decimal/decimal_tests.blood:54
-fn		decimal.Decimal.parse	572	fn Decimal.parse(s: str) -> Decimal fails { std.Malformed, std.Overflow }	Parses a `str` as a decimal (plain or scientific notation) using `HalfEven` for excess precision.	pkg/decimal/decimal_tests.blood:27
-fn		decimal.Decimal.parse_with	578	fn Decimal.parse_with(s: str, rounding: Rounding) -> Decimal fails { std.Malformed, std.Overflow }	Parses a `str` with explicit rounding mode for excess fractional digits.	pkg/decimal/decimal_tests.blood:261
-fn		decimal.Decimal.parse_bytes_exact	585	fn Decimal.parse_bytes_exact(src: [u8]) -> Decimal fails { std.Malformed, std.Overflow, Inexact }	Parses ASCII bytes strictly without rounding: fails `Inexact` if any non-zero fractional digit would be lost past 96 bits or scale 28.	
-fn		decimal.Decimal.parse_exact	594	fn Decimal.parse_exact(s: str) -> Decimal fails { std.Malformed, std.Overflow, Inexact }	Parses a `str` strictly without rounding: fails `Inexact` on any precision loss.	pkg/decimal/decimal_tests.blood:258
-fn		decimal.Decimal.to_le_bytes	606	fn Decimal.to_le_bytes(x: Decimal) -> [u8; 16]	Encodes `x` into a 16-byte little-endian binary representation matching `rust_decimal::Decimal::serialize()`: `[flags_le(4), lo_le(8), hi_le(4)]` where `flags = (neg << 31) | (scale << 16)`. Note: .NET `Decimal.GetBits` orders `[lo, mid, hi, flags]`; reorder words when interchanging with .NET.	
-fn		decimal.Decimal.from_le_bytes	620	fn Decimal.from_le_bytes(bytes: [u8; 16]) -> Decimal fails { std.Malformed }	Decodes a 16-byte little-endian binary `Decimal`. Strictly validates reserved flag bits (`bits 0..15` and `24..30` must be 0) and `scale <= 28`, failing `std.Malformed` on invalid bytes. Canonicalizes `-0` to non-negative zero.	pkg/decimal/decimal_tests.blood:46
-fn		decimal.Decimal.to_be_bytes	634	fn Decimal.to_be_bytes(x: Decimal) -> [u8; 16]	Encodes `x` into a 16-byte big-endian binary representation: `[flags_be(4), hi_be(4), lo_be(8)]` where `flags = (neg << 31) | (scale << 16)`.	
-fn		decimal.Decimal.from_be_bytes	646	fn Decimal.from_be_bytes(bytes: [u8; 16]) -> Decimal fails { std.Malformed }	Decodes a 16-byte big-endian binary `Decimal` with strict flag and scale validation.	pkg/decimal/decimal_tests.blood:48
-fn		decimal.Decimal.from_le_slice_exact	659	fn Decimal.from_le_slice_exact(bytes: [u8]) -> Decimal fails { std.Malformed }	Decodes an exact 16-byte little-endian slice. Fails `std.Malformed` if length != 16 or invalid.	pkg/decimal/decimal_tests.blood:282
-fn		decimal.Decimal.from_be_slice_exact	673	fn Decimal.from_be_slice_exact(bytes: [u8]) -> Decimal fails { std.Malformed }	Decodes an exact 16-byte big-endian slice. Fails `std.Malformed` if length != 16 or invalid.	pkg/decimal/decimal_tests.blood:286
-fn		decimal.Decimal.write_le_into	687	fn Decimal.write_le_into(x: Decimal, mut out: [u8]) -> u64 fails { std.Overflow }	Writes 16 little-endian bytes into `out[0..16]`, returning `16`. Fails `std.Overflow` if too small.	
-fn		decimal.Decimal.write_be_into	699	fn Decimal.write_be_into(x: Decimal, mut out: [u8]) -> u64 fails { std.Overflow }	Writes 16 big-endian bytes into `out[0..16]`, returning `16`. Fails `std.Overflow` if too small.	
-fn		decimal.Decimal.to_json_number	727	fn Decimal.to_json_number(x: Decimal, mut out: [u8], mut at: u64)	Writes `x` as an unquoted RFC 8259 JSON number (`123.45`) into `out` at `at` following the `std.Json.to_json` sizing contract (always advances `at`, saturating at `u64.MAX`).	
-fn		decimal.Decimal.encode_json_number	736	fn Decimal.encode_json_number(x: Decimal) -> str	Encodes `x` as an unquoted RFC 8259 JSON number string (`"123.45"` -> `123.45`).	
+fn		decimal.Decimal.to_str	211	fn Decimal.to_str(x: Decimal) -> str	Formats `x` as an owned `str` (inline SSO with zero heap allocation for lengths `<= 23`).	
+fn		decimal.Decimal.parse_bytes_with	459	fn Decimal.parse_bytes_with(src: [u8], rounding: Rounding) -> Decimal fails { std.Malformed, std.Overflow }	Parses ASCII bytes as a decimal (plain or scientific notation), rounding excess fractional digits beyond 96-bit / 28-dp precision using `rounding`.	
+fn		decimal.Decimal.parse_bytes	474	fn Decimal.parse_bytes(src: [u8]) -> Decimal fails { std.Malformed, std.Overflow }	Parses ASCII bytes as a decimal (plain or scientific notation) using banker's rounding (`HalfEven`) on excess fractional digits.	pkg/decimal/decimal_tests.blood:54
+fn		decimal.Decimal.parse	480	fn Decimal.parse(s: str) -> Decimal fails { std.Malformed, std.Overflow }	Parses a `str` as a decimal (plain or scientific notation) using `HalfEven` for excess precision.	pkg/decimal/decimal_tests.blood:27
+fn		decimal.Decimal.parse_with	486	fn Decimal.parse_with(s: str, rounding: Rounding) -> Decimal fails { std.Malformed, std.Overflow }	Parses a `str` with explicit rounding mode for excess fractional digits.	pkg/decimal/decimal_tests.blood:261
+fn		decimal.Decimal.parse_bytes_exact	493	fn Decimal.parse_bytes_exact(src: [u8]) -> Decimal fails { std.Malformed, std.Overflow, Inexact }	Parses ASCII bytes strictly without rounding: fails `Inexact` if any non-zero fractional digit would be lost past 96 bits or scale 28.	pkg/otel/trace_json.blood:486
+fn		decimal.Decimal.parse_exact	502	fn Decimal.parse_exact(s: str) -> Decimal fails { std.Malformed, std.Overflow, Inexact }	Parses a `str` strictly without rounding: fails `Inexact` on any precision loss.	pkg/decimal/decimal_tests.blood:258
+fn		decimal.Decimal.to_le_bytes	513	fn Decimal.to_le_bytes(x: Decimal) -> [u8; 16]	Encodes `x` into a 16-byte little-endian binary representation matching `rust_decimal::Decimal::serialize()`: `[flags_le(4), lo_le(8), hi_le(4)]` where `flags = (neg << 31) | (scale << 16)`. Note: .NET `Decimal.GetBits` orders `[lo, mid, hi, flags]`; reorder words when interchanging with .NET.	
+fn		decimal.Decimal.from_le_bytes	523	fn Decimal.from_le_bytes(bytes: [u8; 16]) -> Decimal fails { std.Malformed }	Decodes a 16-byte little-endian binary `Decimal`. Strictly validates reserved flag bits (`bits 0..15` and `24..30` must be 0) and `scale <= 28`, failing `std.Malformed` on invalid bytes. Canonicalizes `-0` to non-negative zero.	pkg/decimal/decimal_tests.blood:46
+fn		decimal.Decimal.to_be_bytes	530	fn Decimal.to_be_bytes(x: Decimal) -> [u8; 16]	Encodes `x` into a 16-byte big-endian binary representation: `[flags_be(4), hi_be(4), lo_be(8)]` where `flags = (neg << 31) | (scale << 16)`.	
+fn		decimal.Decimal.from_be_bytes	538	fn Decimal.from_be_bytes(bytes: [u8; 16]) -> Decimal fails { std.Malformed }	Decodes a 16-byte big-endian binary `Decimal` with strict flag and scale validation.	pkg/decimal/decimal_tests.blood:48
+fn		decimal.Decimal.from_le_slice_exact	552	fn Decimal.from_le_slice_exact(bytes: [u8]) -> Decimal fails { std.Malformed }	Decodes an exact 16-byte little-endian slice. Fails `std.Malformed` if length != 16 or invalid.	pkg/decimal/decimal_tests.blood:282
+fn		decimal.Decimal.from_be_slice_exact	560	fn Decimal.from_be_slice_exact(bytes: [u8]) -> Decimal fails { std.Malformed }	Decodes an exact 16-byte big-endian slice. Fails `std.Malformed` if length != 16 or invalid.	pkg/decimal/decimal_tests.blood:286
+fn		decimal.Decimal.write_le_into	569	fn Decimal.write_le_into(x: Decimal, mut out: [u8]) -> u64 fails { std.Overflow }	Writes 16 little-endian bytes into `out[0..16]`, returning `16`. Fails `std.Overflow` if too small.	
+fn		decimal.Decimal.write_be_into	581	fn Decimal.write_be_into(x: Decimal, mut out: [u8]) -> u64 fails { std.Overflow }	Writes 16 big-endian bytes into `out[0..16]`, returning `16`. Fails `std.Overflow` if too small.	
+fn		decimal.Decimal.to_json_number	600	fn Decimal.to_json_number(x: Decimal, mut out: [u8], mut at: u64)	Writes `x` as an unquoted RFC 8259 JSON number (`123.45`) into `out` at `at` following the `std.Json.to_json` sizing contract (always advances `at`, saturating at `u64.MAX`).	
+fn		decimal.Decimal.encode_json_number	609	fn Decimal.encode_json_number(x: Decimal) -> str	Encodes `x` as an unquoted RFC 8259 JSON number string (`"123.45"` -> `123.45`).	
 > pkg/decimal/decimal.blood
 namespace		decimal	8	namespace decimal	Exact base-10 fixed-precision decimal (`Decimal`), representing `(-1)^neg * mantissa * 10^(-scale)` where `0 <= mantissa < 2^96` (up to 28–29 significant decimal digits) and `0 <= scale <= 28`.	
 const		decimal.Decimal.MAX_SCALE	15	const Decimal.MAX_SCALE: u8 = 28u8	Maximum supported decimal scale (`10^-28`).	pkg/decimal/decimal_tests.blood:60
@@ -54,7 +54,7 @@ const		decimal.Decimal.MAX_STR_LEN	17	const Decimal.MAX_STR_LEN: u64 = 31u64	Max
 const		decimal.Decimal.BYTES	19	const Decimal.BYTES: u64 = 16u64	Fixed binary wire byte length (`16` bytes, LE and BE codecs).	pkg/decimal/decimal_tests.blood:62
 struct		decimal.Inexact	24	struct Inexact {}	Raised when an exact-mode operation (`rescale_exact`, `div_exact`, `parse_exact`) would discard a non-zero fractional digit.	pkg/decimal/decimal_tests.blood:181
 struct		decimal.InvalidScale	28	struct InvalidScale { scale: u32 }	Raised when a caller supplies a scale greater than `Decimal.MAX_SCALE` (`28`).	pkg/decimal/decimal_tests.blood:35
-enum		decimal.Rounding	35	enum Rounding { HalfEven, HalfAwayFromZero, HalfTowardZero, TowardZero, AwayFromZero, Ceiling, Floor }	Explicit rounding policy for decimal scale reduction, division, and parsing.	pkg/decimal/diff_tests.blood:35
+enum		decimal.Rounding	35	enum Rounding { HalfEven, HalfAwayFromZero, HalfTowardZero, TowardZero, AwayFromZero, Ceiling, Floor }	Explicit rounding policy for decimal scale reduction, division, and parsing.	pkg/decimal/diff_tests.blood:32
 variant		decimal.Rounding.HalfEven	37	Rounding.HalfEven	Round to nearest; exact midpoints round to an even last digit (banker's rounding). One of the 7 values that `Rounding` can be.	
 variant		decimal.Rounding.HalfAwayFromZero	39	Rounding.HalfAwayFromZero	Round to nearest; exact midpoints round away from zero (`2.5 -> 3`, `-2.5 -> -3`). One of the 7 values that `Rounding` can be.	
 variant		decimal.Rounding.HalfTowardZero	41	Rounding.HalfTowardZero	Round to nearest; exact midpoints round toward zero (`2.5 -> 2`, `-2.5 -> -2`). One of the 7 values that `Rounding` can be.	
@@ -66,46 +66,46 @@ struct		decimal.Decimal	60	struct Decimal { .. }	A 16-byte exact base-10 decimal
 const		decimal.Decimal.ZERO	66	const Decimal.ZERO: Decimal = Decimal { lo: 0u64, hi: 0u32, flags: 0u32 }		pkg/decimal/decimal_tests.blood:28
 const		decimal.Decimal.ONE	67	const Decimal.ONE: Decimal = Decimal { lo: 1u64, hi: 0u32, flags: 0u32 }		pkg/decimal/decimal_tests.blood:68
 const		decimal.Decimal.TWO	68	const Decimal.TWO: Decimal = Decimal { lo: 2u64, hi: 0u32, flags: 0u32 }		pkg/decimal/decimal_tests.blood:196
-const		decimal.Decimal.TEN	69	const Decimal.TEN: Decimal = Decimal { lo: 10u64, hi: 0u32, flags: 0u32 }		pkg/decimal/diff_tests.blood:263
+const		decimal.Decimal.TEN	69	const Decimal.TEN: Decimal = Decimal { lo: 10u64, hi: 0u32, flags: 0u32 }		pkg/decimal/diff_tests.blood:260
 const		decimal.Decimal.ONE_HUNDRED	70	const Decimal.ONE_HUNDRED: Decimal = Decimal { lo: 100u64, hi: 0u32, flags: 0u32 }		
 const		decimal.Decimal.ONE_THOUSAND	71	const Decimal.ONE_THOUSAND: Decimal = Decimal { lo: 1_000u64, hi: 0u32, flags: 0u32 }		pkg/decimal/decimal_tests.blood:526
 const		decimal.Decimal.NEG_ONE	72	const Decimal.NEG_ONE: Decimal = Decimal { lo: 1u64, hi: 0u32, flags: 0x8000_0000u32 }		pkg/decimal/decimal_tests.blood:69
 const		decimal.Decimal.MAX	74	const Decimal.MAX: Decimal = Decimal { lo: std.u64.MAX, hi: std.u32.MAX, flags: 0u32 }	Maximum representable decimal: `+79_228_162_514_264_337_593_543_950_335` (`2^96 - 1`).	pkg/decimal/decimal_tests.blood:70
 const		decimal.Decimal.MIN	76	const Decimal.MIN: Decimal = Decimal { lo: std.u64.MAX, hi: std.u32.MAX, flags: 0x8000_0000u32 }	Minimum representable decimal: `-79_228_162_514_264_337_593_543_950_335` (`-(2^96 - 1)`).	pkg/decimal/decimal_tests.blood:71
-fn		decimal.Decimal.zero	97	fn Decimal.zero() -> Decimal		
-fn		decimal.Decimal.one	100	fn Decimal.one() -> Decimal		
-fn		decimal.Decimal.from_i64	105	fn Decimal.from_i64(v: i64) -> Decimal	Constructs a scale-0 `Decimal` from a signed 64-bit integer.	pkg/decimal/decimal_tests.blood:83
-fn		decimal.Decimal.from_u64	116	fn Decimal.from_u64(v: u64) -> Decimal	Constructs a scale-0 `Decimal` from an unsigned 64-bit integer.	pkg/decimal/decimal_tests.blood:87
-fn		decimal.Decimal.from_i64_scale	123	fn Decimal.from_i64_scale(mantissa: i64, scale: u8) -> Decimal fails { InvalidScale }	Constructs `mantissa * 10^(-scale)`. Fails `InvalidScale` if `scale > 28`.	pkg/decimal/decimal_tests.blood:88
-fn		decimal.Decimal.from_u64_scale	136	fn Decimal.from_u64_scale(mantissa: u64, scale: u8) -> Decimal fails { InvalidScale }	Constructs `mantissa * 10^(-scale)` from an unsigned 64-bit mantissa.	pkg/decimal/decimal_tests.blood:89
-fn		decimal.Decimal.from_parts	145	fn Decimal.from_parts(lo: u64, hi: u32, negative: bool, scale: u8) -> Decimal fails { InvalidScale }	Constructs `(-1)^negative * (hi * 2^64 + lo) * 10^(-scale)`. Canonicalizes zero to non-negative while keeping `scale`.	pkg/decimal/decimal_tests.blood:320
-fn		decimal.Decimal.from_parts_u32	155	fn Decimal.from_parts_u32(lo: u32, mid: u32, hi: u32, negative: bool, scale: u8) -> Decimal fails { InvalidScale }	Constructs `(-1)^negative * (hi * 2^64 + mid * 2^32 + lo) * 10^(-scale)` from three `u32` words (matching .NET / `rust_decimal` part ordering).	pkg/decimal/decimal_tests.blood:90
-fn		decimal.Decimal.from_u128_scale	165	fn Decimal.from_u128_scale(mantissa_lo: u64, mantissa_hi: u64, negative: bool, scale: u8) -> Decimal fails { InvalidScale, std.Overflow }	Constructs from a 128-bit unsigned mantissa `(hi * 2^64 + lo)`, sign, and `scale`. Fails `InvalidScale` if `scale > 28` and `std.Overflow` if `mantissa_hi > u32.MAX`.	pkg/decimal/decimal_tests.blood:94
-fn		decimal.Decimal.from_f64	176	fn Decimal.from_f64(v: f64) -> Decimal fails { std.Malformed, std.Overflow }	Converts a finite `f64` via its shortest exact decimal representation (matching `std.json.put_f64`), rounding excess fractional digits via `Decimal.parse_bytes` (`Rounding.HalfEven`, so finite values with magnitude `<= 5e-29` round to zero (`.is_zero()`) instead of failing `std.Overflow`).	pkg/decimal/decimal_tests.blood:50
-fn		decimal.Decimal.scale	190	fn Decimal.scale(x: Decimal) -> u8	Number of fractional decimal digits (`0..=28`).	
-fn		decimal.Decimal.mantissa_lo	196	fn Decimal.mantissa_lo(x: Decimal) -> u64	Low 64 bits of the unsigned 96-bit mantissa.	
-fn		decimal.Decimal.mantissa_hi	200	fn Decimal.mantissa_hi(x: Decimal) -> u32	High 32 bits (bits `64..96`) of the unsigned 96-bit mantissa.	
-fn		decimal.Decimal.to_parts	204	fn Decimal.to_parts(x: Decimal) -> (u64, u32, bool, u8)	Unpacks `(mantissa_lo, mantissa_hi, is_negative, scale)`.	
-fn		decimal.Decimal.is_zero	210	fn Decimal.is_zero(x: Decimal) -> bool	True iff `x == 0` (at any scale).	
-fn		decimal.Decimal.is_negative	216	fn Decimal.is_negative(x: Decimal) -> bool	True iff `x < 0` (strictly negative; zero is never negative).	
-fn		decimal.Decimal.is_positive	222	fn Decimal.is_positive(x: Decimal) -> bool	True iff `x > 0` (strictly positive).	
-fn		decimal.Decimal.signum	228	fn Decimal.signum(x: Decimal) -> i8	Returns `-1i8` for negative, `0i8` for zero, and `1i8` for positive.	
-fn		decimal.Decimal.is_integer	234	fn Decimal.is_integer(x: Decimal) -> bool	True iff `x` has no non-zero fractional digits.	
-fn		decimal.Decimal.exact_eq	244	fn Decimal.exact_eq(a: Decimal, b: Decimal) -> bool	Bit-exact equality: true iff `a` and `b` have identical mantissa, sign, and scale (`1.20` and `1.2` are numerically `==`, but `exact_eq` returns `false`).	
-fn		decimal.Decimal.neg	250	fn Decimal.neg(x: Decimal) -> Decimal	Negates `x` while preserving scale (`neg(0.00) == 0.00`, never overflows).	
-fn		decimal.Decimal.abs	257	fn Decimal.abs(x: Decimal) -> Decimal	Absolute value of `x`, preserving scale (never overflows).	
-fn		decimal.Decimal.to_i64_trunc	263	fn Decimal.to_i64_trunc(x: Decimal) -> i64 fails { std.Overflow }	Truncates `x` toward zero to an integer `i64`. Fails `std.Overflow` if outside `i64` range.	
-fn		decimal.Decimal.to_u64_trunc	283	fn Decimal.to_u64_trunc(x: Decimal) -> u64 fails { std.Overflow }	Truncates `x` toward zero to an unsigned `u64`. Fails `std.Overflow` if `< 0` (after truncation) or `> u64.MAX`.	
-fn		decimal.Decimal.to_f64	350	fn Decimal.to_f64(x: Decimal) -> f64	Converts `x` to the correctly rounded (0.5-ULP exact IEEE-754 ties-to-even) `f64` with zero heap allocation.	
-fn		decimal.Decimal.normalize	394	fn Decimal.normalize(x: Decimal) -> Decimal	Strips all trailing fractional zeros (`1.2500 -> 1.25`, `0.00 -> 0`).	
-fn		decimal.Decimal.trunc_dp	423	fn Decimal.trunc_dp(x: Decimal, dp: u8) -> Decimal	Truncates fractional digits beyond `dp` toward zero (scale becomes `min(x.scale(), dp)`).	
-fn		decimal.Decimal.trunc	434	fn Decimal.trunc(x: Decimal) -> Decimal	Truncates `x` toward zero to an integer (scale 0).	
-fn		decimal.Decimal.fract	440	fn Decimal.fract(x: Decimal) -> Decimal	Fractional part of `x` (`x - x.trunc()`), keeping sign and scale (canonical zero if integer).	
-fn		decimal.Decimal.cmp	497	fn Decimal.cmp(a: Decimal, b: Decimal) -> Ordering	Compares `a` and `b` by numerical value (`1.20 == 1.2`, `0.00 == 0`).	
-fn		decimal.Decimal.lt	576	fn Decimal.lt(a: Decimal, b: Decimal) -> bool		
-fn		decimal.Decimal.le	579	fn Decimal.le(a: Decimal, b: Decimal) -> bool		
-fn		decimal.Decimal.gt	582	fn Decimal.gt(a: Decimal, b: Decimal) -> bool		
-fn		decimal.Decimal.ge	585	fn Decimal.ge(a: Decimal, b: Decimal) -> bool		
-fn		decimal.Decimal.min	588	fn Decimal.min(a: Decimal, b: Decimal) -> Decimal		
-fn		decimal.Decimal.max	591	fn Decimal.max(a: Decimal, b: Decimal) -> Decimal		
-fn		decimal.Decimal.clamp	594	fn Decimal.clamp(x: Decimal, lo: Decimal, hi: Decimal) -> Decimal requires lo.le(hi)		
+fn		decimal.Decimal.zero	91	fn Decimal.zero() -> Decimal		
+fn		decimal.Decimal.one	94	fn Decimal.one() -> Decimal		
+fn		decimal.Decimal.from_i64	98	fn Decimal.from_i64(v: i64) -> Decimal	Constructs a scale-0 `Decimal` from a signed 64-bit integer.	pkg/decimal/decimal_tests.blood:83
+fn		decimal.Decimal.from_u64	105	fn Decimal.from_u64(v: u64) -> Decimal	Constructs a scale-0 `Decimal` from an unsigned 64-bit integer.	pkg/decimal/decimal_tests.blood:87
+fn		decimal.Decimal.from_i64_scale	111	fn Decimal.from_i64_scale(mantissa: i64, scale: u8) -> Decimal fails { InvalidScale }	Constructs `mantissa * 10^(-scale)`. Fails `InvalidScale` if `scale > 28`.	pkg/decimal/decimal_tests.blood:88
+fn		decimal.Decimal.from_u64_scale	120	fn Decimal.from_u64_scale(mantissa: u64, scale: u8) -> Decimal fails { InvalidScale }	Constructs `mantissa * 10^(-scale)` from an unsigned 64-bit mantissa.	pkg/decimal/decimal_tests.blood:89
+fn		decimal.Decimal.from_parts	129	fn Decimal.from_parts(lo: u64, hi: u32, negative: bool, scale: u8) -> Decimal fails { InvalidScale }	Constructs `(-1)^negative * (hi * 2^64 + lo) * 10^(-scale)`. Canonicalizes zero to non-negative while keeping `scale`.	pkg/decimal/decimal_tests.blood:320
+fn		decimal.Decimal.from_parts_u32	139	fn Decimal.from_parts_u32(lo: u32, mid: u32, hi: u32, negative: bool, scale: u8) -> Decimal fails { InvalidScale }	Constructs `(-1)^negative * (hi * 2^64 + mid * 2^32 + lo) * 10^(-scale)` from three `u32` words (matching .NET / `rust_decimal` part ordering).	pkg/decimal/decimal_tests.blood:90
+fn		decimal.Decimal.from_u128_scale	146	fn Decimal.from_u128_scale(mantissa_lo: u64, mantissa_hi: u64, negative: bool, scale: u8) -> Decimal fails { InvalidScale, std.Overflow }	Constructs from a 128-bit unsigned mantissa `(hi * 2^64 + lo)`, sign, and `scale`. Fails `InvalidScale` if `scale > 28` and `std.Overflow` if `mantissa_hi > u32.MAX`.	pkg/decimal/decimal_tests.blood:94
+fn		decimal.Decimal.from_f64	157	fn Decimal.from_f64(v: f64) -> Decimal fails { std.Malformed, std.Overflow }	Converts a finite `f64` via its shortest exact decimal representation (matching `std.json.put_f64`), rounding excess fractional digits via `Decimal.parse_bytes` (`Rounding.HalfEven`, so finite values with magnitude `<= 5e-29` round to zero (`.is_zero()`) instead of failing `std.Overflow`).	pkg/decimal/decimal_tests.blood:50
+fn		decimal.Decimal.scale	171	fn Decimal.scale(x: Decimal) -> u8	Number of fractional decimal digits (`0..=28`).	
+fn		decimal.Decimal.mantissa_lo	177	fn Decimal.mantissa_lo(x: Decimal) -> u64	Low 64 bits of the unsigned 96-bit mantissa.	
+fn		decimal.Decimal.mantissa_hi	181	fn Decimal.mantissa_hi(x: Decimal) -> u32	High 32 bits (bits `64..96`) of the unsigned 96-bit mantissa.	
+fn		decimal.Decimal.to_parts	185	fn Decimal.to_parts(x: Decimal) -> (u64, u32, bool, u8)	Unpacks `(mantissa_lo, mantissa_hi, is_negative, scale)`.	
+fn		decimal.Decimal.is_zero	191	fn Decimal.is_zero(x: Decimal) -> bool	True iff `x == 0` (at any scale).	
+fn		decimal.Decimal.is_negative	197	fn Decimal.is_negative(x: Decimal) -> bool	True iff `x < 0` (strictly negative; zero is never negative).	
+fn		decimal.Decimal.is_positive	203	fn Decimal.is_positive(x: Decimal) -> bool	True iff `x > 0` (strictly positive).	
+fn		decimal.Decimal.signum	209	fn Decimal.signum(x: Decimal) -> i8	Returns `-1i8` for negative, `0i8` for zero, and `1i8` for positive.	
+fn		decimal.Decimal.is_integer	215	fn Decimal.is_integer(x: Decimal) -> bool	True iff `x` has no non-zero fractional digits.	
+fn		decimal.Decimal.exact_eq	225	fn Decimal.exact_eq(a: Decimal, b: Decimal) -> bool	Bit-exact equality: true iff `a` and `b` have identical mantissa, sign, and scale (`1.20` and `1.2` are numerically `==`, but `exact_eq` returns `false`).	
+fn		decimal.Decimal.neg	231	fn Decimal.neg(x: Decimal) -> Decimal	Negates `x` while preserving scale (`neg(0.00) == 0.00`, never overflows).	
+fn		decimal.Decimal.abs	238	fn Decimal.abs(x: Decimal) -> Decimal	Absolute value of `x`, preserving scale (never overflows).	
+fn		decimal.Decimal.to_i64_trunc	253	fn Decimal.to_i64_trunc(x: Decimal) -> i64 fails { std.Overflow }	Truncates `x` toward zero to an integer `i64`. Fails `std.Overflow` if outside `i64` range.	
+fn		decimal.Decimal.to_u64_trunc	266	fn Decimal.to_u64_trunc(x: Decimal) -> u64 fails { std.Overflow }	Truncates `x` toward zero to an unsigned `u64`. Fails `std.Overflow` if `< 0` (after truncation) or `> u64.MAX`.	
+fn		decimal.Decimal.to_f64	326	fn Decimal.to_f64(x: Decimal) -> f64	Converts `x` to the correctly rounded (0.5-ULP exact IEEE-754 ties-to-even) `f64` with zero heap allocation.	
+fn		decimal.Decimal.normalize	369	fn Decimal.normalize(x: Decimal) -> Decimal	Strips all trailing fractional zeros (`1.2500 -> 1.25`, `0.00 -> 0`).	
+fn		decimal.Decimal.trunc_dp	377	fn Decimal.trunc_dp(x: Decimal, dp: u8) -> Decimal	Truncates fractional digits beyond `dp` toward zero (scale becomes `min(x.scale(), dp)`).	
+fn		decimal.Decimal.trunc	388	fn Decimal.trunc(x: Decimal) -> Decimal	Truncates `x` toward zero to an integer (scale 0).	
+fn		decimal.Decimal.fract	394	fn Decimal.fract(x: Decimal) -> Decimal	Fractional part of `x` (`x - x.trunc()`), keeping sign and scale (canonical zero if integer).	
+fn		decimal.Decimal.cmp	432	fn Decimal.cmp(a: Decimal, b: Decimal) -> Ordering	Compares `a` and `b` by numerical value (`1.20 == 1.2`, `0.00 == 0`).	
+fn		decimal.Decimal.lt	497	fn Decimal.lt(a: Decimal, b: Decimal) -> bool		
+fn		decimal.Decimal.le	500	fn Decimal.le(a: Decimal, b: Decimal) -> bool		
+fn		decimal.Decimal.gt	503	fn Decimal.gt(a: Decimal, b: Decimal) -> bool		
+fn		decimal.Decimal.ge	506	fn Decimal.ge(a: Decimal, b: Decimal) -> bool		
+fn		decimal.Decimal.min	509	fn Decimal.min(a: Decimal, b: Decimal) -> Decimal		
+fn		decimal.Decimal.max	512	fn Decimal.max(a: Decimal, b: Decimal) -> Decimal		
+fn		decimal.Decimal.clamp	515	fn Decimal.clamp(x: Decimal, lo: Decimal, hi: Decimal) -> Decimal requires lo.le(hi)		

@@ -1,6 +1,6 @@
 > pkg/motion/ease.blood
 namespace		motion	26	namespace motion	The easing vocabulary: every `Ease` curve with its exact value and first derivative, the one-word presets (`Ease.snap()`, `Ease.whip()`, `Ease.glide()`, `Ease.crisp()`, `Ease.exit()`) and the eased time windows built on them (`curve_window`, `snap_window`, `whip_window`).	
-enum		motion.Ease	30	enum Ease { Linear, Smoothstep, CubicIn, CubicOut, CubicInOut, ExpoOut, QuadOut, QuadInOut, QuartOut, QuartInOut, QuintOut, QuintInOut, ExpoIn, ExpoInOut, CircOut, CircInOut, BackOut, Bezier { x1: f32, y1: f32, x2: f32, y2: f32 } }	Analytic easing curves whose value and first derivative are exact in closed form.	pkg/motion/motion_tests.blood:179
+enum		motion.Ease	30	enum Ease { Linear, Smoothstep, CubicIn, CubicOut, CubicInOut, ExpoOut, QuadOut, QuadInOut, QuartOut, QuartInOut, QuintOut, QuintInOut, ExpoIn, ExpoInOut, CircOut, CircInOut, BackOut, Bezier { x1: f32, y1: f32, x2: f32, y2: f32 } }	Analytic easing curves whose value and first derivative are exact in closed form.	pkg/motion/ease_slope_tests.blood:31
 variant		motion.Ease.Linear	31	Ease.Linear	One of the 18 values that `Ease` can be.	pkg/motion/motion_tests.blood:213
 variant		motion.Ease.Smoothstep	32	Ease.Smoothstep	One of the 18 values that `Ease` can be.	pkg/motion/motion_tests.blood:694
 variant		motion.Ease.CubicIn	33	Ease.CubicIn	One of the 18 values that `Ease` can be.	pkg/motion/motion_tests.blood:694
@@ -18,7 +18,7 @@ variant		motion.Ease.ExpoInOut	45	Ease.ExpoInOut	One of the 18 values that `Ease
 variant		motion.Ease.CircOut	47	Ease.CircOut	A quarter circle: the fastest start of the named curves (a vertical tangent at `u = 0`). One of the 18 values that `Ease` can be.	pkg/motion/motion_tests.blood:696
 variant		motion.Ease.CircInOut	48	Ease.CircInOut	One of the 18 values that `Ease` can be.	pkg/motion/motion_tests.blood:208
 variant		motion.Ease.BackOut	50	Ease.BackOut	Overshoots its target by 5.7% and settles back (`BACK_OVERSHOOT`). One of the 18 values that `Ease` can be.	pkg/motion/motion_tests.blood:696
-variant		motion.Ease.Bezier	54	Ease.Bezier { x1: f32, y1: f32, x2: f32, y2: f32 }	The CSS / After Effects `cubic-bezier(x1, y1, x2, y2)`: a cubic from (0, 0) to (1, 1) with control points (`x1`, `y1`) and (`x2`, `y2`). `x1` and `x2` are clamped to `[0, 1]`; `y1` and `y2` may leave it to anticipate or overshoot. One of the 18 values that `Ease` can be.	pkg/motion/motion_tests.blood:698
+variant		motion.Ease.Bezier	54	Ease.Bezier { x1: f32, y1: f32, x2: f32, y2: f32 }	The CSS / After Effects `cubic-bezier(x1, y1, x2, y2)`: a cubic from (0, 0) to (1, 1) with control points (`x1`, `y1`) and (`x2`, `y2`). `x1` and `x2` are clamped to `[0, 1]`; `y1` and `y2` may leave it to anticipate or overshoot. One of the 18 values that `Ease` can be.	pkg/motion/ease_slope_tests.blood:31
 const		motion.EASE_SLOPE_MAX	59	const EASE_SLOPE_MAX: f32 = 64.0	The slope `ease_eval` reports where a curve's tangent is vertical (`CircOut` at 0, `CircInOut` at 0.5, a `Bezier` whose handle has `x = 0`), and the bound on every slope.	pkg/motion/ease_slope_tests.blood:13
 const		motion.BACK_OVERSHOOT	63	const BACK_OVERSHOOT: f32 = 1.25	`BackOut`'s overshoot tension: 1.25 peaks 5.7% past the target (the classic 1.70158 peaks at 10% and reads as a bounce).	
 fn		motion.Ease.snap	78	fn Ease.snap() -> Ease	The default arrival, `cubic-bezier(0.16, 1, 0.3, 1)`: instant response, velvet landing.	pkg/motion/motion_tests.blood:179
@@ -26,11 +26,11 @@ fn		motion.Ease.whip	83	fn Ease.whip() -> Ease	The default rest-to-rest move, `c
 fn		motion.Ease.glide	87	fn Ease.glide() -> Ease	An arrival that leaves more gently than `snap` (`QuintOut`).	pkg/motion/motion_tests.blood:181
 fn		motion.Ease.crisp	91	fn Ease.crisp() -> Ease	An arrival with the hardest launch and the longest settle (`CircOut`).	pkg/motion/motion_tests.blood:182
 fn		motion.Ease.exit	95	fn Ease.exit() -> Ease	The default departure, `cubic-bezier(0.7, 0, 0.84, 0)`: accelerates away and never brakes.	pkg/motion/motion_tests.blood:183
-fn		motion.ease_eval	231	fn ease_eval(e: Ease, u: f32) -> (f32, f32)	Evaluates `e` at normalized `u` in `[0, 1]`, returning `(value, d_value / du)`. Outside the range it holds the end value with the end slope.	pkg/motion/motion_tests.blood:201
-fn		motion.ease_at	306	fn ease_at(e: Ease, u: f32) -> f32	The value of `e` at `u` (clamped to `[0, 1]`).	pkg/motion/motion_tests.blood:209
-fn		motion.curve_window	323	fn curve_window(t_ns: u64, start_ns: u64, dur_ns: u64, e: Ease) -> f32	Progress of `t_ns` through `[start_ns, start_ns + dur_ns]` on curve `e`: 0 before, 1 after.	pkg/motion/motion_tests.blood:213
-fn		motion.snap_window	328	fn snap_window(t_ns: u64, start_ns: u64, dur_ns: u64) -> f32	`curve_window` on `Ease.snap()`: an arrival.	pkg/motion/motion_tests.blood:214
-fn		motion.whip_window	333	fn whip_window(t_ns: u64, start_ns: u64, dur_ns: u64) -> f32	`curve_window` on `Ease.whip()`: a move from one rest to another.	pkg/motion/motion_tests.blood:215
+fn		motion.ease_eval	258	fn ease_eval(e: Ease, u: f32) -> (f32, f32)	Evaluates `e` at normalized `u` in `[0, 1]`, returning `(value, d_value / du)`. Outside the range it holds the end value with the end slope.	pkg/motion/ease_slope_tests.blood:31
+fn		motion.ease_at	340	fn ease_at(e: Ease, u: f32) -> f32	The value of `e` at `u` (clamped to `[0, 1]`).	pkg/motion/ease_slope_tests.blood:56
+fn		motion.curve_window	357	fn curve_window(t_ns: u64, start_ns: u64, dur_ns: u64, e: Ease) -> f32	Progress of `t_ns` through `[start_ns, start_ns + dur_ns]` on curve `e`: 0 before, 1 after.	pkg/motion/motion_tests.blood:213
+fn		motion.snap_window	362	fn snap_window(t_ns: u64, start_ns: u64, dur_ns: u64) -> f32	`curve_window` on `Ease.snap()`: an arrival.	pkg/motion/motion_tests.blood:214
+fn		motion.whip_window	367	fn whip_window(t_ns: u64, start_ns: u64, dur_ns: u64) -> f32	`curve_window` on `Ease.whip()`: a move from one rest to another.	pkg/motion/motion_tests.blood:215
 > pkg/motion/flow.blood
 namespace		motion	8	namespace motion	A reach is a nonempty measured curve. A mark carries both a place and the distance from the source. Starting two reaches at the same mark forks the route without resetting distance or allocating any node IDs.	
 enum		motion.FlowError	12	enum FlowError { Timeline }	Why a reach or pulse was refused. Nothing is computed for refused input.	pkg/motion/motion_tests.blood:918
@@ -71,15 +71,31 @@ namespace		motion	2	namespace motion	Built-in spring motion preset tokens.
 const		motion.INSTANT	5	const INSTANT: Token	Pointer-tied. Barely a spring: takes the edge off a jump without lagging the hand.	pkg/ui/contract_tests.blood:133
 const		motion.SNAP	7	const SNAP: Token	Small controls answering a click: indicators, widths that lead, exits.	pkg/motion/motion_tests.blood:53
 const		motion.SETTLE	9	const SETTLE: Token	The default state change. Arrives and stops, no drama.	pkg/motion/motion_tests.blood:16
-const		motion.REFLOW	11	const REFLOW: Token	Layout moving out of the way: siblings sliding into a gap, containers resizing.	pkg/ui/engine_motion_tests.blood:251
-const		motion.GLIDE	13	const GLIDE: Token	Big surfaces travelling: drawers, sheets, pages.	pkg/ui/spring_tests.blood:84
+const		motion.REFLOW	11	const REFLOW: Token	Layout moving out of the way: siblings sliding into a gap, containers resizing.	pkg/ui/motion/book_tests.blood:217
+const		motion.GLIDE	13	const GLIDE: Token	Big surfaces travelling: drawers, sheets, pages.	pkg/ui/motion/spring_tests.blood:84
 const		motion.MORPH	15	const MORPH: Token	One shape becoming another: a chip opening into its panel, a menu out of its button.	pkg/motion/motion_tests.blood:55
 const		motion.POP	17	const POP: Token	A release with a little life in it. Keep it to presses and confirmations.	pkg/motion/motion_tests.blood:414
-const		motion.DRIFT	19	const DRIFT: Token	Slow reveals and wipes the eye should follow, never utility UI.	pkg/ui/spring_tests.blood:90
+const		motion.DRIFT	19	const DRIFT: Token	Slow reveals and wipes the eye should follow, never utility UI.	pkg/ui/motion/spring_tests.blood:90
 const		motion.SWIFT	21	const SWIFT: Token	Small surfaces and parts answering a click: a dialog scaling in place, a switch's thumb.	pkg/ui/contract_tests.blood:130
 const		motion.LEAD	23	const LEAD: Token	The leading edge of a selected indicator stretching to a new choice.	pkg/ui/contract_tests.blood:131
 const		motion.TRAIL	25	const TRAIL: Token	The trailing edge of a selected indicator stretching to a new choice.	pkg/ui/contract_tests.blood:132
-const		motion.CAMERA	27	const CAMERA: Token	A cinematic camera move in a film or explainer. An interactive pan or zoom uses glide.	pkg/ui/spring_tests.blood:98
+const		motion.CAMERA	27	const CAMERA: Token	A cinematic camera move in a film or explainer. An interactive pan or zoom uses glide.	pkg/ui/motion/spring_tests.blood:98
+> pkg/motion/odometer.blood
+namespace		motion	3	namespace motion	Decimal wheels keyed by place. Travel is continuous even when several turns are requested between display ticks. `x` and `v` are measured in faces.	
+struct		motion.Odometer	15	struct Odometer { .. }	`wheels()[0]` is the units place, independent of how many columns are on screen. The formatted value is also available as one string via `label()`.	pkg/motion/odometer_tests.blood:4
+struct		motion.Odometer.Wheel	26	struct Odometer.Wheel { phase: Value, reveal: Value, delay: f32 = 0.0, .. }	One decimal digit column of an `Odometer`.	pkg/motion/odometer_tests.blood:10
+struct		motion.Odometer.Faces	35	struct Odometer.Faces { first: u64, second: u64, fraction: f32, reveal: f32 }	The two adjacent decimal glyphs covering a wheel's window.	pkg/motion/odometer_tests.blood:127
+fn		motion.Odometer.new	58	fn Odometer.new(value: u64, columns: u64, duration: f32) -> Option<Odometer>	Builds an odometer resting at `value` across `columns` decimal places, with `duration` in seconds (advancing with `Spring { duration: duration * 0.62831853, bounce: 0.0 }`; `omega` clamps scaled durations below `0.01` s, i.e. `duration` below `~0.0159` s, up to `0.01` s).	pkg/motion/odometer_tests.blood:20
+fn		motion.Odometer.with_spring	82	fn Odometer.with_spring(value: u64, columns: u64, spring: Spring) -> Option<Odometer>	Same wheels and `.None` bounds as `Odometer.new` (checked against `spring.duration`), but advancing uses `spring` without duration scaling. `spring.bounce` follows `Spring`'s clamping contract (`[-0.999, 0.999]`, `NaN` to `0.0`).	pkg/motion/odometer_tests.blood:27
+fn		motion.Odometer.wheels	88	fn Odometer.wheels(o: Odometer) -> [Odometer.Wheel] from { o }	Read-only view of the digit wheels, with index `0` as the units place.	
+fn		motion.Odometer.label	91	fn Odometer.label(o: Odometer) -> view str from { o }	Decimal text of the current target value.	
+fn		motion.Odometer.target	94	fn Odometer.target(o: Odometer) -> u64	Current target value.	
+fn		motion.Odometer.is_moving	97	fn Odometer.is_moving(o: Odometer) -> bool	Returns whether any wheel is still moving, delayed, or braking.	
+fn		motion.Odometer.set	147	fn Odometer.set(mut o: Odometer, value: u64, reduced: bool) -> bool	Retarget without dropping either position or velocity. A carry starts all existing columns on the same tick. Only new places cascade in.	
+fn		motion.Odometer.finish	184	fn Odometer.finish(mut o: Odometer, span: f32)	A final sample is special: a continuously updating producer has stopped. Drop unseen full laps and brake into the nearest forward copy in `span` seconds. Leave quiet, already-arrived wheels alone.	
+fn		motion.Odometer.advance	235	fn Odometer.advance(mut o: Odometer, dt: f32) -> bool	Advances every wheel by `dt` seconds (non-positive or non-finite `dt` advances by `0.0`). Returns `is_moving()` after the step.	
+fn		motion.Odometer.update	250	fn Odometer.update(mut o: Odometer, value: u64, dt: f32, reduced: bool) -> bool	Retarget to `value` and advance by `dt` seconds. Returns whether any wheel is still moving; with `reduced` set, wheels snap immediately.	
+fn		motion.Odometer.Wheel.faces	256	fn Odometer.Wheel.faces(w: Odometer.Wheel) -> Odometer.Faces	The two adjacent glyphs that cover the window. Works to the left of zero.	
 > pkg/motion/spring.blood
 namespace		motion	9	namespace motion	The closed-form spring for every damping regime.	
 struct		motion.Pose	13	struct Pose { x: f32, v: f32 }	Where a sprung value is (`x`) and how fast it moves (`v`, units a second).	pkg/motion/motion_tests.blood:86

@@ -49,31 +49,31 @@ fn		timeline.Timebase.ns_to_frame_checked	231	fn Timebase.ns_to_frame_checked(tb
 fn		timeline.Timebase.ns_to_frame	239	fn Timebase.ns_to_frame(tb: Timebase, t_ns: u64) -> u64	Last frame whose exact floored nanosecond boundary is `<= t_ns`, saturating at `std.u64.MAX`.	
 fn		timeline.Timebase.total_frames_for_checked	245	fn Timebase.total_frames_for_checked(tb: Timebase, duration_ns: u64) -> u64 fails { Error }	Total frame count covering `duration_ns` (at least 1 frame). Fails `Error.Timeline` when the count exceeds `std.u64.MAX`.	
 fn		timeline.Timebase.total_frames_for	257	fn Timebase.total_frames_for(tb: Timebase, duration_ns: u64) -> u64	Total frame count covering `duration_ns` (at least 1 frame), saturating at `std.u64.MAX`.	
-fn		timeline.frame_to_ns	268	fn frame_to_ns(frame: u64, fps: Fps) -> u64	Exact drift-free timestamp for `frame` at `fps`: `floor(frame * 1_000_000_000 / fps)`, saturating at `std.u64.MAX`.	pkg/timeline/time_tests.blood:9
-fn		timeline.frame_step_ns	273	fn frame_step_ns(fps: Fps) -> u64	Exact frame duration in nanoseconds (`floor(1_000_000_000 / fps)`).	pkg/timeline/time_tests.blood:91
-fn		timeline.total_frames_for	278	fn total_frames_for(duration_ns: u64, fps: Fps) -> u64	Total frame count covering `duration_ns` at `fps` (at least 1 frame for positive durations).	pkg/timeline/time_tests.blood:13
-fn		timeline.ns_to_frame	283	fn ns_to_frame(t_ns: u64, fps: Fps) -> u64	Last frame whose integer nanosecond boundary is `<= t_ns`, exact through `std.u64.MAX`.	pkg/timeline/time_tests.blood:14
-fn		timeline.subsample_ns	318	fn subsample_ns(frame: u64, fps: Fps, sub_ix: u8, samples: SubSamples, shutter_deg: ShutterDeg) -> u64	Shutter sub-sample timestamp for `sub_ix` in `0..samples` placed at centered midpoints `u_k = (k + 0.5) / n` inside `[base - open/2, base + open/2]` for `shutter_deg` of frame `frame` at `fps` (clamped at `0` when `base < open/2` without `u64` underflow).	pkg/timeline/time_tests.blood:94
-fn		timeline.shutter_weight	380	fn shutter_weight(kernel: ShutterKernel, k: u8, n: SubSamples) -> f32	Normalized shutter sample weight for tap `k` in `0..n` (`0.0` when `k >= n`). Guaranteed bit-for-bit symmetric (`w(k) == w(n - 1 - k)`) and normalized so `sum_{k=0..n-1} w(k) == 1.0` (exact in `f64`, within 1 ULP in `f32`).	pkg/timeline/time_tests.blood:149
-struct		timeline.Span	387	struct Span { start_ns: u64, end_ns: u64 }	Choreographic beat interval: `end_ns` is when the next sequential beat may begin, independent of how long background springs continue settling (`end_ns == start_ns` for impulses).	pkg/timeline/time_tests.blood:35
-fn		timeline.Span.new	392	fn Span.new(start_ns: u64, end_ns: u64) -> Span		pkg/timeline/time_tests.blood:35
-fn		timeline.Span.impulse	396	fn Span.impulse(at_ns: u64) -> Span		pkg/timeline/time_tests.blood:47
-fn		timeline.Span.duration_ns	400	fn Span.duration_ns(s: Span) -> u64		
-fn		timeline.Span.after	404	fn Span.after(s: Span, gap_ns: u64) -> u64		
-fn		timeline.Span.early	408	fn Span.early(s: Span, lead_ns: u64) -> u64		
-fn		timeline.Span.not_before	412	fn Span.not_before(at_ns: u64, floor: Span) -> u64		pkg/timeline/time_tests.blood:41
-fn		timeline.Span.join	416	fn Span.join(a: Span, b: Span) -> Span		pkg/timeline/time_tests.blood:43
-struct		timeline.Stagger	425	struct Stagger { start_ns: u64, gap_ns: u64, count: u32 }	Ripple timing helper: `stagger.at(i)` spaces `count` items by `gap_ns`.	pkg/timeline/time_tests.blood:49
-fn		timeline.Stagger.new	431	fn Stagger.new(start_ns: u64, gap_ns: u64, count: u32) -> Stagger		pkg/timeline/time_tests.blood:49
-fn		timeline.Stagger.at	435	fn Stagger.at(s: Stagger, ix: u64) -> u64		
-fn		timeline.Stagger.span	439	fn Stagger.span(s: Stagger, item_dur_ns: u64) -> Span		
-fn		timeline.ramp	451	fn ramp(t_ns: u64, start_ns: u64, dur_ns: u64) -> f32	Linear progress of `t_ns` through `[start_ns, start_ns + dur_ns]`, clamped to `[0, 1]`.	pkg/timeline/time_tests.blood:58
-fn		timeline.smoother	462	fn smoother(u: f32) -> f32	Minimum-jerk quintic smootherstep: continuous velocity and acceleration at both rests.	pkg/timeline/time_tests.blood:64
-fn		timeline.ease_window	468	fn ease_window(t_ns: u64, start_ns: u64, dur_ns: u64) -> f32	Eased window: `smoother(ramp(t_ns, start_ns, dur_ns))`.	pkg/timeline/time_tests.blood:67
-fn		timeline.flash	473	fn flash(t_ns: u64, at_ns: u64, decay_ns: u64) -> f32	A flash: zero before `at_ns`, instant attack to 1, then a convex decay to 0 over `decay_ns`.	pkg/timeline/time_tests.blood:70
-fn		timeline.to_secs_f32	483	fn to_secs_f32(t_ns: u64) -> f32	Seconds since the scene start, as `f32`.	pkg/timeline/time_tests.blood:74
-fn		timeline.loose_of_moves	491	fn loose_of_moves(moved: [bool; 9]) -> f32	`loose` from sampled motion: `moved[k]` says whether the text moved into frame `k - 4` (relative to now); the nearest moving frame sets how far the run has let go of the grid.	pkg/timeline/time_tests.blood:76
-fn		timeline.loose_of_moves_shutter	505	fn loose_of_moves_shutter(moved: [bool; 9]) -> f32	Shutter-safe `loose` envelope: holds `1.0` whenever a run moves across either side of the current frame's shutter window (`moved[4]` = `f-1 -> f` or `moved[5]` = `f -> f+1`), ramping at `0.25` per frame on either side (well under the `0.35` `text_loose_pop` threshold).	pkg/timeline/time_tests.blood:82
+fn		timeline.frame_to_ns	295	fn frame_to_ns(frame: u64, fps: Fps) -> u64	Exact drift-free timestamp for `frame` at `fps`: `floor(frame * 1_000_000_000 / fps)`, saturating at `std.u64.MAX`.	pkg/timeline/time_tests.blood:9
+fn		timeline.frame_step_ns	300	fn frame_step_ns(fps: Fps) -> u64	Exact frame duration in nanoseconds (`floor(1_000_000_000 / fps)`).	pkg/timeline/time_tests.blood:91
+fn		timeline.total_frames_for	305	fn total_frames_for(duration_ns: u64, fps: Fps) -> u64	Total frame count covering `duration_ns` at `fps` (at least 1 frame for positive durations).	pkg/timeline/time_tests.blood:13
+fn		timeline.ns_to_frame	310	fn ns_to_frame(t_ns: u64, fps: Fps) -> u64	Last frame whose integer nanosecond boundary is `<= t_ns`, exact through `std.u64.MAX`.	pkg/timeline/time_tests.blood:14
+fn		timeline.subsample_ns	345	fn subsample_ns(frame: u64, fps: Fps, sub_ix: u8, samples: SubSamples, shutter_deg: ShutterDeg) -> u64	Shutter sub-sample timestamp for `sub_ix` in `0..samples` placed at centered midpoints `u_k = (k + 0.5) / n` inside `[base - open/2, base + open/2]` for `shutter_deg` of frame `frame` at `fps` (clamped at `0` when `base < open/2` without `u64` underflow).	pkg/timeline/time_tests.blood:94
+fn		timeline.shutter_weight	407	fn shutter_weight(kernel: ShutterKernel, k: u8, n: SubSamples) -> f32	Normalized shutter sample weight for tap `k` in `0..n` (`0.0` when `k >= n`). Guaranteed bit-for-bit symmetric (`w(k) == w(n - 1 - k)`) and normalized so `sum_{k=0..n-1} w(k) == 1.0` (exact in `f64`, within 1 ULP in `f32`).	pkg/timeline/time_tests.blood:149
+struct		timeline.Span	414	struct Span { start_ns: u64, end_ns: u64 }	Choreographic beat interval: `end_ns` is when the next sequential beat may begin, independent of how long background springs continue settling (`end_ns == start_ns` for impulses).	pkg/timeline/time_tests.blood:35
+fn		timeline.Span.new	419	fn Span.new(start_ns: u64, end_ns: u64) -> Span		pkg/timeline/time_tests.blood:35
+fn		timeline.Span.impulse	423	fn Span.impulse(at_ns: u64) -> Span		pkg/timeline/time_tests.blood:47
+fn		timeline.Span.duration_ns	427	fn Span.duration_ns(s: Span) -> u64		
+fn		timeline.Span.after	431	fn Span.after(s: Span, gap_ns: u64) -> u64		
+fn		timeline.Span.early	435	fn Span.early(s: Span, lead_ns: u64) -> u64		
+fn		timeline.Span.not_before	439	fn Span.not_before(at_ns: u64, floor: Span) -> u64		pkg/timeline/time_tests.blood:41
+fn		timeline.Span.join	443	fn Span.join(a: Span, b: Span) -> Span		pkg/timeline/time_tests.blood:43
+struct		timeline.Stagger	452	struct Stagger { start_ns: u64, gap_ns: u64, count: u32 }	Ripple timing helper: `stagger.at(i)` spaces `count` items by `gap_ns`.	pkg/timeline/time_tests.blood:49
+fn		timeline.Stagger.new	458	fn Stagger.new(start_ns: u64, gap_ns: u64, count: u32) -> Stagger		pkg/timeline/time_tests.blood:49
+fn		timeline.Stagger.at	462	fn Stagger.at(s: Stagger, ix: u64) -> u64		
+fn		timeline.Stagger.span	466	fn Stagger.span(s: Stagger, item_dur_ns: u64) -> Span		
+fn		timeline.ramp	478	fn ramp(t_ns: u64, start_ns: u64, dur_ns: u64) -> f32	Linear progress of `t_ns` through `[start_ns, start_ns + dur_ns]`, clamped to `[0, 1]`.	pkg/timeline/time_tests.blood:58
+fn		timeline.smoother	489	fn smoother(u: f32) -> f32	Minimum-jerk quintic smootherstep: continuous velocity and acceleration at both rests.	pkg/timeline/time_tests.blood:64
+fn		timeline.ease_window	495	fn ease_window(t_ns: u64, start_ns: u64, dur_ns: u64) -> f32	Eased window: `smoother(ramp(t_ns, start_ns, dur_ns))`.	pkg/timeline/time_tests.blood:67
+fn		timeline.flash	500	fn flash(t_ns: u64, at_ns: u64, decay_ns: u64) -> f32	A flash: zero before `at_ns`, instant attack to 1, then a convex decay to 0 over `decay_ns`.	pkg/timeline/time_tests.blood:70
+fn		timeline.to_secs_f32	510	fn to_secs_f32(t_ns: u64) -> f32	Seconds since the scene start, as `f32`.	pkg/timeline/time_tests.blood:74
+fn		timeline.loose_of_moves	518	fn loose_of_moves(moved: [bool; 9]) -> f32	`loose` from sampled motion: `moved[k]` says whether the text moved into frame `k - 4` (relative to now); the nearest moving frame sets how far the run has let go of the grid.	pkg/timeline/time_tests.blood:76
+fn		timeline.loose_of_moves_shutter	532	fn loose_of_moves_shutter(moved: [bool; 9]) -> f32	Shutter-safe `loose` envelope: holds `1.0` whenever a run moves across either side of the current frame's shutter window (`moved[4]` = `f-1 -> f` or `moved[5]` = `f -> f+1`), ramping at `0.25` per frame on either side (well under the `0.35` `text_loose_pop` threshold).	pkg/timeline/time_tests.blood:82
 > pkg/timeline/time_ramp.blood
 namespace		timeline	5	namespace timeline	A source clock for procedural takes. A pin binds an output frame to a source frame with a signed rate (source frames per output frame). The camera, titles and sound can continue in output time through a stop. Evaluate a fractional time directly; never integrate from the last seek.	
 struct		timeline.TimePin	9	struct TimePin { output: f64, source: f64, rate: f64 }	One binding of an output time to a source time and its signed rate.	pkg/timeline/time_tests.blood:1049
@@ -84,10 +84,10 @@ fn		timeline.TimeRamp.compile	68	fn TimeRamp.compile(pins: [TimePin]) -> TimeRam
 fn		timeline.TimeRamp.at	90	fn TimeRamp.at(clock: TimeRamp, t: f64) -> f64	Source time at output time `t` (clamped to the first or last pin outside the span; a NaN `t` clamps to the first pin).	
 fn		timeline.TimeRamp.exposure	113	fn TimeRamp.exposure(clock: TimeRamp, t: f64, shutter_deg: f64) -> SourceExposure	For pins in output **frames**. A cue in seconds uses `SecondsRamp`. Shutter angle is measured against the output clock. Sample both boundaries, not centre ± instantaneous speed: the speed can change inside this very shutter, including the last quarter frame of a stop.	
 fn		timeline.TimeRamp.first_crossing	126	fn TimeRamp.first_crossing(clock: TimeRamp, source: f64) -> Option<f64>	First output time that visits a given source time. Plateaus map to their first frame. A retraced beat fires on the first pass; skipped source time outside the take has no timestamp. Works in seconds, frames or ticks, provided pins and queries use the same units on each axis.	
-struct		timeline.SpeedChange	153	struct SpeedChange { initial: f64, hold: f64, blend: f64, final_rate: f64 }	A cue starts source time at zero. Both clocks are in seconds. Hold the initial rate, then ease the *rate* over `blend` seconds. The playhead integrates the cosine once at build time, so the source never stalls or jumps when a shot transitions out of slow motion.	pkg/timeline/time_tests.blood:342
-struct		timeline.SecondsRamp	163	struct SecondsRamp { .. }	A cue and a speed change are timed in seconds, not frame numbers. Require the delivery cadence at the shutter boundary. A 180° exposure takes half a frame even when the speed ramps or the timeline is retimed.	pkg/timeline/time_tests.blood:358
-fn		timeline.SecondsRamp.compile	168	fn SecondsRamp.compile(pins: [TimePin]) -> SecondsRamp fails { Error }	Compiles a seconds-domain time ramp from `pins`.	pkg/timeline/time_tests.blood:358
-fn		timeline.SecondsRamp.at	173	fn SecondsRamp.at(clock: SecondsRamp, seconds: f64) -> f64	Source seconds at output `seconds`.	
-fn		timeline.SecondsRamp.first_crossing	178	fn SecondsRamp.first_crossing(clock: SecondsRamp, source_s: f64) -> Option<f64>	First output second whose source reaches `source_s`.	
-fn		timeline.SecondsRamp.exposure	184	fn SecondsRamp.exposure(clock: SecondsRamp, centre_s: f64, fps: Fps, degrees: f64) -> SourceExposure	Source exposure around `centre_s` for a shutter of `degrees` at `fps` (negative or NaN `degrees` is a closed shutter).	
-fn		timeline.SpeedChange.at_cue	252	fn SpeedChange.at_cue(speed: SpeedChange, cue_ns: u64, end_ns: u64) -> SecondsRamp fails { Error }	Builds the seconds ramp for a speed change starting at `cue_ns` inside a take ending at `end_ns`.	
+struct		timeline.SpeedChange	151	struct SpeedChange { initial: f64, hold: f64, blend: f64, final_rate: f64 }	A cue starts source time at zero. Both clocks are in seconds. Hold the initial rate, then ease the *rate* over `blend` seconds. The playhead integrates the cosine once at build time, so the source never stalls or jumps when a shot transitions out of slow motion.	pkg/timeline/time_tests.blood:342
+struct		timeline.SecondsRamp	161	struct SecondsRamp { .. }	A cue and a speed change are timed in seconds, not frame numbers. Require the delivery cadence at the shutter boundary. A 180° exposure takes half a frame even when the speed ramps or the timeline is retimed.	pkg/timeline/time_tests.blood:358
+fn		timeline.SecondsRamp.compile	166	fn SecondsRamp.compile(pins: [TimePin]) -> SecondsRamp fails { Error }	Compiles a seconds-domain time ramp from `pins`.	pkg/timeline/time_tests.blood:358
+fn		timeline.SecondsRamp.at	171	fn SecondsRamp.at(clock: SecondsRamp, seconds: f64) -> f64	Source seconds at output `seconds`.	
+fn		timeline.SecondsRamp.first_crossing	176	fn SecondsRamp.first_crossing(clock: SecondsRamp, source_s: f64) -> Option<f64>	First output second whose source reaches `source_s`.	
+fn		timeline.SecondsRamp.exposure	182	fn SecondsRamp.exposure(clock: SecondsRamp, centre_s: f64, fps: Fps, degrees: f64) -> SourceExposure	Source exposure around `centre_s` for a shutter of `degrees` at `fps` (negative or NaN `degrees` is a closed shutter).	
+fn		timeline.SpeedChange.at_cue	250	fn SpeedChange.at_cue(speed: SpeedChange, cue_ns: u64, end_ns: u64) -> SecondsRamp fails { Error }	Builds the seconds ramp for a speed change starting at `cue_ns` inside a take ending at `end_ns`.	

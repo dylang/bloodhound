@@ -1,0 +1,87 @@
+> pkg/crypto/aes_gcm/lib.blood
+namespace		crypto.aes_gcm	5	namespace crypto.aes_gcm	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		crypto.aes_gcm.Key	12	linear struct Key { .. }	Linear AES-128-GCM (16-byte) or AES-256-GCM (32-byte) key.	pkg/crypto/crypto_tests.blood:43
+fn		crypto.aes_gcm.Key.from_bytes	24	fn Key.from_bytes(bytes: [u8]) -> Key fails { crypto.Error }	Copies a 16-byte (AES-128) or 32-byte (AES-256) key slice directly into a heap-boxed linear `Key` without an extra stack-array copy. Fails `crypto.Error.InvalidKeyLength` for any other length. The caller remains responsible for wiping its own source buffer.	pkg/crypto/crypto_tests.blood:43
+fn		crypto.aes_gcm.Key.seal_into	39	fn Key.seal_into(k: Key, nonce: Nonce, aad: [u8], plain: [u8], mut out: Vec<u8>) needs { crypto.Crypto } fails { crypto.Error }	Seals `plain` with `aad` and `nonce` under `k`, appending `ciphertext || 16-byte tag` to `out`.	
+fn		crypto.aes_gcm.Key.seal	52	fn Key.seal(k: Key, nonce: Nonce, aad: [u8], plain: [u8]) -> Vec<u8> needs { crypto.Crypto } fails { crypto.Error }	Seals `plain` with `aad` and `nonce` under `k`, returning `ciphertext || 16-byte tag` in a new `Vec<u8>`. Never reuse a `Nonce` with the same `Key`.	
+fn		crypto.aes_gcm.Key.open_into	70	fn Key.open_into(k: Key, nonce: Nonce, aad: [u8], sealed: [u8], mut out: Vec<u8>) needs { crypto.Crypto } fails { crypto.Error }	Opens `sealed` (`ciphertext || 16-byte tag`) with `aad` and `nonce` under `k`, appending the authenticated plaintext to `out`.	
+fn		crypto.aes_gcm.Key.open	83	fn Key.open(k: Key, nonce: Nonce, aad: [u8], sealed: [u8]) -> Vec<u8> needs { crypto.Crypto } fails { crypto.Error }	Opens `sealed` (`ciphertext || 16-byte tag`) with `aad` and `nonce` under `k`, returning the authenticated plaintext in a new `Vec<u8>`. Wipes the output buffer on error.	
+fn		crypto.aes_gcm.Key.wipe	97	fn Key.wipe(move k: Key)	Overwrites the stored key bytes in place with volatile zero stores and consumes `k`.	pkg/crypto/crypto_tests.blood:393
+struct		crypto.aes_gcm.Nonce	104	struct Nonce { .. }	12-byte (96-bit) AES-GCM nonce. Never reuse a `Nonce` with the same `Key`.	pkg/crypto/crypto_tests.blood:365
+fn		crypto.aes_gcm.Nonce.new	110	fn Nonce.new(bytes: [u8; 12]) -> Nonce	Wraps a 12-byte nonce array.	pkg/crypto/crypto_tests.blood:366
+fn		crypto.aes_gcm.Nonce.from_bytes	116	fn Nonce.from_bytes(bytes: [u8]) -> Nonce fails { crypto.Error }	Copies a 12-byte slice into a `Nonce`, failing `crypto.Error.InvalidNonceLength` when `bytes.len() != 12`.	pkg/crypto/crypto_tests.blood:365
+fn		crypto.aes_gcm.Nonce.to_bytes	125	fn Nonce.to_bytes(nonce: Nonce) -> [u8; 12]	Returns the 12 nonce bytes.	
+> pkg/crypto/argon2/lib.blood
+namespace		crypto.argon2	8	namespace crypto.argon2	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+enum		crypto.argon2.Variant	12	enum Variant { Argon2d, Argon2i, Argon2id }	Argon2 variant identifier (RFC 9106 section 3.1).	pkg/crypto/crypto_tests.blood:204
+variant		crypto.argon2.Variant.Argon2d	14	Variant.Argon2d	Data-dependent memory indexing (`y = 0`). One of the 3 values that `Variant` can be.	
+variant		crypto.argon2.Variant.Argon2i	16	Variant.Argon2i	Data-independent memory indexing (`y = 1`). One of the 3 values that `Variant` can be.	
+variant		crypto.argon2.Variant.Argon2id	18	Variant.Argon2id	Hybrid indexing (`y = 2`); recommended default for password hashing (RFC 9106 section 4). One of the 3 values that `Variant` can be.	pkg/crypto/crypto_tests.blood:204
+struct		crypto.argon2.Params	32	struct Params { mem_kib: u32 = 65_536, iterations: u32 = 3, parallelism: u32 = 4, variant: Variant = Variant.Argon2id }	Cost and variant parameters for RFC 9106 Argon2.	pkg/crypto/crypto_tests.blood:80
+fn		crypto.argon2.hash_into	46	fn hash_into(password: [u8], salt: [u8], params: Params, mut out: [u8]) needs { crypto.Crypto } fails { crypto.Error }	Derives `out.len()` bytes of RFC 9106 Argon2 (version `0x13`) with empty secret and associated data directly into `out`.	pkg/crypto/crypto_tests.blood:226
+fn		crypto.argon2.hash	63	fn hash(password: [u8], salt: [u8], params: Params = Params {}, out_len: u64 = 32) -> Vec<u8> needs { crypto.Crypto } fails { crypto.Error }	Derives `out_len` bytes of RFC 9106 Argon2 (version `0x13`) with empty secret and associated data into a newly allocated `Vec<u8>`.	pkg/crypto/crypto_tests.blood:221
+> pkg/crypto/ed25519/lib.blood
+namespace		crypto.ed25519	5	namespace crypto.ed25519	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+struct		crypto.ed25519.SecretKey	12	linear struct SecretKey { .. }	Linear 32-byte RFC 8032 Ed25519 secret seed.	pkg/crypto/crypto_tests.blood:33
+fn		crypto.ed25519.SecretKey.new	25	fn SecretKey.new(seed: [u8; 32]) -> SecretKey	Wraps a 32-byte Ed25519 `seed` in a linear `SecretKey`.	pkg/crypto/crypto_tests.blood:314
+fn		crypto.ed25519.SecretKey.from_bytes	36	fn SecretKey.from_bytes(bytes: [u8]) -> SecretKey fails { crypto.Error }	Copies a 32-byte Ed25519 seed slice directly into a heap-boxed linear `SecretKey` without an extra stack-array copy. Fails `crypto.Error.InvalidKeyLength` when `bytes.len() != 32`.	pkg/crypto/crypto_tests.blood:33
+fn		crypto.ed25519.SecretKey.public_key	46	fn SecretKey.public_key(sk: SecretKey) -> PublicKey needs { crypto.Crypto } fails { crypto.Error }	Derives the Ed25519 `PublicKey` for `sk` without copying the seed onto the stack.	
+fn		crypto.ed25519.SecretKey.sign	53	fn SecretKey.sign(sk: SecretKey, message: [u8]) -> Signature needs { crypto.Crypto } fails { crypto.Error }	Deterministically signs `message` with `sk` without copying the seed onto the stack.	
+fn		crypto.ed25519.SecretKey.wipe	60	fn SecretKey.wipe(move sk: SecretKey)	Overwrites the stored seed in place with volatile zero stores and consumes `sk`.	pkg/crypto/crypto_tests.blood:315
+struct		crypto.ed25519.PublicKey	70	struct PublicKey { .. }	32-byte RFC 8032 Ed25519 public key encoding.	pkg/crypto/crypto_tests.blood:321
+fn		crypto.ed25519.PublicKey.new	76	fn PublicKey.new(bytes: [u8; 32]) -> PublicKey	Wraps a 32-byte public key array. Checks length only (via the type), not curve validity.	pkg/crypto/crypto_tests.blood:322
+fn		crypto.ed25519.PublicKey.from_bytes	82	fn PublicKey.from_bytes(bytes: [u8]) -> PublicKey fails { crypto.Error }	Copies a 32-byte slice into a `PublicKey`, failing `crypto.Error.InvalidKeyLength` when `bytes.len() != 32`. Checks length only, not curve validity.	pkg/crypto/crypto_tests.blood:321
+fn		crypto.ed25519.PublicKey.to_bytes	91	fn PublicKey.to_bytes(pk: PublicKey) -> [u8; 32]	Returns the 32 encoded public key bytes.	
+fn		crypto.ed25519.PublicKey.verify	98	fn PublicKey.verify(pk: PublicKey, message: [u8], signature: Signature) -> bool needs { crypto.Crypto }	Verifies `signature` over `message` under `pk`, checking curve validity and failing closed to `false` on an invalid key, invalid signature, or backend error.	
+struct		crypto.ed25519.Signature	110	struct Signature { .. }	64-byte RFC 8032 Ed25519 signature encoding (`R || S`).	pkg/crypto/crypto_tests.blood:323
+fn		crypto.ed25519.Signature.new	116	fn Signature.new(bytes: [u8; 64]) -> Signature	Wraps a 64-byte signature array. Checks length only (via the type), not encoding validity.	pkg/crypto/crypto_tests.blood:324
+fn		crypto.ed25519.Signature.from_bytes	122	fn Signature.from_bytes(bytes: [u8]) -> Signature fails { crypto.Error }	Copies a 64-byte slice into a `Signature`, failing `crypto.Error.InvalidSignatureLength` when `bytes.len() != 64`. Checks length only, not encoding validity.	pkg/crypto/crypto_tests.blood:323
+fn		crypto.ed25519.Signature.to_bytes	131	fn Signature.to_bytes(signature: Signature) -> [u8; 64]	Returns the 64 encoded signature bytes.	
+> pkg/crypto/hmac/lib.blood
+namespace		crypto.hmac	7	namespace crypto.hmac	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		crypto.hmac.sha256	11	fn sha256(key: [u8], data: [u8]) -> [u8; 32] needs { crypto.Crypto } fails { crypto.Error }	Computes the 32-byte RFC 2104 HMAC-SHA-256 tag of `data` under `key`.	pkg/crypto/crypto_tests.blood:129
+fn		crypto.hmac.sha384	17	fn sha384(key: [u8], data: [u8]) -> [u8; 48] needs { crypto.Crypto } fails { crypto.Error }	Computes the 48-byte RFC 2104 HMAC-SHA-384 tag of `data` under `key`.	pkg/crypto/crypto_tests.blood:130
+fn		crypto.hmac.sha512	23	fn sha512(key: [u8], data: [u8]) -> [u8; 64] needs { crypto.Crypto } fails { crypto.Error }	Computes the 64-byte RFC 2104 HMAC-SHA-512 tag of `data` under `key`.	pkg/crypto/crypto_tests.blood:131
+> pkg/crypto/openssl/live.blood
+namespace		crypto.openssl	6	namespace crypto.openssl	EARLY PRE-ALPHA and UNAUDITED bindings. Do not treat as audited or FIPS-validated. APIs will change. Upstream OpenSSL `libcrypto` is maintained separately; these Blood bindings and `crypto_shim.c` are unaudited.	
+> pkg/crypto/openssl/sys.blood
+namespace		crypto.openssl	21	namespace crypto.openssl	EARLY PRE-ALPHA and UNAUDITED bindings. Do not treat as audited or FIPS-validated. APIs will change. Upstream OpenSSL `libcrypto` is maintained separately; these Blood bindings and `crypto_shim.c` are unaudited.	
+service		crypto.openssl.Sys	47	extern service Sys	Lets Blood call 9 functions written in C: `ctx_new`, `ctx_free`, `hmac`, `pbkdf2_sha256`, `ed25519_public_key` and 4 more. Code that calls them says `needs { Sys }`.	pkg/crypto/openssl/openssl_tests.blood:141
+op		crypto.openssl.Sys.ctx_new	48	fn ctx_new() -> Option<Context> = "blood_crypto_ctx_new"	Calls the C function `ctx_new`.	pkg/crypto/openssl/live.blood:23
+op		crypto.openssl.Sys.ctx_free	49	fn ctx_free(ctx: Context)	Calls the C function `blood_crypto_ctx_free`.	pkg/crypto/openssl/live.blood:29
+op		crypto.openssl.Sys.hmac	51	fn hmac(ctx: Context, alg: u32, key: [u8], data: [u8], mut out: [u8]) -> i32	Calls the C function `blood_crypto_hmac`.	pkg/crypto/openssl/live.blood:84
+op		crypto.openssl.Sys.pbkdf2_sha256	59	fn pbkdf2_sha256(ctx: Context, password: [u8], salt: [u8], iterations: u32, mut out: [u8]) -> i32	Calls the C function `blood_crypto_pbkdf2_sha256`.	pkg/crypto/openssl/live.blood:265
+op		crypto.openssl.Sys.ed25519_public_key	67	fn ed25519_public_key(ctx: Context, seed: [u8], mut out: [u8]) -> i32	Calls the C function `blood_crypto_ed25519_public_key`.	pkg/crypto/openssl/live.blood:284
+op		crypto.openssl.Sys.ed25519_sign	73	fn ed25519_sign(ctx: Context, seed: [u8], message: [u8], mut out: [u8]) -> i32	Calls the C function `blood_crypto_ed25519_sign`.	pkg/crypto/openssl/live.blood:295
+op		crypto.openssl.Sys.ed25519_verify	80	fn ed25519_verify(ctx: Context, public_key: [u8], message: [u8], signature: [u8]) -> i32	Calls the C function `blood_crypto_ed25519_verify`.	pkg/crypto/openssl/live.blood:304
+op		crypto.openssl.Sys.aes_gcm_seal	87	fn aes_gcm_seal(ctx: Context, key: [u8], nonce: [u8], aad: [u8], plain: [u8], mut out: [u8]) -> i32	Calls the C function `blood_crypto_aes_gcm_seal`.	pkg/crypto/openssl/live.blood:172
+op		crypto.openssl.Sys.aes_gcm_open	96	fn aes_gcm_open(ctx: Context, key: [u8], nonce: [u8], aad: [u8], ct: [u8], tag: [u8], mut out_pt: [u8]) -> i32	Calls the C function `blood_crypto_aes_gcm_open`.	pkg/crypto/openssl/live.blood:202
+> pkg/crypto/pbkdf2/lib.blood
+namespace		crypto.pbkdf2	5	namespace crypto.pbkdf2	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+fn		crypto.pbkdf2.sha256_into	13	fn sha256_into(password: [u8], salt: [u8], iterations: u32, mut out: [u8]) needs { crypto.Crypto } fails { crypto.Error }	Derives `out.len()` bytes of PBKDF2-HMAC-SHA-256 directly into `out`.	pkg/crypto/crypto_tests.blood:163
+fn		crypto.pbkdf2.sha256	29	fn sha256(password: [u8], salt: [u8], iterations: u32, out_len: u64) -> Vec<u8> needs { crypto.Crypto } fails { crypto.Error }	Derives `out_len` bytes of PBKDF2-HMAC-SHA-256 into a newly allocated `Vec<u8>`.	pkg/crypto/crypto_tests.blood:158
+> pkg/crypto/service.blood
+namespace		crypto	9	namespace crypto	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
+enum		crypto.Error	16	enum Error { AuthFailed, InputTooLong, InvalidKeyLength, InvalidNonceLength, InvalidSignatureLength, InvalidOutputLength, InvalidParams, Unsupported, Backend }	Failure reported by `crypto.Crypto` operations and `pkg/crypto` constructors.	pkg/crypto/crypto_tests.blood:32
+variant		crypto.Error.AuthFailed	18	Error.AuthFailed	AEAD authentication tag mismatch or truncated sealed input (shorter than 16 bytes). One of the 9 values that `Error` can be.	pkg/crypto/crypto_tests.blood:450
+variant		crypto.Error.InputTooLong	20	Error.InputTooLong	Input (plaintext, ciphertext, AAD, password, or salt) exceeds the algorithm's length limit. One of the 9 values that `Error` can be.	pkg/crypto/openssl/openssl_tests.blood:242
+variant		crypto.Error.InvalidKeyLength	22	Error.InvalidKeyLength	Key or seed byte length does not match the algorithm's accepted sizes. One of the 9 values that `Error` can be.	pkg/crypto/crypto_tests.blood:346
+variant		crypto.Error.InvalidNonceLength	24	Error.InvalidNonceLength	Nonce byte length is not 12 bytes. One of the 9 values that `Error` can be.	pkg/crypto/crypto_tests.blood:492
+variant		crypto.Error.InvalidSignatureLength	26	Error.InvalidSignatureLength	Signature byte length is not 64 bytes. One of the 9 values that `Error` can be.	pkg/crypto/crypto_tests.blood:351
+variant		crypto.Error.InvalidOutputLength	28	Error.InvalidOutputLength	Requested derived-output length is outside the algorithm's accepted range. One of the 9 values that `Error` can be.	pkg/crypto/crypto_tests.blood:183
+variant		crypto.Error.InvalidParams	30	Error.InvalidParams	Algorithm parameters (or minimum salt length) are invalid. One of the 9 values that `Error` can be.	pkg/crypto/crypto_tests.blood:181
+variant		crypto.Error.Unsupported	33	Error.Unsupported	The active backend does not implement the requested operation or variant (for example, a native backend lacking Argon2id). One of the 9 values that `Error` can be.	pkg/crypto/crypto_tests.blood:60
+variant		crypto.Error.Backend	35	Error.Backend	The active backend reported an internal or native-library failure. One of the 9 values that `Error` can be.	pkg/crypto/crypto_tests.blood:64
+service		crypto.Crypto	43	service Crypto	A service with 10 functions: `hmac_sha256`, `hmac_sha384`, `hmac_sha512`, `pbkdf2_sha256_into`, `argon2_hash_into` and 5 more. Code that calls them says `needs { Crypto }`, and its caller chooses what provides them.	pkg/crypto/crypto_tests.blood:54
+op		crypto.Crypto.hmac_sha256	45	fn hmac_sha256(key: [u8], data: [u8]) -> [u8; 32] fails { Error }	Computes the 32-byte RFC 2104 HMAC-SHA-256 tag of `data` under `key`. Part of the `Crypto` service.	pkg/crypto/hmac/lib.blood:12
+op		crypto.Crypto.hmac_sha384	48	fn hmac_sha384(key: [u8], data: [u8]) -> [u8; 48] fails { Error }	Computes the 48-byte RFC 2104 HMAC-SHA-384 tag of `data` under `key`. Part of the `Crypto` service.	pkg/crypto/hmac/lib.blood:18
+op		crypto.Crypto.hmac_sha512	51	fn hmac_sha512(key: [u8], data: [u8]) -> [u8; 64] fails { Error }	Computes the 64-byte RFC 2104 HMAC-SHA-512 tag of `data` under `key`. Part of the `Crypto` service.	pkg/crypto/hmac/lib.blood:24
+op		crypto.Crypto.pbkdf2_sha256_into	57	fn pbkdf2_sha256_into(password: [u8], salt: [u8], iterations: u32, mut out: [u8]) fails { Error }	Derives `out.len()` bytes of RFC 8018 section 5.2 PBKDF2-HMAC-SHA-256 into `out`. Part of the `Crypto` service.	pkg/crypto/pbkdf2/lib.blood:19
+op		crypto.Crypto.argon2_hash_into	70	fn argon2_hash_into(password: [u8], salt: [u8], params: crypto.argon2.Params, mut out: [u8]) fails { Error }	Derives `out.len()` bytes of RFC 9106 Argon2 (version `0x13`) with empty secret and empty associated data into `out`. Part of the `Crypto` service.	pkg/crypto/argon2/lib.blood:52
+op		crypto.Crypto.ed25519_public_key	82	fn ed25519_public_key(seed: [u8]) -> [u8; 32] fails { Error }	Derives the 32-byte RFC 8032 Ed25519 public key from a 32-byte secret `seed`. Part of the `Crypto` service.	pkg/crypto/crypto_tests.blood:354
+op		crypto.Crypto.ed25519_sign	89	fn ed25519_sign(seed: [u8], message: [u8]) -> [u8; 64] fails { Error }	Deterministically signs `message` with a 32-byte RFC 8032 Ed25519 secret `seed`. Part of the `Crypto` service.	pkg/crypto/crypto_tests.blood:357
+op		crypto.Crypto.ed25519_verify	97	fn ed25519_verify(public_key: [u8; 32], message: [u8], signature: [u8; 64]) -> bool	Verifies an RFC 8032 Ed25519 `signature` over `message` under `public_key`. Part of the `Crypto` service.	pkg/crypto/openssl/openssl_tests.blood:421
+op		crypto.Crypto.aes_gcm_seal_into	106	fn aes_gcm_seal_into(key: [u8], nonce: [u8; 12], aad: [u8], plain: [u8], mut out: Vec<u8>) fails { Error }	Seals `plain` with NIST SP 800-38D AES-GCM and appends `ciphertext || 16-byte tag` to `out`. Part of the `Crypto` service.	pkg/crypto/crypto_tests.blood:483
+op		crypto.Crypto.aes_gcm_open_into	121	fn aes_gcm_open_into(key: [u8], nonce: [u8; 12], aad: [u8], sealed: [u8], mut out: Vec<u8>) fails { Error }	Opens `sealed` (`ciphertext || 16-byte tag`) with NIST SP 800-38D AES-GCM and appends the authenticated plaintext to `out`. Part of the `Crypto` service.	pkg/crypto/crypto_tests.blood:486
+> pkg/crypto/unaudited.blood
+namespace		crypto	5	namespace crypto	EARLY PRE-ALPHA and UNAUDITED. Do not use in production. APIs will change.	
