@@ -1,17 +1,17 @@
 > pkg/proto/gen/api.blood
 namespace		proto.gen	2	namespace proto.gen	Public pipeline entry points for the pure schema front end.	
-fn		proto.gen.build_schema	28	fn build_schema(move sources: Vec<SourceFile>) -> SchemaResult	Parses and resolves a sorted set of proto-root-relative source files for plain bindings. Returns no schema when any syntax or validation diagnostic was produced.	pkg/proto/gen/descriptor_tests.blood:401
-fn		proto.gen.build_schema_grpc	33	fn build_schema_grpc(move sources: Vec<SourceFile>) -> SchemaResult	Parses and resolves sources including names emitted only by --grpc sidecars.	pkg/proto/gen/diag_tests.blood:287
-fn		proto.gen.build_one	38	fn build_one(path: str, source: str) -> SchemaResult	Convenience wrapper for a single source file (plain bindings).	pkg/proto/gen/descriptor_tests.blood:345
+fn		proto.gen.build_schema	28	fn build_schema(move sources: Vec<SourceFile>) -> SchemaResult	Parses and resolves a sorted set of proto-root-relative source files for plain bindings. Returns no schema when any syntax or validation diagnostic was produced.	pkg/proto/gen/descriptor_tests.blood:405
+fn		proto.gen.build_schema_grpc	33	fn build_schema_grpc(move sources: Vec<SourceFile>) -> SchemaResult	Parses and resolves sources including names emitted only by --grpc sidecars.	pkg/proto/gen/diag_tests.blood:289
+fn		proto.gen.build_one	38	fn build_one(path: str, source: str) -> SchemaResult	Convenience wrapper for a single source file (plain bindings).	pkg/proto/gen/descriptor_tests.blood:349
 fn		proto.gen.build_one_grpc	45	fn build_one_grpc(path: str, source: str) -> SchemaResult	Convenience wrapper for a single source file including --grpc-only helper names.	pkg/proto/gen/generate_grpc_tests.blood:16
 > pkg/proto/gen/breaking.blood
 namespace		proto.gen	17	namespace proto.gen	Layered Protobuf breaking-change checker over two `ProtoLock` snapshots (`WIRE`, `WIRE_JSON`, `PACKAGE`, `FILE`).	
-enum		proto.gen.RuleSet	20	enum RuleSet { Wire, WireJson, Package, File }		apps/bproto/main.blood:17
+enum		proto.gen.RuleSet	20	enum RuleSet { Wire, WireJson, Package, File }		apps/bproto/main.blood:23
 variant		proto.gen.RuleSet.Wire	21	RuleSet.Wire	One of the 4 values that `RuleSet` can be.	
 variant		proto.gen.RuleSet.WireJson	22	RuleSet.WireJson	One of the 4 values that `RuleSet` can be.	
 variant		proto.gen.RuleSet.Package	23	RuleSet.Package	One of the 4 values that `RuleSet` can be.	
 variant		proto.gen.RuleSet.File	24	RuleSet.File	One of the 4 values that `RuleSet` can be.	
-fn		proto.gen.RuleSet.parse	27	fn RuleSet.parse(name: str) -> Option<RuleSet>		apps/bproto/main.blood:153
+fn		proto.gen.RuleSet.parse	27	fn RuleSet.parse(name: str) -> Option<RuleSet>		apps/bproto/main.blood:224
 fn		proto.gen.RuleSet.name	37	fn RuleSet.name(r: RuleSet) -> str		
 enum		proto.gen.BreakingCode	60	enum BreakingCode { FieldRemovedWithoutReserve, FieldTypeIncompatible, FieldCardinalityChanged, FieldPresenceChanged, FieldOneofChanged, FieldPackedChanged, ReservedNumberReused, ReservedRangeRemoved, EnumValueRemovedWithoutReserve, EnumZeroValueChanged, MethodSignatureChanged, .. }		pkg/proto/gen/lock_tests.blood:11
 variant		proto.gen.BreakingCode.FieldRemovedWithoutReserve	61	BreakingCode.FieldRemovedWithoutReserve	One of the 29 values that `BreakingCode` can be.	
@@ -45,52 +45,52 @@ variant		proto.gen.BreakingCode.FileMovedType	88	BreakingCode.FileMovedType	One 
 variant		proto.gen.BreakingCode.FileMovedService	89	BreakingCode.FileMovedService	One of the 29 values that `BreakingCode` can be.	
 fn		proto.gen.BreakingCode.rule	92	fn BreakingCode.rule(c: BreakingCode) -> str		
 struct		proto.gen.BreakingChange	128	struct BreakingChange { code: BreakingCode, rule: str, location: str, message: str, help: str }	One detected breaking change with an actionable repair hint.	pkg/proto/gen/lock_tests.blood:11
-fn		proto.gen.check_breaking	1015	fn check_breaking(baseline: ProtoLock, current: ProtoLock, rules: RuleSet) -> Vec<BreakingChange>	Compares `current` against `baseline` under `rules` and returns all breaking changes in deterministic order.	pkg/proto/gen/lock_tests.blood:53
-fn		proto.gen.render_breaking	1127	fn render_breaking(changes: Vec<BreakingChange>) -> str	Formats breaking changes as stable diagnostic lines with indented `help:` hints.	pkg/proto/gen/lock_tests.blood:102
+fn		proto.gen.check_breaking	980	fn check_breaking(baseline: ProtoLock, current: ProtoLock, rules: RuleSet) -> Vec<BreakingChange>	Compares `current` against `baseline` under `rules` and returns all breaking changes in deterministic order.	pkg/proto/gen/lock_tests.blood:53
+fn		proto.gen.render_breaking	1057	fn render_breaking(changes: Vec<BreakingChange>) -> str	Formats breaking changes as stable diagnostic lines with indented `help:` hints.	pkg/proto/gen/lock_tests.blood:102
 > pkg/proto/gen/descriptor.blood
 namespace		proto.gen	4	namespace proto.gen	Decoder for google.protobuf.FileDescriptorSet wire bytes. It converts the descriptor model into the same RawFile AST the native .proto parser produces, so validation and generation are shared byte-for-byte between native source and descriptor-set workflows.	
-fn		proto.gen.build_schema_from_descriptor	783	fn build_schema_from_descriptor(bytes: [u8]) -> SchemaResult		pkg/proto/gen/descriptor_tests.blood:349
-fn		proto.gen.build_schema_from_descriptor_grpc	787	fn build_schema_from_descriptor_grpc(bytes: [u8]) -> SchemaResult		apps/bproto/manifest.blood:625
+fn		proto.gen.build_schema_from_descriptor	964	fn build_schema_from_descriptor(bytes: [u8]) -> SchemaResult		pkg/proto/gen/descriptor_tests.blood:353
+fn		proto.gen.build_schema_from_descriptor_grpc	968	fn build_schema_from_descriptor_grpc(bytes: [u8]) -> SchemaResult		apps/bproto/manifest.blood:701
 > pkg/proto/gen/descriptor_write.blood
 namespace		proto.gen	8	namespace proto.gen	Deterministic `google.protobuf.FileDescriptorProto` and `FileDescriptorSet` writer (including `SourceCodeInfo` leading comments) built directly over `proto.Writer`.	
-fn		proto.gen.encode_descriptor_set	50	fn encode_descriptor_set(schema: Schema, options: EmitProtoOptions) -> Vec<u8>	Encodes `schema` as a deterministic binary `google.protobuf.FileDescriptorSet` with files sorted by source `path`.	pkg/proto/gen/diag_tests.blood:685
+fn		proto.gen.encode_descriptor_set	43	fn encode_descriptor_set(schema: Schema, options: EmitProtoOptions) -> Vec<u8>	Encodes `schema` as a deterministic binary `google.protobuf.FileDescriptorSet` with files sorted by source `path`.	pkg/proto/gen/diag_tests.blood:870
 > pkg/proto/gen/emit_proto.blood
 namespace		proto.gen	6	namespace proto.gen	Canonical, byte-stable `.proto` text emitter from `proto.gen`'s resolved `FileModel` / `Schema`.	
-enum		proto.gen.ProtoSyntax	13	enum ProtoSyntax { Proto3, Edition2024 }	Target syntax emitted by `emit_proto_with` and `encode_file_descriptor`.	pkg/proto/gen/lock.blood:252
+enum		proto.gen.ProtoSyntax	13	enum ProtoSyntax { Proto3, Edition2024 }	Target syntax emitted by `emit_proto_with` and `encode_descriptor_set`.	pkg/proto/gen/lock.blood:248
 variant		proto.gen.ProtoSyntax.Proto3	14	ProtoSyntax.Proto3	One of the 2 values that `ProtoSyntax` can be.	
 variant		proto.gen.ProtoSyntax.Edition2024	15	ProtoSyntax.Edition2024	One of the 2 values that `ProtoSyntax` can be.	
-struct		proto.gen.EmitProtoOptions	20	struct EmitProtoOptions { syntax: ProtoSyntax = .Proto3 }	Output options shared by the canonical `.proto` emitter and descriptor writer.	pkg/proto/gen/diag_tests.blood:682
-fn		proto.gen.emit_proto_with	30	fn emit_proto_with(file: FileModel, options: EmitProtoOptions) -> str	Emits canonical, byte-stable `.proto` text for `file` using `opts`.	pkg/proto/gen/emit_proto_tests.blood:198
-fn		proto.gen.emit_proto_all	92	fn emit_proto_all(schema: Schema, options: EmitProtoOptions) -> Vec<GeneratedFile>	Emits canonical `.proto` outputs for every file in `schema`, sorted by source `path`.	pkg/proto/gen/diag_tests.blood:682
+struct		proto.gen.EmitProtoOptions	20	struct EmitProtoOptions { syntax: ProtoSyntax = .Proto3 }	Output options shared by the canonical `.proto` emitter and descriptor writer.	pkg/proto/gen/diag_tests.blood:867
+fn		proto.gen.emit_proto_with	25	fn emit_proto_with(file: FileModel, options: EmitProtoOptions) -> str	Emits canonical, byte-stable `.proto` text for `file` using `opts`.	pkg/proto/gen/emit_proto_tests.blood:154
+fn		proto.gen.emit_proto_all	81	fn emit_proto_all(schema: Schema, options: EmitProtoOptions) -> Vec<GeneratedFile>	Emits canonical `.proto` outputs for every file in `schema`, sorted by source `path`.	pkg/proto/gen/diag_tests.blood:867
 > pkg/proto/gen/generate/codec.blood
 namespace		proto.gen	2	namespace proto.gen	Generated Blood message and oneof codecs: write, encode, decode and merge_reader.	
 > pkg/proto/gen/generate/generate.blood
 namespace		proto.gen	6	namespace proto.gen	Deterministic Blood binding generation from the resolved schema model, targeting the verified pkg/proto codec API: open enums, message structs with write/encode/decode/merge_reader, synthetic map-entry structs with sorted-key writes and last-wins duplicate-key value replacement (merging only…	
-const		proto.gen.MANIFEST_FILE	8	const MANIFEST_FILE: str = "bproto.manifest"		apps/bproto/main.blood:599
-const		proto.gen.DESCRIPTOR_MANIFEST_HEADER	9	const DESCRIPTOR_MANIFEST_HEADER: str = "# @generated by blood-proto v1 descriptor manifest; DO NOT EDIT"		apps/bproto/main.blood:693
-const		proto.gen.MANIFEST_HEADER	10	const MANIFEST_HEADER: str = "# @generated by blood-proto v1 manifest; DO NOT EDIT"		apps/bproto/main.blood:694
-fn		proto.gen.blood_output_path	26	fn blood_output_path(source_path: str) -> str		pkg/proto/gen/generate_grpc_tests.blood:473
-fn		proto.gen.generate_content	101	fn generate_content(schema: Schema, file: FileModel) -> str		pkg/proto/gen/proto_gen_tests.blood:785
-fn		proto.gen.generate_file	127	fn generate_file(schema: Schema, source_path: str) -> Option<GeneratedFile>		pkg/proto/gen/descriptor_tests.blood:358
-fn		proto.gen.generate_all	137	fn generate_all(schema: Schema) -> Vec<GeneratedFile>		pkg/proto/gen/diag_tests.blood:676
-struct		proto.gen.MissingSchema	148	struct MissingSchema { path: str }		pkg/proto/gen/generate_grpc_tests.blood:171
-fn		proto.gen.generate_selected	152	fn generate_selected(schema: Schema, paths: Vec<str>) -> Vec<GeneratedFile> fails { MissingSchema }		pkg/proto/gen/proto_gen_tests.blood:801
-fn		proto.gen.render_manifest	169	fn render_manifest(generated: Vec<GeneratedFile>) -> str		pkg/proto/gen/generate_grpc_tests.blood:127
-fn		proto.gen.render_descriptor_manifest	175	fn render_descriptor_manifest(generated: Vec<GeneratedFile>) -> str	The next descriptor set may omit the old schemas entirely. Record the exact output bytes' digest so prune can verify a file without the old descriptor.	apps/bproto/manifest.blood:699
+const		proto.gen.MANIFEST_FILE	8	const MANIFEST_FILE: str = "bproto.manifest"		apps/bproto/main.blood:798
+const		proto.gen.DESCRIPTOR_MANIFEST_HEADER	9	const DESCRIPTOR_MANIFEST_HEADER: str = "# @generated by blood-proto v1 descriptor manifest; DO NOT EDIT"		apps/bproto/main.blood:891
+const		proto.gen.MANIFEST_HEADER	10	const MANIFEST_HEADER: str = "# @generated by blood-proto v1 manifest; DO NOT EDIT"		apps/bproto/main.blood:892
+fn		proto.gen.blood_output_path	26	fn blood_output_path(source_path: str) -> str		pkg/proto/gen/generate_grpc_tests.blood:491
+fn		proto.gen.generate_content	85	fn generate_content(schema: Schema, file: FileModel) -> str		pkg/proto/gen/proto_gen_tests.blood:815
+fn		proto.gen.generate_file	113	fn generate_file(schema: Schema, source_path: str) -> Option<GeneratedFile>		pkg/proto/gen/descriptor_tests.blood:362
+fn		proto.gen.generate_all	124	fn generate_all(schema: Schema) -> Vec<GeneratedFile>		pkg/proto/gen/diag_tests.blood:861
+struct		proto.gen.MissingSchema	135	struct MissingSchema { path: str }		pkg/proto/gen/generate_grpc_tests.blood:171
+fn		proto.gen.generate_selected	139	fn generate_selected(schema: Schema, paths: Vec<str>) -> Vec<GeneratedFile> fails { MissingSchema }		pkg/proto/gen/proto_gen_tests.blood:831
+fn		proto.gen.render_manifest	155	fn render_manifest(generated: Vec<GeneratedFile>) -> str		pkg/proto/gen/generate_grpc_tests.blood:127
+fn		proto.gen.render_descriptor_manifest	161	fn render_descriptor_manifest(generated: Vec<GeneratedFile>) -> str	The next descriptor set may omit the old schemas entirely. Record the exact output bytes' digest so prune can verify a file without the old descriptor.	apps/bproto/manifest.blood:775
 > pkg/proto/gen/generate/grpc.blood
 namespace		proto.gen	4	namespace proto.gen	Deterministic typed gRPC service sidecar generation. The message file keeps its existing dependency-free output; `--grpc` emits a sibling `.grpc.blood` with a client, stream/call handles, a server trait and a `grpc.ServerHandler` dispatcher over the reusable typed helpers.	
-fn		proto.gen.blood_grpc_output_path	6	fn blood_grpc_output_path(source_path: str) -> str		pkg/proto/gen/generate_grpc_tests.blood:474
-fn		proto.gen.generate_grpc_content	829	fn generate_grpc_content(schema: Schema, file: FileModel) -> str		pkg/proto/gen/generate_grpc_tests.blood:591
-fn		proto.gen.generate_grpc_file	834	fn generate_grpc_file(schema: Schema, source_path: str) -> Option<GeneratedFile>		pkg/proto/gen/generate_grpc_tests.blood:22
-fn		proto.gen.generate_all_grpc	846	fn generate_all_grpc(schema: Schema) -> Vec<GeneratedFile>		pkg/proto/gen/generate_grpc_tests.blood:125
-fn		proto.gen.generate_selected_grpc	861	fn generate_selected_grpc(schema: Schema, paths: Vec<str>) -> Vec<GeneratedFile> fails { MissingSchema }		pkg/proto/gen/generate_grpc_tests.blood:169
+fn		proto.gen.blood_grpc_output_path	6	fn blood_grpc_output_path(source_path: str) -> str		pkg/proto/gen/generate_grpc_tests.blood:492
+fn		proto.gen.generate_grpc_content	766	fn generate_grpc_content(schema: Schema, file: FileModel) -> str		pkg/proto/gen/generate_grpc_tests.blood:610
+fn		proto.gen.generate_grpc_file	771	fn generate_grpc_file(schema: Schema, source_path: str) -> Option<GeneratedFile>		pkg/proto/gen/generate_grpc_tests.blood:22
+fn		proto.gen.generate_all_grpc	784	fn generate_all_grpc(schema: Schema) -> Vec<GeneratedFile>		pkg/proto/gen/generate_grpc_tests.blood:125
+fn		proto.gen.generate_selected_grpc	796	fn generate_selected_grpc(schema: Schema, paths: Vec<str>) -> Vec<GeneratedFile> fails { MissingSchema }		pkg/proto/gen/generate_grpc_tests.blood:169
 > pkg/proto/gen/generate/types.blood
 namespace		proto.gen	3	namespace proto.gen	Generated Blood type declarations and schema-graph analysis (boxing, derives, enums, message structs, oneof enums, and map-entry synthesis).	
 > pkg/proto/gen/lexer.blood
 namespace		proto.gen	3	namespace proto.gen	Deterministic proto3 lexer: tokens, string/integer escapes, and source locations. Shared by the recursive-descent reader in `parse.blood`.	
 > pkg/proto/gen/lock.blood
 namespace		proto.gen	7	namespace proto.gen	Canonical `proto.lock` snapshot model, SHA-256 integrity digest, and JSON codec.	
-const		proto.gen.LOCK_FILE	10	const LOCK_FILE: str = "proto.lock"		apps/bproto/main.blood:14
+const		proto.gen.LOCK_FILE	10	const LOCK_FILE: str = "proto.lock"		apps/bproto/main.blood:20
 struct		proto.gen.LockError	14	struct LockError { message: str }	Error returned by `parse_lock` when a lock file is malformed, unsupported, or tampered.	pkg/proto/gen/lock_tests.blood:35
 struct		proto.gen.LockRange	20	struct LockRange { start: i64, end: i64 }	Inclusive reserved tag range (`end` clamped to the protobuf domain max).	pkg/proto/gen/lock_tests.blood:31
 struct		proto.gen.LockField	27	struct LockField { name: str, number: u32, type_name: str, label: str, .Json(omit_empty: true) pub map_key: str = "", .Json(omit_empty: true) pub map_value: str = "", json_name: str, .Json(omit_empty: true) pub oneof: str = "", deprecated: bool = false, .. }	Locked wire and JSON identity of one message field.	pkg/proto/gen/lock_tests.blood:367
@@ -101,118 +101,118 @@ struct		proto.gen.LockMethod	74	struct LockMethod { name: str, input: str, outpu
 struct		proto.gen.LockService	85	struct LockService { full_name: str, name: str, methods: Vec<LockMethod>, deprecated: bool = false }	Locked identity of one RPC service (identified across revisions by `full_name`).	pkg/proto/gen/lock_tests.blood:528
 struct		proto.gen.LockFile	94	struct LockFile { path: str, package: str, syntax: str, imports: Vec<str>, public_imports: Vec<str>, enums: Vec<LockEnum>, messages: Vec<LockMessage>, services: Vec<LockService>, .Json(omit_empty: true) pub deprecated: Option<bool> = .None }	Locked identity of one `.proto` file.	pkg/proto/gen/lock_tests.blood:454
 struct		proto.gen.ProtoLock	124	struct ProtoLock { .. }	Signed, deterministic `proto.lock` document. Fields are private and JSON decoding stays behind `parse_lock` so external callers cannot construct or mutate an unverified snapshot.	pkg/proto/gen/lock_tests.blood:4
-fn		proto.gen.build_lock	260	fn build_lock(schema: Schema, options: EmitProtoOptions) -> ProtoLock	Builds a deterministic, SHA-256-sealed `ProtoLock` from `schema`.	pkg/proto/gen/lock_tests.blood:8
-fn		proto.gen.render_lock	305	fn render_lock(lock: ProtoLock) -> str	Renders `lock` as canonical, diff-friendly pretty JSON ending with a single newline.	pkg/proto/gen/lock_tests.blood:26
-fn		proto.gen.parse_lock	318	fn parse_lock(text: str) -> ProtoLock fails { LockError }	Parses and verifies a `proto.lock` file, failing closed on invalid JSON, unsupported schema version, or a mismatched SHA-256 `digest`.	pkg/proto/gen/lock_tests.blood:28
+fn		proto.gen.build_lock	256	fn build_lock(schema: Schema, options: EmitProtoOptions) -> ProtoLock	Builds a deterministic, SHA-256-sealed `ProtoLock` from `schema`.	pkg/proto/gen/lock_tests.blood:8
+fn		proto.gen.render_lock	301	fn render_lock(lock: ProtoLock) -> str	Renders `lock` as canonical, diff-friendly pretty JSON ending with a single newline.	pkg/proto/gen/lock_tests.blood:26
+fn		proto.gen.parse_lock	314	fn parse_lock(text: str) -> ProtoLock fails { LockError }	Parses and verifies a `proto.lock` file, failing closed on invalid JSON, unsupported schema version, or a mismatched SHA-256 `digest`.	pkg/proto/gen/lock_tests.blood:28
 > pkg/proto/gen/model.blood
 namespace		proto.gen	4	namespace proto.gen	The schema model shared by the native `.proto` reader and the descriptor-set decoder. Raw nodes keep source text and spans; resolved nodes carry fully qualified proto names, verified field types, and the information needed to emit deterministic Blood bindings.	
-const		proto.gen.MAX_NESTING_DEPTH	7	const MAX_NESTING_DEPTH: u64 = 100	Maximum nested message depth accepted by both the native reader and descriptor decoder.	pkg/proto/gen/descriptor_tests.blood:515
-const		proto.gen.MAX_SCHEMA_FILES	11	const MAX_SCHEMA_FILES: u64 = 8_192	Maximum number of files in one schema, for both `.proto` sources and descriptor sets. Import visibility is a dense `n * n` bitset pair, so this also bounds it at 16 MiB.	pkg/proto/gen/descriptor_tests.blood:984
-enum		proto.gen.Code	15	enum Code { Syntax, InvalidFieldNumber, InvalidEnum, InvalidImport, BloodNameCollision, IllegalTypeOrLabel, InvalidDescriptor }	A checkable schema diagnostic category. The printed code is `proto[E00]` .. `proto[E06]`.	pkg/proto/gen/descriptor_tests.blood:420
+const		proto.gen.MAX_NESTING_DEPTH	7	const MAX_NESTING_DEPTH: u64 = 100	Maximum nested message depth accepted by both the native reader and descriptor decoder.	pkg/proto/gen/descriptor_tests.blood:519
+const		proto.gen.MAX_SCHEMA_FILES	11	const MAX_SCHEMA_FILES: u64 = 8_192	Maximum number of files in one schema, for both `.proto` sources and descriptor sets. Import visibility is a dense `n * n` bitset pair, so this also bounds it at 16 MiB.	pkg/proto/gen/descriptor_tests.blood:993
+enum		proto.gen.Code	15	enum Code { Syntax, InvalidFieldNumber, InvalidEnum, InvalidImport, BloodNameCollision, IllegalTypeOrLabel, InvalidDescriptor }	A checkable schema diagnostic category. The printed code is `proto[E00]` .. `proto[E06]`.	pkg/proto/gen/descriptor_tests.blood:424
 variant		proto.gen.Code.Syntax	16	Code.Syntax	One of the 7 values that `Code` can be.	pkg/proto/gen/diag_tests.blood:20
 variant		proto.gen.Code.InvalidFieldNumber	17	Code.InvalidFieldNumber	One of the 7 values that `Code` can be.	pkg/proto/gen/diag_tests.blood:28
 variant		proto.gen.Code.InvalidEnum	18	Code.InvalidEnum	One of the 7 values that `Code` can be.	pkg/proto/gen/diag_tests.blood:59
 variant		proto.gen.Code.InvalidImport	19	Code.InvalidImport	One of the 7 values that `Code` can be.	pkg/proto/gen/diag_tests.blood:87
 variant		proto.gen.Code.BloodNameCollision	20	Code.BloodNameCollision	One of the 7 values that `Code` can be.	pkg/proto/gen/diag_tests.blood:152
-variant		proto.gen.Code.IllegalTypeOrLabel	21	Code.IllegalTypeOrLabel	One of the 7 values that `Code` can be.	pkg/proto/gen/descriptor_tests.blood:932
-variant		proto.gen.Code.InvalidDescriptor	22	Code.InvalidDescriptor	One of the 7 values that `Code` can be.	pkg/proto/gen/descriptor_tests.blood:420
+variant		proto.gen.Code.IllegalTypeOrLabel	21	Code.IllegalTypeOrLabel	One of the 7 values that `Code` can be.	pkg/proto/gen/descriptor_tests.blood:941
+variant		proto.gen.Code.InvalidDescriptor	22	Code.InvalidDescriptor	One of the 7 values that `Code` can be.	pkg/proto/gen/descriptor_tests.blood:424
 fn		proto.gen.Code.code	25	fn Code.code(c: Code) -> str		
 fn		proto.gen.Code.slug	37	fn Code.slug(c: Code) -> str		
-struct		proto.gen.Span	51	struct Span { line: u64 = 1, col: u64 = 1, offset: u64 = 0 }	A one-based line and column with a zero-based byte offset in the source file.	pkg/proto/gen/emit_proto_tests.blood:162
-struct		proto.gen.Related	58	struct Related { file: str, span: Span, message: str }	A secondary source location cited by a name collision or import rule.	pkg/proto/gen/resolve.blood:122
+struct		proto.gen.Span	51	struct Span { line: u64 = 1, col: u64 = 1, offset: u64 = 0 }	A one-based line and column with a zero-based byte offset in the source file.	pkg/proto/gen/diag_tests.blood:1112
+struct		proto.gen.Related	58	struct Related { file: str, span: Span, message: str }	A secondary source location cited by a name collision or import rule.	pkg/proto/gen/resolve.blood:121
 struct		proto.gen.Diagnostic	65	struct Diagnostic { code: Code, file: str, span: Span, message: str, related: Option<Related> = .None }	One schema error at a source location.	pkg/proto/gen/diag_tests.blood:7
 fn		proto.gen.Diagnostic.render	73	fn Diagnostic.render(d: Diagnostic) -> str		
 fn		proto.gen.render_diagnostics	81	fn render_diagnostics(ds: Vec<Diagnostic>) -> str		pkg/proto/gen/generate_grpc_tests.blood:181
-struct		proto.gen.SourceFile	92	struct SourceFile { path: str, source: str }	A named source input for the pure builder. `path` is proto-root relative, e.g. `buildlog/v1/buildlog.proto`.	pkg/proto/gen/descriptor_tests.blood:398
-struct		proto.gen.SchemaResult	97	struct SchemaResult { schema: Option<Schema>, diagnostics: Vec<Diagnostic> }		pkg/proto/gen/descriptor_tests.blood:345
-enum		proto.gen.RawLabel	107	enum RawLabel { Singular, Optional, Repeated, Required }		pkg/proto/gen/descriptor_tests.blood:595
-variant		proto.gen.RawLabel.Singular	108	RawLabel.Singular	One of the 4 values that `RawLabel` can be.	pkg/proto/gen/descriptor_tests.blood:595
-variant		proto.gen.RawLabel.Optional	109	RawLabel.Optional	One of the 4 values that `RawLabel` can be.	pkg/proto/gen/descriptor_tests.blood:896
-variant		proto.gen.RawLabel.Repeated	110	RawLabel.Repeated	One of the 4 values that `RawLabel` can be.	pkg/proto/gen/descriptor_tests.blood:595
+struct		proto.gen.SourceFile	92	struct SourceFile { path: str, source: str }	A named source input for the pure builder. `path` is proto-root relative, e.g. `buildlog/v1/buildlog.proto`.	pkg/proto/gen/descriptor_tests.blood:402
+struct		proto.gen.SchemaResult	97	struct SchemaResult { schema: Option<Schema>, diagnostics: Vec<Diagnostic> }		pkg/proto/gen/descriptor_tests.blood:349
+enum		proto.gen.RawLabel	107	enum RawLabel { Singular, Optional, Repeated, Required }		pkg/proto/gen/descriptor_tests.blood:599
+variant		proto.gen.RawLabel.Singular	108	RawLabel.Singular	One of the 4 values that `RawLabel` can be.	pkg/proto/gen/descriptor_tests.blood:599
+variant		proto.gen.RawLabel.Optional	109	RawLabel.Optional	One of the 4 values that `RawLabel` can be.	pkg/proto/gen/descriptor_tests.blood:905
+variant		proto.gen.RawLabel.Repeated	110	RawLabel.Repeated	One of the 4 values that `RawLabel` can be.	pkg/proto/gen/descriptor_tests.blood:599
 variant		proto.gen.RawLabel.Required	111	RawLabel.Required	One of the 4 values that `RawLabel` can be.	
-struct		proto.gen.RawField	114	struct RawField { name: str, number: i64, label: RawLabel, type_name: str, is_map: bool, map_key: str, map_value: str, packed: Option<bool>, json_name: Option<str> = .None, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:462
-struct		proto.gen.RawOneof	128	struct RawOneof { name: str, fields: Vec<RawField>, span: Span }		pkg/proto/gen/descriptor.blood:570
-enum		proto.gen.RawMember	134	enum RawMember { Field { field: RawField }, Oneof { oneof: RawOneof } }		pkg/proto/gen/descriptor_tests.blood:592
-variant		proto.gen.RawMember.Field	135	RawMember.Field { field: RawField }	One of the 2 values that `RawMember` can be.	pkg/proto/gen/descriptor.blood:577
-variant		proto.gen.RawMember.Oneof	136	RawMember.Oneof { oneof: RawOneof }	One of the 2 values that `RawMember` can be.	pkg/proto/gen/descriptor.blood:570
-struct		proto.gen.RawEnumValue	139	struct RawEnumValue { name: str, number: i64, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:210
-struct		proto.gen.ReservedRange	147	struct ReservedRange { start: i64, end: i64, span: Span }		pkg/proto/gen/emit_proto_tests.blood:166
-struct		proto.gen.ReservedName	153	struct ReservedName { name: str, span: Span }		pkg/proto/gen/emit_proto_tests.blood:167
-struct		proto.gen.RawEnum	158	struct RawEnum { name: str, values: Vec<RawEnumValue>, allow_alias: bool, reserved_ranges: Vec<ReservedRange>, reserved_names: Vec<ReservedName>, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor_tests.blood:541
-struct		proto.gen.RawMessage	168	struct RawMessage { name: str, members: Vec<RawMember>, nested_enums: Vec<RawEnum>, nested_messages: Vec<RawMessage>, reserved_ranges: Vec<ReservedRange>, reserved_names: Vec<ReservedName>, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:514
-struct		proto.gen.RawMethod	179	struct RawMethod { name: str, input: str, output: str, client_streaming: bool, server_streaming: bool, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:300
-struct		proto.gen.RawService	189	struct RawService { name: str, methods: Vec<RawMethod>, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:322
-struct		proto.gen.RawImport	196	struct RawImport { path: str, public: bool, span: Span }		pkg/proto/gen/descriptor.blood:608
-struct		proto.gen.RawFile	202	struct RawFile { path: str, syntax: str, has_syntax: bool, package: str, imports: Vec<RawImport>, enums: Vec<RawEnum>, messages: Vec<RawMessage>, services: Vec<RawService>, deprecated: bool = false, span: Span, source_sha256: str = "", from_descriptor: bool = false }		pkg/proto/gen/api.blood:13
-enum		proto.gen.Scalar	222	enum Scalar { Double, Float, Int32, Int64, Uint32, Uint64, Sint32, Sint64, Fixed32, Fixed64, Sfixed32, Sfixed64, Bool, String, Bytes }		pkg/proto/gen/descriptor_tests.blood:39
-variant		proto.gen.Scalar.Double	223	Scalar.Double	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Float	224	Scalar.Float	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Int32	225	Scalar.Int32	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Int64	226	Scalar.Int64	One of the 15 values that `Scalar` can be.	pkg/proto/gen/proto_gen_tests.blood:683
-variant		proto.gen.Scalar.Uint32	227	Scalar.Uint32	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Uint64	228	Scalar.Uint64	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Sint32	229	Scalar.Sint32	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Sint64	230	Scalar.Sint64	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Fixed32	231	Scalar.Fixed32	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Fixed64	232	Scalar.Fixed64	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Sfixed32	233	Scalar.Sfixed32	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Sfixed64	234	Scalar.Sfixed64	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.Bool	235	Scalar.Bool	One of the 15 values that `Scalar` can be.	
-variant		proto.gen.Scalar.String	236	Scalar.String	One of the 15 values that `Scalar` can be.	pkg/proto/gen/generate/codec.blood:313
-variant		proto.gen.Scalar.Bytes	237	Scalar.Bytes	One of the 15 values that `Scalar` can be.	pkg/proto/gen/generate/codec.blood:315
-fn		proto.gen.scalar_from_name	240	fn scalar_from_name(name: str) -> Option<Scalar>		pkg/proto/gen/emit_proto.blood:397
-fn		proto.gen.Scalar.proto_name	261	fn Scalar.proto_name(s: Scalar) -> str		
-fn		proto.gen.Scalar.blood_type	282	fn Scalar.blood_type(s: Scalar) -> str	Blood's spelling for a scalar field type.	
-fn		proto.gen.Scalar.default_literal	302	fn Scalar.default_literal(s: Scalar) -> str		
-fn		proto.gen.Scalar.is_packable	314	fn Scalar.is_packable(s: Scalar) -> bool	Whether a scalar may use the packed repeated representation.	
-enum		proto.gen.MapKey	319	enum MapKey { Int32, Int64, Uint32, Uint64, Sint32, Sint64, Fixed32, Fixed64, Sfixed32, Sfixed64, Bool, String }		pkg/proto/gen/descriptor_tests.blood:59
-variant		proto.gen.MapKey.Int32	320	MapKey.Int32	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.Int64	321	MapKey.Int64	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.Uint32	322	MapKey.Uint32	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.Uint64	323	MapKey.Uint64	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.Sint32	324	MapKey.Sint32	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.Sint64	325	MapKey.Sint64	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.Fixed32	326	MapKey.Fixed32	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.Fixed64	327	MapKey.Fixed64	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.Sfixed32	328	MapKey.Sfixed32	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.Sfixed64	329	MapKey.Sfixed64	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.Bool	330	MapKey.Bool	One of the 12 values that `MapKey` can be.	
-variant		proto.gen.MapKey.String	331	MapKey.String	One of the 12 values that `MapKey` can be.	
-fn		proto.gen.map_key_from_name	334	fn map_key_from_name(name: str) -> Option<MapKey>		pkg/proto/gen/validate.blood:371
-fn		proto.gen.MapKey.proto_name	352	fn MapKey.proto_name(k: MapKey) -> str		
-fn		proto.gen.MapKey.blood_type	369	fn MapKey.blood_type(k: MapKey) -> str		
-enum		proto.gen.Label	381	enum Label { Singular, Optional, Repeated }		pkg/proto/gen/descriptor_tests.blood:164
-variant		proto.gen.Label.Singular	382	Label.Singular	One of the 3 values that `Label` can be.	
-variant		proto.gen.Label.Optional	383	Label.Optional	One of the 3 values that `Label` can be.	pkg/proto/gen/descriptor_tests.blood:164
-variant		proto.gen.Label.Repeated	384	Label.Repeated	One of the 3 values that `Label` can be.	pkg/proto/gen/descriptor_tests.blood:756
-enum		proto.gen.TypeRef	387	enum TypeRef { Scalar { scalar: Scalar }, Message { name: str }, Enum { name: str } }		pkg/proto/gen/descriptor_tests.blood:76
-variant		proto.gen.TypeRef.Scalar	388	TypeRef.Scalar { scalar: Scalar }	One of the 3 values that `TypeRef` can be.	pkg/proto/gen/descriptor_tests.blood:641
-variant		proto.gen.TypeRef.Message	389	TypeRef.Message { name: str }	One of the 3 values that `TypeRef` can be.	pkg/proto/gen/proto_gen_tests.blood:672
-variant		proto.gen.TypeRef.Enum	390	TypeRef.Enum { name: str }	One of the 3 values that `TypeRef` can be.	pkg/proto/gen/proto_gen_tests.blood:675
-enum		proto.gen.FieldType	393	enum FieldType { Plain { typ: TypeRef }, Map { key: MapKey, value: TypeRef } }		pkg/proto/gen/descriptor_tests.blood:752
-variant		proto.gen.FieldType.Plain	394	FieldType.Plain { typ: TypeRef }	One of the 2 values that `FieldType` can be.	pkg/proto/gen/generate/types.blood:399
-variant		proto.gen.FieldType.Map	395	FieldType.Map { key: MapKey, value: TypeRef }	One of the 2 values that `FieldType` can be.	pkg/proto/gen/descriptor_tests.blood:752
-struct		proto.gen.Field	398	struct Field { name: str, number: u32, label: Label, typ: FieldType, packed: Option<bool>, span: Span, json_name: Option<str> = .None, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:195
-struct		proto.gen.Oneof	410	struct Oneof { name: str, fields: Vec<Field>, span: Span, doc: str = "" }		pkg/proto/gen/generate/codec.blood:80
-enum		proto.gen.Member	417	enum Member { Field { field: Field }, Oneof { oneof: Oneof } }		pkg/proto/gen/emit_proto.blood:196
-variant		proto.gen.Member.Field	418	Member.Field { field: Field }	One of the 2 values that `Member` can be.	pkg/proto/gen/generate/codec.blood:444
-variant		proto.gen.Member.Oneof	419	Member.Oneof { oneof: Oneof }	One of the 2 values that `Member` can be.	pkg/proto/gen/generate/codec.blood:454
-struct		proto.gen.EnumValue	422	struct EnumValue { name: str, blood_name: str, number: i32, span: Span, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/emit_proto_tests.blood:162
-struct		proto.gen.Enum	431	struct Enum { name: str, blood_name: str, full_name: str, allow_alias: bool, values: Vec<EnumValue>, span: Span, reserved_ranges: Vec<ReservedRange> = [], reserved_names: Vec<ReservedName> = [], deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:139
-struct		proto.gen.Message	444	struct Message { name: str, blood_name: str, full_name: str, members: Vec<Member>, span: Span, reserved_ranges: Vec<ReservedRange> = [], reserved_names: Vec<ReservedName> = [], deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:157
-struct		proto.gen.Method	456	struct Method { name: str, input: str, output: str, client_streaming: bool, server_streaming: bool, span: Span, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:231
-struct		proto.gen.Service	467	struct Service { name: str, full_name: str, methods: Vec<Method>, span: Span, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:227
-struct		proto.gen.Import	476	struct Import { path: str, public: bool, span: Span }		pkg/proto/gen/emit_proto.blood:126
-struct		proto.gen.FileModel	482	struct FileModel { path: str, package: str, imports: Vec<Import>, enums: Vec<Enum>, messages: Vec<Message>, services: Vec<Service>, deprecated: bool = false, source_sha256: str, from_descriptor: bool, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:157
-struct		proto.gen.Schema	495	struct Schema { files: Vec<FileModel> }		pkg/proto/gen/descriptor_tests.blood:157
-struct		proto.gen.GeneratedFile	500	struct GeneratedFile { source_path: str, output_path: str, content: str, source_sha256: str }	One generated output path and its deterministic file bytes.	pkg/proto/gen/descriptor_tests.blood:358
-fn		proto.gen.Schema.file	507	fn Schema.file(schema: Schema, path: str) -> Option<FileModel>		
+struct		proto.gen.RawField	114	struct RawField { name: str, number: i64, label: RawLabel, type_name: str, is_map: bool, map_key: str, map_value: str, packed: Option<bool>, json_name: Option<str> = .None, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:541
+struct		proto.gen.RawOneof	128	struct RawOneof { name: str, fields: Vec<RawField>, span: Span }		pkg/proto/gen/descriptor.blood:676
+enum		proto.gen.RawMember	134	enum RawMember { Field { field: RawField }, Oneof { oneof: RawOneof } }		pkg/proto/gen/descriptor_tests.blood:596
+variant		proto.gen.RawMember.Field	135	RawMember.Field { field: RawField }	One of the 2 values that `RawMember` can be.	pkg/proto/gen/descriptor.blood:690
+variant		proto.gen.RawMember.Oneof	136	RawMember.Oneof { oneof: RawOneof }	One of the 2 values that `RawMember` can be.	pkg/proto/gen/descriptor.blood:676
+struct		proto.gen.RawEnumValue	139	struct RawEnumValue { name: str, number: i64, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:239
+struct		proto.gen.ReservedRange	147	struct ReservedRange { start: i64, end: i64, span: Span }		pkg/proto/gen/emit_proto_tests.blood:173
+struct		proto.gen.ReservedName	153	struct ReservedName { name: str, span: Span }		pkg/proto/gen/emit_proto_tests.blood:174
+struct		proto.gen.RawEnum	158	struct RawEnum { name: str, values: Vec<RawEnumValue>, allow_alias: bool, reserved_ranges: Vec<ReservedRange>, reserved_names: Vec<ReservedName>, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor_tests.blood:545
+struct		proto.gen.RawMessage	168	struct RawMessage { name: str, members: Vec<RawMember>, nested_enums: Vec<RawEnum>, nested_messages: Vec<RawMessage>, reserved_ranges: Vec<ReservedRange>, reserved_names: Vec<ReservedName>, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:602
+struct		proto.gen.RawMethod	179	struct RawMethod { name: str, input: str, output: str, client_streaming: bool, server_streaming: bool, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:336
+struct		proto.gen.RawService	189	struct RawService { name: str, methods: Vec<RawMethod>, deprecated: bool = false, span: Span }		pkg/proto/gen/descriptor.blood:358
+struct		proto.gen.RawImport	196	struct RawImport { path: str, public: bool, span: Span }		pkg/proto/gen/descriptor.blood:742
+struct		proto.gen.RawFile	202	struct RawFile { path: str, syntax: Option<str>, package: str, imports: Vec<RawImport>, enums: Vec<RawEnum>, messages: Vec<RawMessage>, services: Vec<RawService>, deprecated: bool = false, span: Span, source_sha256: str = "", from_descriptor: bool = false }		pkg/proto/gen/api.blood:13
+enum		proto.gen.Scalar	221	enum Scalar { Double, Float, Int32, Int64, Uint32, Uint64, Sint32, Sint64, Fixed32, Fixed64, Sfixed32, Sfixed64, Bool, String, Bytes }		pkg/proto/gen/descriptor_tests.blood:39
+variant		proto.gen.Scalar.Double	222	Scalar.Double	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Float	223	Scalar.Float	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Int32	224	Scalar.Int32	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Int64	225	Scalar.Int64	One of the 15 values that `Scalar` can be.	pkg/proto/gen/proto_gen_tests.blood:713
+variant		proto.gen.Scalar.Uint32	226	Scalar.Uint32	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Uint64	227	Scalar.Uint64	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Sint32	228	Scalar.Sint32	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Sint64	229	Scalar.Sint64	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Fixed32	230	Scalar.Fixed32	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Fixed64	231	Scalar.Fixed64	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Sfixed32	232	Scalar.Sfixed32	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Sfixed64	233	Scalar.Sfixed64	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Bool	234	Scalar.Bool	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.String	235	Scalar.String	One of the 15 values that `Scalar` can be.	
+variant		proto.gen.Scalar.Bytes	236	Scalar.Bytes	One of the 15 values that `Scalar` can be.	pkg/proto/gen/generate/types.blood:353
+fn		proto.gen.scalar_from_name	239	fn scalar_from_name(name: str) -> Option<Scalar>		pkg/proto/gen/emit_proto.blood:375
+fn		proto.gen.Scalar.proto_name	260	fn Scalar.proto_name(s: Scalar) -> str		
+fn		proto.gen.Scalar.blood_type	281	fn Scalar.blood_type(s: Scalar) -> str	Blood's spelling for a scalar field type.	
+fn		proto.gen.Scalar.default_literal	295	fn Scalar.default_literal(s: Scalar) -> str		
+fn		proto.gen.Scalar.is_packable	307	fn Scalar.is_packable(s: Scalar) -> bool	Whether a scalar may use the packed repeated representation.	
+enum		proto.gen.MapKey	312	enum MapKey { Int32, Int64, Uint32, Uint64, Sint32, Sint64, Fixed32, Fixed64, Sfixed32, Sfixed64, Bool, String }		pkg/proto/gen/descriptor_tests.blood:59
+variant		proto.gen.MapKey.Int32	313	MapKey.Int32	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Int64	314	MapKey.Int64	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Uint32	315	MapKey.Uint32	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Uint64	316	MapKey.Uint64	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Sint32	317	MapKey.Sint32	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Sint64	318	MapKey.Sint64	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Fixed32	319	MapKey.Fixed32	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Fixed64	320	MapKey.Fixed64	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Sfixed32	321	MapKey.Sfixed32	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Sfixed64	322	MapKey.Sfixed64	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.Bool	323	MapKey.Bool	One of the 12 values that `MapKey` can be.	
+variant		proto.gen.MapKey.String	324	MapKey.String	One of the 12 values that `MapKey` can be.	
+fn		proto.gen.map_key_from_name	327	fn map_key_from_name(name: str) -> Option<MapKey>		pkg/proto/gen/descriptor.blood:579
+fn		proto.gen.MapKey.proto_name	362	fn MapKey.proto_name(k: MapKey) -> str		
+fn		proto.gen.MapKey.blood_type	366	fn MapKey.blood_type(k: MapKey) -> str		
+enum		proto.gen.Label	371	enum Label { Singular, Optional, Repeated }		pkg/proto/gen/descriptor_tests.blood:168
+variant		proto.gen.Label.Singular	372	Label.Singular	One of the 3 values that `Label` can be.	
+variant		proto.gen.Label.Optional	373	Label.Optional	One of the 3 values that `Label` can be.	pkg/proto/gen/descriptor_tests.blood:168
+variant		proto.gen.Label.Repeated	374	Label.Repeated	One of the 3 values that `Label` can be.	pkg/proto/gen/descriptor_tests.blood:760
+enum		proto.gen.TypeRef	377	enum TypeRef { Scalar { scalar: Scalar }, Message { name: str }, Enum { name: str } }		pkg/proto/gen/descriptor_tests.blood:76
+variant		proto.gen.TypeRef.Scalar	378	TypeRef.Scalar { scalar: Scalar }	One of the 3 values that `TypeRef` can be.	pkg/proto/gen/descriptor_tests.blood:645
+variant		proto.gen.TypeRef.Message	379	TypeRef.Message { name: str }	One of the 3 values that `TypeRef` can be.	pkg/proto/gen/proto_gen_tests.blood:702
+variant		proto.gen.TypeRef.Enum	380	TypeRef.Enum { name: str }	One of the 3 values that `TypeRef` can be.	pkg/proto/gen/proto_gen_tests.blood:705
+enum		proto.gen.FieldType	383	enum FieldType { Plain { typ: TypeRef }, Map { key: MapKey, value: TypeRef } }		pkg/proto/gen/descriptor_tests.blood:756
+variant		proto.gen.FieldType.Plain	384	FieldType.Plain { typ: TypeRef }	One of the 2 values that `FieldType` can be.	
+variant		proto.gen.FieldType.Map	385	FieldType.Map { key: MapKey, value: TypeRef }	One of the 2 values that `FieldType` can be.	pkg/proto/gen/descriptor_tests.blood:756
+struct		proto.gen.Field	388	struct Field { name: str, number: u32, label: Label, typ: FieldType, packed: Option<bool>, span: Span, json_name: Option<str> = .None, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:199
+struct		proto.gen.Oneof	400	struct Oneof { name: str, fields: Vec<Field>, span: Span, doc: str = "" }		pkg/proto/gen/generate/codec.blood:78
+enum		proto.gen.Member	407	enum Member { Field { field: Field }, Oneof { oneof: Oneof } }		pkg/proto/gen/emit_proto.blood:177
+variant		proto.gen.Member.Field	408	Member.Field { field: Field }	One of the 2 values that `Member` can be.	pkg/proto/gen/generate/codec.blood:432
+variant		proto.gen.Member.Oneof	409	Member.Oneof { oneof: Oneof }	One of the 2 values that `Member` can be.	pkg/proto/gen/generate/codec.blood:437
+struct		proto.gen.EnumValue	412	struct EnumValue { name: str, blood_name: str, number: i32, span: Span, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/emit_proto_tests.blood:169
+struct		proto.gen.Enum	421	struct Enum { name: str, blood_name: str, full_name: str, allow_alias: bool, values: Vec<EnumValue>, span: Span, reserved_ranges: Vec<ReservedRange> = [], reserved_names: Vec<ReservedName> = [], deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:139
+struct		proto.gen.Message	434	struct Message { name: str, blood_name: str, full_name: str, members: Vec<Member>, span: Span, reserved_ranges: Vec<ReservedRange> = [], reserved_names: Vec<ReservedName> = [], deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:157
+struct		proto.gen.Method	446	struct Method { name: str, input: str, output: str, client_streaming: bool, server_streaming: bool, span: Span, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:235
+struct		proto.gen.Service	457	struct Service { name: str, full_name: str, methods: Vec<Method>, span: Span, deprecated: bool = false, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:231
+struct		proto.gen.Import	466	struct Import { path: str, public: bool, span: Span }		pkg/proto/gen/emit_proto.blood:109
+struct		proto.gen.FileModel	472	struct FileModel { path: str, package: str, imports: Vec<Import>, enums: Vec<Enum>, messages: Vec<Message>, services: Vec<Service>, deprecated: bool = false, source_sha256: str, from_descriptor: bool, doc: str = "" }		pkg/proto/gen/descriptor_tests.blood:157
+struct		proto.gen.Schema	485	struct Schema { files: Vec<FileModel> }		pkg/proto/gen/descriptor_tests.blood:157
+struct		proto.gen.GeneratedFile	490	struct GeneratedFile { source_path: str, output_path: str, content: str, source_sha256: str }	One generated output path and its deterministic file bytes.	pkg/proto/gen/descriptor_tests.blood:362
+fn		proto.gen.Schema.file	497	fn Schema.file(schema: Schema, path: str) -> Option<FileModel>		
 > pkg/proto/gen/naming.blood
 namespace		proto.gen	2	namespace proto.gen	Blood identifier escaping and proto-to-Blood name derivation shared by every emitter.	
 > pkg/proto/gen/parse.blood
 namespace		proto.gen	2	namespace proto.gen	Deterministic recursive-descent proto3 reader: source text to the raw AST in `model.blood`.	
-struct		proto.gen.RawParse	4	struct RawParse { raw: Option<RawFile>, diagnostics: Vec<Diagnostic> }		pkg/proto/gen/diag_tests.blood:494
-fn		proto.gen.parse_proto	666	fn parse_proto(path: str, source: str) -> RawParse	Parses one `.proto` source file. Lexical or grammar errors return a diagnostic at the token.	pkg/proto/gen/diag_tests.blood:494
+struct		proto.gen.RawParse	4	struct RawParse { raw: Option<RawFile>, diagnostics: Vec<Diagnostic> }		pkg/proto/gen/diag_tests.blood:679
+fn		proto.gen.parse_proto	617	fn parse_proto(path: str, source: str) -> RawParse	Parses one `.proto` source file. Lexical or grammar errors return a diagnostic at the token.	pkg/proto/gen/diag_tests.blood:650
 > pkg/proto/gen/resolve.blood
 namespace		proto.gen	3	namespace proto.gen	Shared schema resolution state: symbols, import graph and visibility, Blood name collision table, and scoped proto type-name resolution.	
 > pkg/proto/gen/validate.blood
@@ -238,12 +238,12 @@ fn		proto.Reader.read_repeated_enum_i32	585	fn Reader.read_repeated_enum_i32(r: 
 > pkg/proto/reader.blood
 namespace		proto	3	namespace proto	Bounded Protobuf wire reader: forward field iteration, typed value access, nested readers, packed/unpacked repeated values, groups and unknown-field preservation.	
 struct		proto.Field	8	struct Field { .. }	One parsed field. Its offsets and decoded varint/length are absolute in the message slice `Reader.next` iterated; fields are private so every instance came from a checked reader.	pkg/proto/limits_tests.blood:4
-fn		proto.Field.number	25	fn Field.number(f: Field) -> u32	The validated field number (`1..=536_870_911`).	pkg/log/otlp/otlp_tests.blood:11
+fn		proto.Field.number	25	fn Field.number(f: Field) -> u32	The validated field number (`1..=536_870_911`).	pkg/otel/http/sink_tests.blood:27
 fn		proto.Field.wire	29	fn Field.wire(f: Field) -> WireType	The field's wire type.	
 fn		proto.Field.start	33	fn Field.start(f: Field) -> u64	Absolute offset of the field's key byte in the message slice.	
 fn		proto.Field.end	37	fn Field.end(f: Field) -> u64	Absolute offset just past the field (for a group, past its end tag).	
 fn		proto.Field.raw	41	fn Field.raw(f: Field, data: [u8]) -> [u8]	The complete encoded field bytes, including key, length prefix and group end tag.	
-fn		proto.Field.payload	48	fn Field.payload(f: Field, data: [u8]) -> [u8]	Raw value bytes: the encoded varint/fixed bytes, the length-delimited payload, or a group's content without its end tag.	pkg/log/otlp/otlp_tests.blood:279
+fn		proto.Field.payload	48	fn Field.payload(f: Field, data: [u8]) -> [u8]	Raw value bytes: the encoded varint/fixed bytes, the length-delimited payload, or a group's content without its end tag.	pkg/otel/http/sink_tests.blood:287
 struct		proto.Reader	59	struct Reader { .. }	Forward, bounded field iterator over one message slice. A reader is Copy so child readers can return by value; pass the same message slice to every method, including on child readers.	pkg/proto/codec_tests.blood:57
 fn		proto.Reader.new	144	fn Reader.new(data: [u8], opts: Options) -> Reader fails { Error }	A top-level reader over `data`, positioned at byte 0. Fails `MessageTooLarge` when the input exceeds `opts.max_message_bytes`.	pkg/proto/codec_tests.blood:71
 fn		proto.Reader.options	153	fn Reader.options(r: Reader) -> Options		
@@ -286,7 +286,7 @@ variant		proto.WireType.StartGroup	18	WireType.StartGroup	One of the 6 values th
 variant		proto.WireType.EndGroup	19	WireType.EndGroup	One of the 6 values that `WireType` can be.	
 variant		proto.WireType.Fixed32	20	WireType.Fixed32	One of the 6 values that `WireType` can be.	pkg/proto/limits_tests.blood:386
 fn		proto.WireType.code	25	fn WireType.code(w: WireType) -> u32	Wire code `0..=5` for `w`.	
-fn		proto.WireType.from_code	38	fn WireType.from_code(code: u32) -> Option<WireType>	Parse a 3-bit wire code; codes 6 and 7 are invalid and return `.None`.	pkg/proto/wire_tests.blood:678
+fn		proto.WireType.from_code	38	fn WireType.from_code(code: u32) -> Option<WireType>	Parse a 3-bit wire code; codes 6 and 7 are invalid and return `.None`.	pkg/proto/wire_tests.blood:686
 struct		proto.Options	53	struct Options { max_message_bytes: u64 = 4_194_304, max_depth: u64 = 100, max_fields: u64 = 1_048_576, max_unknown_bytes: u64 = 4_194_304, discard_unknown: bool = false }	Decode policy shared by a reader and its nested child readers. A reader belongs to one message slice; child readers inherit these limits and count depth from the top-level message.	pkg/proto/codec_tests.blood:69
 fn		proto.Options.standard	68	fn Options.standard() -> Options	Standard limits: 4 MiB messages/unknown bytes, depth 100, 1,048,576 fields, keep unknowns.	pkg/proto/codec_tests.blood:237
 enum		proto.Fault	73	enum Fault { InvalidKey { value: u64 }, InvalidFieldNumber { number: u64 }, InvalidWireType { wire: u32 }, TruncatedVarint, VarintOverflow, TruncatedFixed { needed: u64, remaining: u64 }, LengthOutOfBounds { length: u64, remaining: u64 }, InvalidUtf8, DepthLimit { max: u64 }, .. }	A closed wire-decoder or wire-helper failure kind. `Error.at` carries the absolute byte offset of the key, length prefix, payload start, offending UTF-8 byte or end tag.	pkg/proto/codec_tests.blood:381
@@ -320,6 +320,7 @@ fn		proto.UnknownFields.merge	167	fn UnknownFields.merge(mut u: UnknownFields, o
 fn		proto.UnknownFields.iter	192	fn UnknownFields.iter(u: UnknownFields) -> Reader fails { Error }	Returns a `Reader` positioned at the start of `u.view_of()` so callers can inspect each retained field (and its raw/payload slices against `u.view_of()`) in wire order.	
 fn		proto.UnknownFields.get	200	fn UnknownFields.get(u: UnknownFields, field: u32) -> Vec<Field> fails { Error }	Returns metadata (`Field`, `Copy`) for every occurrence of wire field `field` in `u`, in wire order, without copying field payloads. Slice `u.view_of()` with `f.raw` or `f.payload`. Returns an empty `Vec` when absent (including out-of-range numbers).	
 fn		proto.UnknownFields.remove	219	fn UnknownFields.remove(mut u: UnknownFields, field: u32) -> u64 fails { Error }	Removes every occurrence of wire field `field` from `u` in place, preserving the wire order of all remaining fields (including nested groups and their end tags), and returns the number of occurrences removed.	
+struct		proto.MethodDesc	260	struct MethodDesc { name: str, path: str, input_proto: str, output_proto: str, input_blood: str, output_blood: str, client_streaming: bool, server_streaming: bool }	Static metadata for one generated Protobuf service RPC method.	apps/bproto/generated_tests.blood:63
 > pkg/proto/writer/packed.blood
 namespace		proto	5	namespace proto	Packed varint body encoders, SIMD extra-byte counters, and `sum_varint_len_*` helpers.	
 > pkg/proto/writer.blood
@@ -372,10 +373,10 @@ fn		proto.Writer.reserve	652	fn Writer.reserve(mut w: Writer, extra: u64)	Ensure
 fn		proto.Writer.write_message_header	659	fn Writer.write_message_header(mut w: Writer, field: FieldNumber, len: u64)	Writes the tag and precomputed byte length of a length-delimited submessage field, avoiding placeholder backpatching and payload shifting on messages >= 128 bytes.	
 fn		proto.size_varint	664	fn size_varint(value: u64) -> u64		pkg/proto/packed_tests.blood:697
 fn		proto.size_i32	667	fn size_i32(value: i32) -> u64		pkg/proto/packed_tests.blood:707
-fn		proto.size_sint32	672	fn size_sint32(value: i32) -> u64		pkg/proto/wire_tests.blood:591
-fn		proto.size_sint64	675	fn size_sint64(value: i64) -> u64		pkg/proto/wire_tests.blood:593
-fn		proto.size_tag	678	fn size_tag(field: u32) -> u64		pkg/proto/wire_tests.blood:772
-fn		proto.size_ld	681	fn size_ld(field: u32, len: u64) -> u64		pkg/proto/wire_tests.blood:787
+fn		proto.size_sint32	672	fn size_sint32(value: i32) -> u64		pkg/proto/wire_tests.blood:599
+fn		proto.size_sint64	675	fn size_sint64(value: i64) -> u64		pkg/proto/wire_tests.blood:601
+fn		proto.size_tag	678	fn size_tag(field: u32) -> u64		pkg/proto/wire_tests.blood:780
+fn		proto.size_ld	681	fn size_ld(field: u32, len: u64) -> u64		pkg/proto/wire_tests.blood:795
 fn		proto.Writer.begin_message	686	fn Writer.begin_message(mut w: Writer, field: FieldNumber) -> u64	Starts a length-delimited submessage field: writes its key plus one placeholder length byte and returns the placeholder's absolute index for `Writer.end_message`.	
 fn		proto.Writer.end_message	719	fn Writer.end_message(mut w: Writer, field: u32, len_pos: u64)	Closes the submessage opened by `Writer.begin_message`, patching its length in place for payloads under 128 bytes and shifting the payload once for wider varints.	
 fn		proto.Writer.message	732	fn Writer.message(mut w: Writer, field: FieldNumber, payload: [u8])	Length-delimited submessage field; always emits the tag, even for an empty submessage, because message presence is distinct from the zero-length payload.	

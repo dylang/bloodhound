@@ -1,15 +1,15 @@
 > pkg/yaml/doc/core_schema.blood
 namespace		yaml	2	namespace yaml	YAML 1.2.2 Core Schema lazy scalar resolution and typed `Doc` accessors for `doc.blood`.	
-fn		yaml.Doc.is_null	369	fn Doc.is_null(doc: Doc, id: NodeId) -> bool	`true` when `id` resolves to Core Schema `null` (`""`, `~`, `null`, `Null`, `NULL`).	
-fn		yaml.Doc.is_null_with	375	fn Doc.is_null_with(doc: Doc, src: [u8], id: NodeId) -> bool	Zero-copy-source variant of `Doc.is_null`.	
-fn		yaml.Doc.as_bool	383	fn Doc.as_bool(doc: Doc, id: NodeId) -> Option<bool>	Core Schema boolean (`true`/`True`/`TRUE`/`false`/`False`/`FALSE`).	
-fn		yaml.Doc.as_bool_with	389	fn Doc.as_bool_with(doc: Doc, src: [u8], id: NodeId) -> Option<bool>	Zero-copy-source variant of `Doc.as_bool`.	
-fn		yaml.Doc.as_i64	397	fn Doc.as_i64(doc: Doc, id: NodeId) -> Option<i64>	Core Schema signed 64-bit integer (`[-+]?[0-9]+`, `0o[0-7]+`, `0x[0-9a-fA-F]+`).	
-fn		yaml.Doc.as_i64_with	403	fn Doc.as_i64_with(doc: Doc, src: [u8], id: NodeId) -> Option<i64>	Zero-copy-source variant of `Doc.as_i64`.	
-fn		yaml.Doc.as_u64	411	fn Doc.as_u64(doc: Doc, id: NodeId) -> Option<u64>	Core Schema unsigned 64-bit integer (`[+]?[0-9]+`, `0o[0-7]+`, `0x[0-9a-fA-F]+`).	
-fn		yaml.Doc.as_u64_with	417	fn Doc.as_u64_with(doc: Doc, src: [u8], id: NodeId) -> Option<u64>	Zero-copy-source variant of `Doc.as_u64`.	
-fn		yaml.Doc.as_f64	425	fn Doc.as_f64(doc: Doc, id: NodeId) -> Option<f64>	Core Schema IEEE-754 float (decimal, scientific, `.inf`/`.Inf`/`.INF`, `.nan`/`.NaN`/`.NAN`).	
-fn		yaml.Doc.as_f64_with	431	fn Doc.as_f64_with(doc: Doc, src: [u8], id: NodeId) -> Option<f64>	Zero-copy-source variant of `Doc.as_f64`.	
+fn		yaml.Doc.is_null	334	fn Doc.is_null(doc: Doc, id: NodeId) -> bool	`true` when `id` resolves to Core Schema `null` (`""`, `~`, `null`, `Null`, `NULL`).	
+fn		yaml.Doc.is_null_with	340	fn Doc.is_null_with(doc: Doc, src: [u8], id: NodeId) -> bool	Zero-copy-source variant of `Doc.is_null`.	
+fn		yaml.Doc.as_bool	346	fn Doc.as_bool(doc: Doc, id: NodeId) -> Option<bool>	Core Schema boolean (`true`/`True`/`TRUE`/`false`/`False`/`FALSE`).	
+fn		yaml.Doc.as_bool_with	352	fn Doc.as_bool_with(doc: Doc, src: [u8], id: NodeId) -> Option<bool>	Zero-copy-source variant of `Doc.as_bool`.	
+fn		yaml.Doc.as_i64	358	fn Doc.as_i64(doc: Doc, id: NodeId) -> Option<i64>	Core Schema signed 64-bit integer (`[-+]?[0-9]+`, `0o[0-7]+`, `0x[0-9a-fA-F]+`).	
+fn		yaml.Doc.as_i64_with	364	fn Doc.as_i64_with(doc: Doc, src: [u8], id: NodeId) -> Option<i64>	Zero-copy-source variant of `Doc.as_i64`.	
+fn		yaml.Doc.as_u64	370	fn Doc.as_u64(doc: Doc, id: NodeId) -> Option<u64>	Core Schema unsigned 64-bit integer (`[+]?[0-9]+`, `0o[0-7]+`, `0x[0-9a-fA-F]+`).	
+fn		yaml.Doc.as_u64_with	376	fn Doc.as_u64_with(doc: Doc, src: [u8], id: NodeId) -> Option<u64>	Zero-copy-source variant of `Doc.as_u64`.	
+fn		yaml.Doc.as_f64	382	fn Doc.as_f64(doc: Doc, id: NodeId) -> Option<f64>	Core Schema IEEE-754 float (decimal, scientific, `.inf`/`.Inf`/`.INF`, `.nan`/`.NaN`/`.NAN`).	
+fn		yaml.Doc.as_f64_with	388	fn Doc.as_f64_with(doc: Doc, src: [u8], id: NodeId) -> Option<f64>	Zero-copy-source variant of `Doc.as_f64`.	
 > pkg/yaml/doc.blood
 namespace		yaml	3	namespace yaml	Public types, flat 16-byte tape layout, Core Schema lazy accessors, and parse entry points for YAML 1.2.2 (`namespace yaml`).	
 enum		yaml.ErrorKind	7	enum ErrorKind { Syntax, UnexpectedEof, InvalidUtf8, InvalidEscape, InvalidIndent, InvalidTab, InvalidDirective, DuplicateKey, UndefinedAlias, MultipleDocuments, ImplicitKeyTooLong, DepthLimit, NodeLimit, AliasLimit, DecodedLimit, InputTooLarge }	Specific failure category reported in `Error`.	pkg/yaml/yaml_tests.blood:6
@@ -32,91 +32,91 @@ variant		yaml.ErrorKind.InputTooLarge	23	ErrorKind.InputTooLarge	One of the 16 v
 struct		yaml.Error	29	struct Error { kind: ErrorKind, line: u64, col: u64, offset: u64, msg: str }	Diagnostic returned when YAML parsing fails, with 1-based line and Unicode scalar column plus a 0-based byte offset into the input.	pkg/yaml/conformance_tests.blood:245
 struct		yaml.Options	39	struct Options { max_depth: u64 = 128, max_nodes: u64 = 1_000_000, max_alias_expansions: u64 = 10_000, max_decoded_bytes: u64 = 67_108_864, max_input_bytes: u64 = 268_435_456, allow_duplicate_keys: bool = true, validate_aliases: bool = false, hash_seed: u64 = 0 }	Limits and behavioral flags controlling `Doc` parsing and alias resolution.	pkg/yaml/conformance_tests.blood:6
 fn		yaml.Options.default	51	fn Options.default() -> Options	Returns the default YAML 1.2.2 parsing `Options`.	
-struct		yaml.EmitOptions	66	struct EmitOptions { indent: u8 = 2, explicit_start: bool = false, canonical: bool = false }	Formatting options for `emit_with` and `emit_with_src`.	pkg/yaml/yaml_tests.blood:787
-fn		yaml.EmitOptions.default	73	fn EmitOptions.default() -> EmitOptions	Returns the default YAML emission `EmitOptions`.	pkg/yaml/yaml_tests.blood:836
-enum		yaml.NodeKind	83	enum NodeKind { Doc, Map, Seq, Scalar, Alias }	Discriminant of a node inside a parsed `Doc`.	
-variant		yaml.NodeKind.Doc	84	NodeKind.Doc	One of the 5 values that `NodeKind` can be.	
-variant		yaml.NodeKind.Map	85	NodeKind.Map	One of the 5 values that `NodeKind` can be.	
-variant		yaml.NodeKind.Seq	86	NodeKind.Seq	One of the 5 values that `NodeKind` can be.	
-variant		yaml.NodeKind.Scalar	87	NodeKind.Scalar	One of the 5 values that `NodeKind` can be.	
-variant		yaml.NodeKind.Alias	88	NodeKind.Alias	One of the 5 values that `NodeKind` can be.	
-enum		yaml.ScalarStyle	93	enum ScalarStyle { Plain, Single, Double, Literal, Folded }	Original syntactic style of a `Scalar` node.	
-variant		yaml.ScalarStyle.Plain	94	ScalarStyle.Plain	One of the 5 values that `ScalarStyle` can be.	
-variant		yaml.ScalarStyle.Single	95	ScalarStyle.Single	One of the 5 values that `ScalarStyle` can be.	
-variant		yaml.ScalarStyle.Double	96	ScalarStyle.Double	One of the 5 values that `ScalarStyle` can be.	
-variant		yaml.ScalarStyle.Literal	97	ScalarStyle.Literal	One of the 5 values that `ScalarStyle` can be.	
-variant		yaml.ScalarStyle.Folded	98	ScalarStyle.Folded	One of the 5 values that `ScalarStyle` can be.	
-struct		yaml.NodeId	103	struct NodeId { idx: u32 }	Compact 4-byte handle identifying one node inside its owning `Doc`.	pkg/yaml/yaml_tests.blood:78
-struct		yaml.ParseScratch	230	struct ParseScratch { .. }	Reusable scratch buffers retained across repeated parses (`frames`, `tag_handles`, outer property stack, duplicate-key classes, and per-document anchor lookup index).	pkg/yaml/conformance_tests.blood:236
-fn		yaml.ParseScratch.new	240	fn ParseScratch.new() -> ParseScratch	Creates an empty `ParseScratch` with no initial heap allocation.	pkg/yaml/conformance_tests.blood:236
-fn		yaml.ParseScratch.clear	252	fn ParseScratch.clear(mut scratch: ParseScratch)	Clears all entries in `scratch` while keeping allocated capacity for reuse.	
-struct		yaml.Doc	266	struct Doc { .. }	Parsed YAML 1.2.2 document stream stored as a flat tape of 16-byte nodes.	pkg/yaml/conformance_tests.blood:237
-fn		yaml.Doc.new	279	fn Doc.new() -> Doc	Creates an empty `Doc` with no initial heap allocation.	pkg/yaml/conformance_tests.blood:237
-fn		yaml.Doc.reset	294	fn Doc.reset(mut doc: Doc)	Clears all parsed nodes and retained buffers while keeping their backing capacity.	
-fn		yaml.parse	331	fn parse(input: str) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` using default `Options`.	pkg/yaml/conformance_tests.blood:98
-fn		yaml.parse_bytes	336	fn parse_bytes(input: [u8]) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from UTF-8 `input` bytes using default `Options`.	pkg/yaml/conformance_tests.blood:157
-fn		yaml.parse_with	341	fn parse_with(input: str, options: Options) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` using `options`.	pkg/yaml/conformance_tests.blood:8
-fn		yaml.parse_bytes_with	346	fn parse_bytes_with(input: [u8], options: Options) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from UTF-8 `input` bytes using `options`.	pkg/yaml/yaml_tests.blood:628
-fn		yaml.parse_all	351	fn parse_all(input: str) -> Doc fails { Error }	Parses a YAML 1.2.2 stream (zero or more documents) from `input` using default `Options`.	pkg/yaml/yaml_tests.blood:26
-fn		yaml.parse_all_bytes	356	fn parse_all_bytes(input: [u8]) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from UTF-8 `input` bytes using default `Options`.	pkg/yaml/conformance_tests.blood:232
-fn		yaml.parse_all_with	361	fn parse_all_with(input: str, options: Options) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from `input` using `options`.	pkg/yaml/yaml_tests.blood:712
-fn		yaml.parse_all_bytes_with	366	fn parse_all_bytes_with(input: [u8], options: Options) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from UTF-8 `input` bytes using `options`.	
-fn		yaml.Doc.parse	371	fn Doc.parse(input: str) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` using default `Options`.	
-fn		yaml.Doc.parse_bytes	376	fn Doc.parse_bytes(input: [u8]) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` bytes using default `Options`.	pkg/yaml/yaml_tests.blood:893
-fn		yaml.Doc.parse_with	381	fn Doc.parse_with(input: str, options: Options) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` with `options`.	
-fn		yaml.Doc.parse_bytes_with	390	fn Doc.parse_bytes_with(input: [u8], options: Options) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` bytes with `options`.	
-fn		yaml.Doc.parse_all	398	fn Doc.parse_all(input: str) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from `input` using default `Options`.	
-fn		yaml.Doc.parse_all_bytes	403	fn Doc.parse_all_bytes(input: [u8]) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from `input` bytes using default `Options`.	
-fn		yaml.Doc.parse_all_with	408	fn Doc.parse_all_with(input: str, options: Options) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from `input` with `options`.	
-fn		yaml.Doc.parse_all_bytes_with	417	fn Doc.parse_all_bytes_with(input: [u8], options: Options) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from `input` bytes with `options`.	
-fn		yaml.Doc.parse_into	425	fn Doc.parse_into(input: str, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a single YAML document into `doc`, copying `input` into `doc`'s retained source buffer.	
-fn		yaml.Doc.parse_bytes_into	431	fn Doc.parse_bytes_into(input: [u8], mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a single YAML document into `doc`, copying `input` into `doc`'s retained source buffer.	
-fn		yaml.Doc.parse_into_with	436	fn Doc.parse_into_with(input: str, options: Options, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a single YAML document into `doc` with `options`, copying `input` into `doc`.	pkg/yaml/yaml_tests.blood:1121
-fn		yaml.Doc.parse_bytes_into_with	442	fn Doc.parse_bytes_into_with(input: [u8], options: Options, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a single YAML document into `doc` with `options`, copying `input` bytes into `doc`.	
-fn		yaml.Doc.parse_all_into	447	fn Doc.parse_all_into(input: str, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a multi-document stream into `doc`, copying `input` into `doc`.	
-fn		yaml.Doc.parse_all_bytes_into	453	fn Doc.parse_all_bytes_into(input: [u8], mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a multi-document stream into `doc`, copying `input` bytes into `doc`.	
-fn		yaml.Doc.parse_view_into	459	fn Doc.parse_view_into(src: [u8], mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Zero-copy parse of a single YAML document into `doc` without copying `src` into `doc`. Pass the same `src` slice to `*_with` accessors such as `Doc.as_bytes_with`.	
-fn		yaml.Doc.parse_bytes_view_into	464	fn Doc.parse_bytes_view_into(src: [u8], mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Alias of `Doc.parse_view_into` for zero-copy byte-slice parsing.	pkg/yaml/conformance_tests.blood:239
-fn		yaml.Doc.parse_view_into_with	469	fn Doc.parse_view_into_with(src: [u8], options: Options, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Zero-copy parse of a single YAML document into `doc` with `options`.	
-fn		yaml.Doc.parse_all_view_into	474	fn Doc.parse_all_view_into(src: [u8], mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Zero-copy parse of a multi-document YAML stream into `doc` without copying `src`.	
-fn		yaml.Doc.parse_all_view_into_with	479	fn Doc.parse_all_view_into_with(src: [u8], options: Options, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Zero-copy parse of a multi-document YAML stream into `doc` with `options`.	
-fn		yaml.Doc.doc_count	489	fn Doc.doc_count(doc: Doc) -> u64	Number of documents in the parsed stream (`0` for an empty or comment-only stream).	
-fn		yaml.Doc.doc_id	495	fn Doc.doc_id(doc: Doc, i: u64) -> Option<NodeId>	The `Doc` wrapper node for document `i`, or `.None` if out of range.	
-fn		yaml.Doc.doc_root	501	fn Doc.doc_root(doc: Doc, i: u64) -> Option<NodeId>	The root content node of document `i`, or `.None` if out of range or empty.	
-fn		yaml.Doc.root_id	509	fn Doc.root_id(doc: Doc) -> Option<NodeId>	The root content node of the first document, or `.None` for an empty stream.	
-fn		yaml.Doc.node_count	515	fn Doc.node_count(doc: Doc) -> u64	Total number of raw nodes stored in the flat tape (including `Doc` wrapper nodes).	
-fn		yaml.Doc.kind	527	fn Doc.kind(doc: Doc, id: NodeId) -> NodeKind	Kind of node `id` (defaults to `.Scalar` if `id` is out of range).	
-fn		yaml.Doc.scalar_style	540	fn Doc.scalar_style(doc: Doc, id: NodeId) -> ScalarStyle	Syntactic style of a `Scalar` node (defaults to `.Plain` for non-scalars).	
-fn		yaml.Doc.is_flow	555	fn Doc.is_flow(doc: Doc, id: NodeId) -> bool	`true` when `id` is a flow-style mapping (`{...}`) or sequence (`[...]`).	
-fn		yaml.Doc.child_count	562	fn Doc.child_count(doc: Doc, id: NodeId) -> u64	Direct child count (`2 * pairs` for `Map`, alternating key and value; `0` for scalars/aliases).	
-fn		yaml.Doc.pair_count	572	fn Doc.pair_count(doc: Doc, id: NodeId) -> u64	Number of key/value pairs in a `Map` node (`0` for non-maps).	
-fn		yaml.Doc.first_child	581	fn Doc.first_child(doc: Doc, id: NodeId) -> Option<NodeId>	First direct child of a container (`Doc`, `Map`, `Seq`), or `.None` if empty or a leaf.	
-fn		yaml.Doc.subtree_end	597	fn Doc.subtree_end(doc: Doc, id: NodeId) -> u32	Exclusive end tape index of `id`'s subtree (`id.idx + 1` for leaves).	
-fn		yaml.Doc.next_sibling	608	fn Doc.next_sibling(doc: Doc, id: NodeId) -> Option<NodeId>	Node immediately following `id`'s subtree in the flat tape, or `.None` at tape end. Pair with `Doc.child_count` or `Doc.next_child` when iterating inside a specific parent.	
-fn		yaml.Doc.next_child	616	fn Doc.next_child(doc: Doc, parent: NodeId, cur: NodeId) -> Option<NodeId>	Next direct child of `parent` after `cur`, or `.None` when `cur` is the last child (or `parent` is out of range / `cur` is not strictly after `parent`).	
-fn		yaml.Doc.at	625	fn Doc.at(doc: Doc, id: NodeId, i: u64) -> Option<NodeId>	Returns the `i`-th direct child of `id` (`Seq` element, `Doc` root, or alternating `Map` key/value slot), or `.None` if out of bounds.	
-fn		yaml.Doc.get	646	fn Doc.get(doc: Doc, id: NodeId, key: str) -> Option<NodeId>	Looks up the value for scalar key `key` in a `Map` node (last matching key wins). Matches the decoded text of a key, following a key written as an alias to its target.	
-fn		yaml.Doc.get_with	652	fn Doc.get_with(doc: Doc, src: [u8], id: NodeId, key: str) -> Option<NodeId>	Zero-copy-source variant of `Doc.get` for documents parsed with `Doc.parse_view_into`.	
-fn		yaml.Doc.as_bytes_with	744	fn Doc.as_bytes_with(doc: Doc, src: [u8], id: NodeId) -> [u8] from { doc, src }	Decoded UTF-8 bytes of a `Scalar` (or name bytes of an `Alias`), or empty for containers or when `src` is shorter than the referenced span.	
-fn		yaml.Doc.bytes_of	758	fn Doc.bytes_of(doc: Doc, src: [u8], id: NodeId) -> [u8] from { doc, src }	Alias of `Doc.as_bytes_with`.	
-fn		yaml.Doc.as_bytes	765	fn Doc.as_bytes(doc: Doc, id: NodeId) -> [u8] from { doc }	Decoded UTF-8 bytes of a `Scalar` (or name bytes of an `Alias`), reading `doc`'s owned source. Returns empty on view-parsed documents without a retained source copy.	
-fn		yaml.Doc.as_str	771	fn Doc.as_str(doc: Doc, id: NodeId) -> Option<str>	Owned `str` copy of a `Scalar` node, or `.None` for non-scalars or view-parsed documents.	
-fn		yaml.Doc.as_str_with	777	fn Doc.as_str_with(doc: Doc, src: [u8], id: NodeId) -> Option<str>	Zero-copy-source variant of `Doc.as_str`.	
-fn		yaml.Doc.anchor	791	fn Doc.anchor(doc: Doc, id: NodeId) -> Option<[u8]> from { doc }	Anchor name bytes attached to `id` (without `&`), or `.None`.	
-fn		yaml.Doc.anchor_with	797	fn Doc.anchor_with(doc: Doc, src: [u8], id: NodeId) -> Option<[u8]> from { doc, src }	Zero-copy-source variant of `Doc.anchor`.	
-fn		yaml.Doc.tag	807	fn Doc.tag(doc: Doc, id: NodeId) -> Option<[u8]> from { doc }	Resolved tag bytes attached to `id` (without `<` / `>`), or `.None`.	
-fn		yaml.Doc.tag_with	813	fn Doc.tag_with(doc: Doc, src: [u8], id: NodeId) -> Option<[u8]> from { doc, src }	Zero-copy-source variant of `Doc.tag`.	
-fn		yaml.Doc.alias_name	829	fn Doc.alias_name(doc: Doc, id: NodeId) -> Option<[u8]> from { doc }	Alias name bytes of an `Alias` node (without `*`), or `.None` for other kinds.	
-fn		yaml.Doc.alias_name_with	835	fn Doc.alias_name_with(doc: Doc, src: [u8], id: NodeId) -> Option<[u8]> from { doc, src }	Zero-copy-source variant of `Doc.alias_name`.	
-fn		yaml.Doc.resolve	845	fn Doc.resolve(doc: Doc, id: NodeId) -> Option<NodeId>	Resolves an `Alias` node to its target node, respecting `Options.max_alias_expansions`. Returns `.Some(id)` unchanged for non-alias nodes, and `.None` if unresolved or over budget.	
-fn		yaml.Doc.resolve_with_budget	851	fn Doc.resolve_with_budget(doc: Doc, id: NodeId, mut budget: u64) -> Option<NodeId>	Resolves an `Alias` node while decrementing a caller-owned expansion `budget`.	
+struct		yaml.EmitOptions	57	struct EmitOptions { indent: u8 = 2, explicit_start: bool = false, canonical: bool = false }	Formatting options for `emit_with` and `emit_with_src`.	pkg/yaml/yaml_tests.blood:789
+fn		yaml.EmitOptions.default	64	fn EmitOptions.default() -> EmitOptions	Returns the default YAML emission `EmitOptions`.	pkg/yaml/yaml_tests.blood:838
+enum		yaml.NodeKind	70	enum NodeKind { Doc, Map, Seq, Scalar, Alias }	Discriminant of a node inside a parsed `Doc`.	
+variant		yaml.NodeKind.Doc	71	NodeKind.Doc	One of the 5 values that `NodeKind` can be.	
+variant		yaml.NodeKind.Map	72	NodeKind.Map	One of the 5 values that `NodeKind` can be.	
+variant		yaml.NodeKind.Seq	73	NodeKind.Seq	One of the 5 values that `NodeKind` can be.	
+variant		yaml.NodeKind.Scalar	74	NodeKind.Scalar	One of the 5 values that `NodeKind` can be.	
+variant		yaml.NodeKind.Alias	75	NodeKind.Alias	One of the 5 values that `NodeKind` can be.	
+enum		yaml.ScalarStyle	80	enum ScalarStyle { Plain, Single, Double, Literal, Folded }	Original syntactic style of a `Scalar` node.	
+variant		yaml.ScalarStyle.Plain	81	ScalarStyle.Plain	One of the 5 values that `ScalarStyle` can be.	
+variant		yaml.ScalarStyle.Single	82	ScalarStyle.Single	One of the 5 values that `ScalarStyle` can be.	
+variant		yaml.ScalarStyle.Double	83	ScalarStyle.Double	One of the 5 values that `ScalarStyle` can be.	
+variant		yaml.ScalarStyle.Literal	84	ScalarStyle.Literal	One of the 5 values that `ScalarStyle` can be.	
+variant		yaml.ScalarStyle.Folded	85	ScalarStyle.Folded	One of the 5 values that `ScalarStyle` can be.	
+struct		yaml.NodeId	90	struct NodeId { idx: u32 }	Compact 4-byte handle identifying one node inside its owning `Doc`.	pkg/yaml/yaml_tests.blood:78
+struct		yaml.ParseScratch	217	struct ParseScratch { .. }	Reusable scratch buffers retained across repeated parses (`frames`, `tag_handles`, outer property stack, duplicate-key classes, and per-document anchor lookup index).	pkg/yaml/conformance_tests.blood:236
+fn		yaml.ParseScratch.new	227	fn ParseScratch.new() -> ParseScratch	Creates an empty `ParseScratch` with no initial heap allocation.	pkg/yaml/conformance_tests.blood:236
+fn		yaml.ParseScratch.clear	239	fn ParseScratch.clear(mut scratch: ParseScratch)	Clears all entries in `scratch` while keeping allocated capacity for reuse.	
+struct		yaml.Doc	253	struct Doc { .. }	Parsed YAML 1.2.2 document stream stored as a flat tape of 16-byte nodes.	pkg/yaml/conformance_tests.blood:237
+fn		yaml.Doc.new	266	fn Doc.new() -> Doc	Creates an empty `Doc` with no initial heap allocation.	pkg/yaml/conformance_tests.blood:237
+fn		yaml.Doc.reset	281	fn Doc.reset(mut doc: Doc)	Clears all parsed nodes and retained buffers while keeping their backing capacity.	
+fn		yaml.parse	318	fn parse(input: str) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` using default `Options`.	pkg/yaml/conformance_tests.blood:98
+fn		yaml.parse_bytes	323	fn parse_bytes(input: [u8]) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from UTF-8 `input` bytes using default `Options`.	pkg/yaml/conformance_tests.blood:157
+fn		yaml.parse_with	328	fn parse_with(input: str, options: Options) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` using `options`.	pkg/yaml/conformance_tests.blood:8
+fn		yaml.parse_bytes_with	333	fn parse_bytes_with(input: [u8], options: Options) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from UTF-8 `input` bytes using `options`.	pkg/yaml/yaml_tests.blood:630
+fn		yaml.parse_all	338	fn parse_all(input: str) -> Doc fails { Error }	Parses a YAML 1.2.2 stream (zero or more documents) from `input` using default `Options`.	pkg/yaml/yaml_tests.blood:26
+fn		yaml.parse_all_bytes	343	fn parse_all_bytes(input: [u8]) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from UTF-8 `input` bytes using default `Options`.	pkg/yaml/conformance_tests.blood:232
+fn		yaml.parse_all_with	348	fn parse_all_with(input: str, options: Options) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from `input` using `options`.	pkg/yaml/yaml_tests.blood:714
+fn		yaml.parse_all_bytes_with	353	fn parse_all_bytes_with(input: [u8], options: Options) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from UTF-8 `input` bytes using `options`.	
+fn		yaml.Doc.parse	358	fn Doc.parse(input: str) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` using default `Options`.	
+fn		yaml.Doc.parse_bytes	363	fn Doc.parse_bytes(input: [u8]) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` bytes using default `Options`.	pkg/yaml/yaml_tests.blood:895
+fn		yaml.Doc.parse_with	368	fn Doc.parse_with(input: str, options: Options) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` with `options`.	
+fn		yaml.Doc.parse_bytes_with	373	fn Doc.parse_bytes_with(input: [u8], options: Options) -> Doc fails { Error }	Parses a single YAML 1.2.2 document from `input` bytes with `options`.	
+fn		yaml.Doc.parse_all	381	fn Doc.parse_all(input: str) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from `input` using default `Options`.	
+fn		yaml.Doc.parse_all_bytes	386	fn Doc.parse_all_bytes(input: [u8]) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from `input` bytes using default `Options`.	
+fn		yaml.Doc.parse_all_with	391	fn Doc.parse_all_with(input: str, options: Options) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from `input` with `options`.	
+fn		yaml.Doc.parse_all_bytes_with	396	fn Doc.parse_all_bytes_with(input: [u8], options: Options) -> Doc fails { Error }	Parses a YAML 1.2.2 stream from `input` bytes with `options`.	
+fn		yaml.Doc.parse_into	404	fn Doc.parse_into(input: str, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a single YAML document into `doc`, copying `input` into `doc`'s retained source buffer.	
+fn		yaml.Doc.parse_bytes_into	410	fn Doc.parse_bytes_into(input: [u8], mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a single YAML document into `doc`, copying `input` into `doc`'s retained source buffer.	
+fn		yaml.Doc.parse_into_with	415	fn Doc.parse_into_with(input: str, options: Options, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a single YAML document into `doc` with `options`, copying `input` into `doc`.	pkg/yaml/yaml_tests.blood:1123
+fn		yaml.Doc.parse_bytes_into_with	421	fn Doc.parse_bytes_into_with(input: [u8], options: Options, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a single YAML document into `doc` with `options`, copying `input` bytes into `doc`.	
+fn		yaml.Doc.parse_all_into	426	fn Doc.parse_all_into(input: str, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a multi-document stream into `doc`, copying `input` into `doc`.	
+fn		yaml.Doc.parse_all_bytes_into	432	fn Doc.parse_all_bytes_into(input: [u8], mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Parses a multi-document stream into `doc`, copying `input` bytes into `doc`.	
+fn		yaml.Doc.parse_view_into	438	fn Doc.parse_view_into(src: [u8], mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Zero-copy parse of a single YAML document into `doc` without copying `src` into `doc`. Pass the same `src` slice to `*_with` accessors such as `Doc.as_bytes_with`.	
+fn		yaml.Doc.parse_bytes_view_into	443	fn Doc.parse_bytes_view_into(src: [u8], mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Alias of `Doc.parse_view_into` for zero-copy byte-slice parsing.	pkg/yaml/conformance_tests.blood:239
+fn		yaml.Doc.parse_view_into_with	448	fn Doc.parse_view_into_with(src: [u8], options: Options, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Zero-copy parse of a single YAML document into `doc` with `options`.	
+fn		yaml.Doc.parse_all_view_into	453	fn Doc.parse_all_view_into(src: [u8], mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Zero-copy parse of a multi-document YAML stream into `doc` without copying `src`.	
+fn		yaml.Doc.parse_all_view_into_with	458	fn Doc.parse_all_view_into_with(src: [u8], options: Options, mut scratch: ParseScratch, mut doc: Doc) fails { Error }	Zero-copy parse of a multi-document YAML stream into `doc` with `options`.	
+fn		yaml.Doc.doc_count	468	fn Doc.doc_count(doc: Doc) -> u64	Number of documents in the parsed stream (`0` for an empty or comment-only stream).	
+fn		yaml.Doc.doc_id	474	fn Doc.doc_id(doc: Doc, i: u64) -> Option<NodeId>	The `Doc` wrapper node for document `i`, or `.None` if out of range.	
+fn		yaml.Doc.doc_root	480	fn Doc.doc_root(doc: Doc, i: u64) -> Option<NodeId>	The root content node of document `i`, or `.None` if out of range or empty.	
+fn		yaml.Doc.root_id	488	fn Doc.root_id(doc: Doc) -> Option<NodeId>	The root content node of the first document, or `.None` for an empty stream.	
+fn		yaml.Doc.node_count	494	fn Doc.node_count(doc: Doc) -> u64	Total number of raw nodes stored in the flat tape (including `Doc` wrapper nodes).	
+fn		yaml.Doc.kind	512	fn Doc.kind(doc: Doc, id: NodeId) -> NodeKind	Kind of node `id` (defaults to `.Scalar` if `id` is out of range).	
+fn		yaml.Doc.scalar_style	525	fn Doc.scalar_style(doc: Doc, id: NodeId) -> ScalarStyle	Syntactic style of a `Scalar` node (defaults to `.Plain` for non-scalars).	
+fn		yaml.Doc.is_flow	540	fn Doc.is_flow(doc: Doc, id: NodeId) -> bool	`true` when `id` is a flow-style mapping (`{...}`) or sequence (`[...]`).	
+fn		yaml.Doc.child_count	547	fn Doc.child_count(doc: Doc, id: NodeId) -> u64	Direct child count (`2 * pairs` for `Map`, alternating key and value; `0` for scalars/aliases).	
+fn		yaml.Doc.pair_count	556	fn Doc.pair_count(doc: Doc, id: NodeId) -> u64	Number of key/value pairs in a `Map` node (`0` for non-maps).	
+fn		yaml.Doc.first_child	565	fn Doc.first_child(doc: Doc, id: NodeId) -> Option<NodeId>	First direct child of a container (`Doc`, `Map`, `Seq`), or `.None` if empty or a leaf.	
+fn		yaml.Doc.subtree_end	580	fn Doc.subtree_end(doc: Doc, id: NodeId) -> u32	Exclusive end tape index of `id`'s subtree (`id.idx + 1` for leaves).	
+fn		yaml.Doc.next_sibling	589	fn Doc.next_sibling(doc: Doc, id: NodeId) -> Option<NodeId>	Node immediately following `id`'s subtree in the flat tape, or `.None` at tape end. Pair with `Doc.child_count` or `Doc.next_child` when iterating inside a specific parent.	
+fn		yaml.Doc.next_child	597	fn Doc.next_child(doc: Doc, parent: NodeId, cur: NodeId) -> Option<NodeId>	Next direct child of `parent` after `cur`, or `.None` when `cur` is the last child (or `parent` is out of range / `cur` is not strictly after `parent`).	
+fn		yaml.Doc.at	606	fn Doc.at(doc: Doc, id: NodeId, i: u64) -> Option<NodeId>	Returns the `i`-th direct child of `id` (`Seq` element, `Doc` root, or alternating `Map` key/value slot), or `.None` if out of bounds.	
+fn		yaml.Doc.get	624	fn Doc.get(doc: Doc, id: NodeId, key: str) -> Option<NodeId>	Looks up the value for scalar key `key` in a `Map` node (last matching key wins). Matches the decoded text of a key, following a key written as an alias to its target.	
+fn		yaml.Doc.get_with	630	fn Doc.get_with(doc: Doc, src: [u8], id: NodeId, key: str) -> Option<NodeId>	Zero-copy-source variant of `Doc.get` for documents parsed with `Doc.parse_view_into`.	
+fn		yaml.Doc.as_bytes_with	716	fn Doc.as_bytes_with(doc: Doc, src: [u8], id: NodeId) -> [u8] from { doc, src }	Decoded UTF-8 bytes of a `Scalar` (or name bytes of an `Alias`), or empty for containers or when `src` is shorter than the referenced span.	
+fn		yaml.Doc.bytes_of	730	fn Doc.bytes_of(doc: Doc, src: [u8], id: NodeId) -> [u8] from { doc, src }	Alias of `Doc.as_bytes_with`.	
+fn		yaml.Doc.as_bytes	737	fn Doc.as_bytes(doc: Doc, id: NodeId) -> [u8] from { doc }	Decoded UTF-8 bytes of a `Scalar` (or name bytes of an `Alias`), reading `doc`'s owned source. Returns empty on view-parsed documents without a retained source copy.	
+fn		yaml.Doc.as_str	743	fn Doc.as_str(doc: Doc, id: NodeId) -> Option<str>	Owned `str` copy of a `Scalar` node, or `.None` for non-scalars or view-parsed documents.	
+fn		yaml.Doc.as_str_with	749	fn Doc.as_str_with(doc: Doc, src: [u8], id: NodeId) -> Option<str>	Zero-copy-source variant of `Doc.as_str`.	
+fn		yaml.Doc.anchor	763	fn Doc.anchor(doc: Doc, id: NodeId) -> Option<[u8]> from { doc }	Anchor name bytes attached to `id` (without `&`), or `.None`.	
+fn		yaml.Doc.anchor_with	769	fn Doc.anchor_with(doc: Doc, src: [u8], id: NodeId) -> Option<[u8]> from { doc, src }	Zero-copy-source variant of `Doc.anchor`.	
+fn		yaml.Doc.tag	779	fn Doc.tag(doc: Doc, id: NodeId) -> Option<[u8]> from { doc }	Resolved tag bytes attached to `id` (without `<` / `>`), or `.None`.	
+fn		yaml.Doc.tag_with	785	fn Doc.tag_with(doc: Doc, src: [u8], id: NodeId) -> Option<[u8]> from { doc, src }	Zero-copy-source variant of `Doc.tag`.	
+fn		yaml.Doc.alias_name	794	fn Doc.alias_name(doc: Doc, id: NodeId) -> Option<[u8]> from { doc }	Alias name bytes of an `Alias` node (without `*`), or `.None` for other kinds.	
+fn		yaml.Doc.alias_name_with	800	fn Doc.alias_name_with(doc: Doc, src: [u8], id: NodeId) -> Option<[u8]> from { doc, src }	Zero-copy-source variant of `Doc.alias_name`.	
+fn		yaml.Doc.resolve	810	fn Doc.resolve(doc: Doc, id: NodeId) -> Option<NodeId>	Resolves an `Alias` node to its target node, respecting `Options.max_alias_expansions`. Returns `.Some(id)` unchanged for non-alias nodes, and `.None` if unresolved or over budget.	
+fn		yaml.Doc.resolve_with_budget	816	fn Doc.resolve_with_budget(doc: Doc, id: NodeId, mut budget: u64) -> Option<NodeId>	Resolves an `Alias` node while decrementing a caller-owned expansion `budget`.	
 > pkg/yaml/emit.blood
 namespace		yaml	3	namespace yaml	Iterative YAML 1.2.2 emitter (`emit`, `emit_with`, `emit_with_src`) and `yaml-test-suite` `test.event` serializer (`Doc.to_events`, `Doc.to_events_with`).	
-fn		yaml.Doc.to_events	61	fn Doc.to_events(doc: Doc) -> str	Serializes `doc` into `yaml-test-suite` `test.event` format using `doc`'s owned source buffer. Returns `""` on view-parsed documents without a retained source copy.	
-fn		yaml.Doc.to_events_with	68	fn Doc.to_events_with(doc: Doc, src: [u8]) -> str	Zero-copy-source variant of `Doc.to_events` for documents parsed with `Doc.parse_view_into`. Returns `""` if `src` is shorter than the source parsed into `doc`.	
-fn		yaml.emit	613	fn emit(doc: Doc) -> str	Emits `doc` as YAML 1.2.2 using default `EmitOptions`.	pkg/yaml/conformance_tests.blood:169
-fn		yaml.emit_with	619	fn emit_with(doc: Doc, options: EmitOptions) -> str	Emits `doc` as YAML 1.2.2 using `options` and `doc`'s owned source buffer. Returns `""` on view-parsed documents without a retained source copy.	pkg/yaml/yaml_tests.blood:787
-fn		yaml.emit_with_src	626	fn emit_with_src(doc: Doc, src: [u8], options: EmitOptions) -> str	Zero-copy-source variant of `emit_with` for documents parsed with `Doc.parse_view_into`. Returns `""` if `src` is shorter than the source parsed into `doc`.	pkg/yaml/yaml_tests.blood:836
+fn		yaml.Doc.to_events	57	fn Doc.to_events(doc: Doc) -> str	Serializes `doc` into `yaml-test-suite` `test.event` format using `doc`'s owned source buffer. Returns `""` on view-parsed documents without a retained source copy.	
+fn		yaml.Doc.to_events_with	64	fn Doc.to_events_with(doc: Doc, src: [u8]) -> str	Zero-copy-source variant of `Doc.to_events` for documents parsed with `Doc.parse_view_into`. Returns `""` if `src` is shorter than the source parsed into `doc`.	
+fn		yaml.emit	566	fn emit(doc: Doc) -> str	Emits `doc` as YAML 1.2.2 using default `EmitOptions`.	pkg/yaml/conformance_tests.blood:169
+fn		yaml.emit_with	572	fn emit_with(doc: Doc, options: EmitOptions) -> str	Emits `doc` as YAML 1.2.2 using `options` and `doc`'s owned source buffer. Returns `""` on view-parsed documents without a retained source copy.	pkg/yaml/yaml_tests.blood:789
+fn		yaml.emit_with_src	579	fn emit_with_src(doc: Doc, src: [u8], options: EmitOptions) -> str	Zero-copy-source variant of `emit_with` for documents parsed with `Doc.parse_view_into`. Returns `""` if `src` is shorter than the source parsed into `doc`.	pkg/yaml/yaml_tests.blood:838
 > pkg/yaml/flow.blood
 namespace		yaml	5	namespace yaml	Iterative YAML 1.2.2 flow collection parser (`[...]`, `{...}`), supporting trailing commas, empty keys/values, implicit empty values (`{a}`), explicit `?` entries, single-pair implicit maps in sequences (`[a: 1, "c":3, d:,]`), JSON-like adjacent values, and multiline flow indentation validation.	
 > pkg/yaml/parse/state.blood

@@ -17,6 +17,7 @@ cbor
 color
 config
 blood_core
+crypto
 csv
 decimal
 diff

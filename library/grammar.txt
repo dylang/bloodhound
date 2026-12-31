@@ -14,6 +14,8 @@ namespace		grammar	2	namespace grammar	Epsilon closure, byte classes, dead-state
 namespace		grammar	5	namespace grammar	Thompson NFA -> deterministic ByteDfa compiler, ECMA/JSON-Schema wire regex engine, built-in string `format` DFAs, Digit-DP numeric range/`multipleOf` DFAs, and excluded-key `additionalProperties` DFAs. Pure safe Blood (`0` raw-pointer blocks, `0` explicit copies, no capabilities).	
 > pkg/grammar/ebnf/lower.blood
 namespace		grammar	2	namespace grammar	Direct left-recursion elimination and EBNF-to-bytecode lowering.	
+> pkg/grammar/ebnf/overlap.blood
+namespace		grammar	2	namespace grammar	Follow-set overlap check for variable-length EBNF single-byte `Inst.PatSeg` repetitions.	
 > pkg/grammar/ebnf/parse.blood
 namespace		grammar	2	namespace grammar	EBNF/GBNF AST, lexer, escape/char-class decoding, and recursive-descent parser.	
 > pkg/grammar/ebnf/structural_tag.blood
@@ -39,13 +41,13 @@ fn		grammar.bg_vocab_free	137	fn bg_vocab_free(vocab_h: u64)
 fn		grammar.bg_vocab_size	140	fn bg_vocab_size(vocab_h: u64) -> u32		
 fn		grammar.bg_vocab_logits_size	143	fn bg_vocab_logits_size(vocab_h: u64) -> u32		
 fn		grammar.bg_vocab_mask_words	146	fn bg_vocab_mask_words(vocab_h: u64) -> u32		
-fn		grammar.bg_vocab_last_error	149	fn bg_vocab_last_error(vocab_h: u64) -> i32		pkg/grammar/grammar_tests.blood:4007
+fn		grammar.bg_vocab_last_error	149	fn bg_vocab_last_error(vocab_h: u64) -> i32		pkg/grammar/grammar_tests.blood:3539
 fn		grammar.bg_compile_json_schema	152	fn bg_compile_json_schema(vocab_h: u64, schema_json: [u8], flags: u32) -> u64		
-fn		grammar.bg_compile_json_schema_ex	157	fn bg_compile_json_schema_ex(vocab_h: u64, schema_json: [u8], flags: u32, dialect_override: i32, mut out_err: [i32]) -> u64		pkg/grammar/grammar_tests.blood:969
-fn		grammar.bg_compile_regex	168	fn bg_compile_regex(vocab_h: u64, pattern_utf8: [u8], flags: u32, mut out_err: [i32]) -> u64		pkg/grammar/grammar_tests.blood:955
-fn		grammar.bg_compile_ebnf_ex	173	fn bg_compile_ebnf_ex(vocab_h: u64, ebnf_utf8: [u8], root_rule_utf8: [u8], mut out_err: [i32]) -> u64		pkg/grammar/grammar_tests.blood:962
+fn		grammar.bg_compile_json_schema_ex	157	fn bg_compile_json_schema_ex(vocab_h: u64, schema_json: [u8], flags: u32, dialect_override: i32, mut out_err: [i32]) -> u64		pkg/grammar/grammar_tests.blood:841
+fn		grammar.bg_compile_regex	168	fn bg_compile_regex(vocab_h: u64, pattern_utf8: [u8], flags: u32, mut out_err: [i32]) -> u64		pkg/grammar/grammar_tests.blood:827
+fn		grammar.bg_compile_ebnf_ex	173	fn bg_compile_ebnf_ex(vocab_h: u64, ebnf_utf8: [u8], root_rule_utf8: [u8], mut out_err: [i32]) -> u64		pkg/grammar/grammar_tests.blood:834
 fn		grammar.bg_compile_ebnf	178	fn bg_compile_ebnf(vocab_h: u64, ebnf_utf8: [u8], root_rule_utf8: [u8]) -> u64		
-fn		grammar.bg_compile_structural_tag	183	fn bg_compile_structural_tag(vocab_h: u64, tag_json: [u8], flags: u32) -> u64		pkg/grammar/grammar_tests.blood:4006
+fn		grammar.bg_compile_structural_tag	183	fn bg_compile_structural_tag(vocab_h: u64, tag_json: [u8], flags: u32) -> u64		pkg/grammar/grammar_tests.blood:3538
 fn		grammar.bg_grammar_inst_count	188	fn bg_grammar_inst_count(grammar_h: u64) -> u32		
 fn		grammar.bg_grammar_has_forks	191	fn bg_grammar_has_forks(grammar_h: u64) -> u32		
 fn		grammar.bg_grammar_free	194	fn bg_grammar_free(grammar_h: u64)		

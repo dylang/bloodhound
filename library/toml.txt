@@ -165,7 +165,7 @@ struct		toml.KeyRef	21	struct KeyRef { from: u64, to: u64 }		pkg/toml/parse/core
 fn		toml.key_end	33	fn key_end(k: KeyRef) -> u64		pkg/toml/parse/core/document.blood:451
 fn		toml.key_bytes_eq	56	fn key_bytes_eq(k: KeyRef, s: [u8], decoded: [str], other: [u8]) -> bool		pkg/toml/parse/doc/tree.blood:394
 fn		toml.key_same	65	fn key_same(a: KeyRef, b: KeyRef, s: [u8], decoded: [str]) -> bool		pkg/toml/parse/doc/tree.blood:443
-fn		toml.hash_bytes_fast	77	fn hash_bytes_fast(b: [u8]) -> u64	Fast one-shot 64-bit hash for internal open-addressed key tables (never exposed externally).	pkg/toml/cst.blood:646
+fn		toml.hash_bytes_fast	77	fn hash_bytes_fast(b: [u8]) -> u64	Fast one-shot 64-bit hash for internal open-addressed key tables (never exposed externally).	pkg/toml/toml_tests.blood:1568
 fn		toml.key_hash	104	fn key_hash(k: KeyRef, s: [u8], decoded: [str]) -> u64		pkg/toml/parse/doc/tree.blood:461
 enum		toml.Definition	115	enum Definition { Implicit, Explicit, Dotted { section: NodeId } }	A dotted prefix may be shared by assignments in the same section, but never redeclared as a header. Each section has a unique owning node.	pkg/toml/parse/doc/tree.blood:293
 variant		toml.Definition.Implicit	116	Definition.Implicit	One of the 3 values that `Definition` can be.	

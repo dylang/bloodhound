@@ -6,20 +6,20 @@ struct		uint.U128	11	struct U128 { limbs: [u64; 2] = [0u64, 0u64] }	A 128-bit un
 const		uint.U128.BITS	15	const U128.BITS: u64 = 128u64		pkg/uint/uint_tests.blood:53
 const		uint.U128.BYTES	16	const U128.BYTES: u64 = 16u64		pkg/uint/uint_tests.blood:53
 const		uint.U128.LIMBS	17	const U128.LIMBS: u64 = 2u64		pkg/uint/uint_tests.blood:53
-const		uint.U128.ZERO	18	const U128.ZERO: U128 = U128 { limbs: [0u64, 0u64] }		pkg/uint/diff_tests.blood:181
-const		uint.U128.ONE	19	const U128.ONE: U128 = U128 { limbs: [1u64, 0u64] }		pkg/uint/diff_tests.blood:182
+const		uint.U128.ZERO	18	const U128.ZERO: U128 = U128 { limbs: [0u64, 0u64] }		pkg/uint/diff_tests.blood:178
+const		uint.U128.ONE	19	const U128.ONE: U128 = U128 { limbs: [1u64, 0u64] }		pkg/uint/diff_tests.blood:179
 const		uint.U128.MIN	20	const U128.MIN: U128 = U128 { limbs: [0u64, 0u64] }		pkg/uint/uint_tests.blood:60
-const		uint.U128.MAX	21	const U128.MAX: U128 = U128 { limbs: [std.u64.MAX, std.u64.MAX] }		pkg/uint/diff_tests.blood:187
+const		uint.U128.MAX	21	const U128.MAX: U128 = U128 { limbs: [std.u64.MAX, std.u64.MAX] }		pkg/uint/diff_tests.blood:184
 fn		uint.U128.zero	57	fn U128.zero() -> U128		pkg/uint/uint_tests.blood:935
 fn		uint.U128.one	60	fn U128.one() -> U128		pkg/uint/uint_tests.blood:936
 fn		uint.U128.from_limbs	64	fn U128.from_limbs(limbs: [u64; 2]) -> U128	Constructs a `U128` from little-endian `u64` limbs (`limbs[0]` is least significant).	pkg/uint/uint_tests.blood:938
-fn		uint.U128.from_halves	68	fn U128.from_halves(hi: u64, lo: u64) -> U128	Constructs `hi * 2^64 + lo`.	pkg/uint/diff_tests.blood:184
+fn		uint.U128.from_halves	68	fn U128.from_halves(hi: u64, lo: u64) -> U128	Constructs `hi * 2^64 + lo`.	pkg/uint/diff_tests.blood:181
 fn		uint.U128.from_wide	72	fn U128.from_wide(w: std.u64.Wide) -> U128	Constructs a `U128` from a `std.u64.Wide` (`w.hi * 2^64 + w.lo`).	pkg/uint/uint_tests.blood:109
 fn		uint.U128.to_wide	76	fn U128.to_wide(x: U128) -> std.u64.Wide	Converts `x` into a `std.u64.Wide { hi, lo }`.	
 fn		uint.U128.from_u8	81	fn U128.from_u8(v: u8) -> U128		
 fn		uint.U128.from_u16	84	fn U128.from_u16(v: u16) -> U128		
 fn		uint.U128.from_u32	87	fn U128.from_u32(v: u32) -> U128		
-fn		uint.U128.from_u64	90	fn U128.from_u64(v: u64) -> U128		pkg/uint/diff_tests.blood:183
+fn		uint.U128.from_u64	90	fn U128.from_u64(v: u64) -> U128		pkg/uint/diff_tests.blood:180
 fn		uint.U128.to_limbs	93	fn U128.to_limbs(x: U128) -> [u64; 2]		
 fn		uint.U128.limb	96	fn U128.limb(x: U128, idx: u64) -> u64 requires idx < 2u64		
 fn		uint.U128.low_u64	99	fn U128.low_u64(x: U128) -> u64		
@@ -40,104 +40,104 @@ fn		uint.U128.from_be_slice_exact	186	fn U128.from_be_slice_exact(bytes: [u8]) -
 fn		uint.U128.from_le_slice_exact	194	fn U128.from_le_slice_exact(bytes: [u8]) -> U128 fails { std.Malformed }	Decodes an exact 16-byte little-endian slice. Fails `std.Malformed` if `bytes.len() != 16`.	pkg/uint/uint_tests.blood:621
 fn		uint.U128.write_be_into	202	fn U128.write_be_into(x: U128, mut out: [u8]) -> u64 fails { std.Overflow }	Writes 16 big-endian bytes into `out[0..16]`, returning `16`. Fails `std.Overflow` if `out.len() < 16`.	
 fn		uint.U128.write_le_into	208	fn U128.write_le_into(x: U128, mut out: [u8]) -> u64 fails { std.Overflow }	Writes 16 little-endian bytes into `out[0..16]`, returning `16`. Fails `std.Overflow` if `out.len() < 16`.	
-fn		uint.U128.parse_bytes_radix	321	fn U128.parse_bytes_radix(src: [u8], radix: u32) -> U128 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses unsigned ASCII bytes in `radix` (`2..=36`, no prefix).	pkg/uint/uint_tests.blood:1368
-fn		uint.U128.parse_radix	331	fn U128.parse_radix(s: str, radix: u32) -> U128 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses an unsigned integer string in `radix` (`2..=36`, no prefix).	pkg/uint/diff_tests.blood:338
-fn		uint.U128.parse_dec	338	fn U128.parse_dec(s: str) -> U128 fails { std.Malformed, std.Overflow }	Parses an unsigned decimal integer string.	pkg/uint/uint_tests.blood:555
-fn		uint.U128.parse_hex	343	fn U128.parse_hex(s: str) -> U128 fails { std.Malformed, std.Overflow }	Parses an unsigned hexadecimal string with an optional `0x`/`0X` prefix.	pkg/uint/uint_tests.blood:865
-fn		uint.U128.parse	351	fn U128.parse(s: str) -> U128 fails { std.Malformed, std.Overflow }	Parses an unsigned integer with optional `0x`/`0X`, `0b`/`0B`, or `0o`/`0O` prefix, else decimal.	pkg/uint/uint_tests.blood:854
-fn		uint.U128.format_dec_into	361	fn U128.format_dec_into(x: U128, mut out: [u8]) -> u64 fails { std.Overflow }	Formats `x` in canonical decimal into `out` (at most 39 bytes), returning the byte count written.	
-fn		uint.U128.format_hex_lower_into	391	fn U128.format_hex_lower_into(x: U128, mut out: [u8]) -> u64 fails { std.Overflow }	Formats `x` in minimal lowercase hex (at most 32 bytes; `"0"` for zero) into `out`.	
-fn		uint.U128.format_hex_upper_into	396	fn U128.format_hex_upper_into(x: U128, mut out: [u8]) -> u64 fails { std.Overflow }	Formats `x` in minimal uppercase hex (at most 32 bytes; `"0"` for zero) into `out`.	
-fn		uint.U128.to_hex_bytes_lower	401	fn U128.to_hex_bytes_lower(x: U128) -> [u8; 32]	Returns the fixed 32-byte zero-padded lowercase ASCII hexadecimal representation of `x`.	
-fn		uint.U128.to_hex_bytes_upper	408	fn U128.to_hex_bytes_upper(x: U128) -> [u8; 32]	Returns the fixed 32-byte zero-padded uppercase ASCII hexadecimal representation of `x`.	
-fn		uint.U128.cmp	417	fn U128.cmp(a: U128, b: U128) -> Ordering		
-fn		uint.U128.lt	420	fn U128.lt(a: U128, b: U128) -> bool		
-fn		uint.U128.le	423	fn U128.le(a: U128, b: U128) -> bool		
-fn		uint.U128.gt	426	fn U128.gt(a: U128, b: U128) -> bool		
-fn		uint.U128.ge	429	fn U128.ge(a: U128, b: U128) -> bool		
-fn		uint.U128.min	432	fn U128.min(a: U128, b: U128) -> U128		
-fn		uint.U128.max	435	fn U128.max(a: U128, b: U128) -> U128		
-fn		uint.U128.clamp	438	fn U128.clamp(x: U128, lo: U128, hi: U128) -> U128 requires lo.le(hi)		
-fn		uint.U128.is_zero	443	fn U128.is_zero(x: U128) -> bool		
-fn		uint.U128.is_one	446	fn U128.is_one(x: U128) -> bool		
-fn		uint.U128.is_even	449	fn U128.is_even(x: U128) -> bool		
-fn		uint.U128.is_odd	452	fn U128.is_odd(x: U128) -> bool		
-fn		uint.U128.is_power_of_two	455	fn U128.is_power_of_two(x: U128) -> bool		
-fn		uint.U128.bit_and	460	fn U128.bit_and(a: U128, b: U128) -> U128		
-fn		uint.U128.bit_or	465	fn U128.bit_or(a: U128, b: U128) -> U128		
-fn		uint.U128.bit_xor	470	fn U128.bit_xor(a: U128, b: U128) -> U128		
-fn		uint.U128.bit_not	475	fn U128.bit_not(a: U128) -> U128		
-fn		uint.U128.bit	480	fn U128.bit(x: U128, idx: u64) -> bool requires idx < 128u64		
-fn		uint.U128.set_bit	485	fn U128.set_bit(x: U128, idx: u64) -> U128 requires idx < 128u64		
-fn		uint.U128.clear_bit	492	fn U128.clear_bit(x: U128, idx: u64) -> U128 requires idx < 128u64		
-fn		uint.U128.leading_zeros	499	fn U128.leading_zeros(x: U128) -> u64		
-fn		uint.U128.trailing_zeros	508	fn U128.trailing_zeros(x: U128) -> u64		
-fn		uint.U128.bit_len	517	fn U128.bit_len(x: U128) -> u64		
-fn		uint.U128.byte_len	520	fn U128.byte_len(x: U128) -> u64		
-fn		uint.U128.popcount	523	fn U128.popcount(x: U128) -> u64		
-fn		uint.U128.swap_bytes	528	fn U128.swap_bytes(x: U128) -> U128		
-fn		uint.U128.reverse_bits	533	fn U128.reverse_bits(x: U128) -> U128		
-fn		uint.U128.shl	542	fn U128.shl(x: U128, shift: u64) -> U128	Logical left shift; shifts by `>= 128` return `U128.ZERO`.	
-fn		uint.U128.shr	560	fn U128.shr(x: U128, shift: u64) -> U128	Logical right shift; shifts by `>= 128` return `U128.ZERO`.	
-fn		uint.U128.wrapping_shl	576	fn U128.wrapping_shl(x: U128, shift: u64) -> U128		
-fn		uint.U128.wrapping_shr	579	fn U128.wrapping_shr(x: U128, shift: u64) -> U128		
-fn		uint.U128.checked_shl	582	fn U128.checked_shl(x: U128, shift: u64) -> U128 fails { std.Overflow }		
-fn		uint.U128.checked_shr	588	fn U128.checked_shr(x: U128, shift: u64) -> U128 fails { std.Overflow }		
-fn		uint.U128.overflowing_shl	594	fn U128.overflowing_shl(x: U128, shift: u64) -> (U128, bool)		
-fn		uint.U128.overflowing_shr	599	fn U128.overflowing_shr(x: U128, shift: u64) -> (U128, bool)		
-fn		uint.U128.rotate_left	604	fn U128.rotate_left(x: U128, shift: u64) -> U128		
-fn		uint.U128.rotate_right	610	fn U128.rotate_right(x: U128, shift: u64) -> U128		
-fn		uint.U128.carrying_add	618	fn U128.carrying_add(a: U128, b: U128, carry: bool) -> (U128, bool)		
-fn		uint.U128.borrowing_sub	625	fn U128.borrowing_sub(a: U128, b: U128, borrow: bool) -> (U128, bool)		
-fn		uint.U128.overflowing_add	632	fn U128.overflowing_add(a: U128, b: U128) -> (U128, bool)		
-fn		uint.U128.overflowing_sub	637	fn U128.overflowing_sub(a: U128, b: U128) -> (U128, bool)		
-fn		uint.U128.overflowing_neg	642	fn U128.overflowing_neg(a: U128) -> (U128, bool)		
-fn		uint.U128.wrapping_add	647	fn U128.wrapping_add(a: U128, b: U128) -> U128		
-fn		uint.U128.wrapping_sub	653	fn U128.wrapping_sub(a: U128, b: U128) -> U128		
-fn		uint.U128.wrapping_neg	659	fn U128.wrapping_neg(a: U128) -> U128		
-fn		uint.U128.checked_add	665	fn U128.checked_add(a: U128, b: U128) -> U128 fails { std.Overflow }		
-fn		uint.U128.checked_sub	672	fn U128.checked_sub(a: U128, b: U128) -> U128 fails { std.Overflow }		
-fn		uint.U128.checked_neg	679	fn U128.checked_neg(a: U128) -> U128 fails { std.Overflow }		
-fn		uint.U128.saturating_add	685	fn U128.saturating_add(a: U128, b: U128) -> U128		
-fn		uint.U128.saturating_sub	691	fn U128.saturating_sub(a: U128, b: U128) -> U128		
-fn		uint.U128.abs_diff	697	fn U128.abs_diff(a: U128, b: U128) -> U128		
-fn		uint.U128.wrapping_mul	705	fn U128.wrapping_mul(a: U128, b: U128) -> U128		
-fn		uint.U128.mul_wide	714	fn U128.mul_wide(a: U128, b: U128) -> U256	Exact double-width 256-bit product of `a` and `b`.	
-fn		uint.U128.mul_add_wide	730	fn U128.mul_add_wide(a: U128, b: U128, add: U128) -> U256	Exact 256-bit fused multiply-add `a * b + add` (never overflows since `(2^128 - 1)^2 + (2^128 - 1) = 2^256 - 2^128 < 2^256`).	
-fn		uint.U128.mul_hi	736	fn U128.mul_hi(a: U128, b: U128) -> U128	The upper 128 bits of the exact 256-bit product `a * b`.	
-fn		uint.U128.carrying_mul_u64	744	fn U128.carrying_mul_u64(a: U128, b: u64, carry: u64) -> (U128, u64)	Exact `a * b + carry` for scalar `b: u64`, returning `(low_128, carry_out_u64)`.	
-fn		uint.U128.wrapping_mul_u64	751	fn U128.wrapping_mul_u64(a: U128, b: u64) -> U128		
-fn		uint.U128.overflowing_mul	757	fn U128.overflowing_mul(a: U128, b: U128) -> (U128, bool)		
-fn		uint.U128.checked_mul	764	fn U128.checked_mul(a: U128, b: U128) -> U128 fails { std.Overflow }		
-fn		uint.U128.saturating_mul	771	fn U128.saturating_mul(a: U128, b: U128) -> U128		
-fn		uint.U128.wrapping_pow	776	fn U128.wrapping_pow(base: U128, exp: u64) -> U128		
-fn		uint.U128.checked_pow	788	fn U128.checked_pow(base: U128, exp: u64) -> U128 fails { std.Overflow }		
-fn		uint.U128.div_rem_u64	828	fn U128.div_rem_u64(a: U128, d: u64) -> (U128, u64) fails { std.DivByZero }	Fast single-limb division `a / d`, returning `(quotient, remainder)`.	
-fn		uint.U128.div_rem	881	fn U128.div_rem(a: U128, b: U128) -> (U128, U128) fails { std.DivByZero }	Exact `(quotient, remainder)` of `a / b`, failing `std.DivByZero` when `b == 0`.	
-fn		uint.U128.div	887	fn U128.div(a: U128, b: U128) -> U128 fails { std.DivByZero }		
-fn		uint.U128.rem	893	fn U128.rem(a: U128, b: U128) -> U128 fails { std.DivByZero }		
-fn		uint.U128.div_ceil	900	fn U128.div_ceil(a: U128, b: U128) -> U128 fails { std.DivByZero }	Ceiling quotient `ceil(a / b)`, failing `std.DivByZero` when `b == 0`.	
-fn		uint.U128.isqrt	935	fn U128.isqrt(n: U128) -> U128	Exact floor integer square root `floor(sqrt(n))` via Zimmermann's loop-free Karatsuba square root (one 64-bit `isqrt`, one 64-bit division, one wide multiply, at most one decrement).	
+fn		uint.U128.parse_bytes_radix	299	fn U128.parse_bytes_radix(src: [u8], radix: u32) -> U128 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses unsigned ASCII bytes in `radix` (`2..=36`, no prefix).	pkg/uint/uint_tests.blood:1368
+fn		uint.U128.parse_radix	309	fn U128.parse_radix(s: str, radix: u32) -> U128 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses an unsigned integer string in `radix` (`2..=36`, no prefix).	pkg/uint/diff_tests.blood:335
+fn		uint.U128.parse_dec	316	fn U128.parse_dec(s: str) -> U128 fails { std.Malformed, std.Overflow }	Parses an unsigned decimal integer string.	pkg/uint/uint_tests.blood:555
+fn		uint.U128.parse_hex	321	fn U128.parse_hex(s: str) -> U128 fails { std.Malformed, std.Overflow }	Parses an unsigned hexadecimal string with an optional `0x`/`0X` prefix.	pkg/uint/uint_tests.blood:865
+fn		uint.U128.parse	329	fn U128.parse(s: str) -> U128 fails { std.Malformed, std.Overflow }	Parses an unsigned integer with optional `0x`/`0X`, `0b`/`0B`, or `0o`/`0O` prefix, else decimal.	pkg/uint/uint_tests.blood:854
+fn		uint.U128.format_dec_into	339	fn U128.format_dec_into(x: U128, mut out: [u8]) -> u64 fails { std.Overflow }	Formats `x` in canonical decimal into `out` (at most 39 bytes), returning the byte count written.	
+fn		uint.U128.format_hex_lower_into	369	fn U128.format_hex_lower_into(x: U128, mut out: [u8]) -> u64 fails { std.Overflow }	Formats `x` in minimal lowercase hex (at most 32 bytes; `"0"` for zero) into `out`.	
+fn		uint.U128.format_hex_upper_into	374	fn U128.format_hex_upper_into(x: U128, mut out: [u8]) -> u64 fails { std.Overflow }	Formats `x` in minimal uppercase hex (at most 32 bytes; `"0"` for zero) into `out`.	
+fn		uint.U128.to_hex_bytes_lower	379	fn U128.to_hex_bytes_lower(x: U128) -> [u8; 32]	Returns the fixed 32-byte zero-padded lowercase ASCII hexadecimal representation of `x`.	
+fn		uint.U128.to_hex_bytes_upper	386	fn U128.to_hex_bytes_upper(x: U128) -> [u8; 32]	Returns the fixed 32-byte zero-padded uppercase ASCII hexadecimal representation of `x`.	
+fn		uint.U128.cmp	395	fn U128.cmp(a: U128, b: U128) -> Ordering		
+fn		uint.U128.lt	398	fn U128.lt(a: U128, b: U128) -> bool		
+fn		uint.U128.le	401	fn U128.le(a: U128, b: U128) -> bool		
+fn		uint.U128.gt	404	fn U128.gt(a: U128, b: U128) -> bool		
+fn		uint.U128.ge	407	fn U128.ge(a: U128, b: U128) -> bool		
+fn		uint.U128.min	410	fn U128.min(a: U128, b: U128) -> U128		
+fn		uint.U128.max	413	fn U128.max(a: U128, b: U128) -> U128		
+fn		uint.U128.clamp	416	fn U128.clamp(x: U128, lo: U128, hi: U128) -> U128 requires lo.le(hi)		
+fn		uint.U128.is_zero	421	fn U128.is_zero(x: U128) -> bool		
+fn		uint.U128.is_one	424	fn U128.is_one(x: U128) -> bool		
+fn		uint.U128.is_even	427	fn U128.is_even(x: U128) -> bool		
+fn		uint.U128.is_odd	430	fn U128.is_odd(x: U128) -> bool		
+fn		uint.U128.is_power_of_two	433	fn U128.is_power_of_two(x: U128) -> bool		
+fn		uint.U128.bit_and	438	fn U128.bit_and(a: U128, b: U128) -> U128		
+fn		uint.U128.bit_or	443	fn U128.bit_or(a: U128, b: U128) -> U128		
+fn		uint.U128.bit_xor	448	fn U128.bit_xor(a: U128, b: U128) -> U128		
+fn		uint.U128.bit_not	453	fn U128.bit_not(a: U128) -> U128		
+fn		uint.U128.bit	458	fn U128.bit(x: U128, idx: u64) -> bool requires idx < 128u64		
+fn		uint.U128.set_bit	463	fn U128.set_bit(x: U128, idx: u64) -> U128 requires idx < 128u64		
+fn		uint.U128.clear_bit	470	fn U128.clear_bit(x: U128, idx: u64) -> U128 requires idx < 128u64		
+fn		uint.U128.leading_zeros	477	fn U128.leading_zeros(x: U128) -> u64		
+fn		uint.U128.trailing_zeros	486	fn U128.trailing_zeros(x: U128) -> u64		
+fn		uint.U128.bit_len	495	fn U128.bit_len(x: U128) -> u64		
+fn		uint.U128.byte_len	498	fn U128.byte_len(x: U128) -> u64		
+fn		uint.U128.popcount	501	fn U128.popcount(x: U128) -> u64		
+fn		uint.U128.swap_bytes	506	fn U128.swap_bytes(x: U128) -> U128		
+fn		uint.U128.reverse_bits	511	fn U128.reverse_bits(x: U128) -> U128		
+fn		uint.U128.shl	520	fn U128.shl(x: U128, shift: u64) -> U128	Logical left shift; shifts by `>= 128` return `U128.ZERO`.	
+fn		uint.U128.shr	538	fn U128.shr(x: U128, shift: u64) -> U128	Logical right shift; shifts by `>= 128` return `U128.ZERO`.	
+fn		uint.U128.wrapping_shl	554	fn U128.wrapping_shl(x: U128, shift: u64) -> U128		
+fn		uint.U128.wrapping_shr	557	fn U128.wrapping_shr(x: U128, shift: u64) -> U128		
+fn		uint.U128.checked_shl	560	fn U128.checked_shl(x: U128, shift: u64) -> U128 fails { std.Overflow }		
+fn		uint.U128.checked_shr	566	fn U128.checked_shr(x: U128, shift: u64) -> U128 fails { std.Overflow }		
+fn		uint.U128.overflowing_shl	572	fn U128.overflowing_shl(x: U128, shift: u64) -> (U128, bool)		
+fn		uint.U128.overflowing_shr	577	fn U128.overflowing_shr(x: U128, shift: u64) -> (U128, bool)		
+fn		uint.U128.rotate_left	582	fn U128.rotate_left(x: U128, shift: u64) -> U128		
+fn		uint.U128.rotate_right	588	fn U128.rotate_right(x: U128, shift: u64) -> U128		
+fn		uint.U128.carrying_add	596	fn U128.carrying_add(a: U128, b: U128, carry: bool) -> (U128, bool)		
+fn		uint.U128.borrowing_sub	603	fn U128.borrowing_sub(a: U128, b: U128, borrow: bool) -> (U128, bool)		
+fn		uint.U128.overflowing_add	610	fn U128.overflowing_add(a: U128, b: U128) -> (U128, bool)		
+fn		uint.U128.overflowing_sub	615	fn U128.overflowing_sub(a: U128, b: U128) -> (U128, bool)		
+fn		uint.U128.overflowing_neg	620	fn U128.overflowing_neg(a: U128) -> (U128, bool)		
+fn		uint.U128.wrapping_add	625	fn U128.wrapping_add(a: U128, b: U128) -> U128		
+fn		uint.U128.wrapping_sub	631	fn U128.wrapping_sub(a: U128, b: U128) -> U128		
+fn		uint.U128.wrapping_neg	637	fn U128.wrapping_neg(a: U128) -> U128		
+fn		uint.U128.checked_add	643	fn U128.checked_add(a: U128, b: U128) -> U128 fails { std.Overflow }		
+fn		uint.U128.checked_sub	650	fn U128.checked_sub(a: U128, b: U128) -> U128 fails { std.Overflow }		
+fn		uint.U128.checked_neg	657	fn U128.checked_neg(a: U128) -> U128 fails { std.Overflow }		
+fn		uint.U128.saturating_add	663	fn U128.saturating_add(a: U128, b: U128) -> U128		
+fn		uint.U128.saturating_sub	669	fn U128.saturating_sub(a: U128, b: U128) -> U128		
+fn		uint.U128.abs_diff	675	fn U128.abs_diff(a: U128, b: U128) -> U128		
+fn		uint.U128.wrapping_mul	683	fn U128.wrapping_mul(a: U128, b: U128) -> U128		
+fn		uint.U128.mul_wide	692	fn U128.mul_wide(a: U128, b: U128) -> U256	Exact double-width 256-bit product of `a` and `b`.	
+fn		uint.U128.mul_add_wide	708	fn U128.mul_add_wide(a: U128, b: U128, add: U128) -> U256	Exact 256-bit fused multiply-add `a * b + add` (never overflows since `(2^128 - 1)^2 + (2^128 - 1) = 2^256 - 2^128 < 2^256`).	
+fn		uint.U128.mul_hi	714	fn U128.mul_hi(a: U128, b: U128) -> U128	The upper 128 bits of the exact 256-bit product `a * b`.	
+fn		uint.U128.carrying_mul_u64	722	fn U128.carrying_mul_u64(a: U128, b: u64, carry: u64) -> (U128, u64)	Exact `a * b + carry` for scalar `b: u64`, returning `(low_128, carry_out_u64)`.	
+fn		uint.U128.wrapping_mul_u64	729	fn U128.wrapping_mul_u64(a: U128, b: u64) -> U128		
+fn		uint.U128.overflowing_mul	735	fn U128.overflowing_mul(a: U128, b: U128) -> (U128, bool)		
+fn		uint.U128.checked_mul	742	fn U128.checked_mul(a: U128, b: U128) -> U128 fails { std.Overflow }		
+fn		uint.U128.saturating_mul	749	fn U128.saturating_mul(a: U128, b: U128) -> U128		
+fn		uint.U128.wrapping_pow	754	fn U128.wrapping_pow(base: U128, exp: u64) -> U128		
+fn		uint.U128.checked_pow	766	fn U128.checked_pow(base: U128, exp: u64) -> U128 fails { std.Overflow }		
+fn		uint.U128.div_rem_u64	806	fn U128.div_rem_u64(a: U128, d: u64) -> (U128, u64) fails { std.DivByZero }	Fast single-limb division `a / d`, returning `(quotient, remainder)`.	
+fn		uint.U128.div_rem	859	fn U128.div_rem(a: U128, b: U128) -> (U128, U128) fails { std.DivByZero }	Exact `(quotient, remainder)` of `a / b`, failing `std.DivByZero` when `b == 0`.	
+fn		uint.U128.div	865	fn U128.div(a: U128, b: U128) -> U128 fails { std.DivByZero }		
+fn		uint.U128.rem	871	fn U128.rem(a: U128, b: U128) -> U128 fails { std.DivByZero }		
+fn		uint.U128.div_ceil	878	fn U128.div_ceil(a: U128, b: U128) -> U128 fails { std.DivByZero }	Ceiling quotient `ceil(a / b)`, failing `std.DivByZero` when `b == 0`.	
+fn		uint.U128.isqrt	913	fn U128.isqrt(n: U128) -> U128	Exact floor integer square root `floor(sqrt(n))` via Zimmermann's loop-free Karatsuba square root (one 64-bit `isqrt`, one 64-bit division, one wide multiply, at most one decrement).	
 > pkg/uint/u256.blood
 namespace		uint	7	namespace uint	Fixed-width 256-bit unsigned integer (`U256`), stored as four little-endian `u64` limbs (`limbs[0]` = bits `0..64`, ..., `limbs[3]` = bits `192..256`).	
 struct		uint.U256	12	struct U256 { limbs: [u64; 4] = [0u64, 0u64, 0u64, 0u64] }	A 256-bit unsigned integer stored as four `u64` limbs, least-significant limb first.	pkg/uint/diff_tests.blood:17
 const		uint.U256.BITS	16	const U256.BITS: u64 = 256u64		pkg/uint/uint_tests.blood:54
 const		uint.U256.BYTES	17	const U256.BYTES: u64 = 32u64		pkg/uint/uint_tests.blood:54
 const		uint.U256.LIMBS	18	const U256.LIMBS: u64 = 4u64		pkg/uint/uint_tests.blood:54
-const		uint.U256.ZERO	19	const U256.ZERO: U256 = U256 { limbs: [0u64, 0u64, 0u64, 0u64] }		pkg/uint/diff_tests.blood:48
-const		uint.U256.ONE	20	const U256.ONE: U256 = U256 { limbs: [1u64, 0u64, 0u64, 0u64] }		pkg/uint/diff_tests.blood:49
+const		uint.U256.ZERO	19	const U256.ZERO: U256 = U256 { limbs: [0u64, 0u64, 0u64, 0u64] }		pkg/uint/diff_tests.blood:45
+const		uint.U256.ONE	20	const U256.ONE: U256 = U256 { limbs: [1u64, 0u64, 0u64, 0u64] }		pkg/uint/diff_tests.blood:46
 const		uint.U256.MIN	21	const U256.MIN: U256 = U256 { limbs: [0u64, 0u64, 0u64, 0u64] }		pkg/uint/uint_tests.blood:61
-const		uint.U256.MAX	22	const U256.MAX: U256 = U256 { limbs: [std.u64.MAX, std.u64.MAX, std.u64.MAX, std.u64.MAX] }		pkg/uint/diff_tests.blood:64
+const		uint.U256.MAX	22	const U256.MAX: U256 = U256 { limbs: [std.u64.MAX, std.u64.MAX, std.u64.MAX, std.u64.MAX] }		pkg/uint/diff_tests.blood:61
 fn		uint.U256.zero	68	fn U256.zero() -> U256		pkg/uint/uint_tests.blood:1069
 fn		uint.U256.one	71	fn U256.one() -> U256		pkg/uint/uint_tests.blood:1070
-fn		uint.U256.from_limbs	75	fn U256.from_limbs(limbs: [u64; 4]) -> U256	Constructs a `U256` from little-endian `u64` limbs (`limbs[0]` is least significant).	pkg/uint/diff_tests.blood:55
+fn		uint.U256.from_limbs	75	fn U256.from_limbs(limbs: [u64; 4]) -> U256	Constructs a `U256` from little-endian `u64` limbs (`limbs[0]` is least significant).	pkg/uint/diff_tests.blood:52
 fn		uint.U256.from_u8	78	fn U256.from_u8(v: u8) -> U256		pkg/uint/uint_tests.blood:104
 fn		uint.U256.from_u16	81	fn U256.from_u16(v: u16) -> U256		pkg/uint/uint_tests.blood:105
 fn		uint.U256.from_u32	84	fn U256.from_u32(v: u32) -> U256		pkg/uint/uint_tests.blood:106
-fn		uint.U256.from_u64	87	fn U256.from_u64(v: u64) -> U256		pkg/uint/diff_tests.blood:50
+fn		uint.U256.from_u64	87	fn U256.from_u64(v: u64) -> U256		pkg/uint/diff_tests.blood:47
 fn		uint.U256.from_wide	91	fn U256.from_wide(w: std.u64.Wide) -> U256	Constructs a `U256` from a `std.u64.Wide` (`w.hi * 2^64 + w.lo`).	pkg/uint/uint_tests.blood:112
-fn		uint.U256.from_u128	97	fn U256.from_u128(v: U128) -> U256	Zero-extends a `U128` to `U256`.	pkg/uint/diff_tests.blood:242
-fn		uint.U256.from_halves	103	fn U256.from_halves(hi: U128, lo: U128) -> U256	Constructs `hi * 2^128 + lo`.	pkg/uint/diff_tests.blood:245
+fn		uint.U256.from_u128	97	fn U256.from_u128(v: U128) -> U256	Zero-extends a `U128` to `U256`.	pkg/uint/diff_tests.blood:239
+fn		uint.U256.from_halves	103	fn U256.from_halves(hi: U128, lo: U128) -> U256	Constructs `hi * 2^128 + lo`.	pkg/uint/diff_tests.blood:242
 fn		uint.U256.to_limbs	108	fn U256.to_limbs(x: U256) -> [u64; 4]		
 fn		uint.U256.limb	111	fn U256.limb(x: U256, idx: u64) -> u64 requires idx < 4u64		
 fn		uint.U256.low_u64	114	fn U256.low_u64(x: U256) -> u64		
@@ -161,8 +161,8 @@ fn		uint.U256.from_be_slice_exact	221	fn U256.from_be_slice_exact(bytes: [u8]) -
 fn		uint.U256.from_le_slice_exact	229	fn U256.from_le_slice_exact(bytes: [u8]) -> U256 fails { std.Malformed }	Decodes an exact 32-byte little-endian slice. Fails `std.Malformed` if `bytes.len() != 32`.	pkg/uint/uint_tests.blood:158
 fn		uint.U256.write_be_into	237	fn U256.write_be_into(x: U256, mut out: [u8]) -> u64 fails { std.Overflow }	Writes 32 big-endian bytes into `out[0..32]`, returning `32`. Fails `std.Overflow` if `out.len() < 32`.	
 fn		uint.U256.write_le_into	243	fn U256.write_le_into(x: U256, mut out: [u8]) -> u64 fails { std.Overflow }	Writes 32 little-endian bytes into `out[0..32]`, returning `32`. Fails `std.Overflow` if `out.len() < 32`.	
-fn		uint.U256.parse_bytes_radix	250	fn U256.parse_bytes_radix(src: [u8], radix: u32) -> U256 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses unsigned ASCII bytes in `radix` (`2..=36`, no prefix).	pkg/uint/diff_tests.blood:96
-fn		uint.U256.parse_radix	259	fn U256.parse_radix(s: str, radix: u32) -> U256 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses an unsigned integer string in `radix` (`2..=36`, no prefix).	pkg/uint/diff_tests.blood:339
+fn		uint.U256.parse_bytes_radix	250	fn U256.parse_bytes_radix(src: [u8], radix: u32) -> U256 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses unsigned ASCII bytes in `radix` (`2..=36`, no prefix).	pkg/uint/diff_tests.blood:93
+fn		uint.U256.parse_radix	259	fn U256.parse_radix(s: str, radix: u32) -> U256 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses an unsigned integer string in `radix` (`2..=36`, no prefix).	pkg/uint/diff_tests.blood:336
 fn		uint.U256.parse_dec	266	fn U256.parse_dec(s: str) -> U256 fails { std.Malformed, std.Overflow }	Parses an unsigned decimal integer string.	pkg/uint/uint_tests.blood:212
 fn		uint.U256.parse_hex	271	fn U256.parse_hex(s: str) -> U256 fails { std.Malformed, std.Overflow }	Parses an unsigned hexadecimal string with an optional `0x`/`0X` prefix.	pkg/uint/uint_tests.blood:205
 fn		uint.U256.parse	279	fn U256.parse(s: str) -> U256 fails { std.Malformed, std.Overflow }	Parses an unsigned integer with optional `0x`/`0X`, `0b`/`0B`, or `0o`/`0O` prefix, else decimal.	pkg/uint/uint_tests.blood:199
@@ -246,21 +246,21 @@ struct		uint.U512	12	struct U512 { limbs: [u64; 8] = [0u64, 0u64, 0u64, 0u64, 0u
 const		uint.U512.BITS	16	const U512.BITS: u64 = 512u64		pkg/uint/uint_tests.blood:55
 const		uint.U512.BYTES	17	const U512.BYTES: u64 = 64u64		pkg/uint/uint_tests.blood:55
 const		uint.U512.LIMBS	18	const U512.LIMBS: u64 = 8u64		pkg/uint/uint_tests.blood:55
-const		uint.U512.ZERO	19	const U512.ZERO: U512 = U512 { limbs: [0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64] }		pkg/uint/diff_tests.blood:269
-const		uint.U512.ONE	20	const U512.ONE: U512 = U512 { limbs: [1u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64] }		pkg/uint/diff_tests.blood:270
+const		uint.U512.ZERO	19	const U512.ZERO: U512 = U512 { limbs: [0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64] }		pkg/uint/diff_tests.blood:266
+const		uint.U512.ONE	20	const U512.ONE: U512 = U512 { limbs: [1u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64] }		pkg/uint/diff_tests.blood:267
 const		uint.U512.MIN	21	const U512.MIN: U512 = U512 { limbs: [0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64, 0u64] }		pkg/uint/uint_tests.blood:62
-const		uint.U512.MAX	22	const U512.MAX: U512		pkg/uint/diff_tests.blood:275
+const		uint.U512.MAX	22	const U512.MAX: U512		pkg/uint/diff_tests.blood:272
 fn		uint.U512.zero	73	fn U512.zero() -> U512		pkg/uint/uint_tests.blood:1136
 fn		uint.U512.one	76	fn U512.one() -> U512		pkg/uint/uint_tests.blood:1137
-fn		uint.U512.from_limbs	80	fn U512.from_limbs(limbs: [u64; 8]) -> U512	Constructs a `U512` from little-endian `u64` limbs (`limbs[0]` is least significant).	pkg/uint/diff_tests.blood:282
+fn		uint.U512.from_limbs	80	fn U512.from_limbs(limbs: [u64; 8]) -> U512	Constructs a `U512` from little-endian `u64` limbs (`limbs[0]` is least significant).	pkg/uint/diff_tests.blood:279
 fn		uint.U512.from_u8	83	fn U512.from_u8(v: u8) -> U512		
 fn		uint.U512.from_u16	88	fn U512.from_u16(v: u16) -> U512		
 fn		uint.U512.from_u32	93	fn U512.from_u32(v: u32) -> U512		
-fn		uint.U512.from_u64	98	fn U512.from_u64(v: u64) -> U512		pkg/uint/diff_tests.blood:271
+fn		uint.U512.from_u64	98	fn U512.from_u64(v: u64) -> U512		pkg/uint/diff_tests.blood:268
 fn		uint.U512.from_wide	104	fn U512.from_wide(w: std.u64.Wide) -> U512	Constructs a `U512` from a `std.u64.Wide` (`w.hi * 2^64 + w.lo`).	pkg/uint/uint_tests.blood:141
 fn		uint.U512.from_u128	109	fn U512.from_u128(v: U128) -> U512		pkg/uint/uint_tests.blood:429
-fn		uint.U512.from_u256	114	fn U512.from_u256(v: U256) -> U512		pkg/uint/diff_tests.blood:272
-fn		uint.U512.from_halves	125	fn U512.from_halves(hi: U256, lo: U256) -> U512	Constructs `hi * 2^256 + lo`.	pkg/uint/diff_tests.blood:273
+fn		uint.U512.from_u256	114	fn U512.from_u256(v: U256) -> U512		pkg/uint/diff_tests.blood:269
+fn		uint.U512.from_halves	125	fn U512.from_halves(hi: U256, lo: U256) -> U512	Constructs `hi * 2^256 + lo`.	pkg/uint/diff_tests.blood:270
 fn		uint.U512.to_limbs	135	fn U512.to_limbs(x: U512) -> [u64; 8]		
 fn		uint.U512.limb	138	fn U512.limb(x: U512, idx: u64) -> u64 requires idx < 8u64		
 fn		uint.U512.low_u64	141	fn U512.low_u64(x: U512) -> u64		
@@ -287,8 +287,8 @@ fn		uint.U512.from_be_slice_exact	273	fn U512.from_be_slice_exact(bytes: [u8]) -
 fn		uint.U512.from_le_slice_exact	280	fn U512.from_le_slice_exact(bytes: [u8]) -> U512 fails { std.Malformed }	Decodes an exact 64-byte little-endian slice. Fails `std.Malformed` if `bytes.len() != 64`.	pkg/uint/uint_tests.blood:627
 fn		uint.U512.write_be_into	287	fn U512.write_be_into(x: U512, mut out: [u8]) -> u64 fails { std.Overflow }	Writes 64 big-endian bytes into `out[0..64]`, returning `64`. Fails `std.Overflow` if `out.len() < 64`.	
 fn		uint.U512.write_le_into	292	fn U512.write_le_into(x: U512, mut out: [u8]) -> u64 fails { std.Overflow }	Writes 64 little-endian bytes into `out[0..64]`, returning `64`. Fails `std.Overflow` if `out.len() < 64`.	
-fn		uint.U512.parse_bytes_radix	299	fn U512.parse_bytes_radix(src: [u8], radix: u32) -> U512 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses unsigned ASCII bytes in `radix` (`2..=36`, no prefix).	pkg/uint/diff_tests.blood:293
-fn		uint.U512.parse_radix	308	fn U512.parse_radix(s: str, radix: u32) -> U512 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses an unsigned integer string in `radix` (`2..=36`, no prefix).	pkg/uint/diff_tests.blood:340
+fn		uint.U512.parse_bytes_radix	299	fn U512.parse_bytes_radix(src: [u8], radix: u32) -> U512 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses unsigned ASCII bytes in `radix` (`2..=36`, no prefix).	pkg/uint/diff_tests.blood:290
+fn		uint.U512.parse_radix	308	fn U512.parse_radix(s: str, radix: u32) -> U512 fails { std.Malformed, std.Overflow } requires radix >= 2u32 && radix <= 36u32	Parses an unsigned integer string in `radix` (`2..=36`, no prefix).	pkg/uint/diff_tests.blood:337
 fn		uint.U512.parse_dec	315	fn U512.parse_dec(s: str) -> U512 fails { std.Malformed, std.Overflow }	Parses an unsigned decimal integer string.	pkg/uint/uint_tests.blood:1324
 fn		uint.U512.parse_hex	320	fn U512.parse_hex(s: str) -> U512 fails { std.Malformed, std.Overflow }	Parses an unsigned hexadecimal string with an optional `0x`/`0X` prefix.	pkg/uint/uint_tests.blood:869
 fn		uint.U512.parse	328	fn U512.parse(s: str) -> U512 fails { std.Malformed, std.Overflow }	Parses an unsigned integer with optional `0x`/`0X`, `0b`/`0B`, or `0o`/`0O` prefix, else decimal.	pkg/uint/uint_tests.blood:860

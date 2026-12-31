@@ -8,9 +8,9 @@ struct		kv.BlobFileWriter	18	struct BlobFileWriter { .. }	Streaming `B2BLOB01` w
 fn		kv.BlobFileWriter.open	34	fn BlobFileWriter.open(dir: str, file_id: u32) -> BlobFileWriter needs { std.sys.Fs } fails { Error }		pkg/kv/durability_audit_tests.blood:439
 fn		kv.BlobFileWriter.is_empty	52	fn BlobFileWriter.is_empty(w: BlobFileWriter) -> bool		
 fn		kv.BlobFileWriter.byte_len	53	fn BlobFileWriter.byte_len(w: BlobFileWriter) -> u64		
-fn		kv.BlobFileWriter.abort	97	fn BlobFileWriter.abort(move w: BlobFileWriter) needs { std.sys.Fs }	Closes and removes an unfinished `.tmp` blob file on any error path.	pkg/kv/sst_tests.blood:1882
+fn		kv.BlobFileWriter.abort	97	fn BlobFileWriter.abort(move w: BlobFileWriter) needs { std.sys.Fs }	Closes and removes an unfinished `.tmp` blob file on any error path.	pkg/kv/sst_tests.blood:1888
 fn		kv.BlobFileWriter.add	113	fn BlobFileWriter.add(mut w: BlobFileWriter, user_key: [u8], seq: u64, val: [u8]) -> BlobPtr needs { std.sys.Fs } fails { Error }	Streams one large value record and returns its compact 16-byte `BlobPtr`.	
-fn		kv.BlobFileWriter.finish	160	fn BlobFileWriter.finish(move w: BlobFileWriter) -> (BlobFileMeta, OpenBlob) needs { std.sys.Fs } fails { Error }	Seals and fsyncs (`SyncMode.Stable`) the blob, closes its descriptor, atomically renames the `.tmp` over the target, dir-syncs, and opens the blob via `Pread`. Spends the writer: `finish` is the one successful way a blob file is released.	pkg/kv/flush_fault_tests.blood:791
+fn		kv.BlobFileWriter.finish	160	fn BlobFileWriter.finish(move w: BlobFileWriter) -> (BlobFileMeta, OpenBlob) needs { std.sys.Fs } fails { Error }	Seals and fsyncs (`SyncMode.Stable`) the blob, closes its descriptor, atomically renames the `.tmp` over the target, dir-syncs, and opens the blob via `Pread`. Spends the writer: `finish` is the one successful way a blob file is released.	pkg/kv/flush_fault_tests.blood:642
 > pkg/kv/checksum.blood
 namespace		kv	3	namespace kv	Per-block checksums (`XXH64` and domain-separated `BLAKE3`) and 32-byte whole-file `BLAKE3` seal. All XXH64 and BLAKE3 primitives delegate directly to `std.hash`.	
 > pkg/kv/compact.blood
@@ -32,13 +32,13 @@ variant		kv.Durability.Ordered	19	Durability.Ordered	One of the 3 values that `D
 variant		kv.Durability.Stable	19	Durability.Stable	One of the 3 values that `Durability` can be.	pkg/kv/crash_tests.blood:121
 struct		kv.Config	22	struct Config { memtable_bytes: u64 = DEFAULT_MEMTABLE_BYTES, blob_threshold: u64 = DEFAULT_BLOB_THRESHOLD, blob_file_max_bytes: u64 = DEFAULT_BLOB_FILE_MAX, l0_trigger: u32 = DEFAULT_L0_TRIGGER, l1_max_bytes: u64 = DEFAULT_L1_MAX_BYTES, level_ratio: u64 = DEFAULT_LEVEL_RATIO, .. }		pkg/kv/crash_tests.blood:70
 struct		kv.SstFileMeta	40	struct SstFileMeta { id: u32, level: u8, file_size: u64, entries: u64, min_seq: u64, max_seq: u64, min_key: Vec<u8>, max_key: Vec<u8>, seal: [u8; 32] }		pkg/kv/engine_tests.blood:389
-struct		kv.BlobFileMeta	53	struct BlobFileMeta { id: u32, file_size: u64, record_count: u64, total_val_bytes: u64, seal: [u8; 32] }		pkg/kv/engine_tests.blood:2053
+struct		kv.BlobFileMeta	53	struct BlobFileMeta { id: u32, file_size: u64, record_count: u64, total_val_bytes: u64, seal: [u8; 32] }		pkg/kv/engine_tests.blood:2050
 struct		kv.Entry	62	struct Entry { key: Vec<u8>, value: Vec<u8> }	One live key/value entry returned by `scan` / `scan_prefix`.	pkg/kv/crash_tests.blood:45
 struct		kv.OpenTable	72	struct OpenTable { id: u32, meta: TableMeta, bit_off: u64, idx_prefixes: Vec<u64> = Vec.new<u64>(), idx_pfx: std.bytes.Bytes = std.bytes.Bytes.new(), .. }		pkg/kv/engine_tests.blood:407
-struct		kv.OpenBlob	88	struct OpenBlob { id: u32, seal: [u8; 32], .. }		pkg/kv/durability_audit_tests.blood:448
-struct		kv.ScanStats	96	struct ScanStats { rows: u64, bytes: u64 }	Row and total `key + value` byte counts returned by streaming scans and `scan_stats`.	pkg/kv/engine_tests.blood:1325
-struct		kv.Stats	102	struct Stats { mem_bytes: u64, mem_entries: u64, next_seq: u64, flushed_seq: u64, wal_id: u32, level_counts: [u32; 5], level_bytes: [u64; 5], blob_files: u32, blob_bytes: u64, active_snapshots: u64, poisoned: bool, wal_torn_bytes: u64, auto_compact_faults: u64, .. }		pkg/kv/durability_audit_tests.blood:839
-fn		kv.internal.fs_refuse_symlink	327	fn kv.internal.fs_refuse_symlink(path: str) needs { std.sys.Fs } fails { Error }	Refuses anything but a regular file or nothing at `path`, judged without following a final link (`stat` answers for the entry itself): a symlink fails `Io`, a directory or other node `Corrupt`, and a path that cannot be examined fails `Io` rather than passing unchecked.	
+struct		kv.OpenBlob	93	struct OpenBlob { id: u32, seal: [u8; 32], .. }		pkg/kv/durability_audit_tests.blood:448
+struct		kv.ScanStats	101	struct ScanStats { rows: u64, bytes: u64 }	Row and total `key + value` byte counts returned by streaming scans and `scan_stats`.	pkg/kv/engine_tests.blood:1326
+struct		kv.Stats	107	struct Stats { mem_bytes: u64, mem_entries: u64, next_seq: u64, flushed_seq: u64, wal_id: u32, level_counts: [u32; 5], level_bytes: [u64; 5], blob_files: u32, blob_bytes: u64, active_snapshots: u64, poisoned: bool, wal_torn_bytes: u64, auto_compact_faults: u64, .. }		pkg/kv/durability_audit_tests.blood:839
+fn		kv.internal.fs_refuse_symlink	332	fn kv.internal.fs_refuse_symlink(path: str) needs { std.sys.Fs } fails { Error }	Refuses anything but a regular file or nothing at `path`, judged without following a final link (`stat` answers for the entry itself): a symlink fails `Io`, a directory or other node `Corrupt`, and a path that cannot be examined fails `Io` rather than passing unchecked.	
 > pkg/kv/db/open.blood
 namespace		kv	2	namespace kv	Database directory lock, SSTable/blob open helpers, MemTable flush builder, and table probe.	
 > pkg/kv/db.blood
@@ -46,45 +46,45 @@ namespace		kv	2	namespace kv	Owned `KvDb` and linear `Snapshot`: hybrid `mmap_ro
 struct		kv.Snapshot	6	linear struct Snapshot { .. }	A pinned MVCC sequence. Only `KvDb.snapshot` makes one, and `db_token` names the handle that did, so a snapshot can never release a pin it does not own.	pkg/kv/durability_audit_tests.blood:490
 fn		kv.Snapshot.seq	8	fn Snapshot.seq(snap: Snapshot) -> u64		
 fn		kv.Snapshot.release_closed	13	fn Snapshot.release_closed(move snap: Snapshot) -> std.Result<(), Snapshot>	Consumes `snap` when its owning `KvDb` has already been closed, returning `.Ok(())`. While the owning handle is still open, returns `.Err(snap)` unchanged so a live MVCC pin can only be released through `KvDb.release_snapshot`.	pkg/kv/durability_audit_tests.blood:502
-struct		kv.KvDb	52	linear struct KvDb { u64>, u64>, .. }	Linear database handle: owns the exclusive `LOCK` as a linear `std.os.Fd` and every open table and blob backing, so dropping a live `KvDb` without `close(move db)` (or `close_quiet(move db)`) is rejected at compile time (`linear_not_consumed`).	pkg/kv/crash_tests.blood:70
-fn		kv.KvDb.open_with	332	fn KvDb.open_with(dir: str, config: Config) -> KvDb needs { std.sys.Fs } fails { Error }	Opens or creates a database at `dir` with explicit `config` using pure `std.sys.Fs` (works on host OS and `SimFs`).	pkg/kv/crash_tests.blood:71
-fn		kv.KvDb.open	374	fn KvDb.open(dir: str) -> KvDb needs { std.sys.Fs } fails { Error }	Opens or creates a database at `dir` with default `Config` using pure `std.sys.Fs` (works on host OS and `SimFs`).	pkg/kv/engine_tests.blood:276
-fn		kv.KvDb.remap_tables	501	fn KvDb.remap_tables(mut db: KvDb) needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.open_mapped	590	fn KvDb.open_mapped(dir: str, config: Config) -> KvDb needs { std.sys.Fs } fails { Error }	Opens `dir` and maps all immutable SSTables and blob files via `std.sys.Fs.mmap_ro_fd`.	pkg/kv/mapped_fs_tests.blood:78
-fn		kv.KvDb.close	601	fn KvDb.close(move db: KvDb) needs { std.sys.Fs } fails { Error }	Makes every acknowledged write durable, closes the WAL, all mapped/pread table & blob handles, and releases the exclusive `LOCK`.	pkg/kv/model_fuzz_tests.blood:679
-fn		kv.KvDb.close_quiet	654	fn KvDb.close_quiet(move db: KvDb) needs { std.sys.Fs }	Closes `db`, discarding the result: the shape a `defer` takes, where a later `fail` would otherwise hide why the close failed.	pkg/kv/engine_tests.blood:1207
-fn		kv.KvDb.get_at_into	682	fn KvDb.get_at_into(mut db: KvDb, key: [u8], snap: Snapshot, mut out: std.bytes.Bytes) -> bool needs { std.sys.Fs } fails { Error }	Zero-allocation warm point lookup at `snap` (reuses `db.scratch`, `db.cache`, and the table handle's verified-block bits, so an already-confirmed block is never re-hashed). A snapshot from another handle fails with `Error.Usage` without consuming it.	
-fn		kv.KvDb.get_into	689	fn KvDb.get_into(mut db: KvDb, key: [u8], mut out: std.bytes.Bytes) -> bool needs { std.sys.Fs } fails { Error }	Zero-allocation warm point lookup at the latest committed sequence.	
-fn		kv.KvDb.get_at	696	fn KvDb.get_at(mut db: KvDb, key: [u8], snap: Snapshot) -> Option<Vec<u8>> needs { std.sys.Fs } fails { Error }	Return an owned value using the handle's scratch buffers. As before, bypass the block cache and verify the block on first touch, including on pread backings. A snapshot from another handle fails with `Error.Usage` without consuming it.	
-fn		kv.KvDb.get	715	fn KvDb.get(mut db: KvDb, key: [u8]) -> Option<Vec<u8>> needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.contains	719	fn KvDb.contains(mut db: KvDb, key: [u8]) -> bool needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.snapshot	724	fn KvDb.snapshot(mut db: KvDb) -> Snapshot	Registers a linear MVCC snapshot pinning `seq` until `release_snapshot(move snap)`.	
-fn		kv.KvDb.release_snapshot	737	fn KvDb.release_snapshot(mut db: KvDb, move snap: Snapshot) -> std.Result<(), Snapshot>	Releases `snap`'s pin and returns `.Ok(())`.	
-fn		kv.KvDb.write_batch_with	753	fn KvDb.write_batch_with(mut db: KvDb, batch: WriteBatch, dur: Durability) needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.write_batch	776	fn KvDb.write_batch(mut db: KvDb, batch: WriteBatch) needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.write_group	781	fn KvDb.write_group(mut db: KvDb, batches: [WriteBatch], dur: Durability) needs { std.sys.Fs } fails { Error }	Group-commits multiple `WriteBatch`es as a single WAL frame and single sync.	
-fn		kv.KvDb.put	810	fn KvDb.put(mut db: KvDb, key: [u8], val: [u8]) needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.delete	814	fn KvDb.delete(mut db: KvDb, key: [u8]) needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.flush	858	fn KvDb.flush(mut db: KvDb) needs { std.sys.Fs } fails { Error }	Flushes `MemTable` to an `L0` `B2SST01` table (WiscKey-separating values `>= blob_threshold`), writes and opens the replacement `WalWriter` before committing `MANIFEST`/`CURRENT`, and runs opportunistic `auto_compact` with fault isolation once the flush is committed.	
-fn		kv.KvDb.compact_step	991	fn KvDb.compact_step(mut db: KvDb) -> bool needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.compact	996	fn KvDb.compact(mut db: KvDb) needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.compact_to_level	1000	fn KvDb.compact_to_level(mut db: KvDb, target_level: u8) needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.blob_gc	1012	fn KvDb.blob_gc(mut db: KvDb, min_dead_pct: u64) -> u64 needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.scan	1025	fn KvDb.scan(db: KvDb, from: Option<[u8]>, to: Option<[u8]>) -> Vec<Entry> needs { std.sys.Fs } fails { Error }	Merged live range scan in half-open `[from, to)` (`.None` is unbounded).	
-fn		kv.KvDb.scan_at	1034	fn KvDb.scan_at(db: KvDb, from: Option<[u8]>, to: Option<[u8]>, snap: Snapshot) -> Vec<Entry> needs { std.sys.Fs } fails { Error }	Merged live range scan in half-open `[from, to)` at `snap` (`.None` is unbounded). A snapshot from another handle fails with `Error.Usage` without consuming it.	
-fn		kv.KvDb.scan_prefix	1042	fn KvDb.scan_prefix(db: KvDb, prefix: [u8]) -> Vec<Entry> needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.scan_prefix_each	1048	fn KvDb.scan_prefix_each(db: KvDb, prefix: [u8], each: |[u8], [u8]| -> ()) -> ScanStats needs { std.sys.Fs } fails { Error }	Streams every live entry starting with `prefix` into `each` as borrowed `(key, value)` views: no `Vec<Entry>` and no per-row allocation. Returns `ScanStats` (`rows` and total `key + value` `bytes`).	
-fn		kv.KvDb.scan_each	1060	fn KvDb.scan_each(db: KvDb, from: Option<[u8]>, to: Option<[u8]>, each: |[u8], [u8]| -> ()) -> ScanStats needs { std.sys.Fs } fails { Error }	Streams every live entry in half-open `[from, to)` (`.None` is unbounded) into `each` as borrowed `(key, value)` views. Returns `ScanStats` (`rows` and total `key + value` `bytes`).	
-fn		kv.KvDb.scan_prefix_each_while	1078	fn KvDb.scan_prefix_each_while(db: KvDb, prefix: [u8], each: |[u8], [u8]| -> bool) -> ScanStats needs { std.sys.Fs } fails { Error }	Streams every live entry starting with `prefix` into `each` as borrowed `(key, value)` views.	
-fn		kv.KvDb.scan_each_while	1088	fn KvDb.scan_each_while(db: KvDb, from: Option<[u8]>, to: Option<[u8]>, each: |[u8], [u8]| -> bool) -> ScanStats needs { std.sys.Fs } fails { Error }	Streams every live entry in half-open `[from, to)` (`.None` is unbounded) into `each` as borrowed `(key, value)` views.	
-fn		kv.KvDb.scan_stats	1097	fn KvDb.scan_stats(db: KvDb) -> ScanStats needs { std.sys.Fs } fails { Error }	Streaming full sequential scan returning `ScanStats` (live key count and total `key + value` bytes).	
-fn		kv.KvDb.count	1102	fn KvDb.count(db: KvDb) -> u64 needs { std.sys.Fs } fails { Error }		
-fn		kv.KvDb.is_poisoned	1103	fn KvDb.is_poisoned(db: KvDb) -> bool		
-fn		kv.internal.poison	1105	fn kv.internal.poison(mut db: KvDb)		pkg/kv/durability_audit_tests.blood:722
-fn		kv.KvDb.active_wal_path	1106	fn KvDb.active_wal_path(db: KvDb) -> str		
-fn		kv.KvDb.active_manifest_path	1107	fn KvDb.active_manifest_path(db: KvDb) -> str		
-fn		kv.KvDb.fsck	1110	fn KvDb.fsck(db: KvDb) needs { std.sys.Fs } fails { Error }	Full integrity check: verifies 32-byte `BLAKE3` seals on every SSTable and blob file.	
-fn		kv.KvDb.stats	1119	fn KvDb.stats(db: KvDb) -> Stats		
+struct		kv.KvDb	61	linear struct KvDb { u64>, u64>, .. }	Linear database handle: owns the exclusive `LOCK` as a linear `std.os.Fd` and every open table and blob backing, so dropping a live `KvDb` without `close(move db)` (or `close_quiet(move db)`) is rejected at compile time (`linear_not_consumed`).	pkg/kv/crash_tests.blood:70
+fn		kv.KvDb.open_with	334	fn KvDb.open_with(dir: str, config: Config) -> KvDb needs { std.sys.Fs } fails { Error }	Opens or creates a database at `dir` with explicit `config` using pure `std.sys.Fs` (works on host OS and `SimFs`).	pkg/kv/crash_tests.blood:71
+fn		kv.KvDb.open	376	fn KvDb.open(dir: str) -> KvDb needs { std.sys.Fs } fails { Error }	Opens or creates a database at `dir` with default `Config` using pure `std.sys.Fs` (works on host OS and `SimFs`).	pkg/kv/engine_tests.blood:276
+fn		kv.KvDb.remap_tables	586	fn KvDb.remap_tables(mut db: KvDb) needs { std.sys.Fs } fails { Error }	Switches all open SSTable and blob backings to read-only `mmap_ro` (closes their fds).	
+fn		kv.KvDb.open_mapped	636	fn KvDb.open_mapped(dir: str, config: Config) -> KvDb needs { std.sys.Fs } fails { Error }	Opens `dir` and maps all immutable SSTables and blob files via `std.sys.Fs.mmap_ro_fd`, failing on any `Error.Io` or `Error.Corrupt` (like `KvDb.remap_tables`).	pkg/kv/mapped_fs_tests.blood:78
+fn		kv.KvDb.close	647	fn KvDb.close(move db: KvDb) needs { std.sys.Fs } fails { Error }	Makes every acknowledged write durable, closes the WAL, all mapped/pread table & blob handles, and releases the exclusive `LOCK`.	pkg/kv/model_fuzz_tests.blood:679
+fn		kv.KvDb.close_quiet	700	fn KvDb.close_quiet(move db: KvDb) needs { std.sys.Fs }	Closes `db`, discarding the result: the shape a `defer` takes, where a later `fail` would otherwise hide why the close failed.	pkg/kv/engine_tests.blood:1208
+fn		kv.KvDb.get_at_into	728	fn KvDb.get_at_into(mut db: KvDb, key: [u8], snap: Snapshot, mut out: std.bytes.Bytes) -> bool needs { std.sys.Fs } fails { Error }	Zero-allocation warm point lookup at `snap` (reuses `db.scratch`, `db.cache`, and the table handle's verified-block bits, so an already-confirmed block is never re-hashed). A snapshot from another handle fails with `Error.Usage` without consuming it.	
+fn		kv.KvDb.get_into	735	fn KvDb.get_into(mut db: KvDb, key: [u8], mut out: std.bytes.Bytes) -> bool needs { std.sys.Fs } fails { Error }	Zero-allocation warm point lookup at the latest committed sequence.	
+fn		kv.KvDb.get_at	742	fn KvDb.get_at(mut db: KvDb, key: [u8], snap: Snapshot) -> Option<Vec<u8>> needs { std.sys.Fs } fails { Error }	Return an owned value using the handle's scratch buffers. As before, bypass the block cache and verify the block on first touch, including on pread backings. A snapshot from another handle fails with `Error.Usage` without consuming it.	
+fn		kv.KvDb.get	761	fn KvDb.get(mut db: KvDb, key: [u8]) -> Option<Vec<u8>> needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.contains	765	fn KvDb.contains(mut db: KvDb, key: [u8]) -> bool needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.snapshot	770	fn KvDb.snapshot(mut db: KvDb) -> Snapshot	Registers a linear MVCC snapshot pinning `seq` until `release_snapshot(move snap)`.	
+fn		kv.KvDb.release_snapshot	783	fn KvDb.release_snapshot(mut db: KvDb, move snap: Snapshot) -> std.Result<(), Snapshot>	Releases `snap`'s pin and returns `.Ok(())`.	
+fn		kv.KvDb.write_batch_with	799	fn KvDb.write_batch_with(mut db: KvDb, batch: WriteBatch, dur: Durability) needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.write_batch	822	fn KvDb.write_batch(mut db: KvDb, batch: WriteBatch) needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.write_group	827	fn KvDb.write_group(mut db: KvDb, batches: [WriteBatch], dur: Durability) needs { std.sys.Fs } fails { Error }	Group-commits multiple `WriteBatch`es as a single WAL frame and single sync.	
+fn		kv.KvDb.put	856	fn KvDb.put(mut db: KvDb, key: [u8], val: [u8]) needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.delete	860	fn KvDb.delete(mut db: KvDb, key: [u8]) needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.flush	904	fn KvDb.flush(mut db: KvDb) needs { std.sys.Fs } fails { Error }	Flushes `MemTable` to an `L0` `B2SST01` table (WiscKey-separating values `>= blob_threshold`), writes and opens the replacement `WalWriter` before committing `MANIFEST`/`CURRENT`, and runs opportunistic `auto_compact` with fault isolation once the flush is committed.	
+fn		kv.KvDb.compact_step	1058	fn KvDb.compact_step(mut db: KvDb) -> bool needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.compact	1063	fn KvDb.compact(mut db: KvDb) needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.compact_to_level	1067	fn KvDb.compact_to_level(mut db: KvDb, target_level: u8) needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.blob_gc	1079	fn KvDb.blob_gc(mut db: KvDb, min_dead_pct: u64) -> u64 needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.scan	1092	fn KvDb.scan(db: KvDb, from: Option<[u8]>, to: Option<[u8]>) -> Vec<Entry> needs { std.sys.Fs } fails { Error }	Merged live range scan in half-open `[from, to)` (`.None` is unbounded).	
+fn		kv.KvDb.scan_at	1101	fn KvDb.scan_at(db: KvDb, from: Option<[u8]>, to: Option<[u8]>, snap: Snapshot) -> Vec<Entry> needs { std.sys.Fs } fails { Error }	Merged live range scan in half-open `[from, to)` at `snap` (`.None` is unbounded). A snapshot from another handle fails with `Error.Usage` without consuming it.	
+fn		kv.KvDb.scan_prefix	1109	fn KvDb.scan_prefix(db: KvDb, prefix: [u8]) -> Vec<Entry> needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.scan_prefix_each	1115	fn KvDb.scan_prefix_each(db: KvDb, prefix: [u8], each: |[u8], [u8]| -> ()) -> ScanStats needs { std.sys.Fs } fails { Error }	Streams every live entry starting with `prefix` into `each` as borrowed `(key, value)` views: no `Vec<Entry>` and no per-row allocation. Returns `ScanStats` (`rows` and total `key + value` `bytes`).	
+fn		kv.KvDb.scan_each	1127	fn KvDb.scan_each(db: KvDb, from: Option<[u8]>, to: Option<[u8]>, each: |[u8], [u8]| -> ()) -> ScanStats needs { std.sys.Fs } fails { Error }	Streams every live entry in half-open `[from, to)` (`.None` is unbounded) into `each` as borrowed `(key, value)` views. Returns `ScanStats` (`rows` and total `key + value` `bytes`).	
+fn		kv.KvDb.scan_prefix_each_while	1145	fn KvDb.scan_prefix_each_while(db: KvDb, prefix: [u8], each: |[u8], [u8]| -> bool) -> ScanStats needs { std.sys.Fs } fails { Error }	Streams every live entry starting with `prefix` into `each` as borrowed `(key, value)` views.	
+fn		kv.KvDb.scan_each_while	1155	fn KvDb.scan_each_while(db: KvDb, from: Option<[u8]>, to: Option<[u8]>, each: |[u8], [u8]| -> bool) -> ScanStats needs { std.sys.Fs } fails { Error }	Streams every live entry in half-open `[from, to)` (`.None` is unbounded) into `each` as borrowed `(key, value)` views.	
+fn		kv.KvDb.scan_stats	1164	fn KvDb.scan_stats(db: KvDb) -> ScanStats needs { std.sys.Fs } fails { Error }	Streaming full sequential scan returning `ScanStats` (live key count and total `key + value` bytes).	
+fn		kv.KvDb.count	1169	fn KvDb.count(db: KvDb) -> u64 needs { std.sys.Fs } fails { Error }		
+fn		kv.KvDb.is_poisoned	1170	fn KvDb.is_poisoned(db: KvDb) -> bool		
+fn		kv.internal.poison	1172	fn kv.internal.poison(mut db: KvDb)		pkg/kv/durability_audit_tests.blood:722
+fn		kv.KvDb.active_wal_path	1173	fn KvDb.active_wal_path(db: KvDb) -> str		
+fn		kv.KvDb.active_manifest_path	1174	fn KvDb.active_manifest_path(db: KvDb) -> str		
+fn		kv.KvDb.fsck	1177	fn KvDb.fsck(db: KvDb) needs { std.sys.Fs } fails { Error }	Full integrity check: verifies 32-byte `BLAKE3` seals on every SSTable and blob file.	
+fn		kv.KvDb.stats	1186	fn KvDb.stats(db: KvDb) -> Stats		
 > pkg/kv/key_hash.blood
 namespace		kv	4	namespace kv	The engine's one key seed. Shard routing for the MemTable and the split-block Bloom filter on every `B2SST01` table hash a user key the same way, so a key lands in the shard its filter was written for whichever path reaches it.	
 > pkg/kv/manifest.blood
@@ -129,29 +129,29 @@ namespace		kv	14	namespace kv	Columnar key-packed `B2SST01` (v3) data block writ
 namespace		kv	3	namespace kv	`B2SST01` immutable sorted table writer. Layout: `[Data Blocks][64B pad][Split-Block Bloom][256-fanout + 24B Index + Fences][104B Footer]`.	
 struct		kv.BuiltSst	22	struct BuiltSst { meta: TableMeta, entries: u64, min_seq: u64, max_seq: u64, min_key: Vec<u8>, max_key: Vec<u8>, seal: [u8; 32], .. }		pkg/kv/engine_tests.blood:400
 fn		kv.BuiltSst.into_memory_bytes	35	fn BuiltSst.into_memory_bytes(move b: BuiltSst) -> Option<Vec<u8>>	The table's bytes when it was built in memory; a streamed table's bytes are already on disk, so this answers `.None` and leaves its already-written `.tmp` file untouched.	pkg/kv/engine_tests.blood:403
-struct		kv.SstBuilder	117	struct SstBuilder { .. }		pkg/kv/engine_tests.blood:396
-fn		kv.SstBuilder.with_capacity	140	fn SstBuilder.with_capacity(options: SstOptions, est_bytes: u64, est_keys: u64) -> SstBuilder fails { Error }		pkg/kv/sst_tests.blood:1518
-fn		kv.SstBuilder.new	144	fn SstBuilder.new(options: SstOptions) -> SstBuilder fails { Error }		pkg/kv/engine_tests.blood:396
-fn		kv.SstBuilder.add	214	fn SstBuilder.add(mut b: SstBuilder, user_key: [u8], seq: u64, kind: ValueKind, val: [u8]) fails { Error }	Appends one sorted internal entry `(user_key, seq, kind, val)`. Requires `user_key` non-decreasing and strictly decreasing `seq` for equal `user_key`s.	
-fn		kv.SstBuilder.entries	272	fn SstBuilder.entries(b: SstBuilder) -> u64		
-fn		kv.SstBuilder.has_duplicates	274	fn SstBuilder.has_duplicates(b: SstBuilder) -> bool		
-fn		kv.SstBuilder.estimated_file_bytes	277	fn SstBuilder.estimated_file_bytes(b: SstBuilder) -> u64	Absolute bytes the table will occupy when finished, including what already left memory.	
-fn		kv.SstBuilder.ready	283	fn SstBuilder.ready(b: SstBuilder) -> bool	Whether streaming mode should hand `out` to its file now.	
-fn		kv.SstBuilder.flushed_bytes	287	fn SstBuilder.flushed_bytes(b: SstBuilder) -> u64	Bytes already handed to a file sink (zero in memory mode).	
-fn		kv.SstBuilder.out_view	290	fn SstBuilder.out_view(b: SstBuilder) -> [u8]		
-fn		kv.SstBuilder.finish_built	421	fn SstBuilder.finish_built(move b: SstBuilder) -> BuiltSst	Finalizes the `B2SST01` table with its key bounds, `TableMeta`, and 32-byte domain `BLAKE3` seal.	pkg/kv/engine_tests.blood:400
-fn		kv.SstBuilder.finish_vec	426	fn SstBuilder.finish_vec(move b: SstBuilder) -> Vec<u8>	Finalizes the `B2SST01` table into an owned `Vec<u8>` sealed with a 32-byte domain `BLAKE3` seal.	pkg/kv/mapped_fs_tests.blood:98
-struct		kv.SstSink	509	struct SstSink { .. }	The one SST file a flush, compaction or blob GC streams into: `slot` holds zero or one open `SstStream`, and its `mut` methods reach the stream through an index, so a rollover or a failure closes the descriptor without ever laundering it.	pkg/kv/sst_tests.blood:779
-fn		kv.SstSink.new	513	fn SstSink.new() -> SstSink		pkg/kv/sst_tests.blood:823
-fn		kv.SstSink.open	518	fn SstSink.open(mut s: SstSink, dir: str, id: u32, options: SstOptions, est_bytes: u64, est_keys: u64, bound: u64) needs { std.sys.Fs } fails { Error }	Opens `dir/id`'s `.tmp` and starts a bounded stream into it.	pkg/kv/sst_tests.blood:825
-fn		kv.SstSink.add	526	fn SstSink.add(mut s: SstSink, user_key: [u8], seq: u64, kind: ValueKind, val: [u8]) needs { std.sys.Fs } fails { Error }	Streams one sorted internal entry into the open table.	
-fn		kv.SstSink.flushed_bytes	533	fn SstSink.flushed_bytes(s: SstSink) -> u64		
-fn		kv.SstSink.entries	538	fn SstSink.entries(s: SstSink) -> u64		
-fn		kv.SstSink.has_duplicates	543	fn SstSink.has_duplicates(s: SstSink) -> bool		
-fn		kv.SstSink.estimated_file_bytes	548	fn SstSink.estimated_file_bytes(s: SstSink) -> u64		
-fn		kv.SstSink.install	568	fn SstSink.install(mut s: SstSink, dir: str, id: u32, level: u8) -> (SstFileMeta, OpenTable) needs { std.sys.Fs } fails { Error }	Seals the open stream and installs it as `dir/id` at `level`.	
-fn		kv.SstSink.install_if_entries	575	fn SstSink.install_if_entries(mut s: SstSink, dir: str, id: u32, level: u8) -> Option<(SstFileMeta, OpenTable)> needs { std.sys.Fs } fails { Error }	Seals and installs the open stream only when it kept an entry; an output that filtered every key away is dropped and answers `None`.	
-fn		kv.SstSink.close	588	fn SstSink.close(move s: SstSink) needs { std.sys.Fs }	Spends the sink, aborting a stream that is still open (an error path or an unfinished run).	
+struct		kv.SstBuilder	130	struct SstBuilder { .. }		pkg/kv/engine_tests.blood:396
+fn		kv.SstBuilder.with_capacity	153	fn SstBuilder.with_capacity(options: SstOptions, est_bytes: u64, est_keys: u64) -> SstBuilder fails { Error }		pkg/kv/sst_tests.blood:1523
+fn		kv.SstBuilder.new	157	fn SstBuilder.new(options: SstOptions) -> SstBuilder fails { Error }		pkg/kv/engine_tests.blood:396
+fn		kv.SstBuilder.add	227	fn SstBuilder.add(mut b: SstBuilder, user_key: [u8], seq: u64, kind: ValueKind, val: [u8]) fails { Error }	Appends one sorted internal entry `(user_key, seq, kind, val)`. Requires `user_key` non-decreasing and strictly decreasing `seq` for equal `user_key`s.	
+fn		kv.SstBuilder.entries	285	fn SstBuilder.entries(b: SstBuilder) -> u64		
+fn		kv.SstBuilder.has_duplicates	287	fn SstBuilder.has_duplicates(b: SstBuilder) -> bool		
+fn		kv.SstBuilder.estimated_file_bytes	290	fn SstBuilder.estimated_file_bytes(b: SstBuilder) -> u64	Absolute bytes the table will occupy when finished, including what already left memory.	
+fn		kv.SstBuilder.ready	296	fn SstBuilder.ready(b: SstBuilder) -> bool	Whether streaming mode should hand `out` to its file now.	
+fn		kv.SstBuilder.flushed_bytes	300	fn SstBuilder.flushed_bytes(b: SstBuilder) -> u64	Bytes already handed to a file sink (zero in memory mode).	
+fn		kv.SstBuilder.out_view	303	fn SstBuilder.out_view(b: SstBuilder) -> [u8]		
+fn		kv.SstBuilder.finish_built	434	fn SstBuilder.finish_built(move b: SstBuilder) -> BuiltSst	Finalizes the `B2SST01` table with its key bounds, `TableMeta`, and 32-byte domain `BLAKE3` seal.	pkg/kv/engine_tests.blood:400
+fn		kv.SstBuilder.finish_vec	439	fn SstBuilder.finish_vec(move b: SstBuilder) -> Vec<u8>	Finalizes the `B2SST01` table into an owned `Vec<u8>` sealed with a 32-byte domain `BLAKE3` seal.	pkg/kv/mapped_fs_tests.blood:98
+struct		kv.SstSink	523	struct SstSink { .. }	The one SST file a flush, compaction or blob GC streams into: `slot` holds zero or one open `SstStream`, and its `mut` methods reach the stream through an index, so a rollover or a failure closes the descriptor without ever laundering it.	pkg/kv/mapped_fs_tests.blood:600
+fn		kv.SstSink.new	527	fn SstSink.new() -> SstSink		pkg/kv/mapped_fs_tests.blood:600
+fn		kv.SstSink.open	532	fn SstSink.open(mut s: SstSink, dir: str, id: u32, options: SstOptions, est_bytes: u64, est_keys: u64, bound: u64) needs { std.sys.Fs } fails { Error }	Opens `dir/id`'s `.tmp` and starts a bounded stream into it.	pkg/kv/mapped_fs_tests.blood:602
+fn		kv.SstSink.add	540	fn SstSink.add(mut s: SstSink, user_key: [u8], seq: u64, kind: ValueKind, val: [u8]) needs { std.sys.Fs } fails { Error }	Streams one sorted internal entry into the open table.	
+fn		kv.SstSink.flushed_bytes	547	fn SstSink.flushed_bytes(s: SstSink) -> u64		
+fn		kv.SstSink.entries	552	fn SstSink.entries(s: SstSink) -> u64		
+fn		kv.SstSink.has_duplicates	557	fn SstSink.has_duplicates(s: SstSink) -> bool		
+fn		kv.SstSink.estimated_file_bytes	562	fn SstSink.estimated_file_bytes(s: SstSink) -> u64		
+fn		kv.SstSink.install	582	fn SstSink.install(mut s: SstSink, dir: str, id: u32, level: u8) -> (SstFileMeta, OpenTable) needs { std.sys.Fs } fails { Error }	Seals the open stream and installs it as `dir/id` at `level`.	
+fn		kv.SstSink.install_if_entries	589	fn SstSink.install_if_entries(mut s: SstSink, dir: str, id: u32, level: u8) -> Option<(SstFileMeta, OpenTable)> needs { std.sys.Fs } fails { Error }	Seals and installs the open stream only when it kept an entry; an output that filtered every key away is dropped and answers `None`.	
+fn		kv.SstSink.close	602	fn SstSink.close(move s: SstSink) needs { std.sys.Fs }	Spends the sink, aborting a stream that is still open (an error path or an unfinished run).	
 > pkg/kv/sst/cache.blood
 namespace		kv	3	namespace kv	16-stripe fixed-size Clock block cache for decoded compressed (`Zstd`) or `Pread` blocks. Uncompressed `Mapped`/`Mem` tables bypass this cache completely.	
 > pkg/kv/sst/filter.blood
@@ -160,9 +160,9 @@ namespace		kv	3	namespace kv	64-byte (`8 x u64` = 512-bit) cache-line split-bloc
 namespace		kv	2	namespace kv	Block-index row decoding, interpolation/binary search, fanout bounds, and in-memory index building.	
 > pkg/kv/sst/iter.blood
 namespace		kv	3	namespace kv	MVCC-aware forward `TableIter` reusing a single `4 KiB` block buffer with zero-copy `val_view`. Supports both collapsed live-view mode and raw internal-entry mode (for compaction & k-way scan).	
-struct		kv.TableIter	16	struct TableIter { .. }		pkg/kv/merge_heap_tests.blood:344
+struct		kv.TableIter	16	struct TableIter { .. }		pkg/kv/merge_heap_tests.blood:352
 fn		kv.TableIter.new	71	fn TableIter.new(snap_seq: u64) -> TableIter		pkg/kv/sst_tests.blood:14
-fn		kv.TableIter.new_raw	74	fn TableIter.new_raw() -> TableIter	Creates an iterator that yields every internal entry (`Put`, `Delete`, `BlobRef`) uncollapsed.	pkg/kv/merge_heap_tests.blood:344
+fn		kv.TableIter.new_raw	74	fn TableIter.new_raw() -> TableIter	Creates an iterator that yields every internal entry (`Put`, `Delete`, `BlobRef`) uncollapsed.	pkg/kv/merge_heap_tests.blood:352
 fn		kv.TableIter.valid	77	fn TableIter.valid(it: TableIter) -> bool		
 fn		kv.TableIter.key_view	80	fn TableIter.key_view(it: TableIter) -> [u8]		
 fn		kv.TableIter.val_view	83	fn TableIter.val_view(it: TableIter) -> [u8]		
@@ -179,14 +179,14 @@ namespace		kv	2	namespace kv	Streaming `Pread` index/fence validation, pair dige
 namespace		kv	4	namespace kv	Flat one-bit-per-block verified bitset shared by every open `B2SST01` table. A block's `XXH64` frame checksum is computed once on first touch and never again while the same immutable mapping is open, so warm reads pay no re-hash.	
 > pkg/kv/sst.blood
 namespace		kv	2	namespace kv	`B2SST01` immutable sorted table reader with 256-fanout interpolation index and 0-alloc `get_into`.	
-struct		kv.SstReader	4	linear struct SstReader { .. }		pkg/kv/engine_tests.blood:901
+struct		kv.SstReader	4	linear struct SstReader { .. }		pkg/kv/engine_tests.blood:902
 fn		kv.SstReader.open_mem	141	fn SstReader.open_mem(move bytes: Vec<u8>, verify: VerifyMode) -> SstReader fails { Error }		pkg/kv/sst_tests.blood:9
 fn		kv.SstReader.open_mapped	146	fn SstReader.open_mapped(path: str, verify: VerifyMode) -> SstReader needs { std.sys.Fs } fails { Error }	Maps `path` read-only via `std.sys.Fs.mmap_ro_fd` (descriptor map under `SystemFs`, e.g. `PROT_READ | MAP_PRIVATE` on POSIX, or an owned snapshot under `MemFs`/`SimFs`; fd closed on open).	pkg/kv/mapped_fs_tests.blood:65
-fn		kv.SstReader.open_pread	150	fn SstReader.open_pread(path: str, verify: VerifyMode) -> SstReader needs { std.sys.Fs } fails { Error }		pkg/kv/engine_tests.blood:902
-fn		kv.SstReader.close	155	fn SstReader.close(move r: SstReader) needs { std.sys.Fs } fails { Error }		pkg/kv/engine_tests.blood:905
+fn		kv.SstReader.open_pread	150	fn SstReader.open_pread(path: str, verify: VerifyMode) -> SstReader needs { std.sys.Fs } fails { Error }		pkg/kv/engine_tests.blood:903
+fn		kv.SstReader.close	155	fn SstReader.close(move r: SstReader) needs { std.sys.Fs } fails { Error }		pkg/kv/engine_tests.blood:906
 fn		kv.SstReader.meta	159	fn SstReader.meta(r: SstReader) -> TableMeta		
 fn		kv.SstReader.verify_file	168	fn SstReader.verify_file(r: SstReader) needs { std.sys.Fs } fails { Error }		
-fn		kv.SstReader.get_into	500	fn SstReader.get_into(r: SstReader, key: [u8], snap_seq: u64, mut scratch: std.bytes.Bytes, mut out: std.bytes.Bytes) -> LookupHit needs { std.sys.Fs } fails { Error }	Point lookup at `snap_seq`. Zero per-lookup heap allocations when `scratch` & `out` are warm.	
+fn		kv.SstReader.get_into	570	fn SstReader.get_into(r: SstReader, key: [u8], snap_seq: u64, mut scratch: std.bytes.Bytes, mut out: std.bytes.Bytes) -> LookupHit needs { std.sys.Fs } fails { Error }	Point lookup at `snap_seq`. Zero per-lookup heap allocations when `scratch` & `out` are warm.	
 > pkg/kv/tx.blood
 namespace		kv	3	namespace kv	Linear `WriteTx` with zero-copy linear-probing read-your-writes offset overlay. Must exit through `commit(move tx)` or `rollback(move tx)` so `KvDb` can never leak.	
 enum		kv.TxOutcome	5	enum TxOutcome { Committed { db: KvDb }, RolledBack { db: KvDb, fault: Error }, Failed { db: KvDb, fault: Error } }		pkg/kv/engine_tests.blood:330
@@ -218,8 +218,8 @@ const		kv.internal.FLAG_SPLIT_KEY	50	const kv.internal.FLAG_SPLIT_KEY: u32 = 4u3
 enum		kv.ChecksumKind	55	enum ChecksumKind { Xxh64, Blake3 }		pkg/kv/crash_tests.blood:120
 variant		kv.ChecksumKind.Xxh64	55	ChecksumKind.Xxh64	One of the 2 values that `ChecksumKind` can be.	pkg/kv/crash_tests.blood:120
 variant		kv.ChecksumKind.Blake3	55	ChecksumKind.Blake3	One of the 2 values that `ChecksumKind` can be.	pkg/kv/crash_tests.blood:120
-enum		kv.CompressionKind	58	enum CompressionKind { None, Zstd }		pkg/kv/engine_tests.blood:873
-variant		kv.CompressionKind.None	58	CompressionKind.None	One of the 2 values that `CompressionKind` can be.	pkg/kv/engine_tests.blood:873
+enum		kv.CompressionKind	58	enum CompressionKind { None, Zstd }		pkg/kv/engine_tests.blood:874
+variant		kv.CompressionKind.None	58	CompressionKind.None	One of the 2 values that `CompressionKind` can be.	pkg/kv/engine_tests.blood:874
 variant		kv.CompressionKind.Zstd	58	CompressionKind.Zstd	One of the 2 values that `CompressionKind` can be.	pkg/kv/sst_tests.blood:152
 enum		kv.ValueKind	61	enum ValueKind { Put, Delete, BlobRef }		pkg/kv/durability_audit_tests.blood:1118
 variant		kv.ValueKind.Put	61	ValueKind.Put	One of the 3 values that `ValueKind` can be.	pkg/kv/durability_audit_tests.blood:1118
@@ -239,17 +239,17 @@ variant		kv.Error.Locked	77	Error.Locked	One of the 11 values that `Error` can b
 variant		kv.Error.Poisoned	78	Error.Poisoned	One of the 11 values that `Error` can be.	pkg/kv/durability_audit_tests.blood:726
 variant		kv.Error.Exhausted	79	Error.Exhausted	One of the 11 values that `Error` can be.	pkg/kv/durability_audit_tests.blood:334
 variant		kv.Error.NotFound	80	Error.NotFound	One of the 11 values that `Error` can be.	
-variant		kv.Error.Usage	81	Error.Usage	One of the 11 values that `Error` can be.	pkg/kv/engine_tests.blood:1210
+variant		kv.Error.Usage	81	Error.Usage	One of the 11 values that `Error` can be.	pkg/kv/engine_tests.blood:1211
 struct		kv.BlobPtr	85	struct BlobPtr { file_id: u32, len: u32, off: u64 }		pkg/kv/durability_audit_tests.blood:440
 struct		kv.TableMeta	100	struct TableMeta { entries: u64, min_seq: u64, max_seq: u64, block_count: u32, filter_blocks: u32, filter_off: u64, index_off: u64, file_len: u64, checksum: ChecksumKind, compression: CompressionKind, has_split_key: bool, meta_crc: u64, seal: [u8; 32] }		pkg/kv/engine_tests.blood:401
-struct		kv.SstOptions	182	struct SstOptions { block_size: u64 = DEFAULT_BLOCK_SIZE, bits_per_key: u32 = DEFAULT_BITS_PER_KEY, checksum: ChecksumKind = ChecksumKind.Xxh64, compression: CompressionKind = CompressionKind.None }		pkg/kv/engine_tests.blood:396
-enum		kv.LookupHit	190	enum LookupHit { Missing, Deleted { seq: u64 }, Put { seq: u64 }, BlobRef { seq: u64, ptr: BlobPtr } }		pkg/kv/engine_tests.blood:131
-variant		kv.LookupHit.Missing	191	LookupHit.Missing	One of the 4 values that `LookupHit` can be.	pkg/kv/engine_tests.blood:1400
-variant		kv.LookupHit.Deleted	192	LookupHit.Deleted { seq: u64 }	One of the 4 values that `LookupHit` can be.	pkg/kv/engine_tests.blood:135
-variant		kv.LookupHit.Put	193	LookupHit.Put { seq: u64 }	One of the 4 values that `LookupHit` can be.	pkg/kv/engine_tests.blood:131
-variant		kv.LookupHit.BlobRef	194	LookupHit.BlobRef { seq: u64, ptr: BlobPtr }	One of the 4 values that `LookupHit` can be.	pkg/kv/sst_tests.blood:303
-fn		kv.BlobPtr.encode_into	215	fn BlobPtr.encode_into(p: BlobPtr, mut dst: std.bytes.Bytes)	Appends the 16-byte little-endian representation of `p` to `dst`.	pkg/kv/engine_tests.blood:398
-fn		kv.BlobPtr.decode	222	fn BlobPtr.decode(src: [u8]) -> BlobPtr fails { Error }	Decodes a 16-byte little-endian `BlobPtr` or fails `Error.Corrupt`.	pkg/kv/blob/gc.blood:37
+struct		kv.SstOptions	175	struct SstOptions { block_size: u64 = DEFAULT_BLOCK_SIZE, bits_per_key: u32 = DEFAULT_BITS_PER_KEY, checksum: ChecksumKind = ChecksumKind.Xxh64, compression: CompressionKind = CompressionKind.None }		pkg/kv/engine_tests.blood:396
+enum		kv.LookupHit	183	enum LookupHit { Missing, Deleted { seq: u64 }, Put { seq: u64 }, BlobRef { seq: u64, ptr: BlobPtr } }		pkg/kv/engine_tests.blood:131
+variant		kv.LookupHit.Missing	184	LookupHit.Missing	One of the 4 values that `LookupHit` can be.	pkg/kv/engine_tests.blood:1401
+variant		kv.LookupHit.Deleted	185	LookupHit.Deleted { seq: u64 }	One of the 4 values that `LookupHit` can be.	pkg/kv/engine_tests.blood:135
+variant		kv.LookupHit.Put	186	LookupHit.Put { seq: u64 }	One of the 4 values that `LookupHit` can be.	pkg/kv/engine_tests.blood:131
+variant		kv.LookupHit.BlobRef	187	LookupHit.BlobRef { seq: u64, ptr: BlobPtr }	One of the 4 values that `LookupHit` can be.	pkg/kv/sst_tests.blood:303
+fn		kv.BlobPtr.encode_into	208	fn BlobPtr.encode_into(p: BlobPtr, mut dst: std.bytes.Bytes)	Appends the 16-byte little-endian representation of `p` to `dst`.	pkg/kv/engine_tests.blood:398
+fn		kv.BlobPtr.decode	215	fn BlobPtr.decode(src: [u8]) -> BlobPtr fails { Error }	Decodes a 16-byte little-endian `BlobPtr` or fails `Error.Corrupt`.	pkg/kv/blob/gc.blood:37
 > pkg/kv/wal/scan.blood
 namespace		kv	2	namespace kv	WAL sector-mark constants/helpers, in-memory torn-tail detection, and `wal_scan_*`.	
 > pkg/kv/wal/stream.blood
@@ -260,10 +260,10 @@ const		kv.internal.WAL_SEG_HEADER_LEN	9	const kv.internal.WAL_SEG_HEADER_LEN: u6
 const		kv.internal.WAL_HEADER_LEN	12	const kv.internal.WAL_HEADER_LEN: u64 = 32u64		
 const		kv.internal.WAL_OP_HDR_LEN	16	const kv.internal.WAL_OP_HDR_LEN: u64 = 9u64		
 struct		kv.WriteBatch	32	struct WriteBatch { .. }	One encoded WAL transaction batch; multiple batches coalesce in `KvDb.write_group`.	pkg/kv/crash_tests.blood:154
-struct		kv.WalFrame	39	struct WalFrame { end: u64, base_seq: u64, op_count: u32, body_off: u64, body_len: u64, checksum: ChecksumKind }		pkg/kv/wal_tests.blood:526
+struct		kv.WalFrame	39	struct WalFrame { end: u64, base_seq: u64, op_count: u32, body_off: u64, body_len: u64, checksum: ChecksumKind }		pkg/kv/wal_tests.blood:533
 struct		kv.WalWriter	56	struct WalWriter { .. }		pkg/kv/durability_audit_tests.blood:1117
 fn		kv.WriteBatch.new	87	fn WriteBatch.new() -> WriteBatch		pkg/kv/crash_tests.blood:154
-fn		kv.WriteBatch.with_capacity	91	fn WriteBatch.with_capacity(cap: u64) -> WriteBatch		pkg/kv/db.blood:791
+fn		kv.WriteBatch.with_capacity	91	fn WriteBatch.with_capacity(cap: u64) -> WriteBatch		pkg/kv/db.blood:837
 fn		kv.WriteBatch.len	96	fn WriteBatch.len(b: WriteBatch) -> u32		
 fn		kv.WriteBatch.is_empty	99	fn WriteBatch.is_empty(b: WriteBatch) -> bool		
 fn		kv.WriteBatch.byte_len	102	fn WriteBatch.byte_len(b: WriteBatch) -> u64		
@@ -275,15 +275,15 @@ fn		kv.WriteBatch.delete	144	fn WriteBatch.delete(mut b: WriteBatch, key: [u8])	
 fn		kv.WriteBatch.append_batch	149	fn WriteBatch.append_batch(mut b: WriteBatch, other: WriteBatch)	Appends every operation from `other` into `b` for group-commit coalescing.	
 fn		kv.internal.wal_encode_frame_into	290	fn kv.internal.wal_encode_frame_into(body: [u8], op_count: u32, base_seq: u64, csum: ChecksumKind, mut out: std.bytes.Bytes)	Encodes a complete checksummed frame in one reservation, as an `Async` append writes it. The bytes are the frame itself; `wal_mark_into` lays them out with their sector marks.	
 fn		kv.internal.wal_frame_at	399	fn kv.internal.wal_frame_at(bytes: [u8], at: u64) -> Option<WalFrame>	Decodes and checksum-verifies the single complete frame at `at`, or `None`.	
-fn		kv.internal.wal_open_pinned	444	fn kv.internal.wal_open_pinned(path: str, wal_id: u32, checksum: ChecksumKind, initial_len: u64, expected_id: Option<std.sys.FileId>) -> WalWriter needs { std.sys.Fs } fails { Error }	Package-internal helper that opens an existing WAL segment for positional `write_at` appends starting at `initial_len` without following a trailing symlink.	pkg/kv/db.blood:315
+fn		kv.internal.wal_open_pinned	444	fn kv.internal.wal_open_pinned(path: str, wal_id: u32, checksum: ChecksumKind, initial_len: u64, expected_id: Option<std.sys.FileId>) -> WalWriter needs { std.sys.Fs } fails { Error }	Package-internal helper that opens an existing WAL segment for positional `write_at` appends starting at `initial_len` without following a trailing symlink.	pkg/kv/db.blood:317
 fn		kv.internal.wal_open	454	fn kv.internal.wal_open(path: str, wal_id: u32, checksum: ChecksumKind, initial_len: u64) -> WalWriter needs { std.sys.Fs } fails { Error }	Package-internal shorthand for `kv.internal.wal_open_pinned` without an expected `FileId`. Length must equal `initial_len` in `kv.internal.WAL_SEG_HEADER_LEN..=std.sys.MAX_FILE_LEN`; header contents are not validated.	pkg/kv/durability_audit_tests.blood:1117
 fn		kv.WalWriter.id	458	fn WalWriter.id(w: WalWriter) -> u32		
 fn		kv.WalWriter.is_poisoned	459	fn WalWriter.is_poisoned(w: WalWriter) -> bool		
 fn		kv.WalWriter.needs_stable_sync	460	fn WalWriter.needs_stable_sync(w: WalWriter) -> bool		
 fn		kv.WalWriter.has_unsynced_ack	461	fn WalWriter.has_unsynced_ack(w: WalWriter) -> bool		
-fn		kv.WalWriter.mark_poisoned	463	fn WalWriter.mark_poisoned(mut w: WalWriter)		pkg/kv/flush_fault_tests.blood:482
+fn		kv.WalWriter.mark_poisoned	463	fn WalWriter.mark_poisoned(mut w: WalWriter)		pkg/kv/flush_fault_tests.blood:341
 fn		kv.WalWriter.append_body	474	fn WalWriter.append_body(mut w: WalWriter, body: [u8], op_count: u32, base_seq: u64, dur: Durability) needs { std.sys.Fs } fails { Error }	Appends one WAL frame after validating its header fields and body, marking the writer `poisoned` on any I/O failure.	
-fn		kv.WalWriter.take_over	645	fn WalWriter.take_over(mut w: WalWriter, move next: WalWriter) needs { std.sys.Fs }	Hands the writer `next`'s descriptor and counters, spending the current descriptor first. Any staged `Async` bytes on `w` are discarded because the caller rotates only after committing the flushed SST to `MANIFEST`; staged `Async` bytes already buffered on `next` are preserved.	pkg/kv/db.blood:916
+fn		kv.WalWriter.take_over	645	fn WalWriter.take_over(mut w: WalWriter, move next: WalWriter) needs { std.sys.Fs }	Hands the writer `next`'s descriptor and counters, spending the current descriptor first. Any staged `Async` bytes on `w` are discarded because the caller rotates only after committing the flushed SST to `MANIFEST`; staged `Async` bytes already buffered on `next` are preserved.	pkg/kv/db.blood:981
 fn		kv.WalWriter.flush_pending_and_sync	676	fn WalWriter.flush_pending_and_sync(mut w: WalWriter) needs { std.sys.Fs } fails { Error }	Repairs any untruncated rejected tail, writes staged `Async` frames, and issues a `Stable` sync.	
 fn		kv.WalWriter.sync_stable	718	fn WalWriter.sync_stable(mut w: WalWriter) needs { std.sys.Fs } fails { Error }	Forces any buffered/async WAL frames to stable storage before a `MANIFEST` commit records `next_seq`.	
 fn		kv.WalWriter.close	728	fn WalWriter.close(move w: WalWriter) needs { std.sys.Fs } fails { Error }	Spends the owned descriptor: unless a prior sync failure left `durability_uncertain` (in which case writing past `written_bytes` could create a zero hole), repairs and `Stable`-syncs any untruncated rejected tail together with any staged `Async` bytes, and otherwise flushes any staged `Async`…	

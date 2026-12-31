@@ -1,76 +1,76 @@
 > pkg/binfmt/codesign.blood
 namespace		binfmt	7	namespace binfmt	Deterministic pure-Blood ad-hoc code signing for Mach-O 64: the `CS_SuperBlob` (`0xfade0cc0`) holding one `CS_CodeDirectory` (`0xfade0c02`, version `0x20400`, `CS_ADHOC | CS_LINKER_SIGNED`, SHA-256, 4 KiB pages, `execSegBase`/`execSegLimit`/`execSegFlags`), and the verifier that recomputes every…	
-const		binfmt.CS_SUPERBLOB_MAGIC	10	const CS_SUPERBLOB_MAGIC: u32 = 0xFADE_0CC0	`CSMAGIC_EMBEDDED_SIGNATURE`.	pkg/binfmt/binfmt_tests.blood:885
-const		binfmt.CS_CODEDIRECTORY_MAGIC	12	const CS_CODEDIRECTORY_MAGIC: u32 = 0xFADE_0C02	`CSMAGIC_CODEDIRECTORY`.	pkg/binfmt/binfmt_tests.blood:3479
-const		binfmt.CS_ADHOC	14	const CS_ADHOC: u32 = 0x0002	`CS_ADHOC`.	pkg/binfmt/binfmt_tests.blood:1228
-const		binfmt.CS_LINKER_SIGNED	16	const CS_LINKER_SIGNED: u32 = 0x0002_0000	`CS_LINKER_SIGNED`: marks a linker-produced ad-hoc signature so Apple `strip` re-signs it.	pkg/binfmt/binfmt_tests.blood:1228
-const		binfmt.CS_HASHTYPE_SHA256	18	const CS_HASHTYPE_SHA256: u8 = 2	`CS_HASHTYPE_SHA256`.	pkg/binfmt/binfmt_tests.blood:3488
-const		binfmt.CS_CODEDIRECTORY_VERSION	20	const CS_CODEDIRECTORY_VERSION: u32 = 0x0002_0400	The CodeDirectory version this writer emits.	pkg/binfmt/binfmt_tests.blood:3517
-const		binfmt.CS_CD_VERSION_RUNTIME	22	const CS_CD_VERSION_RUNTIME: u32 = 0x0002_0500	`CS_SUPPORTSRUNTIME` CodeDirectory version (adds `runtime` and `preEncryptOffset`).	pkg/binfmt/binfmt_tests.blood:3563
-const		binfmt.CS_SLOT_CODEDIRECTORY	24	const CS_SLOT_CODEDIRECTORY: u32 = 0	`CSSLOT_CODEDIRECTORY`.	pkg/binfmt/binfmt_tests.blood:3476
-const		binfmt.CS_EXECSEG_MAIN_BINARY	26	const CS_EXECSEG_MAIN_BINARY: u64 = 0x1	`CS_EXECSEG_MAIN_BINARY`.	pkg/binfmt/binfmt_tests.blood:1442
-const		binfmt.CS_PAGE_SHIFT	28	const CS_PAGE_SHIFT: u8 = 12	The page size exponent Apple uses (2^12 = 4 KiB).	pkg/binfmt/binfmt_tests.blood:3517
-const		binfmt.CS_PAGE_SHIFT_16K	30	const CS_PAGE_SHIFT_16K: u8 = 14	The 16 KiB page size exponent (`2^14`) Apple uses on larger-page images.	pkg/binfmt/binfmt_tests.blood:3563
-const		binfmt.CS_PAGE_BYTES	33	const CS_PAGE_BYTES: u64 = 1u64 << CS_PAGE_SHIFT	The page size in bytes; every page hash covers exactly this many bytes (the last page may be shorter). Derived from the exponent the directory stores, so the two cannot disagree.	pkg/binfmt/binfmt_tests.blood:1415
-const		binfmt.CS_HASH_SIZE	35	const CS_HASH_SIZE: u8 = 32	The SHA-256 digest width in bytes.	pkg/binfmt/binfmt_tests.blood:3456
-const		binfmt.CS_CD_HEADER_LEN	37	const CS_CD_HEADER_LEN: u64 = 88	The fixed CodeDirectory v0x20400 header length.	pkg/binfmt/binfmt_tests.blood:1385
-const		binfmt.CS_CD_HEADER_LEN_RUNTIME	39	const CS_CD_HEADER_LEN_RUNTIME: u64 = 96	The fixed CodeDirectory v0x20500 header length (`runtime` + `preEncryptOffset`).	pkg/binfmt/binfmt_tests.blood:3492
-const		binfmt.CS_SUPERBLOB_HEADER_LEN	41	const CS_SUPERBLOB_HEADER_LEN: u64 = 20	The SuperBlob header (12 bytes) plus one index entry (8 bytes).	pkg/binfmt/binfmt_tests.blood:1227
+const		binfmt.CS_SUPERBLOB_MAGIC	10	const CS_SUPERBLOB_MAGIC: u32 = 0xFADE_0CC0	`CSMAGIC_EMBEDDED_SIGNATURE`.	pkg/binfmt/binfmt_tests.blood:859
+const		binfmt.CS_CODEDIRECTORY_MAGIC	12	const CS_CODEDIRECTORY_MAGIC: u32 = 0xFADE_0C02	`CSMAGIC_CODEDIRECTORY`.	pkg/binfmt/binfmt_tests.blood:3453
+const		binfmt.CS_ADHOC	14	const CS_ADHOC: u32 = 0x0002	`CS_ADHOC`.	pkg/binfmt/binfmt_tests.blood:1202
+const		binfmt.CS_LINKER_SIGNED	16	const CS_LINKER_SIGNED: u32 = 0x0002_0000	`CS_LINKER_SIGNED`: marks a linker-produced ad-hoc signature so Apple `strip` re-signs it.	pkg/binfmt/binfmt_tests.blood:1202
+const		binfmt.CS_HASHTYPE_SHA256	18	const CS_HASHTYPE_SHA256: u8 = 2	`CS_HASHTYPE_SHA256`.	pkg/binfmt/binfmt_tests.blood:3462
+const		binfmt.CS_CODEDIRECTORY_VERSION	20	const CS_CODEDIRECTORY_VERSION: u32 = 0x0002_0400	The CodeDirectory version this writer emits.	pkg/binfmt/binfmt_tests.blood:3491
+const		binfmt.CS_CD_VERSION_RUNTIME	22	const CS_CD_VERSION_RUNTIME: u32 = 0x0002_0500	`CS_SUPPORTSRUNTIME` CodeDirectory version (adds `runtime` and `preEncryptOffset`).	pkg/binfmt/binfmt_tests.blood:3537
+const		binfmt.CS_SLOT_CODEDIRECTORY	24	const CS_SLOT_CODEDIRECTORY: u32 = 0	`CSSLOT_CODEDIRECTORY`.	pkg/binfmt/binfmt_tests.blood:3450
+const		binfmt.CS_EXECSEG_MAIN_BINARY	26	const CS_EXECSEG_MAIN_BINARY: u64 = 0x1	`CS_EXECSEG_MAIN_BINARY`.	pkg/binfmt/binfmt_tests.blood:1416
+const		binfmt.CS_PAGE_SHIFT	28	const CS_PAGE_SHIFT: u8 = 12	The page size exponent Apple uses (2^12 = 4 KiB).	pkg/binfmt/binfmt_tests.blood:3491
+const		binfmt.CS_PAGE_SHIFT_16K	30	const CS_PAGE_SHIFT_16K: u8 = 14	The 16 KiB page size exponent (`2^14`) Apple uses on larger-page images.	pkg/binfmt/binfmt_tests.blood:3537
+const		binfmt.CS_PAGE_BYTES	33	const CS_PAGE_BYTES: u64 = 1u64 << CS_PAGE_SHIFT	The page size in bytes; every page hash covers exactly this many bytes (the last page may be shorter). Derived from the exponent the directory stores, so the two cannot disagree.	pkg/binfmt/binfmt_tests.blood:1389
+const		binfmt.CS_HASH_SIZE	35	const CS_HASH_SIZE: u8 = 32	The SHA-256 digest width in bytes.	pkg/binfmt/binfmt_tests.blood:3430
+const		binfmt.CS_CD_HEADER_LEN	37	const CS_CD_HEADER_LEN: u64 = 88	The fixed CodeDirectory v0x20400 header length.	pkg/binfmt/binfmt_tests.blood:1359
+const		binfmt.CS_CD_HEADER_LEN_RUNTIME	39	const CS_CD_HEADER_LEN_RUNTIME: u64 = 96	The fixed CodeDirectory v0x20500 header length (`runtime` + `preEncryptOffset`).	pkg/binfmt/binfmt_tests.blood:3466
+const		binfmt.CS_SUPERBLOB_HEADER_LEN	41	const CS_SUPERBLOB_HEADER_LEN: u64 = 20	The SuperBlob header (12 bytes) plus one index entry (8 bytes).	pkg/binfmt/binfmt_tests.blood:1201
 const		binfmt.CS_SIGNATURE_ALIGN	43	const CS_SIGNATURE_ALIGN: u64 = 16	Required file-offset alignment of an embedded `LC_CODE_SIGNATURE` blob in bytes.	
-const		binfmt.CS_LINKEDIT_VM_ALIGN	45	const CS_LINKEDIT_VM_ALIGN: u64 = 0x4000	Alignment used when rounding `__LINKEDIT.vmsize` up for an embedded signature (16 KiB).	pkg/binfmt/binfmt_tests.blood:1445
-const		binfmt.CS_SB_MAGIC_OFF	50	const CS_SB_MAGIC_OFF: u64 = 0	The one layout table for the `CS_SuperBlob` index and the v0x20400 `CS_CodeDirectory`. The encoder reserves the header and patches fields at these offsets; the decoder reads the same offsets. Neither may spell a field position by hand.	pkg/binfmt/binfmt_tests.blood:3473
-const		binfmt.CS_SB_LENGTH_OFF	51	const CS_SB_LENGTH_OFF: u64 = 4		pkg/binfmt/binfmt_tests.blood:3122
-const		binfmt.CS_SB_COUNT_OFF	52	const CS_SB_COUNT_OFF: u64 = 8		pkg/binfmt/binfmt_tests.blood:1390
-const		binfmt.CS_SB_INDEX_TYPE_OFF	53	const CS_SB_INDEX_TYPE_OFF: u64 = 12		pkg/binfmt/binfmt_tests.blood:3476
-const		binfmt.CS_SB_INDEX_OFFSET_OFF	54	const CS_SB_INDEX_OFFSET_OFF: u64 = 16		pkg/binfmt/binfmt_tests.blood:3477
-const		binfmt.CS_CD_MAGIC_OFF	55	const CS_CD_MAGIC_OFF: u64 = 0		pkg/binfmt/binfmt_tests.blood:3479
-const		binfmt.CS_CD_LENGTH_OFF	56	const CS_CD_LENGTH_OFF: u64 = 4		pkg/binfmt/binfmt_tests.blood:3136
-const		binfmt.CS_CD_VERSION_OFF	57	const CS_CD_VERSION_OFF: u64 = 8		pkg/binfmt/binfmt_tests.blood:1396
-const		binfmt.CS_CD_FLAGS_OFF	58	const CS_CD_FLAGS_OFF: u64 = 12		pkg/binfmt/binfmt_tests.blood:1227
-const		binfmt.CS_CD_HASH_OFFSET_OFF	59	const CS_CD_HASH_OFFSET_OFF: u64 = 16		pkg/binfmt/binfmt_tests.blood:2940
-const		binfmt.CS_CD_IDENT_OFFSET_OFF	60	const CS_CD_IDENT_OFFSET_OFF: u64 = 20		pkg/binfmt/binfmt_tests.blood:2931
-const		binfmt.CS_CD_N_SPECIAL_SLOTS_OFF	61	const CS_CD_N_SPECIAL_SLOTS_OFF: u64 = 24		pkg/binfmt/binfmt_tests.blood:2937
-const		binfmt.CS_CD_N_CODE_SLOTS_OFF	62	const CS_CD_N_CODE_SLOTS_OFF: u64 = 28		pkg/binfmt/binfmt_tests.blood:3485
-const		binfmt.CS_CD_CODE_LIMIT_OFF	63	const CS_CD_CODE_LIMIT_OFF: u64 = 32		pkg/binfmt/binfmt_tests.blood:3486
-const		binfmt.CS_CD_HASH_SIZE_OFF	64	const CS_CD_HASH_SIZE_OFF: u64 = 36		pkg/binfmt/binfmt_tests.blood:3487
-const		binfmt.CS_CD_HASH_TYPE_OFF	65	const CS_CD_HASH_TYPE_OFF: u64 = 37		pkg/binfmt/binfmt_tests.blood:3488
+const		binfmt.CS_LINKEDIT_VM_ALIGN	45	const CS_LINKEDIT_VM_ALIGN: u64 = 0x4000	Alignment used when rounding `__LINKEDIT.vmsize` up for an embedded signature (16 KiB).	pkg/binfmt/binfmt_tests.blood:1419
+const		binfmt.CS_SB_MAGIC_OFF	50	const CS_SB_MAGIC_OFF: u64 = 0	The one layout table for the `CS_SuperBlob` index and the v0x20400 `CS_CodeDirectory`. The encoder reserves the header and patches fields at these offsets; the decoder reads the same offsets. Neither may spell a field position by hand.	pkg/binfmt/binfmt_tests.blood:3447
+const		binfmt.CS_SB_LENGTH_OFF	51	const CS_SB_LENGTH_OFF: u64 = 4		pkg/binfmt/binfmt_tests.blood:3096
+const		binfmt.CS_SB_COUNT_OFF	52	const CS_SB_COUNT_OFF: u64 = 8		pkg/binfmt/binfmt_tests.blood:1364
+const		binfmt.CS_SB_INDEX_TYPE_OFF	53	const CS_SB_INDEX_TYPE_OFF: u64 = 12		pkg/binfmt/binfmt_tests.blood:3450
+const		binfmt.CS_SB_INDEX_OFFSET_OFF	54	const CS_SB_INDEX_OFFSET_OFF: u64 = 16		pkg/binfmt/binfmt_tests.blood:3451
+const		binfmt.CS_CD_MAGIC_OFF	55	const CS_CD_MAGIC_OFF: u64 = 0		pkg/binfmt/binfmt_tests.blood:3453
+const		binfmt.CS_CD_LENGTH_OFF	56	const CS_CD_LENGTH_OFF: u64 = 4		pkg/binfmt/binfmt_tests.blood:3110
+const		binfmt.CS_CD_VERSION_OFF	57	const CS_CD_VERSION_OFF: u64 = 8		pkg/binfmt/binfmt_tests.blood:1370
+const		binfmt.CS_CD_FLAGS_OFF	58	const CS_CD_FLAGS_OFF: u64 = 12		pkg/binfmt/binfmt_tests.blood:1201
+const		binfmt.CS_CD_HASH_OFFSET_OFF	59	const CS_CD_HASH_OFFSET_OFF: u64 = 16		pkg/binfmt/binfmt_tests.blood:2914
+const		binfmt.CS_CD_IDENT_OFFSET_OFF	60	const CS_CD_IDENT_OFFSET_OFF: u64 = 20		pkg/binfmt/binfmt_tests.blood:2905
+const		binfmt.CS_CD_N_SPECIAL_SLOTS_OFF	61	const CS_CD_N_SPECIAL_SLOTS_OFF: u64 = 24		pkg/binfmt/binfmt_tests.blood:2911
+const		binfmt.CS_CD_N_CODE_SLOTS_OFF	62	const CS_CD_N_CODE_SLOTS_OFF: u64 = 28		pkg/binfmt/binfmt_tests.blood:3459
+const		binfmt.CS_CD_CODE_LIMIT_OFF	63	const CS_CD_CODE_LIMIT_OFF: u64 = 32		pkg/binfmt/binfmt_tests.blood:3460
+const		binfmt.CS_CD_HASH_SIZE_OFF	64	const CS_CD_HASH_SIZE_OFF: u64 = 36		pkg/binfmt/binfmt_tests.blood:3461
+const		binfmt.CS_CD_HASH_TYPE_OFF	65	const CS_CD_HASH_TYPE_OFF: u64 = 37		pkg/binfmt/binfmt_tests.blood:3462
 const		binfmt.CS_CD_PLATFORM_OFF	66	const CS_CD_PLATFORM_OFF: u64 = 38		
-const		binfmt.CS_CD_PAGE_SIZE_OFF	67	const CS_CD_PAGE_SIZE_OFF: u64 = 39		pkg/binfmt/binfmt_tests.blood:3489
-const		binfmt.CS_CD_SPARE2_OFF	68	const CS_CD_SPARE2_OFF: u64 = 40		pkg/binfmt/binfmt_tests.blood:3844
-const		binfmt.CS_CD_SCATTER_OFFSET_OFF	69	const CS_CD_SCATTER_OFFSET_OFF: u64 = 44		apps/bdev/release/check/rules.blood:498
-const		binfmt.CS_CD_TEAM_OFFSET_OFF	70	const CS_CD_TEAM_OFFSET_OFF: u64 = 48		pkg/binfmt/binfmt_tests.blood:3490
-const		binfmt.CS_CD_SPARE3_OFF	71	const CS_CD_SPARE3_OFF: u64 = 52		pkg/binfmt/binfmt_tests.blood:3848
-const		binfmt.CS_CD_CODE_LIMIT64_OFF	72	const CS_CD_CODE_LIMIT64_OFF: u64 = 56		apps/bdev/release/check/rules.blood:504
+const		binfmt.CS_CD_PAGE_SIZE_OFF	67	const CS_CD_PAGE_SIZE_OFF: u64 = 39		pkg/binfmt/binfmt_tests.blood:3463
+const		binfmt.CS_CD_SPARE2_OFF	68	const CS_CD_SPARE2_OFF: u64 = 40		pkg/binfmt/binfmt_tests.blood:3818
+const		binfmt.CS_CD_SCATTER_OFFSET_OFF	69	const CS_CD_SCATTER_OFFSET_OFF: u64 = 44		apps/bdev/release/check/rules.blood:587
+const		binfmt.CS_CD_TEAM_OFFSET_OFF	70	const CS_CD_TEAM_OFFSET_OFF: u64 = 48		pkg/binfmt/binfmt_tests.blood:3464
+const		binfmt.CS_CD_SPARE3_OFF	71	const CS_CD_SPARE3_OFF: u64 = 52		pkg/binfmt/binfmt_tests.blood:3822
+const		binfmt.CS_CD_CODE_LIMIT64_OFF	72	const CS_CD_CODE_LIMIT64_OFF: u64 = 56		apps/bdev/release/check/rules.blood:593
 const		binfmt.CS_CD_EXEC_SEG_BASE_OFF	73	const CS_CD_EXEC_SEG_BASE_OFF: u64 = 64		
 const		binfmt.CS_CD_EXEC_SEG_LIMIT_OFF	74	const CS_CD_EXEC_SEG_LIMIT_OFF: u64 = 72		
-const		binfmt.CS_CD_EXEC_SEG_FLAGS_OFF	75	const CS_CD_EXEC_SEG_FLAGS_OFF: u64 = 80		pkg/binfmt/binfmt_tests.blood:3491
-const		binfmt.CS_CD_PRE_ENCRYPT_OFFSET_OFF	76	const CS_CD_PRE_ENCRYPT_OFFSET_OFF: u64 = 92		pkg/binfmt/binfmt_tests.blood:3494
-enum		binfmt.CodeSignError	80	enum CodeSignError { NotMachO, FatUnsupported, NoCodeSignature, NoLinkedit, BadSignature, TooShort }	Why a Mach-O image cannot be signed.	pkg/binfmt/binfmt_audit_tests.blood:61
+const		binfmt.CS_CD_EXEC_SEG_FLAGS_OFF	75	const CS_CD_EXEC_SEG_FLAGS_OFF: u64 = 80		pkg/binfmt/binfmt_tests.blood:3465
+const		binfmt.CS_CD_PRE_ENCRYPT_OFFSET_OFF	76	const CS_CD_PRE_ENCRYPT_OFFSET_OFF: u64 = 92		pkg/binfmt/binfmt_tests.blood:3468
+enum		binfmt.CodeSignError	80	enum CodeSignError { NotMachO, FatUnsupported, NoCodeSignature, NoLinkedit, BadSignature, TooShort }	Why a Mach-O image cannot be signed.	pkg/binfmt/binfmt_audit_tests.blood:44
 variant		binfmt.CodeSignError.NotMachO	82	CodeSignError.NotMachO	No `MH_MAGIC_64` at offset 0. One of the 6 values that `CodeSignError` can be.	
-variant		binfmt.CodeSignError.FatUnsupported	84	CodeSignError.FatUnsupported	A universal binary; sign each slice, not the container. One of the 6 values that `CodeSignError` can be.	pkg/binfmt/binfmt_tests.blood:1362
-variant		binfmt.CodeSignError.NoCodeSignature	86	CodeSignError.NoCodeSignature	The image has no `LC_CODE_SIGNATURE` command to replace. One of the 6 values that `CodeSignError` can be.	pkg/binfmt/binfmt_tests.blood:1279
+variant		binfmt.CodeSignError.FatUnsupported	84	CodeSignError.FatUnsupported	A universal binary; sign each slice, not the container. One of the 6 values that `CodeSignError` can be.	pkg/binfmt/binfmt_tests.blood:1336
+variant		binfmt.CodeSignError.NoCodeSignature	86	CodeSignError.NoCodeSignature	The image has no `LC_CODE_SIGNATURE` command to replace. One of the 6 values that `CodeSignError` can be.	pkg/binfmt/binfmt_tests.blood:1253
 variant		binfmt.CodeSignError.NoLinkedit	88	CodeSignError.NoLinkedit	The image has no `__LINKEDIT` segment. One of the 6 values that `CodeSignError` can be.	
-variant		binfmt.CodeSignError.BadSignature	91	CodeSignError.BadSignature	The signature command's range is outside the image, it is not the last region, or the signing identifier cannot be encoded (for example, it contains an embedded NUL byte). One of the 6 values that `CodeSignError` can be.	pkg/binfmt/binfmt_audit_tests.blood:332
-variant		binfmt.CodeSignError.TooShort	93	CodeSignError.TooShort	The image is too short to hold its own header. One of the 6 values that `CodeSignError` can be.	pkg/binfmt/binfmt_tests.blood:1299
-enum		binfmt.VerifyError	98	enum VerifyError { NotMachO, FatUnsupported, NoSignature, BadBlob, BadDirectory, UnsupportedVersion { version: u32 }, NotAdhoc, BadHashType, BadCodeLimit, BadHash { page: u64 }, Truncated }	Why a signature does not verify.	pkg/binfmt/binfmt_tests.blood:1173
+variant		binfmt.CodeSignError.BadSignature	91	CodeSignError.BadSignature	The signature command's range is outside the image, it is not the last region, or the signing identifier cannot be encoded (for example, it contains an embedded NUL byte). One of the 6 values that `CodeSignError` can be.	pkg/binfmt/binfmt_audit_tests.blood:315
+variant		binfmt.CodeSignError.TooShort	93	CodeSignError.TooShort	The image is too short to hold its own header. One of the 6 values that `CodeSignError` can be.	pkg/binfmt/binfmt_tests.blood:1273
+enum		binfmt.VerifyError	98	enum VerifyError { NotMachO, FatUnsupported, NoSignature, BadBlob, BadDirectory, UnsupportedVersion { version: u32 }, NotAdhoc, BadHashType, BadCodeLimit, BadHash { page: u64 }, Truncated }	Why a signature does not verify.	pkg/binfmt/binfmt_tests.blood:1147
 variant		binfmt.VerifyError.NotMachO	100	VerifyError.NotMachO	No `MH_MAGIC_64` at offset 0. One of the 11 values that `VerifyError` can be.	
-variant		binfmt.VerifyError.FatUnsupported	102	VerifyError.FatUnsupported	A universal binary; verify a slice. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1360
+variant		binfmt.VerifyError.FatUnsupported	102	VerifyError.FatUnsupported	A universal binary; verify a slice. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1334
 variant		binfmt.VerifyError.NoSignature	104	VerifyError.NoSignature	The image has no `LC_CODE_SIGNATURE` command. One of the 11 values that `VerifyError` can be.	
-variant		binfmt.VerifyError.BadBlob	106	VerifyError.BadBlob	The SuperBlob magic, length or index is wrong. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1388
-variant		binfmt.VerifyError.BadDirectory	108	VerifyError.BadDirectory	The CodeDirectory's own magic, length or hash offset is wrong. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1394
-variant		binfmt.VerifyError.UnsupportedVersion	110	VerifyError.UnsupportedVersion { version: u32 }	A CodeDirectory version this verifier does not implement. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1397
-variant		binfmt.VerifyError.NotAdhoc	112	VerifyError.NotAdhoc	The directory is not ad-hoc. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1400
-variant		binfmt.VerifyError.BadHashType	114	VerifyError.BadHashType	The directory does not use SHA-256 or a supported page size (4 KiB or 16 KiB). One of the 11 values that `VerifyError` can be.	apps/bdev/release/check.blood:1432
-variant		binfmt.VerifyError.BadCodeLimit	117	VerifyError.BadCodeLimit	The directory covers a different region than the signature command names, or the signature placement/alignment in `__LINKEDIT` is invalid. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1316
-variant		binfmt.VerifyError.BadHash	119	VerifyError.BadHash { page: u64 }	Page `page` does not hash to its stored digest. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1270
-variant		binfmt.VerifyError.Truncated	121	VerifyError.Truncated	The image or one of its structures is truncated. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1173
+variant		binfmt.VerifyError.BadBlob	106	VerifyError.BadBlob	The SuperBlob magic, length or index is wrong. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1362
+variant		binfmt.VerifyError.BadDirectory	108	VerifyError.BadDirectory	The CodeDirectory's own magic, length or hash offset is wrong. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1368
+variant		binfmt.VerifyError.UnsupportedVersion	110	VerifyError.UnsupportedVersion { version: u32 }	A CodeDirectory version this verifier does not implement. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1371
+variant		binfmt.VerifyError.NotAdhoc	112	VerifyError.NotAdhoc	The directory is not ad-hoc. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1374
+variant		binfmt.VerifyError.BadHashType	114	VerifyError.BadHashType	The directory does not use SHA-256 or a supported page size (4 KiB or 16 KiB). One of the 11 values that `VerifyError` can be.	apps/bdev/release/check.blood:1385
+variant		binfmt.VerifyError.BadCodeLimit	117	VerifyError.BadCodeLimit	The directory covers a different region than the signature command names, or the signature placement/alignment in `__LINKEDIT` is invalid. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1290
+variant		binfmt.VerifyError.BadHash	119	VerifyError.BadHash { page: u64 }	Page `page` does not hash to its stored digest. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1244
+variant		binfmt.VerifyError.Truncated	121	VerifyError.Truncated	The image or one of its structures is truncated. One of the 11 values that `VerifyError` can be.	pkg/binfmt/binfmt_tests.blood:1147
 struct		binfmt.CodeSignature	126	struct CodeSignature { dataoff: u64, datasize: u64, pages: u64, identifier: str }	A written signature's coordinates.	pkg/binfmt/macho64.blood:323
-struct		binfmt.SignedImage	134	struct SignedImage { image: Vec<u8>, signature: CodeSignature }	The image and the signature written into it.	pkg/binfmt/binfmt_audit_tests.blood:843
-struct		binfmt.VerifiedSignature	141	struct VerifiedSignature { dataoff: u64, datasize: u64, pages: u64, code_limit: u64, identifier: str }	What a verified signature proves.	pkg/binfmt/binfmt_audit_tests.blood:844
-struct		binfmt.SignatureParts	153	struct SignatureParts { signature_cmd: u64, linkedit_cmd: u64, dataoff: u64, datasize: u64, text: Option<Segment64>, linkedit_fileoff: u64 }	The load commands a signer must rewrite and the ranges they name. Built only from a parsed `Mach64File`, so a segment the image lacks is `.None` here rather than a zero offset standing in for its absence.	pkg/binfmt/binfmt_tests.blood:1210
+struct		binfmt.SignedImage	134	struct SignedImage { image: Vec<u8>, signature: CodeSignature }	The image and the signature written into it.	pkg/binfmt/binfmt_audit_tests.blood:826
+struct		binfmt.VerifiedSignature	141	struct VerifiedSignature { dataoff: u64, datasize: u64, pages: u64, code_limit: u64, identifier: str }	What a verified signature proves.	pkg/binfmt/binfmt_audit_tests.blood:827
+struct		binfmt.SignatureParts	153	struct SignatureParts { signature_cmd: u64, linkedit_cmd: u64, dataoff: u64, datasize: u64, text: Option<Segment64>, linkedit_fileoff: u64 }	The load commands a signer must rewrite and the ranges they name. Built only from a parsed `Mach64File`, so a segment the image lacks is `.None` here rather than a zero offset standing in for its absence.	pkg/binfmt/binfmt_tests.blood:1184
 fn		binfmt.SignatureParts.exec_range	165	fn SignatureParts.exec_range(parts: SignatureParts) -> (u64, u64)	The `execSegBase`/`execSegLimit` pair a CodeDirectory records: `__TEXT`'s file range, or the zero pair the format itself uses for an image with no `__TEXT`.	
-struct		binfmt.CodeDirectoryRef	174	struct CodeDirectoryRef { file_off: u64, hash_offset: u64, ident_offset: u64, cd_len: u64, n_code: u64, code_limit: u64 }	The `CS_CodeDirectory` and its page-hash slots, located through the one layout table.	pkg/binfmt/binfmt_tests.blood:1528
-enum		binfmt.CodeDirectoryError	192	enum CodeDirectoryError { BadBlob, BadDirectory, UnsupportedVersion { version: u32 }, NotAdhoc, BadHashType, BadCodeLimit, Truncated }	Every way a `CS_SuperBlob`/`CS_CodeDirectory` can be wrong. One decoder answers these, and both the verifier and the incremental patcher map them, so neither re-reads the layout by hand.	pkg/binfmt/binfmt_tests.blood:1210
+struct		binfmt.CodeDirectoryRef	174	struct CodeDirectoryRef { file_off: u64, hash_offset: u64, ident_offset: u64, cd_len: u64, n_code: u64, code_limit: u64 }	The `CS_CodeDirectory` and its page-hash slots, located through the one layout table.	pkg/binfmt/binfmt_tests.blood:1502
+enum		binfmt.CodeDirectoryError	192	enum CodeDirectoryError { BadBlob, BadDirectory, UnsupportedVersion { version: u32 }, NotAdhoc, BadHashType, BadCodeLimit, Truncated }	Every way a `CS_SuperBlob`/`CS_CodeDirectory` can be wrong. One decoder answers these, and both the verifier and the incremental patcher map them, so neither re-reads the layout by hand.	pkg/binfmt/binfmt_tests.blood:1184
 variant		binfmt.CodeDirectoryError.BadBlob	194	CodeDirectoryError.BadBlob	The SuperBlob magic, length or index is wrong. One of the 7 values that `CodeDirectoryError` can be.	
 variant		binfmt.CodeDirectoryError.BadDirectory	196	CodeDirectoryError.BadDirectory	The CodeDirectory's own magic, length, offsets or reserved words are wrong. One of the 7 values that `CodeDirectoryError` can be.	
 variant		binfmt.CodeDirectoryError.UnsupportedVersion	198	CodeDirectoryError.UnsupportedVersion { version: u32 }	A CodeDirectory version this writer does not implement. One of the 7 values that `CodeDirectoryError` can be.	
@@ -79,300 +79,271 @@ variant		binfmt.CodeDirectoryError.BadHashType	202	CodeDirectoryError.BadHashTyp
 variant		binfmt.CodeDirectoryError.BadCodeLimit	204	CodeDirectoryError.BadCodeLimit	The directory covers a different region than the signature command names. One of the 7 values that `CodeDirectoryError` can be.	
 variant		binfmt.CodeDirectoryError.Truncated	206	CodeDirectoryError.Truncated	The image or one of its structures is truncated. One of the 7 values that `CodeDirectoryError` can be.	
 struct		binfmt.DirHeader	210	struct DirHeader { hash_offset: u64, ident_offset: u64, ident: str, n_code: u64, code_limit: u64, exec_base: u64, exec_limit: u64, exec_flags: u64 }	The bytes patched into a CodeDirectory header.	
-struct		binfmt.AdhocSignPlan	226	struct AdhocSignPlan { parts: SignatureParts, sig_off: u64, hash_offset: u64, pages: u64, cd_len: u64, blob_len: u64, exec_flags: u64, linkedit_filesize: u64, linkedit_vmsize: u64, final_size: u64, .. }	Validated coordinates, sizes, and NUL-free signing identifier for an ad-hoc signature, computed once from a Mach-O header prefix and total file length so in-memory and streaming signers share every bound, alignment, `execSegFlags` choice, identifier, and size.	pkg/binfmt/binfmt_audit_tests.blood:813
-fn		binfmt.code_page_count	241	fn code_page_count(code_limit: u64) -> u64	Number of `CS_PAGE_BYTES` pages required to cover `code_limit` bytes without overflowing.	pkg/binfmt/binfmt_tests.blood:1413
-fn		binfmt.align_up	246	fn align_up(v: u64, align: u64) -> u64	Rounds `v` up to the next multiple of `align` (a power of two).	pkg/binfmt/binfmt_tests.blood:1445
-fn		binfmt.signature_parts	255	fn signature_parts(file: Mach64File) -> Option<SignatureParts>	The signing commands and ranges of an already-parsed image. The load-command walk happened once in `parse_macho64_at`; this reads its result, so there is no second iterator to drift.	pkg/binfmt/binfmt_tests.blood:1527
-fn		binfmt.read_code_directory	388	fn read_code_directory(bytes: [u8], parts: SignatureParts) -> CodeDirectoryRef fails { CodeDirectoryError }	Decodes the one ad-hoc SHA-256 4 KiB v0x20400 `CS_CodeDirectory` a SuperBlob may hold, using the `CS_CD_MAGIC_OFF` layout table the encoder writes.	pkg/binfmt/binfmt_tests.blood:1212
-fn		binfmt.plan_adhoc	498	fn plan_adhoc(header: [u8], file_size: u64, identifier: str) -> AdhocSignPlan fails { CodeSignError }	Validates `header` (the full image, or a prefix starting at offset 0 that covers `mach_header_64` and every load command) against `file_size` and computes the canonical ad-hoc signing plan for `identifier`.	pkg/binfmt/binfmt_audit_tests.blood:63
+struct		binfmt.AdhocSignPlan	226	struct AdhocSignPlan { parts: SignatureParts, sig_off: u64, hash_offset: u64, pages: u64, cd_len: u64, blob_len: u64, exec_flags: u64, linkedit_filesize: u64, linkedit_vmsize: u64, final_size: u64, .. }	Validated coordinates, sizes, and NUL-free signing identifier for an ad-hoc signature, computed once from a Mach-O header prefix and total file length so in-memory and streaming signers share every bound, alignment, `execSegFlags` choice, identifier, and size.	pkg/binfmt/binfmt_audit_tests.blood:796
+fn		binfmt.code_page_count	241	fn code_page_count(code_limit: u64) -> u64	Number of `CS_PAGE_BYTES` pages required to cover `code_limit` bytes without overflowing.	pkg/binfmt/binfmt_tests.blood:1387
+fn		binfmt.align_up	246	fn align_up(v: u64, align: u64) -> u64	Rounds `v` up to the next multiple of `align` (a power of two).	pkg/binfmt/binfmt_tests.blood:1419
+fn		binfmt.signature_parts	255	fn signature_parts(file: Mach64File) -> Option<SignatureParts>	The signing commands and ranges of an already-parsed image. The load-command walk happened once in `parse_macho64_at`; this reads its result, so there is no second iterator to drift.	pkg/binfmt/binfmt_tests.blood:1501
+fn		binfmt.read_code_directory	388	fn read_code_directory(bytes: [u8], parts: SignatureParts) -> CodeDirectoryRef fails { CodeDirectoryError }	Decodes the one ad-hoc SHA-256 4 KiB v0x20400 `CS_CodeDirectory` a SuperBlob may hold, using the `CS_CD_MAGIC_OFF` layout table the encoder writes.	pkg/binfmt/binfmt_tests.blood:1186
+fn		binfmt.plan_adhoc	498	fn plan_adhoc(header: [u8], file_size: u64, identifier: str) -> AdhocSignPlan fails { CodeSignError }	Validates `header` (the full image, or a prefix starting at offset 0 that covers `mach_header_64` and every load command) against `file_size` and computes the canonical ad-hoc signing plan for `identifier`.	pkg/binfmt/binfmt_audit_tests.blood:46
 fn		binfmt.AdhocSignPlan.patch_header	567	fn AdhocSignPlan.patch_header(plan: AdhocSignPlan, mut bytes: std.bytes.Bytes)	Patches `LC_CODE_SIGNATURE` and `__LINKEDIT.{filesize,vmsize}` in `bytes` (which starts at file offset 0 and covers the load commands) before page 0 is hashed, because the directory covers those very bytes.	
-fn		binfmt.AdhocSignPlan.start_code_directory	576	fn AdhocSignPlan.start_code_directory(plan: AdhocSignPlan) -> ByteSink	Allocates and encodes the `CS_CodeDirectory` header and NUL-terminated identifier stored in `plan`, ready for `push_page_hashes` to append all `plan.pages` SHA-256 digests.	
-fn		binfmt.push_page_hashes	594	fn push_page_hashes(mut cd: ByteSink, bytes: [u8])	Appends one SHA-256 digest per `CS_PAGE_BYTES` slice of `bytes` to `cd`. Streaming callers may invoke this across consecutive chunks as long as every chunk before the final one has a length divisible by `CS_PAGE_BYTES`.	pkg/binfmt/binfmt_tests.blood:1450
-fn		binfmt.encode_superblob_header	606	fn encode_superblob_header(blob_len: u64) -> ByteSink	Encodes the `CS_SuperBlob` header and single `CSSLOT_CODEDIRECTORY` index entry for a blob of `blob_len` bytes, patching every field at its `CS_SB_MAGIC_OFF` layout-table offset.	pkg/binfmt/binfmt_tests.blood:1454
-fn		binfmt.sign_adhoc	619	fn sign_adhoc(move image: Vec<u8>, identifier: str) -> SignedImage fails { CodeSignError }	Signs `image` with a linker-signed ad-hoc signature (`CS_ADHOC | CS_LINKER_SIGNED`), replacing any existing signature and answering the new image and its signature coordinates.	pkg/binfmt/binfmt_audit_tests.blood:759
-fn		binfmt.encode_code_directory	641	fn encode_code_directory(header: DirHeader, cd_len: u64) -> ByteSink	Builds the linker-signed (`CS_ADHOC | CS_LINKER_SIGNED`) `CS_CodeDirectory` header and identifier; page hashes follow it.	
+fn		binfmt.AdhocSignPlan.start_code_directory	576	fn AdhocSignPlan.start_code_directory(plan: AdhocSignPlan) -> Vec<u8>	Allocates and encodes the `CS_CodeDirectory` header and NUL-terminated identifier stored in `plan`, ready for `push_page_hashes` to append all `plan.pages` SHA-256 digests.	
+fn		binfmt.push_page_hashes	594	fn push_page_hashes(mut cd: Vec<u8>, bytes: [u8])	Appends one SHA-256 digest per `CS_PAGE_BYTES` slice of `bytes` to `cd`. Streaming callers may invoke this across consecutive chunks as long as every chunk before the final one has a length divisible by `CS_PAGE_BYTES`.	pkg/binfmt/binfmt_tests.blood:1424
+fn		binfmt.encode_superblob_header	606	fn encode_superblob_header(blob_len: u64) -> Vec<u8>	Encodes the `CS_SuperBlob` header and single `CSSLOT_CODEDIRECTORY` index entry for a blob of `blob_len` bytes, patching every field at its `CS_SB_MAGIC_OFF` layout-table offset.	pkg/binfmt/binfmt_tests.blood:1428
+fn		binfmt.sign_adhoc	619	fn sign_adhoc(move image: Vec<u8>, identifier: str) -> SignedImage fails { CodeSignError }	Signs `image` with a linker-signed ad-hoc signature (`CS_ADHOC | CS_LINKER_SIGNED`), replacing any existing signature and answering the new image and its signature coordinates.	pkg/binfmt/binfmt_audit_tests.blood:742
+fn		binfmt.encode_code_directory	641	fn encode_code_directory(header: DirHeader, cd_len: u64) -> Vec<u8>	Builds the linker-signed (`CS_ADHOC | CS_LINKER_SIGNED`) `CS_CodeDirectory` header and identifier; page hashes follow it.	
 fn		binfmt.identifier_bytes	671	fn identifier_bytes(identifier: str) -> Vec<u8>	The identifier's UTF-8 bytes.	
-fn		binfmt.verify_adhoc	680	fn verify_adhoc(bytes: [u8]) -> VerifiedSignature fails { VerifyError }	Verifies a single-slot ad-hoc signature (v0x20400, or v0x20500 with zero `preEncryptOffset`; 4 KiB or 16 KiB SHA-256 pages) by recomputing every page hash.	pkg/binfmt/binfmt_audit_tests.blood:844
-fn		binfmt.is_signed	747	fn is_signed(bytes: [u8]) -> bool	Whether `image` carries a `CS_SuperBlob` at the range `LC_CODE_SIGNATURE` names.	pkg/binfmt/binfmt_tests.blood:1246
+fn		binfmt.verify_adhoc	680	fn verify_adhoc(bytes: [u8]) -> VerifiedSignature fails { VerifyError }	Verifies a single-slot ad-hoc signature (v0x20400, or v0x20500 with zero `preEncryptOffset`; 4 KiB or 16 KiB SHA-256 pages) by recomputing every page hash.	pkg/binfmt/binfmt_audit_tests.blood:827
+fn		binfmt.is_signed	747	fn is_signed(bytes: [u8]) -> bool	Whether `image` carries a `CS_SuperBlob` at the range `LC_CODE_SIGNATURE` names.	pkg/binfmt/binfmt_tests.blood:1220
 > pkg/binfmt/dwarf_line.blood
 namespace		binfmt	8	namespace binfmt	The DWARF `.debug_line` reader: every line-number program of a section (versions 2 to 4, the 32-bit format), decoded from its header to its rows by the state machine of DWARF 4 §6.2, and the address-to-line lookup a symbolizer asks of them.	
-const		binfmt.DW_LNS_EXTENDED	11	const DW_LNS_EXTENDED: u8 = 0	The first byte of an extended opcode, which carries its own length.	pkg/binfmt/dwarf_line_tests.blood:34
-const		binfmt.DW_LNS_COPY	13	const DW_LNS_COPY: u8 = 1	Appends a row from the registers.	pkg/binfmt/dwarf_line_tests.blood:89
-const		binfmt.DW_LNS_ADVANCE_PC	15	const DW_LNS_ADVANCE_PC: u8 = 2	Advances the address by a ULEB128 count of instructions.	pkg/binfmt/dwarf_line_tests.blood:94
-const		binfmt.DW_LNS_ADVANCE_LINE	17	const DW_LNS_ADVANCE_LINE: u8 = 3	Advances the line by an SLEB128 delta.	pkg/binfmt/dwarf_line_tests.blood:85
-const		binfmt.DW_LNS_SET_FILE	19	const DW_LNS_SET_FILE: u8 = 4	Sets the file register to a ULEB128 index.	pkg/binfmt/dwarf_line_tests.blood:92
-const		binfmt.DW_LNS_SET_COLUMN	21	const DW_LNS_SET_COLUMN: u8 = 5	Sets the column register to a ULEB128 value.	pkg/binfmt/dwarf_line_tests.blood:87
-const		binfmt.DW_LNS_NEGATE_STMT	23	const DW_LNS_NEGATE_STMT: u8 = 6	Flips the `is_stmt` register.	pkg/binfmt/dwarf_line_tests.blood:98
-const		binfmt.DW_LNS_CONST_ADD_PC	25	const DW_LNS_CONST_ADD_PC: u8 = 8	Advances the address by what special opcode 255 would, appending no row.	pkg/binfmt/dwarf_line_tests.blood:101
-const		binfmt.DW_LNS_FIXED_ADVANCE_PC	27	const DW_LNS_FIXED_ADVANCE_PC: u8 = 9	Advances the address by one unscaled little-endian `u16`.	pkg/binfmt/dwarf_line_tests.blood:102
-const		binfmt.DW_LNE_END_SEQUENCE	30	const DW_LNE_END_SEQUENCE: u8 = 1	Ends a sequence: appends its closing row and resets the registers.	pkg/binfmt/dwarf_line_tests.blood:52
-const		binfmt.DW_LNE_SET_ADDRESS	32	const DW_LNE_SET_ADDRESS: u8 = 2	Sets the address register to a relocated target address.	pkg/binfmt/dwarf_line_tests.blood:36
-const		binfmt.LINE_NAME_MAX	37	const LINE_NAME_MAX: u64 = 4096	The longest directory or file name a header entry may carry.	pkg/binfmt/dwarf_line_tests.blood:852
-struct		binfmt.LineFile	41	struct LineFile { name: str, dir: u64 }	One file a line program names: its name, and the 1-based `include_directories` entry it sits in (`0` is the compile unit's own directory).	pkg/binfmt/dwarf_line_tests.blood:62
-struct		binfmt.LineRow	50	struct LineRow { address: u64, file: u64, line: u64, column: u64, is_stmt: bool, end_sequence: bool }	One row of the line-number matrix: the first address of a run of instructions and the source position they were compiled from. `end_sequence` marks the first address past a contiguous block of code; its position is not a source location.	pkg/binfmt/dwarf_line_tests.blood:55
-struct		binfmt.LineProgram	62	struct LineProgram { version: u16, include_dirs: Vec<str>, files: Vec<LineFile>, rows: Vec<LineRow>, breaks: Vec<u64> = [], .. }	One compile unit's line-number program: its header tables and every row its opcodes append, in program order. `breaks` indexes rows whose live run an address reset ended without `DW_LNE_end_sequence`, so a lookup never extends them across the gap that follows.	pkg/binfmt/dwarf_line_tests.blood:61
-struct		binfmt.LineHit	75	struct LineHit { path: str, line: u64, column: u64 }	The source position an address resolves to.	pkg/binfmt/dwarf_line_tests.blood:174
-fn		binfmt.parse_debug_line	83	fn parse_debug_line(section: [u8]) -> Option<Vec<LineProgram>>	Decodes every line-number program in `section` (`.debug_line` or `__DWARF,__debug_line`), one per compile unit, or `None` when any unit is truncated, 64-bit or outside versions 2 to 4.	pkg/binfmt/dwarf_line_tests.blood:132
-fn		binfmt.parse_line_program	116	fn parse_line_program(unit: [u8]) -> Option<LineProgram>	Decodes one program. `unit` is the unit past its `unit_length`: the version, the header and the opcodes that run the state machine from its initial registers to the last sequence's end.	pkg/binfmt/dwarf_line_tests.blood:879
+const		binfmt.DW_LNS_EXTENDED	11	const DW_LNS_EXTENDED: u8 = 0	The first byte of an extended opcode, which carries its own length.	pkg/binfmt/dwarf_line_tests.blood:43
+const		binfmt.DW_LNS_COPY	13	const DW_LNS_COPY: u8 = 1	Appends a row from the registers.	pkg/binfmt/dwarf_line_tests.blood:71
+const		binfmt.DW_LNS_ADVANCE_PC	15	const DW_LNS_ADVANCE_PC: u8 = 2	Advances the address by a ULEB128 count of instructions.	pkg/binfmt/dwarf_line_tests.blood:75
+const		binfmt.DW_LNS_ADVANCE_LINE	17	const DW_LNS_ADVANCE_LINE: u8 = 3	Advances the line by an SLEB128 delta.	pkg/binfmt/dwarf_line_tests.blood:65
+const		binfmt.DW_LNS_SET_FILE	19	const DW_LNS_SET_FILE: u8 = 4	Sets the file register to a ULEB128 index.	pkg/binfmt/dwarf_line_tests.blood:141
+const		binfmt.DW_LNS_SET_COLUMN	21	const DW_LNS_SET_COLUMN: u8 = 5	Sets the column register to a ULEB128 value.	pkg/binfmt/dwarf_line_tests.blood:137
+const		binfmt.DW_LNS_NEGATE_STMT	23	const DW_LNS_NEGATE_STMT: u8 = 6	Flips the `is_stmt` register.	pkg/binfmt/dwarf_line_tests.blood:144
+const		binfmt.DW_LNS_CONST_ADD_PC	25	const DW_LNS_CONST_ADD_PC: u8 = 8	Advances the address by what special opcode 255 would, appending no row.	pkg/binfmt/dwarf_line_tests.blood:147
+const		binfmt.DW_LNS_FIXED_ADVANCE_PC	27	const DW_LNS_FIXED_ADVANCE_PC: u8 = 9	Advances the address by one unscaled little-endian `u16`.	pkg/binfmt/dwarf_line_tests.blood:148
+const		binfmt.DW_LNE_END_SEQUENCE	30	const DW_LNE_END_SEQUENCE: u8 = 1	Ends a sequence: appends its closing row and resets the registers.	pkg/binfmt/dwarf_line_tests.blood:61
+const		binfmt.DW_LNE_SET_ADDRESS	32	const DW_LNE_SET_ADDRESS: u8 = 2	Sets the address register to a relocated target address.	pkg/binfmt/dwarf_line_tests.blood:49
+const		binfmt.LINE_NAME_MAX	37	const LINE_NAME_MAX: u64 = 4096	The longest directory or file name a header entry may carry.	pkg/binfmt/dwarf_line_tests.blood:676
+struct		binfmt.LineFile	41	struct LineFile { name: str, dir: u64 }	One file a line program names: its name, and the 1-based `include_directories` entry it sits in (`0` is the compile unit's own directory).	pkg/binfmt/dwarf_line_tests.blood:113
+struct		binfmt.LineRow	50	struct LineRow { address: u64, file: u64, line: u64, column: u64, is_stmt: bool, end_sequence: bool }	One row of the line-number matrix: the first address of a run of instructions and the source position they were compiled from. `end_sequence` marks the first address past a contiguous block of code; its position is not a source location.	pkg/binfmt/dwarf_line_tests.blood:106
+struct		binfmt.LineProgram	62	struct LineProgram { version: u16, include_dirs: Vec<str>, files: Vec<LineFile>, rows: Vec<LineRow>, breaks: Vec<u64> = [], .. }	One compile unit's line-number program: its header tables and every row its opcodes append, in program order. `breaks` indexes rows whose live run an address reset ended without `DW_LNE_end_sequence`, so a lookup never extends them across the gap that follows.	pkg/binfmt/dwarf_line_tests.blood:32
+struct		binfmt.LineHit	75	struct LineHit { path: str, line: u64, column: u64 }	The source position an address resolves to.	
+fn		binfmt.parse_debug_line	83	fn parse_debug_line(section: [u8]) -> Option<Vec<LineProgram>>	Decodes every line-number program in `section` (`.debug_line` or `__DWARF,__debug_line`), one per compile unit, or `None` when any unit is truncated, 64-bit or outside versions 2 to 4.	pkg/binfmt/dwarf_line_tests.blood:34
+fn		binfmt.parse_line_program	116	fn parse_line_program(unit: [u8]) -> Option<LineProgram>	Decodes one program. `unit` is the unit past its `unit_length`: the version, the header and the opcodes that run the state machine from its initial registers to the last sequence's end.	pkg/binfmt/dwarf_line_tests.blood:703
 fn		binfmt.LineProgram.file_path	277	fn LineProgram.file_path(p: LineProgram, index: u64) -> Option<str>	The path of file `index` (1-based, as a row's `file` register names it): its include directory joined to its name, or the bare name when it sits in the compile unit's own directory or is already absolute.	
-fn		binfmt.line_for_address	289	fn line_for_address(programs: Vec<LineProgram>, address: u64) -> Option<LineHit>	The source position of `address`: the row that opens the run of instructions holding it, in whichever program's sequence covers it. Of several rows at one address the last is the position, as every DWARF consumer reads it. `None` when no sequence covers the address.	pkg/binfmt/dwarf_line_tests.blood:174
+fn		binfmt.line_for_address	289	fn line_for_address(programs: Vec<LineProgram>, address: u64) -> Option<LineHit>	The source position of `address`: the row that opens the run of instructions holding it, in whichever program's sequence covers it. Of several rows at one address the last is the position, as every DWARF consumer reads it. `None` when no sequence covers the address.	pkg/binfmt/dwarf_line_tests.blood:92
 > pkg/binfmt/elf64.blood
 namespace		binfmt	6	namespace binfmt	The ELF64 little-endian reader behind the release gates: headers (including the extended `e_shnum == 0` / `SHN_XINDEX` forms), program headers, section names, `PT_INTERP`, the dynamic table (`DT_NEEDED`, `DT_SONAME`, `DT_RELR`/`DT_RELRSZ`), `.gnu.version_r` GLIBC symbol versions,…	
-const		binfmt.ELF_MAGIC	9	const ELF_MAGIC: u32 = 0x464C457F	`\x7fELF`.	apps/bbench/binary.blood:466
-const		binfmt.ELF_CLASS64	11	const ELF_CLASS64: u8 = 2	`ELFCLASS64`.	pkg/binfmt/binfmt_tests.blood:230
-const		binfmt.ELF_DATA_2LSB	13	const ELF_DATA_2LSB: u8 = 1	`ELFDATA2LSB`.	pkg/binfmt/binfmt_tests.blood:231
-const		binfmt.ELF_VERSION_CURRENT	15	const ELF_VERSION_CURRENT: u8 = 1	`EV_CURRENT`.	pkg/binfmt/binfmt_tests.blood:232
+const		binfmt.ELF_MAGIC	9	const ELF_MAGIC: u32 = 0x464C457F	`\x7fELF`.	apps/bbench/binary.blood:463
+const		binfmt.ELF_CLASS64	11	const ELF_CLASS64: u8 = 2	`ELFCLASS64`.	pkg/binfmt/binfmt_tests.blood:204
+const		binfmt.ELF_DATA_2LSB	13	const ELF_DATA_2LSB: u8 = 1	`ELFDATA2LSB`.	pkg/binfmt/binfmt_tests.blood:205
+const		binfmt.ELF_VERSION_CURRENT	15	const ELF_VERSION_CURRENT: u8 = 1	`EV_CURRENT`.	pkg/binfmt/binfmt_tests.blood:206
 const		binfmt.ET_REL	18	const ET_REL: u16 = 1	`ET_REL`: a relocatable object file.	
 const		binfmt.ET_EXEC	20	const ET_EXEC: u16 = 2	`ET_EXEC`: a fixed-address executable.	pkg/binfmt/patch_miss_tests.blood:30
-const		binfmt.ET_DYN	22	const ET_DYN: u16 = 3	`ET_DYN`: a position-independent executable or shared object.	pkg/binfmt/binfmt_tests.blood:233
-const		binfmt.EM_X86_64	25	const EM_X86_64: u16 = 62	`EM_X86_64`.	pkg/binfmt/binfmt_tests.blood:234
-const		binfmt.EM_AARCH64	27	const EM_AARCH64: u16 = 183	`EM_AARCH64`.	apps/bdev/release_check_parity_tests.blood:385
-const		binfmt.PT_LOAD	32	const PT_LOAD: u32 = 1	`PT_LOAD`: a loadable segment.	pkg/binfmt/binfmt_tests.blood:246
-const		binfmt.PT_DYNAMIC	34	const PT_DYNAMIC: u32 = 2	`PT_DYNAMIC`: the dynamic linking table.	pkg/binfmt/binfmt_tests.blood:248
-const		binfmt.PT_INTERP	36	const PT_INTERP: u32 = 3	`PT_INTERP`: the program interpreter path.	pkg/binfmt/binfmt_tests.blood:247
-const		binfmt.PT_NOTE	38	const PT_NOTE: u32 = 4	`PT_NOTE`: an ELF note segment.	pkg/binfmt/binfmt_tests.blood:249
+const		binfmt.ET_DYN	22	const ET_DYN: u16 = 3	`ET_DYN`: a position-independent executable or shared object.	pkg/binfmt/binfmt_tests.blood:207
+const		binfmt.EM_X86_64	25	const EM_X86_64: u16 = 62	`EM_X86_64`.	pkg/binfmt/binfmt_tests.blood:208
+const		binfmt.EM_AARCH64	27	const EM_AARCH64: u16 = 183	`EM_AARCH64`.	apps/bdev/release_check_parity_tests.blood:397
+const		binfmt.PT_LOAD	32	const PT_LOAD: u32 = 1	`PT_LOAD`: a loadable segment.	pkg/binfmt/binfmt_tests.blood:220
+const		binfmt.PT_DYNAMIC	34	const PT_DYNAMIC: u32 = 2	`PT_DYNAMIC`: the dynamic linking table.	pkg/binfmt/binfmt_tests.blood:222
+const		binfmt.PT_INTERP	36	const PT_INTERP: u32 = 3	`PT_INTERP`: the program interpreter path.	pkg/binfmt/binfmt_tests.blood:221
+const		binfmt.PT_NOTE	38	const PT_NOTE: u32 = 4	`PT_NOTE`: an ELF note segment.	pkg/binfmt/binfmt_tests.blood:223
 const		binfmt.PT_GNU_PROPERTY	40	const PT_GNU_PROPERTY: u32 = 0x6474_E553	`PT_GNU_PROPERTY`: the GNU property note segment.	
-const		binfmt.DT_NEEDED	43	const DT_NEEDED: i64 = 1	`DT_NEEDED`: a needed shared object name (a string-table offset).	pkg/binfmt/binfmt_tests.blood:253
-const		binfmt.DT_STRTAB	45	const DT_STRTAB: i64 = 5	`DT_STRTAB`: the dynamic string table's virtual address.	pkg/binfmt/binfmt_tests.blood:254
-const		binfmt.DT_STRSZ	47	const DT_STRSZ: i64 = 10	`DT_STRSZ`: the size in bytes of the dynamic string table.	pkg/binfmt/binfmt_tests.blood:255
+const		binfmt.DT_NEEDED	43	const DT_NEEDED: i64 = 1	`DT_NEEDED`: a needed shared object name (a string-table offset).	pkg/binfmt/binfmt_tests.blood:227
+const		binfmt.DT_STRTAB	45	const DT_STRTAB: i64 = 5	`DT_STRTAB`: the dynamic string table's virtual address.	pkg/binfmt/binfmt_tests.blood:228
+const		binfmt.DT_STRSZ	47	const DT_STRSZ: i64 = 10	`DT_STRSZ`: the size in bytes of the dynamic string table.	pkg/binfmt/binfmt_tests.blood:229
 const		binfmt.DT_SONAME	49	const DT_SONAME: i64 = 14	`DT_SONAME`: the shared object's name (a string-table offset).	pkg/binfmt/elf64_tests.blood:287
-const		binfmt.DT_RELRSZ	57	const DT_RELRSZ: i64 = 35	`DT_RELRSZ`: the size in bytes of the `DT_RELR` table.	pkg/binfmt/binfmt_tests.blood:257
-const		binfmt.DT_RELR	59	const DT_RELR: i64 = 36	`DT_RELR`: the packed relative relocation table's virtual address.	pkg/binfmt/binfmt_tests.blood:256
-const		binfmt.SHT_NOTE	62	const SHT_NOTE: u32 = 7	`SHT_NOTE`: an ELF note section.	pkg/binfmt/binfmt_tests.blood:313
-const		binfmt.SHT_GNU_VERNEED	66	const SHT_GNU_VERNEED: u32 = 0x6FFF_FFFE	`SHT_GNU_VERNEED`: the `.gnu.version_r` section.	pkg/binfmt/binfmt_tests.blood:312
-const		binfmt.SHT_LLVM_DEPENDENT_LIBRARIES	69	const SHT_LLVM_DEPENDENT_LIBRARIES: u32 = 0x6FFF_4C04	`SHT_LLVM_DEPENDENT_LIBRARIES` (`LOOS+0xfff4c04`): the NUL-separated library names a Clang translation unit records for `--dependent-libraries` (`0x6fff4c03` is `SHT_LLVM_ADDRSIG`).	pkg/binfmt/binfmt_tests.blood:314
+const		binfmt.DT_RELRSZ	57	const DT_RELRSZ: i64 = 35	`DT_RELRSZ`: the size in bytes of the `DT_RELR` table.	pkg/binfmt/binfmt_tests.blood:231
+const		binfmt.DT_RELR	59	const DT_RELR: i64 = 36	`DT_RELR`: the packed relative relocation table's virtual address.	pkg/binfmt/binfmt_tests.blood:230
+const		binfmt.SHT_NOTE	62	const SHT_NOTE: u32 = 7	`SHT_NOTE`: an ELF note section.	pkg/binfmt/binfmt_tests.blood:287
+const		binfmt.SHT_GNU_VERNEED	66	const SHT_GNU_VERNEED: u32 = 0x6FFF_FFFE	`SHT_GNU_VERNEED`: the `.gnu.version_r` section.	pkg/binfmt/binfmt_tests.blood:286
+const		binfmt.SHT_LLVM_DEPENDENT_LIBRARIES	69	const SHT_LLVM_DEPENDENT_LIBRARIES: u32 = 0x6FFF_4C04	`SHT_LLVM_DEPENDENT_LIBRARIES` (`LOOS+0xfff4c04`): the NUL-separated library names a Clang translation unit records for `--dependent-libraries` (`0x6fff4c03` is `SHT_LLVM_ADDRSIG`).	pkg/binfmt/binfmt_tests.blood:288
 const		binfmt.SHN_XINDEX	71	const SHN_XINDEX: u16 = 0xFFFF	`SHN_XINDEX`: the real index lives in section 0's `sh_link` / `sh_info` / `sh_size`.	
-const		binfmt.NT_GNU_PROPERTY_TYPE_0	74	const NT_GNU_PROPERTY_TYPE_0: u32 = 5	`NT_GNU_PROPERTY_TYPE_0`.	pkg/binfmt/binfmt_tests.blood:280
-const		binfmt.GNU_PROPERTY_X86_ISA_1_NEEDED	76	const GNU_PROPERTY_X86_ISA_1_NEEDED: u32 = 0xC000_8002	`GNU_PROPERTY_X86_ISA_1_NEEDED`.	pkg/binfmt/binfmt_tests.blood:282
+const		binfmt.NT_GNU_PROPERTY_TYPE_0	74	const NT_GNU_PROPERTY_TYPE_0: u32 = 5	`NT_GNU_PROPERTY_TYPE_0`.	pkg/binfmt/binfmt_tests.blood:254
+const		binfmt.GNU_PROPERTY_X86_ISA_1_NEEDED	76	const GNU_PROPERTY_X86_ISA_1_NEEDED: u32 = 0xC000_8002	`GNU_PROPERTY_X86_ISA_1_NEEDED`.	pkg/binfmt/binfmt_tests.blood:256
 const		binfmt.X86_ISA_1_V2	78	const X86_ISA_1_V2: u32 = 1 << 1	`GNU_PROPERTY_X86_ISA_1_V2` (x86-64-v2).	pkg/binfmt/elf64_tests.blood:355
-const		binfmt.X86_ISA_1_V3	80	const X86_ISA_1_V3: u32 = 1 << 2	`GNU_PROPERTY_X86_ISA_1_V3` (x86-64-v3: AVX2, BMI2, FMA).	pkg/binfmt/binfmt_tests.blood:284
+const		binfmt.X86_ISA_1_V3	80	const X86_ISA_1_V3: u32 = 1 << 2	`GNU_PROPERTY_X86_ISA_1_V3` (x86-64-v3: AVX2, BMI2, FMA).	pkg/binfmt/binfmt_tests.blood:258
 const		binfmt.X86_ISA_1_V4	82	const X86_ISA_1_V4: u32 = 1 << 3	`GNU_PROPERTY_X86_ISA_1_V4` (x86-64-v4: AVX-512).	pkg/binfmt/elf64_tests.blood:370
-struct		binfmt.Ehdr	86	struct Ehdr { e_type: u16, e_machine: u16, e_version: u32, e_entry: u64, e_phoff: u64, e_shoff: u64, e_flags: u32, e_ehsize: u16, e_phentsize: u16, e_phnum: u16, e_shentsize: u16, e_shnum: u64, e_shstrndx: u64 }	The 64-byte `Elf64_Ehdr`.	pkg/binfmt/binfmt_audit_tests.blood:714
-struct		binfmt.Phdr	104	struct Phdr { p_type: u32, p_flags: u32, p_offset: u64, p_vaddr: u64, p_paddr: u64, p_filesz: u64, p_memsz: u64, p_align: u64 }	The 56-byte `Elf64_Phdr`.	pkg/binfmt/binfmt_tests.blood:4011
-struct		binfmt.Shdr	117	struct Shdr { sh_name: u32, sh_type: u32, sh_flags: u64, sh_addr: u64, sh_offset: u64, sh_size: u64, sh_link: u32, sh_info: u32, sh_addralign: u64, sh_entsize: u64 }	The 64-byte `Elf64_Shdr`.	pkg/binfmt/binfmt_audit_tests.blood:743
-struct		binfmt.Elf64File	131	struct Elf64File { ehdr: Ehdr, phdrs: Vec<Phdr>, shdrs: Vec<Shdr> }	One decoded ELF64 image: its header plus owned program and section header tables.	pkg/binfmt/binfmt_audit_tests.blood:713
-struct		binfmt.DynamicInfo	139	struct DynamicInfo { needed: Vec<str>, soname: Option<str>, has_relr: bool, relr_size: u64 }	The facts the dynamic gate reads: every `DT_NEEDED` name, `DT_SONAME`, and whether a `DT_RELR` table is present.	pkg/binfmt/binfmt_tests.blood:443
-struct		binfmt.GlibcNeeds	149	struct GlibcNeeds { versions: Vec<str>, max: str }	The GLIBC symbol versions a `.gnu.version_r` section names. No ceiling is baked in: a caller compares `max` against its own with `compare_versions`, and reads `versions` for the names that are not numeric at all (`ABI_DT_RELR`, `PRIVATE`), which `max` never counts.	pkg/binfmt/binfmt_tests.blood:455
-struct		binfmt.X86IsaNote	157	struct X86IsaNote { present: bool, needed: u32 }	The `GNU_PROPERTY_X86_ISA_1_NEEDED` bits a `.note.gnu.property` declares.	pkg/binfmt/binfmt_tests.blood:488
-struct		binfmt.ArMember	163	struct ArMember { name: str, header_offset: u64, data_offset: u64, size: u64, is_symbol_table: bool, is_string_table: bool }	One member of an `ar` archive.	pkg/binfmt/binfmt_tests.blood:651
-struct		binfmt.ArArchive	173	struct ArArchive { thin: bool, members: Vec<ArMember> }	A decoded `ar` or thin-`ar` archive: its members in header order.	pkg/binfmt/binfmt_tests.blood:648
-fn		binfmt.parse_elf64	181	fn parse_elf64(bytes: [u8]) -> Option<Elf64File>	Parses the ELF64 file header and both header tables, honouring the `e_shnum == 0`, `e_phnum == SHN_XINDEX` and `e_shstrndx == SHN_XINDEX` extended forms. Answers `None` for a non-ELF64-LE image or any table that does not fit its own buffer.	pkg/binfmt/binfmt_tests.blood:322
+struct		binfmt.Ehdr	86	struct Ehdr { e_type: u16, e_machine: u16, e_version: u32, e_entry: u64, e_phoff: u64, e_shoff: u64, e_flags: u32, e_ehsize: u16, e_phentsize: u16, e_phnum: u16, e_shentsize: u16, e_shnum: u64, e_shstrndx: u64 }	The 64-byte `Elf64_Ehdr`.	pkg/binfmt/binfmt_audit_tests.blood:697
+struct		binfmt.Phdr	104	struct Phdr { p_type: u32, p_flags: u32, p_offset: u64, p_vaddr: u64, p_paddr: u64, p_filesz: u64, p_memsz: u64, p_align: u64 }	The 56-byte `Elf64_Phdr`.	pkg/binfmt/binfmt_tests.blood:3985
+struct		binfmt.Shdr	117	struct Shdr { sh_name: u32, sh_type: u32, sh_flags: u64, sh_addr: u64, sh_offset: u64, sh_size: u64, sh_link: u32, sh_info: u32, sh_addralign: u64, sh_entsize: u64 }	The 64-byte `Elf64_Shdr`.	pkg/binfmt/binfmt_audit_tests.blood:726
+struct		binfmt.Elf64File	131	struct Elf64File { ehdr: Ehdr, phdrs: Vec<Phdr>, shdrs: Vec<Shdr> }	One decoded ELF64 image: its header plus owned program and section header tables.	pkg/binfmt/binfmt_audit_tests.blood:696
+struct		binfmt.DynamicInfo	139	struct DynamicInfo { needed: Vec<str>, soname: Option<str>, has_relr: bool, relr_size: u64 }	The facts the dynamic gate reads: every `DT_NEEDED` name, `DT_SONAME`, and whether a `DT_RELR` table is present.	pkg/binfmt/binfmt_tests.blood:417
+struct		binfmt.GlibcNeeds	149	struct GlibcNeeds { versions: Vec<str>, max: str }	The GLIBC symbol versions a `.gnu.version_r` section names. No ceiling is baked in: a caller compares `max` against its own with `compare_versions`, and reads `versions` for the names that are not numeric at all (`ABI_DT_RELR`, `PRIVATE`), which `max` never counts.	pkg/binfmt/binfmt_tests.blood:429
+struct		binfmt.X86IsaNote	157	struct X86IsaNote { present: bool, needed: u32 }	The `GNU_PROPERTY_X86_ISA_1_NEEDED` bits a `.note.gnu.property` declares.	pkg/binfmt/binfmt_tests.blood:462
+struct		binfmt.ArMember	163	struct ArMember { name: str, header_offset: u64, data_offset: u64, size: u64, is_symbol_table: bool, is_string_table: bool }	One member of an `ar` archive.	pkg/binfmt/binfmt_tests.blood:625
+struct		binfmt.ArArchive	173	struct ArArchive { thin: bool, members: Vec<ArMember> }	A decoded `ar` or thin-`ar` archive: its members in header order.	pkg/binfmt/binfmt_tests.blood:622
+fn		binfmt.parse_elf64	181	fn parse_elf64(bytes: [u8]) -> Option<Elf64File>	Parses the ELF64 file header and both header tables, honouring the `e_shnum == 0`, `e_phnum == SHN_XINDEX` and `e_shstrndx == SHN_XINDEX` extended forms. Answers `None` for a non-ELF64-LE image or any table that does not fit its own buffer.	pkg/binfmt/binfmt_tests.blood:296
 fn		binfmt.read_shdr	265	fn read_shdr(bytes: [u8], at: u64) -> Option<Shdr>	Reads one `Elf64_Shdr` at `at`.	
 fn		binfmt.read_phdr	284	fn read_phdr(bytes: [u8], at: u64) -> Option<Phdr>	Reads one `Elf64_Phdr` at `at`.	
-fn		binfmt.section_name	291	fn section_name(bytes: [u8], file: Elf64File, index: u64) -> Option<str>	The name of section `index`, or `None` when its string table or name is out of bounds, `SHT_NOBITS`, or not NUL-terminated.	pkg/binfmt/binfmt_tests.blood:397
-fn		binfmt.find_section	304	fn find_section(bytes: [u8], file: Elf64File, name: str) -> Option<u64>	The first section named `name`, or `None` if absent, unreadable, or not NUL-terminated.	pkg/binfmt/binfmt_audit_tests.blood:718
-fn		binfmt.section_bytes	335	fn section_bytes(bytes: [u8], file: Elf64File, index: u64) -> Option<[u8]>	The contents of section `index`, or `None` for out-of-range or `SHT_NOBITS` sections.	pkg/binfmt/binfmt_tests.blood:400
-fn		binfmt.find_phdr	343	fn find_phdr(file: Elf64File, p_type: u32) -> Option<Phdr>	The first program header of `p_type`.	pkg/binfmt/binfmt_tests.blood:404
-fn		binfmt.interp	355	fn interp(bytes: [u8], file: Elf64File) -> Option<str>	`PT_INTERP`'s interpreter path, or `None` when absent, empty, out of bounds, or not NUL-terminated within `p_filesz`.	pkg/binfmt/binfmt_tests.blood:396
-fn		binfmt.vaddr_to_offset	365	fn vaddr_to_offset(file: Elf64File, addr: u64) -> Option<u64>	Translates a virtual address to a file offset through the `PT_LOAD` segment that holds it.	pkg/binfmt/binfmt_tests.blood:576
-fn		binfmt.dynamic_info	488	fn dynamic_info(bytes: [u8], file: Elf64File) -> Option<DynamicInfo>	The dynamic linking facts: `DT_NEEDED` names, `DT_SONAME`, and the `DT_RELR` presence gate, or `None` when a `PT_LOAD` or the single `PT_DYNAMIC` table fails validation, lacks `DT_NULL`, repeats `DT_STRTAB`/`DT_STRSZ`/`DT_SONAME`, or any name cannot be resolved.	pkg/binfmt/binfmt_tests.blood:443
-fn		binfmt.strip_glibc	566	fn strip_glibc(name: str) -> str	Strips a leading `GLIBC_` from `name`.	pkg/binfmt/binfmt_tests.blood:3891
-fn		binfmt.parse_version	574	fn parse_version(s: str) -> Option<Vec<u64>>	Parses a dotted version (`2.34`, `2.2.5`) into its decimal components, refusing an empty string, an empty component, a non-digit, and a component that does not fit in 64 bits. `GLIBC_ABI_DT_RELR` and `GLIBC_PRIVATE` are not versions and answer `None`.	pkg/binfmt/binfmt_tests.blood:2745
-fn		binfmt.compare_versions	604	fn compare_versions(a: str, b: str) -> Option<Ordering>	Compares two dotted versions component by component, missing components counting as zero, so `2.34.0.1` is greater than `2.34`. Answers `None` when either side is not numeric.	pkg/binfmt/binfmt_tests.blood:458
-fn		binfmt.glibc_needs	612	fn glibc_needs(bytes: [u8], file: Elf64File) -> Option<GlibcNeeds>	Every version named by `.gnu.version_r`, and the highest numeric one, or `None` when the table or its string table is unreadable, unterminated, or holds a non-UTF-8 `vna_name`.	pkg/binfmt/binfmt_tests.blood:455
-fn		binfmt.find_section_by_type	675	fn find_section_by_type(file: Elf64File, sh_type: u32) -> Option<u64>	The first section of `sh_type`.	apps/bdev/release/check/rules.blood:56
-fn		binfmt.x86_isa_needed	692	fn x86_isa_needed(bytes: [u8], file: Elf64File) -> Option<X86IsaNote>	The `GNU_PROPERTY_X86_ISA_1_NEEDED` bits in the image's `NT_GNU_PROPERTY_TYPE_0` note.	pkg/binfmt/binfmt_tests.blood:488
+fn		binfmt.section_name	291	fn section_name(bytes: [u8], file: Elf64File, index: u64) -> Option<str>	The name of section `index`, or `None` when its string table or name is out of bounds, `SHT_NOBITS`, or not NUL-terminated.	pkg/binfmt/binfmt_tests.blood:371
+fn		binfmt.find_section	304	fn find_section(bytes: [u8], file: Elf64File, name: str) -> Option<u64>	The first section named `name`, or `None` if absent, unreadable, or not NUL-terminated.	pkg/binfmt/binfmt_audit_tests.blood:701
+fn		binfmt.section_bytes	335	fn section_bytes(bytes: [u8], file: Elf64File, index: u64) -> Option<[u8]>	The contents of section `index`, or `None` for out-of-range or `SHT_NOBITS` sections.	pkg/binfmt/binfmt_tests.blood:374
+fn		binfmt.find_phdr	343	fn find_phdr(file: Elf64File, p_type: u32) -> Option<Phdr>	The first program header of `p_type`.	pkg/binfmt/binfmt_tests.blood:378
+fn		binfmt.interp	355	fn interp(bytes: [u8], file: Elf64File) -> Option<str>	`PT_INTERP`'s interpreter path, or `None` when absent, empty, out of bounds, or not NUL-terminated within `p_filesz`.	pkg/binfmt/binfmt_tests.blood:370
+fn		binfmt.vaddr_to_offset	365	fn vaddr_to_offset(file: Elf64File, addr: u64) -> Option<u64>	Translates a virtual address to a file offset through the `PT_LOAD` segment that holds it.	pkg/binfmt/binfmt_tests.blood:550
+fn		binfmt.dynamic_info	488	fn dynamic_info(bytes: [u8], file: Elf64File) -> Option<DynamicInfo>	The dynamic linking facts: `DT_NEEDED` names, `DT_SONAME`, and the `DT_RELR` presence gate, or `None` when a `PT_LOAD` or the single `PT_DYNAMIC` table fails validation, lacks `DT_NULL`, repeats `DT_STRTAB`/`DT_STRSZ`/`DT_SONAME`, or any name cannot be resolved.	pkg/binfmt/binfmt_tests.blood:417
+fn		binfmt.strip_glibc	566	fn strip_glibc(name: str) -> str	Strips a leading `GLIBC_` from `name`.	pkg/binfmt/binfmt_tests.blood:3865
+fn		binfmt.parse_version	574	fn parse_version(s: str) -> Option<Vec<u64>>	Parses a dotted version (`2.34`, `2.2.5`) into its decimal components, refusing an empty string, an empty component, a non-digit, and a component that does not fit in 64 bits. `GLIBC_ABI_DT_RELR` and `GLIBC_PRIVATE` are not versions and answer `None`.	pkg/binfmt/binfmt_tests.blood:2719
+fn		binfmt.compare_versions	604	fn compare_versions(a: str, b: str) -> Option<Ordering>	Compares two dotted versions component by component, missing components counting as zero, so `2.34.0.1` is greater than `2.34`. Answers `None` when either side is not numeric.	pkg/binfmt/binfmt_tests.blood:432
+fn		binfmt.glibc_needs	612	fn glibc_needs(bytes: [u8], file: Elf64File) -> Option<GlibcNeeds>	Every version named by `.gnu.version_r`, and the highest numeric one, or `None` when the table or its string table is unreadable, unterminated, or holds a non-UTF-8 `vna_name`.	pkg/binfmt/binfmt_tests.blood:429
+fn		binfmt.find_section_by_type	675	fn find_section_by_type(file: Elf64File, sh_type: u32) -> Option<u64>	The first section of `sh_type`.	apps/bdev/release/check/rules.blood:66
+fn		binfmt.x86_isa_needed	692	fn x86_isa_needed(bytes: [u8], file: Elf64File) -> Option<X86IsaNote>	The `GNU_PROPERTY_X86_ISA_1_NEEDED` bits in the image's `NT_GNU_PROPERTY_TYPE_0` note.	pkg/binfmt/binfmt_tests.blood:462
 fn		binfmt.scan_property_notes	733	fn scan_property_notes(notes: [u8]) -> Option<X86IsaNote>	Scans one note blob for `NT_GNU_PROPERTY_TYPE_0` with `GNU_PROPERTY_X86_ISA_1_NEEDED`.	pkg/binfmt/elf64_tests.blood:122
 fn		binfmt.scan_properties	779	fn scan_properties(desc: [u8]) -> Option<X86IsaNote>	Scans one property array for `GNU_PROPERTY_X86_ISA_1_NEEDED`.	pkg/binfmt/elf64_tests.blood:125
-fn		binfmt.declares_x86_64_v3	813	fn declares_x86_64_v3(note: X86IsaNote) -> bool	Whether the note declares x86-64-v3 (or v4, which includes v3).	pkg/binfmt/binfmt_tests.blood:491
-fn		binfmt.declares_above_baseline	818	fn declares_above_baseline(note: X86IsaNote) -> bool	Whether the note declares anything above the x86-64 baseline.	pkg/binfmt/binfmt_tests.blood:492
-fn		binfmt.align4	823	fn align4(v: u64) -> u64	Rounds v up to the next multiple of four, saturating at u64.MAX instead of overflowing.	pkg/binfmt/binfmt_tests.blood:2949
-fn		binfmt.align8	828	fn align8(v: u64) -> u64	Rounds v up to the next multiple of eight, saturating at u64.MAX instead of overflowing.	pkg/binfmt/binfmt_tests.blood:2954
-fn		binfmt.parse_ar	834	fn parse_ar(bytes: [u8]) -> Option<ArArchive>	Parses an `ar` or thin-`ar` archive, resolving GNU `//` long names, `/N` offsets, BSD `#1/N` inline names, and the `/` symbol table.	pkg/binfmt/binfmt_tests.blood:644
+fn		binfmt.declares_x86_64_v3	813	fn declares_x86_64_v3(note: X86IsaNote) -> bool	Whether the note declares x86-64-v3 (or v4, which includes v3).	pkg/binfmt/binfmt_tests.blood:465
+fn		binfmt.declares_above_baseline	818	fn declares_above_baseline(note: X86IsaNote) -> bool	Whether the note declares anything above the x86-64 baseline.	pkg/binfmt/binfmt_tests.blood:466
+fn		binfmt.align4	823	fn align4(v: u64) -> u64	Rounds v up to the next multiple of four, saturating at u64.MAX instead of overflowing.	pkg/binfmt/binfmt_tests.blood:2923
+fn		binfmt.align8	828	fn align8(v: u64) -> u64	Rounds v up to the next multiple of eight, saturating at u64.MAX instead of overflowing.	pkg/binfmt/binfmt_tests.blood:2928
+fn		binfmt.parse_ar	834	fn parse_ar(bytes: [u8]) -> Option<ArArchive>	Parses an `ar` or thin-`ar` archive, resolving GNU `//` long names, `/N` offsets, BSD `#1/N` inline names, and the `/` symbol table.	pkg/binfmt/binfmt_tests.blood:618
 fn		binfmt.trim_ascii	924	fn trim_ascii(raw: [u8]) -> str	Trims surrounding spaces from a fixed-width archive name.	
 fn		binfmt.cut_at_newline	933	fn cut_at_newline(name: str) -> str	Cuts a GNU long name at its `/\n` terminator.	
 fn		binfmt.trim_trailing_slash	943	fn trim_trailing_slash(name: str) -> str	Drops the single trailing `/` GNU writes after a short archive member name.	
-fn		binfmt.parse_decimal	966	fn parse_decimal(raw: [u8]) -> Option<u64>	Parses a decimal field padded with spaces, refusing an empty or overflowing one.	pkg/binfmt/binfmt_audit_tests.blood:709
-fn		binfmt.parse_decimal_view	975	fn parse_decimal_view(s: str, from: u64, to: u64) -> Option<u64>	Parses the decimal digits in `s[from .. to]`, refusing an empty run or a 64-bit overflow.	apps/bbench/binary.blood:310
+fn		binfmt.parse_decimal	966	fn parse_decimal(raw: [u8]) -> Option<u64>	Parses a decimal field padded with spaces, refusing an empty or overflowing one.	pkg/binfmt/binfmt_audit_tests.blood:692
+fn		binfmt.parse_decimal_view	975	fn parse_decimal_view(s: str, from: u64, to: u64) -> Option<u64>	Parses the decimal digits in `s[from .. to]`, refusing an empty run or a 64-bit overflow.	apps/bbench/binary.blood:307
 > pkg/binfmt/endian.blood
-namespace		binfmt	5	namespace binfmt	Bounds-checked little- and big-endian reads, a resizable `ByteSink` with backpatch reservations, and the ULEB128/SLEB128 codecs shared by WASM, Mach-O bind/rebase opcodes and DWARF line tables.	
-fn		binfmt.u16_le	8	fn u16_le(bytes: [u8], at: u64) -> Option<u16>	Reads a little-endian `u16` at `at`, or `None` when fewer than two bytes remain.	pkg/binfmt/binfmt_tests.blood:78
-fn		binfmt.u16_be	14	fn u16_be(bytes: [u8], at: u64) -> Option<u16>	Reads a big-endian `u16` at `at`, or `None` when fewer than two bytes remain.	pkg/binfmt/binfmt_tests.blood:79
-fn		binfmt.u32_le	20	fn u32_le(bytes: [u8], at: u64) -> Option<u32>	Reads a little-endian `u32` at `at`, or `None` when fewer than four bytes remain.	pkg/binfmt/binfmt_tests.blood:80
-fn		binfmt.u32_be	26	fn u32_be(bytes: [u8], at: u64) -> Option<u32>	Reads a big-endian `u32` at `at`, or `None` when fewer than four bytes remain.	pkg/binfmt/binfmt_tests.blood:81
-fn		binfmt.u64_le	32	fn u64_le(bytes: [u8], at: u64) -> Option<u64>	Reads a little-endian `u64` at `at`, or `None` when fewer than eight bytes remain.	pkg/binfmt/binfmt_tests.blood:82
-fn		binfmt.u64_be	38	fn u64_be(bytes: [u8], at: u64) -> Option<u64>	Reads a big-endian `u64` at `at`, or `None` when fewer than eight bytes remain.	pkg/binfmt/binfmt_tests.blood:83
+namespace		binfmt	5	namespace binfmt	Bounds-checked little- and big-endian reads, `Vec<u8>` backpatch/padding helpers, and the ULEB128/SLEB128 codecs shared by WASM, Mach-O bind/rebase opcodes and DWARF line tables.	
+fn		binfmt.u16_le	8	fn u16_le(bytes: [u8], at: u64) -> Option<u16>	Reads a little-endian `u16` at `at`, or `None` when fewer than two bytes remain.	pkg/binfmt/binfmt_tests.blood:52
+fn		binfmt.u16_be	14	fn u16_be(bytes: [u8], at: u64) -> Option<u16>	Reads a big-endian `u16` at `at`, or `None` when fewer than two bytes remain.	pkg/binfmt/binfmt_tests.blood:53
+fn		binfmt.u32_le	20	fn u32_le(bytes: [u8], at: u64) -> Option<u32>	Reads a little-endian `u32` at `at`, or `None` when fewer than four bytes remain.	pkg/binfmt/binfmt_tests.blood:54
+fn		binfmt.u32_be	26	fn u32_be(bytes: [u8], at: u64) -> Option<u32>	Reads a big-endian `u32` at `at`, or `None` when fewer than four bytes remain.	pkg/binfmt/binfmt_tests.blood:55
+fn		binfmt.u64_le	32	fn u64_le(bytes: [u8], at: u64) -> Option<u64>	Reads a little-endian `u64` at `at`, or `None` when fewer than eight bytes remain.	pkg/binfmt/binfmt_tests.blood:56
+fn		binfmt.u64_be	38	fn u64_be(bytes: [u8], at: u64) -> Option<u64>	Reads a big-endian `u64` at `at`, or `None` when fewer than eight bytes remain.	pkg/binfmt/binfmt_tests.blood:57
 fn		binfmt.checked_add	46	fn checked_add(a: u64, b: u64) -> Option<u64>	`a + b`, or `None` when the sum does not fit in 64 bits. Every file offset that comes out of a parsed header goes through this before it is used, so a crafted `u64` offset is a value the caller refuses rather than an `integer_overflow` trap.	pkg/binfmt/pe_rva_tests.blood:67
-fn		binfmt.span	53	fn span(bytes: [u8], at: u64, len: u64) -> Option<[u8]>	Answers `bytes[at .. at + len]`, or `None` when the half-open span leaves the buffer. The addition never overflows: `len` is compared against what remains first.	pkg/binfmt/binfmt_tests.blood:88
-fn		binfmt.cstr	60	fn cstr(bytes: [u8], at: u64, cap: u64) -> Option<str>	Answers the NUL-terminated printable prefix of `bytes[at .. at + cap]` as a lossy UTF-8 string, or `None` when `at` is outside the buffer. A buffer with no NUL yields the whole window.	pkg/binfmt/binfmt_tests.blood:93
-struct		binfmt.SpanCursor	70	struct SpanCursor { .. }	A cursor over one borrowed buffer. Every read either advances past exactly the bytes it returns or leaves the cursor where it was and answers `None`.	pkg/binfmt/binfmt_audit_tests.blood:254
-fn		binfmt.SpanCursor.new	75	fn SpanCursor.new(bytes: [u8]) -> SpanCursor	A cursor at the start of `bytes`.	pkg/binfmt/binfmt_audit_tests.blood:254
-fn		binfmt.SpanCursor.offset	80	fn SpanCursor.offset(c: SpanCursor) -> u64	The cursor's current byte offset.	
-fn		binfmt.SpanCursor.remaining	83	fn SpanCursor.remaining(c: SpanCursor) -> u64	The bytes the cursor has not consumed.	
-fn		binfmt.SpanCursor.at_end	86	fn SpanCursor.at_end(c: SpanCursor) -> bool	Whether every byte has been consumed.	
-fn		binfmt.SpanCursor.seek	89	fn SpanCursor.seek(mut c: SpanCursor, at: u64) -> bool	Moves the cursor to `at`, refusing a position outside the buffer.	
-fn		binfmt.SpanCursor.skip	94	fn SpanCursor.skip(mut c: SpanCursor, count: u64) -> bool	Advances by `count` bytes, refusing a move past the end (and then not moving at all).	
-fn		binfmt.SpanCursor.read_u8	99	fn SpanCursor.read_u8(mut c: SpanCursor) -> Option<u8>	Reads one byte.	
-fn		binfmt.SpanCursor.read_u16_le	102	fn SpanCursor.read_u16_le(mut c: SpanCursor) -> Option<u16>	Reads a little-endian `u16`.	
-fn		binfmt.SpanCursor.read_u16_be	105	fn SpanCursor.read_u16_be(mut c: SpanCursor) -> Option<u16>	Reads a big-endian `u16`.	
-fn		binfmt.SpanCursor.read_u32_le	108	fn SpanCursor.read_u32_le(mut c: SpanCursor) -> Option<u32>	Reads a little-endian `u32`.	
-fn		binfmt.SpanCursor.read_u32_be	111	fn SpanCursor.read_u32_be(mut c: SpanCursor) -> Option<u32>	Reads a big-endian `u32`.	
-fn		binfmt.SpanCursor.read_u64_le	114	fn SpanCursor.read_u64_le(mut c: SpanCursor) -> Option<u64>	Reads a little-endian `u64`.	
-fn		binfmt.SpanCursor.read_u64_be	117	fn SpanCursor.read_u64_be(mut c: SpanCursor) -> Option<u64>	Reads a big-endian `u64`.	
-fn		binfmt.SpanCursor.view_at	120	fn SpanCursor.view_at(c: SpanCursor, at: u64, len: u64) -> Option<[u8]>	Borrows `len` bytes at `at` without moving the cursor.	
-fn		binfmt.SpanCursor.read_cstr	127	fn SpanCursor.read_cstr(mut c: SpanCursor, max: u64) -> Option<str>	Reads a NUL-terminated string within the next `max` bytes (including the terminator) and advances past the terminator, or answers `None` without moving when no terminator is found within `max` bytes.	
-struct		binfmt.ByteSink	142	struct ByteSink { .. }	A growable little-endian byte buffer for the writers in this package. `reserve` hands back a position whose bytes are patched once their final value is known, which is how a length or a checksum field is filled after the body it describes has been written.	pkg/binfmt/binfmt_audit_tests.blood:25
-fn		binfmt.ByteSink.new	147	fn ByteSink.new() -> ByteSink	An empty sink.	pkg/binfmt/binfmt_audit_tests.blood:688
-fn		binfmt.ByteSink.with_capacity	150	fn ByteSink.with_capacity(cap: u64) -> ByteSink	An empty sink with room for `cap` bytes.	pkg/binfmt/binfmt_audit_tests.blood:32
-fn		binfmt.ByteSink.len	155	fn ByteSink.len(s: ByteSink) -> u64	The number of bytes written so far.	
-fn		binfmt.ByteSink.view	158	fn ByteSink.view(s: ByteSink) -> [u8]	The bytes written so far.	
-fn		binfmt.ByteSink.into_vec	161	fn ByteSink.into_vec(move s: ByteSink) -> Vec<u8>	The bytes written so far, owned.	
-fn		binfmt.ByteSink.push_u8	164	fn ByteSink.push_u8(mut s: ByteSink, v: u8)	Appends one byte.	
-fn		binfmt.ByteSink.push_bytes	167	fn ByteSink.push_bytes(mut s: ByteSink, xs: [u8])	Appends every byte of `xs`.	
-fn		binfmt.ByteSink.zeros	170	fn ByteSink.zeros(mut s: ByteSink, count: u64)	Appends `count` zero bytes.	
-fn		binfmt.ByteSink.push_u16_le	175	fn ByteSink.push_u16_le(mut s: ByteSink, v: u16)	Appends a little-endian `u16`.	
-fn		binfmt.ByteSink.push_u32_le	178	fn ByteSink.push_u32_le(mut s: ByteSink, v: u32)	Appends a little-endian `u32`.	
-fn		binfmt.ByteSink.push_u64_le	181	fn ByteSink.push_u64_le(mut s: ByteSink, v: u64)	Appends a little-endian `u64`.	
-fn		binfmt.ByteSink.push_u16_be	184	fn ByteSink.push_u16_be(mut s: ByteSink, v: u16)	Appends a big-endian `u16`.	
-fn		binfmt.ByteSink.push_u32_be	187	fn ByteSink.push_u32_be(mut s: ByteSink, v: u32)	Appends a big-endian `u32`.	
-fn		binfmt.ByteSink.push_u64_be	190	fn ByteSink.push_u64_be(mut s: ByteSink, v: u64)	Appends a big-endian `u64`.	
-fn		binfmt.ByteSink.patch_u8	193	fn ByteSink.patch_u8(mut s: ByteSink, at: u64, v: u8) -> bool	Overwrites the byte at `at`, refusing an out-of-bounds patch.	
-fn		binfmt.ByteSink.patch_bytes	200	fn ByteSink.patch_bytes(mut s: ByteSink, at: u64, xs: [u8]) -> bool	Overwrites `len` bytes at `at` with `xs`, refusing a patch that does not fit.	
-fn		binfmt.ByteSink.reserve	207	fn ByteSink.reserve(mut s: ByteSink, count: u64) -> u64	Reserves `count` zero bytes and answers the offset at which they start.	
-fn		binfmt.ByteSink.patch_u16_le	214	fn ByteSink.patch_u16_le(mut s: ByteSink, at: u64, v: u16) -> bool	Overwrites the two bytes at `at` with `v`, refusing an out-of-bounds patch.	
-fn		binfmt.ByteSink.patch_u32_le	221	fn ByteSink.patch_u32_le(mut s: ByteSink, at: u64, v: u32) -> bool	Overwrites the four bytes at `at` with `v`, refusing an out-of-bounds patch.	
-fn		binfmt.ByteSink.patch_u64_le	228	fn ByteSink.patch_u64_le(mut s: ByteSink, at: u64, v: u64) -> bool	Overwrites the eight bytes at `at` with `v`, refusing an out-of-bounds patch.	
-fn		binfmt.ByteSink.patch_u32_be	235	fn ByteSink.patch_u32_be(mut s: ByteSink, at: u64, v: u32) -> bool	Overwrites the four bytes at `at` with `v` big-endian, refusing an out-of-bounds patch.	
-fn		binfmt.ByteSink.patch_u64_be	242	fn ByteSink.patch_u64_be(mut s: ByteSink, at: u64, v: u64) -> bool	Overwrites the eight bytes at `at` with `v` big-endian, refusing an out-of-bounds patch.	
-fn		binfmt.ByteSink.align	250	fn ByteSink.align(mut s: ByteSink, align: u64, fill: u8) -> u64	Pads with `fill` to the next multiple of `align` (a power of two, or `1`) and answers the new length.	
-fn		binfmt.read_uleb128	260	fn read_uleb128(mut c: SpanCursor) -> Option<u64>	Reads an unsigned LEB128 value, refusing a truncated stream, a ninth continuation byte, and a value that does not fit in 64 bits.	pkg/binfmt/binfmt_audit_tests.blood:255
-fn		binfmt.read_sleb128	295	fn read_sleb128(mut c: SpanCursor) -> Option<i64>	Reads a signed LEB128 value, refusing a truncated stream and a value outside 64-bit range: the tenth byte carries bit 63 plus six sign bits, so only `0x00` and `0x7F` are in range.	pkg/binfmt/binfmt_audit_tests.blood:271
-fn		binfmt.push_uleb128	311	fn push_uleb128(mut s: ByteSink, v: u64)	Appends an unsigned LEB128 value.	pkg/binfmt/binfmt_audit_tests.blood:689
-fn		binfmt.push_sleb128	335	fn push_sleb128(mut s: ByteSink, v: i64)	Appends a signed LEB128 value.	pkg/binfmt/binfmt_audit_tests.blood:696
+fn		binfmt.span	53	fn span(bytes: [u8], at: u64, len: u64) -> Option<[u8]>	Answers `bytes[at .. at + len]`, or `None` when the half-open span leaves the buffer. The addition never overflows: `len` is compared against what remains first.	pkg/binfmt/binfmt_tests.blood:62
+fn		binfmt.cstr	60	fn cstr(bytes: [u8], at: u64, cap: u64) -> Option<str>	Answers the NUL-terminated printable prefix of `bytes[at .. at + cap]` as a lossy UTF-8 string, or `None` when `at` is outside the buffer. A buffer with no NUL yields the whole window.	pkg/binfmt/binfmt_tests.blood:67
+fn		binfmt.read_cstr	70	fn read_cstr(mut r: std.bytes.Reader, max: u64) -> Option<str>	Reads a NUL-terminated string within the next `max` bytes (including the terminator) and advances past the terminator, or answers `None` without moving when no terminator is found within `max` bytes.	pkg/binfmt/binfmt_tests.blood:77
+fn		binfmt.push_zeros	83	fn push_zeros(mut out: Vec<u8>, count: u64)	Appends `count` zero bytes to `out`.	pkg/binfmt/binfmt_audit_tests.blood:16
+fn		binfmt.reserve_zeros	88	fn reserve_zeros(mut out: Vec<u8>, count: u64) -> u64	Appends `count` zero bytes to `out` and answers the offset at which they start.	pkg/binfmt/binfmt_tests.blood:143
+fn		binfmt.patch_u8	95	fn patch_u8(mut out: Vec<u8>, at: u64, v: u8) -> bool	Overwrites the byte at `at`, refusing an out-of-bounds patch.	pkg/binfmt/binfmt_tests.blood:30
+fn		binfmt.patch_bytes	102	fn patch_bytes(mut out: Vec<u8>, at: u64, xs: [u8]) -> bool	Overwrites `xs.len()` bytes at `at` with `xs`, refusing a patch that does not fit.	pkg/binfmt/binfmt_audit_tests.blood:9
+fn		binfmt.patch_u16_le	109	fn patch_u16_le(mut out: Vec<u8>, at: u64, v: u16) -> bool	Overwrites the two bytes at `at` with `v`, refusing an out-of-bounds patch.	pkg/binfmt/binfmt_audit_tests.blood:17
+fn		binfmt.patch_u32_le	116	fn patch_u32_le(mut out: Vec<u8>, at: u64, v: u32) -> bool	Overwrites the four bytes at `at` with `v`, refusing an out-of-bounds patch.	pkg/binfmt/binfmt_audit_tests.blood:18
+fn		binfmt.patch_u64_le	123	fn patch_u64_le(mut out: Vec<u8>, at: u64, v: u64) -> bool	Overwrites the eight bytes at `at` with `v`, refusing an out-of-bounds patch.	pkg/binfmt/binfmt_audit_tests.blood:70
+fn		binfmt.patch_u32_be	130	fn patch_u32_be(mut out: Vec<u8>, at: u64, v: u32) -> bool	Overwrites the four bytes at `at` with `v` big-endian, refusing an out-of-bounds patch.	pkg/binfmt/binfmt_audit_tests.blood:945
+fn		binfmt.patch_u64_be	137	fn patch_u64_be(mut out: Vec<u8>, at: u64, v: u64) -> bool	Overwrites the eight bytes at `at` with `v` big-endian, refusing an out-of-bounds patch.	pkg/binfmt/binfmt_tests.blood:1006
+fn		binfmt.align	145	fn align(mut out: Vec<u8>, alignment: u64, fill: u8) -> u64	Pads `out` with `fill` to the next multiple of `alignment` (a power of two, or `1`) and answers the new length.	pkg/binfmt/binfmt_tests.blood:149
+fn		binfmt.read_uleb128	155	fn read_uleb128(mut r: std.bytes.Reader) -> Option<u64>	Reads an unsigned LEB128 value, refusing a truncated stream, a ninth continuation byte, and a value that does not fit in 64 bits.	pkg/binfmt/binfmt_audit_tests.blood:238
+fn		binfmt.read_sleb128	190	fn read_sleb128(mut r: std.bytes.Reader) -> Option<i64>	Reads a signed LEB128 value, refusing a truncated stream and a value outside 64-bit range: the tenth byte carries bit 63 plus six sign bits, so only `0x00` and `0x7F` are in range.	pkg/binfmt/binfmt_audit_tests.blood:254
+fn		binfmt.push_uleb128	206	fn push_uleb128(mut out: Vec<u8>, v: u64)	Appends an unsigned LEB128 value.	pkg/binfmt/binfmt_audit_tests.blood:672
+fn		binfmt.push_sleb128	230	fn push_sleb128(mut out: Vec<u8>, v: i64)	Appends a signed LEB128 value.	pkg/binfmt/binfmt_audit_tests.blood:679
 > pkg/binfmt/macho64.blood
 namespace		binfmt	7	namespace binfmt	The Mach-O 64 little-endian reader: `MH_MAGIC_64` and universal `FAT_MAGIC` slice selection, `LC_SEGMENT_64` and its sections, `LC_SYMTAB`/`LC_DYSYMTAB`, every `LC_LOAD_DYLIB` spelling, `LC_BUILD_VERSION`, `LC_UUID`, `LC_MAIN`, `LC_DYLD_CHAINED_FIXUPS`, `LC_CODE_SIGNATURE`, and the coordinate…	
-const		binfmt.MH_MAGIC_64	10	const MH_MAGIC_64: u32 = 0xFEED_FACF	`MH_MAGIC_64` as a little-endian word (`cf fa ed fe` on disk).	pkg/binfmt/binfmt_audit_tests.blood:77
-const		binfmt.FAT_MAGIC	12	const FAT_MAGIC: u32 = 0xCAFE_BABE	`FAT_MAGIC` as read big-endian (`ca fe ba be` on disk).	pkg/binfmt/binfmt_audit_tests.blood:962
-const		binfmt.FAT_MAGIC_64	14	const FAT_MAGIC_64: u32 = 0xCAFE_BABF	`FAT_MAGIC_64` as read big-endian.	pkg/binfmt/binfmt_tests.blood:1028
-const		binfmt.FAT_CIGAM	16	const FAT_CIGAM: u32 = 0xBEBA_FECA	`FAT_CIGAM`: the same universal header as `FAT_MAGIC`, stored in the other byte order.	pkg/binfmt/binfmt_tests.blood:1001
-const		binfmt.FAT_CIGAM_64	18	const FAT_CIGAM_64: u32 = 0xBFBA_FECA	`FAT_CIGAM_64`: the same universal header as `FAT_MAGIC_64`, stored in the other byte order.	pkg/binfmt/binfmt_tests.blood:1352
+const		binfmt.MH_MAGIC_64	10	const MH_MAGIC_64: u32 = 0xFEED_FACF	`MH_MAGIC_64` as a little-endian word (`cf fa ed fe` on disk).	pkg/binfmt/binfmt_audit_tests.blood:60
+const		binfmt.FAT_MAGIC	12	const FAT_MAGIC: u32 = 0xCAFE_BABE	`FAT_MAGIC` as read big-endian (`ca fe ba be` on disk).	pkg/binfmt/binfmt_audit_tests.blood:945
+const		binfmt.FAT_MAGIC_64	14	const FAT_MAGIC_64: u32 = 0xCAFE_BABF	`FAT_MAGIC_64` as read big-endian.	pkg/binfmt/binfmt_tests.blood:1002
+const		binfmt.FAT_CIGAM	16	const FAT_CIGAM: u32 = 0xBEBA_FECA	`FAT_CIGAM`: the same universal header as `FAT_MAGIC`, stored in the other byte order.	pkg/binfmt/binfmt_tests.blood:975
+const		binfmt.FAT_CIGAM_64	18	const FAT_CIGAM_64: u32 = 0xBFBA_FECA	`FAT_CIGAM_64`: the same universal header as `FAT_MAGIC_64`, stored in the other byte order.	pkg/binfmt/binfmt_tests.blood:1326
 const		binfmt.MH_OBJECT	21	const MH_OBJECT: u32 = 1	`MH_OBJECT`: a relocatable object.	
-const		binfmt.MH_EXECUTE	23	const MH_EXECUTE: u32 = 2	`MH_EXECUTE`: an executable.	pkg/binfmt/binfmt_audit_tests.blood:79
-const		binfmt.MH_DYLIB	25	const MH_DYLIB: u32 = 6	`MH_DYLIB`: a dynamic library.	pkg/binfmt/binfmt_tests.blood:1466
-const		binfmt.CPU_TYPE_X86_64	28	const CPU_TYPE_X86_64: u32 = 0x0100_0007	`CPU_TYPE_X86_64`.	pkg/binfmt/binfmt_tests.blood:903
-const		binfmt.CPU_TYPE_ARM64	30	const CPU_TYPE_ARM64: u32 = 0x0100_000C	`CPU_TYPE_ARM64`.	pkg/binfmt/binfmt_audit_tests.blood:78
-const		binfmt.LC_SEGMENT_64	33	const LC_SEGMENT_64: u32 = 0x19	`LC_SEGMENT_64`.	pkg/binfmt/binfmt_audit_tests.blood:84
-const		binfmt.LC_SYMTAB	35	const LC_SYMTAB: u32 = 0x02	`LC_SYMTAB`.	pkg/binfmt/binfmt_audit_tests.blood:121
-const		binfmt.LC_DYSYMTAB	37	const LC_DYSYMTAB: u32 = 0x0B	`LC_DYSYMTAB`.	pkg/binfmt/binfmt_audit_tests.blood:517
-const		binfmt.LC_LOAD_DYLIB	39	const LC_LOAD_DYLIB: u32 = 0x0C	`LC_LOAD_DYLIB`.	pkg/binfmt/binfmt_audit_tests.blood:1189
-const		binfmt.LC_ID_DYLIB	41	const LC_ID_DYLIB: u32 = 0x0D	`LC_ID_DYLIB`.	pkg/binfmt/binfmt_tests.blood:3033
-const		binfmt.LC_SUB_UMBRELLA	43	const LC_SUB_UMBRELLA: u32 = 0x13	`LC_SUB_UMBRELLA` (`sub_umbrella_command`).	pkg/binfmt/binfmt_tests.blood:3813
-const		binfmt.LC_SUB_LIBRARY	45	const LC_SUB_LIBRARY: u32 = 0x15	`LC_SUB_LIBRARY` (`sub_library_command`).	pkg/binfmt/binfmt_tests.blood:3813
-const		binfmt.LC_LOAD_WEAK_DYLIB	47	const LC_LOAD_WEAK_DYLIB: u32 = 0x8000_0018	`LC_LOAD_WEAK_DYLIB` (`LC_REQ_DYLD | 0x18`).	apps/bbench/binary.blood:264
-const		binfmt.LC_REEXPORT_DYLIB	49	const LC_REEXPORT_DYLIB: u32 = 0x8000_001F	`LC_REEXPORT_DYLIB` (`LC_REQ_DYLD | 0x1F`).	apps/bbench/binary.blood:264
+const		binfmt.MH_EXECUTE	23	const MH_EXECUTE: u32 = 2	`MH_EXECUTE`: an executable.	pkg/binfmt/binfmt_audit_tests.blood:62
+const		binfmt.MH_DYLIB	25	const MH_DYLIB: u32 = 6	`MH_DYLIB`: a dynamic library.	pkg/binfmt/binfmt_tests.blood:1440
+const		binfmt.CPU_TYPE_X86_64	28	const CPU_TYPE_X86_64: u32 = 0x0100_0007	`CPU_TYPE_X86_64`.	pkg/binfmt/binfmt_tests.blood:877
+const		binfmt.CPU_TYPE_ARM64	30	const CPU_TYPE_ARM64: u32 = 0x0100_000C	`CPU_TYPE_ARM64`.	pkg/binfmt/binfmt_audit_tests.blood:61
+const		binfmt.LC_SEGMENT_64	33	const LC_SEGMENT_64: u32 = 0x19	`LC_SEGMENT_64`.	pkg/binfmt/binfmt_audit_tests.blood:67
+const		binfmt.LC_SYMTAB	35	const LC_SYMTAB: u32 = 0x02	`LC_SYMTAB`.	pkg/binfmt/binfmt_audit_tests.blood:104
+const		binfmt.LC_DYSYMTAB	37	const LC_DYSYMTAB: u32 = 0x0B	`LC_DYSYMTAB`.	pkg/binfmt/binfmt_audit_tests.blood:500
+const		binfmt.LC_LOAD_DYLIB	39	const LC_LOAD_DYLIB: u32 = 0x0C	`LC_LOAD_DYLIB`.	pkg/binfmt/binfmt_audit_tests.blood:1172
+const		binfmt.LC_ID_DYLIB	41	const LC_ID_DYLIB: u32 = 0x0D	`LC_ID_DYLIB`.	pkg/binfmt/binfmt_tests.blood:3007
+const		binfmt.LC_SUB_UMBRELLA	43	const LC_SUB_UMBRELLA: u32 = 0x13	`LC_SUB_UMBRELLA` (`sub_umbrella_command`).	pkg/binfmt/binfmt_tests.blood:3787
+const		binfmt.LC_SUB_LIBRARY	45	const LC_SUB_LIBRARY: u32 = 0x15	`LC_SUB_LIBRARY` (`sub_library_command`).	pkg/binfmt/binfmt_tests.blood:3787
+const		binfmt.LC_LOAD_WEAK_DYLIB	47	const LC_LOAD_WEAK_DYLIB: u32 = 0x8000_0018	`LC_LOAD_WEAK_DYLIB` (`LC_REQ_DYLD | 0x18`).	apps/bbench/binary.blood:261
+const		binfmt.LC_REEXPORT_DYLIB	49	const LC_REEXPORT_DYLIB: u32 = 0x8000_001F	`LC_REEXPORT_DYLIB` (`LC_REQ_DYLD | 0x1F`).	apps/bbench/binary.blood:261
 const		binfmt.LC_LOAD_UPWARD_DYLIB	51	const LC_LOAD_UPWARD_DYLIB: u32 = 0x8000_0023	`LC_LOAD_UPWARD_DYLIB` (`LC_REQ_DYLD | 0x23`).	
-const		binfmt.LC_UUID	55	const LC_UUID: u32 = 0x1B	`LC_UUID`.	pkg/binfmt/binfmt_audit_tests.blood:936
-const		binfmt.LC_CODE_SIGNATURE	57	const LC_CODE_SIGNATURE: u32 = 0x1D	`LC_CODE_SIGNATURE`.	pkg/binfmt/binfmt_audit_tests.blood:141
-const		binfmt.LC_DYLD_INFO	59	const LC_DYLD_INFO: u32 = 0x22	`LC_DYLD_INFO`.	pkg/binfmt/binfmt_tests.blood:3314
-const		binfmt.LC_DYLD_INFO_ONLY	61	const LC_DYLD_INFO_ONLY: u32 = 0x8000_0022	`LC_DYLD_INFO_ONLY` (`LC_REQ_DYLD | 0x22`).	pkg/binfmt/binfmt_audit_tests.blood:893
-const		binfmt.LC_MAIN	63	const LC_MAIN: u32 = 0x8000_0028	`LC_MAIN` (`LC_REQ_DYLD | 0x28`).	pkg/binfmt/binfmt_audit_tests.blood:938
-const		binfmt.LC_BUILD_VERSION	65	const LC_BUILD_VERSION: u32 = 0x32	`LC_BUILD_VERSION`.	pkg/binfmt/binfmt_audit_tests.blood:942
-const		binfmt.LC_DYLD_EXPORTS_TRIE	67	const LC_DYLD_EXPORTS_TRIE: u32 = 0x8000_0033	`LC_DYLD_EXPORTS_TRIE` (`LC_REQ_DYLD | 0x33`).	pkg/binfmt/binfmt_audit_tests.blood:135
-const		binfmt.LC_DYLD_CHAINED_FIXUPS	69	const LC_DYLD_CHAINED_FIXUPS: u32 = 0x8000_0034	`LC_DYLD_CHAINED_FIXUPS` (`LC_REQ_DYLD | 0x34`).	pkg/binfmt/binfmt_audit_tests.blood:129
-const		binfmt.PLATFORM_MACOS	72	const PLATFORM_MACOS: u32 = 1	`PLATFORM_MACOS`.	pkg/binfmt/binfmt_audit_tests.blood:942
+const		binfmt.LC_UUID	55	const LC_UUID: u32 = 0x1B	`LC_UUID`.	pkg/binfmt/binfmt_audit_tests.blood:919
+const		binfmt.LC_CODE_SIGNATURE	57	const LC_CODE_SIGNATURE: u32 = 0x1D	`LC_CODE_SIGNATURE`.	pkg/binfmt/binfmt_audit_tests.blood:124
+const		binfmt.LC_DYLD_INFO	59	const LC_DYLD_INFO: u32 = 0x22	`LC_DYLD_INFO`.	pkg/binfmt/binfmt_tests.blood:3288
+const		binfmt.LC_DYLD_INFO_ONLY	61	const LC_DYLD_INFO_ONLY: u32 = 0x8000_0022	`LC_DYLD_INFO_ONLY` (`LC_REQ_DYLD | 0x22`).	pkg/binfmt/binfmt_audit_tests.blood:876
+const		binfmt.LC_MAIN	63	const LC_MAIN: u32 = 0x8000_0028	`LC_MAIN` (`LC_REQ_DYLD | 0x28`).	pkg/binfmt/binfmt_audit_tests.blood:921
+const		binfmt.LC_BUILD_VERSION	65	const LC_BUILD_VERSION: u32 = 0x32	`LC_BUILD_VERSION`.	pkg/binfmt/binfmt_audit_tests.blood:925
+const		binfmt.LC_DYLD_EXPORTS_TRIE	67	const LC_DYLD_EXPORTS_TRIE: u32 = 0x8000_0033	`LC_DYLD_EXPORTS_TRIE` (`LC_REQ_DYLD | 0x33`).	pkg/binfmt/binfmt_audit_tests.blood:118
+const		binfmt.LC_DYLD_CHAINED_FIXUPS	69	const LC_DYLD_CHAINED_FIXUPS: u32 = 0x8000_0034	`LC_DYLD_CHAINED_FIXUPS` (`LC_REQ_DYLD | 0x34`).	pkg/binfmt/binfmt_audit_tests.blood:112
+const		binfmt.PLATFORM_MACOS	72	const PLATFORM_MACOS: u32 = 1	`PLATFORM_MACOS`.	pkg/binfmt/binfmt_audit_tests.blood:925
 const		binfmt.PLATFORM_IOSSIMULATOR	74	const PLATFORM_IOSSIMULATOR: u32 = 7	`PLATFORM_IOSSIMULATOR`.	
-const		binfmt.MACH_HEADER_LEN	77	const MACH_HEADER_LEN: u64 = 32	The fixed 32-byte `mach_header_64`.	pkg/binfmt/binfmt_audit_tests.blood:82
-const		binfmt.MH_FILETYPE_OFF	79	const MH_FILETYPE_OFF: u64 = 12	`filetype` in the header.	pkg/binfmt/binfmt_audit_tests.blood:79
-const		binfmt.MH_NCMDS_OFF	81	const MH_NCMDS_OFF: u64 = 16	`ncmds` in the header.	pkg/binfmt/binfmt_audit_tests.blood:80
-const		binfmt.MH_SIZEOFCMDS_OFF	83	const MH_SIZEOFCMDS_OFF: u64 = 20	`sizeofcmds` in the header.	pkg/binfmt/binfmt_audit_tests.blood:81
-const		binfmt.LC_CMD_OFF	85	const LC_CMD_OFF: u64 = 0	Every `load_command` begins with its `cmd` and `cmdsize`.	pkg/binfmt/binfmt_tests.blood:2175
-const		binfmt.LC_CMDSIZE_OFF	86	const LC_CMDSIZE_OFF: u64 = 4		pkg/binfmt/binfmt_tests.blood:2176
-const		binfmt.LC_PAYLOAD_OFF	88	const LC_PAYLOAD_OFF: u64 = 8	A `load_command`'s payload begins after its 8-byte header.	pkg/binfmt/binfmt_audit_tests.blood:296
-const		binfmt.SEGMENT64_SEGNAME_OFF	90	const SEGMENT64_SEGNAME_OFF: u64 = 8	`segment_command_64` fields, as offsets from the command.	pkg/binfmt/binfmt_audit_tests.blood:86
+const		binfmt.MACH_HEADER_LEN	77	const MACH_HEADER_LEN: u64 = 32	The fixed 32-byte `mach_header_64`.	pkg/binfmt/binfmt_audit_tests.blood:65
+const		binfmt.MH_FILETYPE_OFF	79	const MH_FILETYPE_OFF: u64 = 12	`filetype` in the header.	pkg/binfmt/binfmt_audit_tests.blood:62
+const		binfmt.MH_NCMDS_OFF	81	const MH_NCMDS_OFF: u64 = 16	`ncmds` in the header.	pkg/binfmt/binfmt_audit_tests.blood:63
+const		binfmt.MH_SIZEOFCMDS_OFF	83	const MH_SIZEOFCMDS_OFF: u64 = 20	`sizeofcmds` in the header.	pkg/binfmt/binfmt_audit_tests.blood:64
+const		binfmt.LC_CMD_OFF	85	const LC_CMD_OFF: u64 = 0	Every `load_command` begins with its `cmd` and `cmdsize`.	pkg/binfmt/binfmt_tests.blood:2149
+const		binfmt.LC_CMDSIZE_OFF	86	const LC_CMDSIZE_OFF: u64 = 4		pkg/binfmt/binfmt_tests.blood:2150
+const		binfmt.LC_PAYLOAD_OFF	88	const LC_PAYLOAD_OFF: u64 = 8	A `load_command`'s payload begins after its 8-byte header.	pkg/binfmt/binfmt_audit_tests.blood:279
+const		binfmt.SEGMENT64_SEGNAME_OFF	90	const SEGMENT64_SEGNAME_OFF: u64 = 8	`segment_command_64` fields, as offsets from the command.	pkg/binfmt/binfmt_audit_tests.blood:69
 const		binfmt.SEGMENT64_VMADDR_OFF	91	const SEGMENT64_VMADDR_OFF: u64 = 24		
-const		binfmt.SEGMENT64_VMSIZE_OFF	92	const SEGMENT64_VMSIZE_OFF: u64 = 32		pkg/binfmt/binfmt_audit_tests.blood:87
-const		binfmt.SEGMENT64_FILEOFF_OFF	93	const SEGMENT64_FILEOFF_OFF: u64 = 40		pkg/binfmt/binfmt_audit_tests.blood:105
-const		binfmt.SEGMENT64_FILESIZE_OFF	94	const SEGMENT64_FILESIZE_OFF: u64 = 48		pkg/binfmt/binfmt_audit_tests.blood:94
+const		binfmt.SEGMENT64_VMSIZE_OFF	92	const SEGMENT64_VMSIZE_OFF: u64 = 32		pkg/binfmt/binfmt_audit_tests.blood:70
+const		binfmt.SEGMENT64_FILEOFF_OFF	93	const SEGMENT64_FILEOFF_OFF: u64 = 40		pkg/binfmt/binfmt_audit_tests.blood:88
+const		binfmt.SEGMENT64_FILESIZE_OFF	94	const SEGMENT64_FILESIZE_OFF: u64 = 48		pkg/binfmt/binfmt_audit_tests.blood:77
 const		binfmt.SEGMENT64_MAXPROT_OFF	95	const SEGMENT64_MAXPROT_OFF: u64 = 56		
 const		binfmt.SEGMENT64_INITPROT_OFF	96	const SEGMENT64_INITPROT_OFF: u64 = 60		
-const		binfmt.SEGMENT64_NSECTS_OFF	97	const SEGMENT64_NSECTS_OFF: u64 = 64		pkg/binfmt/binfmt_audit_tests.blood:95
+const		binfmt.SEGMENT64_NSECTS_OFF	97	const SEGMENT64_NSECTS_OFF: u64 = 64		pkg/binfmt/binfmt_audit_tests.blood:78
 const		binfmt.SEGMENT64_FLAGS_OFF	98	const SEGMENT64_FLAGS_OFF: u64 = 68		
-const		binfmt.SECTION64_SECTNAME_OFF	100	const SECTION64_SECTNAME_OFF: u64 = 0	`section_64` fields, as offsets from the section.	pkg/binfmt/binfmt_audit_tests.blood:96
-const		binfmt.SECTION64_SEGNAME_OFF	101	const SECTION64_SEGNAME_OFF: u64 = 16		pkg/binfmt/binfmt_audit_tests.blood:97
+const		binfmt.SECTION64_SECTNAME_OFF	100	const SECTION64_SECTNAME_OFF: u64 = 0	`section_64` fields, as offsets from the section.	pkg/binfmt/binfmt_audit_tests.blood:79
+const		binfmt.SECTION64_SEGNAME_OFF	101	const SECTION64_SEGNAME_OFF: u64 = 16		pkg/binfmt/binfmt_audit_tests.blood:80
 const		binfmt.SECTION64_ADDR_OFF	102	const SECTION64_ADDR_OFF: u64 = 32		
-const		binfmt.SECTION64_SIZE_OFF	103	const SECTION64_SIZE_OFF: u64 = 40		pkg/binfmt/binfmt_audit_tests.blood:98
-const		binfmt.SECTION64_OFFSET_OFF	104	const SECTION64_OFFSET_OFF: u64 = 48		pkg/binfmt/binfmt_audit_tests.blood:99
+const		binfmt.SECTION64_SIZE_OFF	103	const SECTION64_SIZE_OFF: u64 = 40		pkg/binfmt/binfmt_audit_tests.blood:81
+const		binfmt.SECTION64_OFFSET_OFF	104	const SECTION64_OFFSET_OFF: u64 = 48		pkg/binfmt/binfmt_audit_tests.blood:82
 const		binfmt.SECTION64_ALIGN_OFF	105	const SECTION64_ALIGN_OFF: u64 = 52		
-const		binfmt.SECTION64_RELOFF_OFF	106	const SECTION64_RELOFF_OFF: u64 = 56		pkg/binfmt/binfmt_audit_tests.blood:538
-const		binfmt.SECTION64_NRELOC_OFF	107	const SECTION64_NRELOC_OFF: u64 = 60		pkg/binfmt/binfmt_audit_tests.blood:539
-const		binfmt.SECTION64_FLAGS_OFF	108	const SECTION64_FLAGS_OFF: u64 = 64		pkg/binfmt/binfmt_audit_tests.blood:111
+const		binfmt.SECTION64_RELOFF_OFF	106	const SECTION64_RELOFF_OFF: u64 = 56		pkg/binfmt/binfmt_audit_tests.blood:521
+const		binfmt.SECTION64_NRELOC_OFF	107	const SECTION64_NRELOC_OFF: u64 = 60		pkg/binfmt/binfmt_audit_tests.blood:522
+const		binfmt.SECTION64_FLAGS_OFF	108	const SECTION64_FLAGS_OFF: u64 = 64		pkg/binfmt/binfmt_audit_tests.blood:94
 const		binfmt.SECTION64_LEN	110	const SECTION64_LEN: u64 = 80	The fixed `section_64` size.	
-const		binfmt.LINKEDIT_DATA_DATAOFF_OFF	113	const LINKEDIT_DATA_DATAOFF_OFF: u64 = 8	`linkedit_data_command` (`LC_CODE_SIGNATURE`, `LC_DYLD_EXPORTS_TRIE`, `LC_DYLD_CHAINED_FIXUPS`) fields.	pkg/binfmt/binfmt_audit_tests.blood:131
-const		binfmt.LINKEDIT_DATA_DATASIZE_OFF	114	const LINKEDIT_DATA_DATASIZE_OFF: u64 = 12		pkg/binfmt/binfmt_audit_tests.blood:132
-const		binfmt.DYLD_INFO_LEN	116	const DYLD_INFO_LEN: u64 = 48	The fixed `dyld_info_command` size and export-trie field offsets.	pkg/binfmt/binfmt_audit_tests.blood:892
-const		binfmt.DYLD_INFO_EXPORT_OFF	117	const DYLD_INFO_EXPORT_OFF: u64 = 40		pkg/binfmt/binfmt_tests.blood:3285
-const		binfmt.DYLD_INFO_EXPORT_SIZE_OFF	118	const DYLD_INFO_EXPORT_SIZE_OFF: u64 = 44		pkg/binfmt/binfmt_tests.blood:3286
-const		binfmt.NLIST64_LEN	120	const NLIST64_LEN: u64 = 16	The fixed `nlist_64` symbol-table entry size and field offsets.	pkg/binfmt/binfmt_tests.blood:3067
-const		binfmt.NLIST64_STRX_OFF	121	const NLIST64_STRX_OFF: u64 = 0		pkg/binfmt/binfmt_tests.blood:3002
-const		binfmt.NLIST64_TYPE_OFF	122	const NLIST64_TYPE_OFF: u64 = 4		pkg/binfmt/binfmt_tests.blood:3003
-const		binfmt.N_EXT	124	const N_EXT: u8 = 0x01	`nlist_64.n_type` bitmasks and type tags (`<mach-o/nlist.h>`).	pkg/binfmt/binfmt_tests.blood:3246
+const		binfmt.LINKEDIT_DATA_DATAOFF_OFF	113	const LINKEDIT_DATA_DATAOFF_OFF: u64 = 8	`linkedit_data_command` (`LC_CODE_SIGNATURE`, `LC_DYLD_EXPORTS_TRIE`, `LC_DYLD_CHAINED_FIXUPS`) fields.	pkg/binfmt/binfmt_audit_tests.blood:114
+const		binfmt.LINKEDIT_DATA_DATASIZE_OFF	114	const LINKEDIT_DATA_DATASIZE_OFF: u64 = 12		pkg/binfmt/binfmt_audit_tests.blood:115
+const		binfmt.DYLD_INFO_LEN	116	const DYLD_INFO_LEN: u64 = 48	The fixed `dyld_info_command` size and export-trie field offsets.	pkg/binfmt/binfmt_audit_tests.blood:875
+const		binfmt.DYLD_INFO_EXPORT_OFF	117	const DYLD_INFO_EXPORT_OFF: u64 = 40		pkg/binfmt/binfmt_tests.blood:3259
+const		binfmt.DYLD_INFO_EXPORT_SIZE_OFF	118	const DYLD_INFO_EXPORT_SIZE_OFF: u64 = 44		pkg/binfmt/binfmt_tests.blood:3260
+const		binfmt.NLIST64_LEN	120	const NLIST64_LEN: u64 = 16	The fixed `nlist_64` symbol-table entry size and field offsets.	pkg/binfmt/binfmt_tests.blood:3041
+const		binfmt.NLIST64_STRX_OFF	121	const NLIST64_STRX_OFF: u64 = 0		pkg/binfmt/binfmt_tests.blood:2976
+const		binfmt.NLIST64_TYPE_OFF	122	const NLIST64_TYPE_OFF: u64 = 4		pkg/binfmt/binfmt_tests.blood:2977
+const		binfmt.N_EXT	124	const N_EXT: u8 = 0x01	`nlist_64.n_type` bitmasks and type tags (`<mach-o/nlist.h>`).	pkg/binfmt/binfmt_tests.blood:3220
 const		binfmt.N_TYPE	125	const N_TYPE: u8 = 0x0E		
-const		binfmt.N_PEXT	126	const N_PEXT: u8 = 0x10		pkg/binfmt/binfmt_tests.blood:3254
+const		binfmt.N_PEXT	126	const N_PEXT: u8 = 0x10		pkg/binfmt/binfmt_tests.blood:3228
 const		binfmt.N_STAB	127	const N_STAB: u8 = 0xE0		
-const		binfmt.N_UNDF	128	const N_UNDF: u8 = 0x00		pkg/binfmt/binfmt_tests.blood:3249
-const		binfmt.N_ABS	129	const N_ABS: u8 = 0x02		pkg/binfmt/binfmt_tests.blood:3246
-const		binfmt.N_INDR	130	const N_INDR: u8 = 0x0A		pkg/binfmt/binfmt_tests.blood:3247
-const		binfmt.N_PBUD	131	const N_PBUD: u8 = 0x0C		pkg/binfmt/binfmt_tests.blood:3250
-const		binfmt.N_SECT	132	const N_SECT: u8 = 0x0E		pkg/binfmt/binfmt_tests.blood:3248
-struct		binfmt.MachHeader	159	struct MachHeader { magic: u32, cputype: u32, cpusubtype: u32, filetype: u32, ncmds: u32, sizeofcmds: u32, flags: u32, reserved: u32 }	The 32-byte `mach_header_64`.	pkg/binfmt/binfmt_audit_tests.blood:307
-struct		binfmt.Segment64	172	struct Segment64 { command_offset: u64, segname: [u8; 16], vmaddr: u64, vmsize: u64, fileoff: u64, filesize: u64, maxprot: u32, initprot: u32, nsects: u32, flags: u32 }	One `LC_SEGMENT_64` command.	pkg/binfmt/binfmt_tests.blood:924
-struct		binfmt.Section64	187	struct Section64 { sectname: [u8; 16], segname: [u8; 16], addr: u64, size: u64, offset: u32, align: u32, reloff: u32, nreloc: u32, flags: u32 }	One `section_64` inside a segment command.	pkg/binfmt/binfmt_tests.blood:927
-struct		binfmt.Dylib	202	struct Dylib { cmd: u32, name_off: u32, name_len: u32, current_version: u32, compatibility_version: u32 }	One dylib load command: `LC_LOAD_DYLIB`, its weak variant, a re-export, an upward link, or the image's own install name.	pkg/binfmt/binfmt_tests.blood:936
+const		binfmt.N_UNDF	128	const N_UNDF: u8 = 0x00		pkg/binfmt/binfmt_tests.blood:3223
+const		binfmt.N_ABS	129	const N_ABS: u8 = 0x02		pkg/binfmt/binfmt_tests.blood:3220
+const		binfmt.N_INDR	130	const N_INDR: u8 = 0x0A		pkg/binfmt/binfmt_tests.blood:3221
+const		binfmt.N_PBUD	131	const N_PBUD: u8 = 0x0C		pkg/binfmt/binfmt_tests.blood:3224
+const		binfmt.N_SECT	132	const N_SECT: u8 = 0x0E		pkg/binfmt/binfmt_tests.blood:3222
+struct		binfmt.MachHeader	159	struct MachHeader { magic: u32, cputype: u32, cpusubtype: u32, filetype: u32, ncmds: u32, sizeofcmds: u32, flags: u32, reserved: u32 }	The 32-byte `mach_header_64`.	pkg/binfmt/binfmt_audit_tests.blood:290
+struct		binfmt.Segment64	172	struct Segment64 { command_offset: u64, segname: [u8; 16], vmaddr: u64, vmsize: u64, fileoff: u64, filesize: u64, maxprot: u32, initprot: u32, nsects: u32, flags: u32 }	One `LC_SEGMENT_64` command.	pkg/binfmt/binfmt_tests.blood:898
+struct		binfmt.Section64	187	struct Section64 { sectname: [u8; 16], segname: [u8; 16], addr: u64, size: u64, offset: u32, align: u32, reloff: u32, nreloc: u32, flags: u32 }	One `section_64` inside a segment command.	pkg/binfmt/binfmt_tests.blood:901
+struct		binfmt.Dylib	202	struct Dylib { cmd: u32, name_off: u32, name_len: u32, current_version: u32, compatibility_version: u32 }	One dylib load command: `LC_LOAD_DYLIB`, its weak variant, a re-export, an upward link, or the image's own install name.	pkg/binfmt/binfmt_tests.blood:910
 struct		binfmt.BuildVersion	212	struct BuildVersion { platform: u32, minos: u32, sdk: u32, ntools: u32 }	One `LC_BUILD_VERSION` command.	
-struct		binfmt.Symtab	221	struct Symtab { symoff: u32, nsyms: u32, stroff: u32, strsize: u32 }	The `LC_SYMTAB` fields.	pkg/binfmt/binfmt_tests.blood:4033
+struct		binfmt.Symtab	221	struct Symtab { symoff: u32, nsyms: u32, stroff: u32, strsize: u32 }	The `LC_SYMTAB` fields.	pkg/binfmt/binfmt_tests.blood:4007
 struct		binfmt.Dysymtab	230	struct Dysymtab { ilocalsym: u32, nlocalsym: u32, iextdefsym: u32, nextdefsym: u32, iundefsym: u32, nundefsym: u32, tocoff: u32, ntoc: u32, modtaboff: u32, nmodtab: u32, extrefsymoff: u32, nextrefsyms: u32, indirectsymoff: u32, nindirectsyms: u32, extreloff: u32, nextrel: u32, .. }	The `LC_DYSYMTAB` fields a strip or a signing pass must update.	
 struct		binfmt.LinkeditData	255	struct LinkeditData { command_offset: u64, dataoff: u32, datasize: u32 }	A linkedit data range named by `LC_CODE_SIGNATURE` or `LC_DYLD_CHAINED_FIXUPS`, and the load command that carries it. The command offset is what a writer patches, so the reader owns it instead of every writer walking the load commands again.	pkg/binfmt/codesign.blood:256
-struct		binfmt.FatSlice	263	struct FatSlice { cputype: u32, cpusubtype: u32, offset: u64, size: u64, align: u32 }	One 32-bit universal-binary slice.	pkg/binfmt/binfmt_tests.blood:982
-struct		binfmt.LoadCommands	275	struct LoadCommands { first: u64, end: u64, count: u32 }	The load-command region a header declares: `count` commands from `first` to `end`, the bound the header's own `sizeofcmds` set. Every walk reads this one region, so no walk re-derives the bound (or fails to) and there is no `0` offset standing in for "no region".	pkg/binfmt/binfmt_tests.blood:1054
-struct		binfmt.LoadCommandCursor	284	struct LoadCommandCursor { bounds: LoadCommands, at: u64, seen: u32 }	A cursor over a `LoadCommands` region: one command per `LoadCommandCursor.next`, advancing only on success.	pkg/binfmt/binfmt_tests.blood:1058
-struct		binfmt.LoadCommand	292	struct LoadCommand { cmd: u32, at: u64, size: u32 }	One `load_command` header: its `cmd`, the file offset of that header, and its `cmdsize`.	pkg/binfmt/binfmt_tests.blood:1059
-struct		binfmt.Mach64File	299	struct Mach64File { header: MachHeader, slice_offset: u64, slice_size: u64, segments: Vec<Segment64>, sections: Vec<Section64>, dylibs: Vec<Dylib>, dylib_names: Vec<u8>, build: Option<BuildVersion>, uuid: Option<[u8; 16]>, uuid_command: Option<u64>, entryoff: Option<u64>, .. }	One decoded Mach-O 64 image.	pkg/binfmt/binfmt_audit_tests.blood:286
-enum		binfmt.NoiseReason	323	enum NoiseReason { Uuid, CodeSignature }	A byte range a reproducible compare ignores, and why.	pkg/binfmt/binfmt_audit_tests.blood:981
-variant		binfmt.NoiseReason.Uuid	323	NoiseReason.Uuid	One of the 2 values that `NoiseReason` can be.	pkg/binfmt/binfmt_audit_tests.blood:985
-variant		binfmt.NoiseReason.CodeSignature	323	NoiseReason.CodeSignature	One of the 2 values that `NoiseReason` can be.	pkg/binfmt/binfmt_audit_tests.blood:981
-struct		binfmt.NoiseRange	327	struct NoiseRange { start: u64, end: u64, reason: NoiseReason }	One half-open noise range, `[start, end)`.	pkg/binfmt/binfmt_audit_tests.blood:299
+struct		binfmt.FatSlice	263	struct FatSlice { cputype: u32, cpusubtype: u32, offset: u64, size: u64, align: u32 }	One 32-bit universal-binary slice.	pkg/binfmt/binfmt_tests.blood:956
+struct		binfmt.LoadCommands	275	struct LoadCommands { first: u64, end: u64, count: u32 }	The load-command region a header declares: `count` commands from `first` to `end`, the bound the header's own `sizeofcmds` set. Every walk reads this one region, so no walk re-derives the bound (or fails to) and there is no `0` offset standing in for "no region".	pkg/binfmt/binfmt_tests.blood:1028
+struct		binfmt.LoadCommandCursor	284	struct LoadCommandCursor { bounds: LoadCommands, at: u64, seen: u32 }	A cursor over a `LoadCommands` region: one command per `LoadCommandCursor.next`, advancing only on success.	pkg/binfmt/binfmt_tests.blood:1032
+struct		binfmt.LoadCommand	292	struct LoadCommand { cmd: u32, at: u64, size: u32 }	One `load_command` header: its `cmd`, the file offset of that header, and its `cmdsize`.	pkg/binfmt/binfmt_tests.blood:1033
+struct		binfmt.Mach64File	299	struct Mach64File { header: MachHeader, slice_offset: u64, slice_size: u64, segments: Vec<Segment64>, sections: Vec<Section64>, dylibs: Vec<Dylib>, dylib_names: Vec<u8>, build: Option<BuildVersion>, uuid: Option<[u8; 16]>, uuid_command: Option<u64>, entryoff: Option<u64>, .. }	One decoded Mach-O 64 image.	pkg/binfmt/binfmt_audit_tests.blood:269
+enum		binfmt.NoiseReason	323	enum NoiseReason { Uuid, CodeSignature }	A byte range a reproducible compare ignores, and why.	pkg/binfmt/binfmt_audit_tests.blood:964
+variant		binfmt.NoiseReason.Uuid	323	NoiseReason.Uuid	One of the 2 values that `NoiseReason` can be.	pkg/binfmt/binfmt_audit_tests.blood:968
+variant		binfmt.NoiseReason.CodeSignature	323	NoiseReason.CodeSignature	One of the 2 values that `NoiseReason` can be.	pkg/binfmt/binfmt_audit_tests.blood:964
+struct		binfmt.NoiseRange	327	struct NoiseRange { start: u64, end: u64, reason: NoiseReason }	One half-open noise range, `[start, end)`.	pkg/binfmt/binfmt_audit_tests.blood:282
 fn		binfmt.macho_name	334	fn macho_name(raw: [u8]) -> str	Reads a fixed-width NUL-padded Mach-O name (`segname`, `sectname`).	
 fn		binfmt.fixed16	340	fn fixed16(raw: [u8]) -> [u8; 16]	Copies sixteen name bytes into a fixed array.	
 fn		binfmt.Segment64.name	353	fn Segment64.name(seg: Segment64) -> str	A segment's NUL-trimmed name.	
 fn		binfmt.Section64.name	356	fn Section64.name(sec: Section64) -> str	A section's NUL-trimmed name.	
 fn		binfmt.Section64.executable	359	fn Section64.executable(sec: Section64) -> bool	Whether a section is executable (`S_ATTR_PURE_INSTRUCTIONS`).	
 fn		binfmt.Section64.segment_name	362	fn Section64.segment_name(sec: Section64) -> str	A section's NUL-trimmed segment name.	
-enum		binfmt.MachMagic	367	enum MachMagic { Thin64, Universal, Other }	What a Mach-O file's leading magic word names. One classification answers every caller, so no site spells the ordering rule that decides a universal container before a thin image.	pkg/binfmt/binfmt_tests.blood:1009
-variant		binfmt.MachMagic.Thin64	369	MachMagic.Thin64	`MH_MAGIC_64`: one thin 64-bit image this reader parses. One of the 3 values that `MachMagic` can be.	pkg/binfmt/binfmt_tests.blood:1367
-variant		binfmt.MachMagic.Universal	371	MachMagic.Universal	`FAT_MAGIC`, `FAT_CIGAM`, `FAT_MAGIC_64` or `FAT_CIGAM_64`: a universal container. One of the 3 values that `MachMagic` can be.	pkg/binfmt/binfmt_tests.blood:1009
-variant		binfmt.MachMagic.Other	373	MachMagic.Other	Neither: not an image this reader reads. One of the 3 values that `MachMagic` can be.	pkg/binfmt/binfmt_tests.blood:1368
-struct		binfmt.FatHeader	379	struct FatHeader { slots: u32, wide: bool, swapped: bool }	A universal header: how many slice entries follow it, how wide one entry is, and whether its fields are byte-swapped (`FAT_CIGAM*`).	pkg/binfmt/binfmt_tests.blood:1010
-fn		binfmt.mach_magic	387	fn mach_magic(bytes: [u8]) -> MachMagic	What the first four bytes of `bytes` name. The universal forms are classified before `MH_MAGIC_64`, which is what keeps `FatUnsupported` reachable in the signer and verifier.	pkg/binfmt/binfmt_tests.blood:1009
-fn		binfmt.fat_header	396	fn fat_header(bytes: [u8]) -> Option<FatHeader>	The universal header `bytes` starts with, or `.None` for a thin image. Both byte orders are read, so a `FAT_CIGAM*` container is a universal container rather than a thin image whose magic is broken.	pkg/binfmt/binfmt_tests.blood:1010
-fn		binfmt.fat_slices	425	fn fat_slices(bytes: [u8]) -> Vec<FatSlice>	Every universal slice in `bytes` (an empty list for a thin image). The one `fat_header` decode answers the count, the entry stride and the byte order, so the 32-bit and 64-bit forms share one loop instead of two near-identical ones.	pkg/binfmt/binfmt_tests.blood:982
-fn		binfmt.pick_slice	448	fn pick_slice(bytes: [u8], want: u32) -> Option<(u64, u64)>	Picks the slice whose `cputype` is `want`, or the first slice when `want` is absent. A thin image answers its whole extent.	pkg/binfmt/binfmt_tests.blood:987
-fn		binfmt.load_commands	480	fn load_commands(file: Mach64File) -> Option<LoadCommands>	The load-command region of a parsed image.	pkg/binfmt/binfmt_audit_tests.blood:304
+enum		binfmt.MachMagic	367	enum MachMagic { Thin64, Universal, Other }	What a Mach-O file's leading magic word names. One classification answers every caller, so no site spells the ordering rule that decides a universal container before a thin image.	pkg/binfmt/binfmt_tests.blood:983
+variant		binfmt.MachMagic.Thin64	369	MachMagic.Thin64	`MH_MAGIC_64`: one thin 64-bit image this reader parses. One of the 3 values that `MachMagic` can be.	pkg/binfmt/binfmt_tests.blood:1341
+variant		binfmt.MachMagic.Universal	371	MachMagic.Universal	`FAT_MAGIC`, `FAT_CIGAM`, `FAT_MAGIC_64` or `FAT_CIGAM_64`: a universal container. One of the 3 values that `MachMagic` can be.	pkg/binfmt/binfmt_tests.blood:983
+variant		binfmt.MachMagic.Other	373	MachMagic.Other	Neither: not an image this reader reads. One of the 3 values that `MachMagic` can be.	pkg/binfmt/binfmt_tests.blood:1342
+struct		binfmt.FatHeader	379	struct FatHeader { slots: u32, wide: bool, swapped: bool }	A universal header: how many slice entries follow it, how wide one entry is, and whether its fields are byte-swapped (`FAT_CIGAM*`).	pkg/binfmt/binfmt_tests.blood:984
+fn		binfmt.mach_magic	387	fn mach_magic(bytes: [u8]) -> MachMagic	What the first four bytes of `bytes` name. The universal forms are classified before `MH_MAGIC_64`, which is what keeps `FatUnsupported` reachable in the signer and verifier.	pkg/binfmt/binfmt_tests.blood:983
+fn		binfmt.fat_header	396	fn fat_header(bytes: [u8]) -> Option<FatHeader>	The universal header `bytes` starts with, or `.None` for a thin image. Both byte orders are read, so a `FAT_CIGAM*` container is a universal container rather than a thin image whose magic is broken.	pkg/binfmt/binfmt_tests.blood:984
+fn		binfmt.fat_slices	425	fn fat_slices(bytes: [u8]) -> Vec<FatSlice>	Every universal slice in `bytes` (an empty list for a thin image). The one `fat_header` decode answers the count, the entry stride and the byte order, so the 32-bit and 64-bit forms share one loop instead of two near-identical ones.	pkg/binfmt/binfmt_tests.blood:956
+fn		binfmt.pick_slice	448	fn pick_slice(bytes: [u8], want: u32) -> Option<(u64, u64)>	Picks the slice whose `cputype` is `want`, or the first slice when `want` is absent. A thin image answers its whole extent.	pkg/binfmt/binfmt_tests.blood:961
+fn		binfmt.load_commands	480	fn load_commands(file: Mach64File) -> Option<LoadCommands>	The load-command region of a parsed image.	pkg/binfmt/binfmt_audit_tests.blood:287
 fn		binfmt.LoadCommands.cursor	485	fn LoadCommands.cursor(bounds: LoadCommands) -> LoadCommandCursor	A cursor at the region's first command.	
 fn		binfmt.LoadCommandCursor.done	490	fn LoadCommandCursor.done(c: LoadCommandCursor) -> bool	Whether every command the header declared has been read.	
 fn		binfmt.LoadCommandCursor.exhausted	494	fn LoadCommandCursor.exhausted(c: LoadCommandCursor) -> bool	Whether the commands consumed exactly the declared region. Trailing or missing bytes answer false, which is how an image whose `ncmds` and `sizeofcmds` disagree is refused.	
 fn		binfmt.LoadCommandCursor.next	501	fn LoadCommandCursor.next(mut c: LoadCommandCursor, bytes: [u8]) -> Option<LoadCommand>	Reads the next load command, or answers `.None` when the region is malformed: fewer bytes than `ncmds`, a `cmdsize` under its own 8-byte header or not a multiple of four, or a command that runs past the region. A refusal leaves the cursor where it was.	
-fn		binfmt.parse_macho64	515	fn parse_macho64(bytes: [u8]) -> Option<Mach64File>	Parses the first (or only) Mach-O 64 slice.	pkg/binfmt/binfmt_audit_tests.blood:286
-fn		binfmt.parse_macho64_at	521	fn parse_macho64_at(bytes: [u8], off: u64, size: u64) -> Option<Mach64File>	Parses the Mach-O 64 image in `bytes[off .. off + size]`.	pkg/binfmt/binfmt_audit_tests.blood:518
+fn		binfmt.parse_macho64	515	fn parse_macho64(bytes: [u8]) -> Option<Mach64File>	Parses the first (or only) Mach-O 64 slice.	pkg/binfmt/binfmt_audit_tests.blood:269
+fn		binfmt.parse_macho64_at	521	fn parse_macho64_at(bytes: [u8], off: u64, size: u64) -> Option<Mach64File>	Parses the Mach-O 64 image in `bytes[off .. off + size]`.	pkg/binfmt/binfmt_audit_tests.blood:501
 fn		binfmt.patch_linkedit_data	743	fn patch_linkedit_data(mut bytes: std.bytes.Bytes, command_offset: u64, dataoff: u32, datasize: u32)	Writes a `linkedit_data_command`'s `dataoff` and `datasize` at the command the parse recorded, so a signer never re-walks the load commands it just parsed.	pkg/binfmt/codesign.blood:568
 fn		binfmt.patch_segment64_sizes	749	fn patch_segment64_sizes(mut bytes: std.bytes.Bytes, command_offset: u64, filesize: u64, vmsize: u64)	Writes an `LC_SEGMENT_64`'s `filesize` and `vmsize`: the two sizes appending a signature grows.	pkg/binfmt/codesign.blood:571
-fn		binfmt.segment_by_name	755	fn segment_by_name(file: Mach64File, name: str) -> Option<Segment64>	The first segment named `name` (`"__TEXT"`, `"__LINKEDIT"`).	pkg/binfmt/binfmt_tests.blood:924
-fn		binfmt.section_by_name	766	fn section_by_name(file: Mach64File, segname: str, sectname: str) -> Option<Section64>	The first section whose `segname` and `sectname` both match.	pkg/binfmt/binfmt_tests.blood:927
-fn		binfmt.linked_dylibs	777	fn linked_dylibs(file: Mach64File) -> Vec<str>	Every library the image links, excluding its own `LC_ID_DYLIB` install name.	pkg/binfmt/binfmt_audit_tests.blood:1193
-fn		binfmt.install_name	789	fn install_name(file: Mach64File) -> Option<str>	The image's unique `LC_ID_DYLIB` install name, or `.None` when absent or duplicated.	pkg/binfmt/binfmt_tests.blood:3148
-fn		binfmt.defined_external_symbols	814	fn defined_external_symbols(bytes: [u8], file: Mach64File) -> Option<Vec<str>>	Every `MH_DYLIB`-style exported (defined external) symbol name in `LC_SYMTAB`, in table order.	pkg/binfmt/binfmt_tests.blood:1172
-fn		binfmt.dyld_exported_symbols	859	fn dyld_exported_symbols(bytes: [u8], file: Mach64File) -> Option<Vec<str>>	Every symbol name in `LC_DYLD_EXPORTS_TRIE` or `LC_DYLD_INFO`/`LC_DYLD_INFO_ONLY` (in DFS order), or an empty list when neither command carries a non-zero export trie.	pkg/binfmt/binfmt_tests.blood:3313
-fn		binfmt.dylib_name	978	fn dylib_name(file: Mach64File, d: Dylib) -> str	The name of one dylib command, read from the name slab.	apps/bbench/binary.blood:265
-fn		binfmt.non_system_dylibs	987	fn non_system_dylibs(file: Mach64File) -> Vec<str>	Every linked library that is not `/usr/lib/libSystem.B.dylib`, so an empty list is the point of the macOS release gate.	pkg/binfmt/binfmt_audit_tests.blood:1194
+fn		binfmt.segment_by_name	755	fn segment_by_name(file: Mach64File, name: str) -> Option<Segment64>	The first segment named `name` (`"__TEXT"`, `"__LINKEDIT"`).	pkg/binfmt/binfmt_tests.blood:898
+fn		binfmt.section_by_name	766	fn section_by_name(file: Mach64File, segname: str, sectname: str) -> Option<Section64>	The first section whose `segname` and `sectname` both match.	pkg/binfmt/binfmt_tests.blood:901
+fn		binfmt.linked_dylibs	777	fn linked_dylibs(file: Mach64File) -> Vec<str>	Every library the image links, excluding its own `LC_ID_DYLIB` install name.	pkg/binfmt/binfmt_audit_tests.blood:1176
+fn		binfmt.install_name	789	fn install_name(file: Mach64File) -> Option<str>	The image's unique `LC_ID_DYLIB` install name, or `.None` when absent or duplicated.	pkg/binfmt/binfmt_tests.blood:3122
+fn		binfmt.defined_external_symbols	814	fn defined_external_symbols(bytes: [u8], file: Mach64File) -> Option<Vec<str>>	Every `MH_DYLIB`-style exported (defined external) symbol name in `LC_SYMTAB`, in table order.	pkg/binfmt/binfmt_tests.blood:1146
+fn		binfmt.dyld_exported_symbols	859	fn dyld_exported_symbols(bytes: [u8], file: Mach64File) -> Option<Vec<str>>	Every symbol name in `LC_DYLD_EXPORTS_TRIE` or `LC_DYLD_INFO`/`LC_DYLD_INFO_ONLY` (in DFS order), or an empty list when neither command carries a non-zero export trie.	pkg/binfmt/binfmt_tests.blood:3287
+fn		binfmt.dylib_name	978	fn dylib_name(file: Mach64File, d: Dylib) -> str	The name of one dylib command, read from the name slab.	apps/bbench/binary.blood:262
+fn		binfmt.non_system_dylibs	987	fn non_system_dylibs(file: Mach64File) -> Vec<str>	Every linked library that is not `/usr/lib/libSystem.B.dylib`, so an empty list is the point of the macOS release gate.	pkg/binfmt/binfmt_audit_tests.blood:1177
 struct		binfmt.Version	1001	struct Version { major: u64, minor: u64, patch: u64 }	A packed `xxxx.yy.zz` version's three components.	
-fn		binfmt.decode_version	1008	fn decode_version(v: u32) -> Version	Splits a Mach-O packed version word into its components.	pkg/binfmt/binfmt_tests.blood:943
-fn		binfmt.builds_for_macos_15	1013	fn builds_for_macos_15(file: Mach64File) -> bool	Whether the image declares macOS 15.0 or newer (the floor `link_exec` emits).	pkg/binfmt/binfmt_tests.blood:944
-fn		binfmt.noise_ranges	1022	fn noise_ranges(bytes: [u8], file: Mach64File) -> Vec<NoiseRange>	The noise ranges a byte-for-byte compare of two links of one source must ignore: the 16-byte `LC_UUID` payload and the whole `LC_CODE_SIGNATURE` blob.	pkg/binfmt/binfmt_audit_tests.blood:288
-fn		binfmt.stabilize_image	1050	fn stabilize_image(image: Vec<u8>, file: Mach64File) -> Vec<u8>	Answers a copy of `image` with every `NoiseRange` zeroed, so two links compare equal.	pkg/binfmt/binfmt_audit_tests.blood:978
+fn		binfmt.decode_version	1008	fn decode_version(v: u32) -> Version	Splits a Mach-O packed version word into its components.	pkg/binfmt/binfmt_tests.blood:917
+fn		binfmt.builds_for_macos_15	1013	fn builds_for_macos_15(file: Mach64File) -> bool	Whether the image declares macOS 15.0 or newer (the floor `link_exec` emits).	pkg/binfmt/binfmt_tests.blood:918
+fn		binfmt.noise_ranges	1022	fn noise_ranges(bytes: [u8], file: Mach64File) -> Vec<NoiseRange>	The noise ranges a byte-for-byte compare of two links of one source must ignore: the 16-byte `LC_UUID` payload and the whole `LC_CODE_SIGNATURE` blob.	pkg/binfmt/binfmt_audit_tests.blood:271
+fn		binfmt.stabilize_image	1050	fn stabilize_image(image: Vec<u8>, file: Mach64File) -> Vec<u8>	Answers a copy of `image` with every `NoiseRange` zeroed, so two links compare equal.	pkg/binfmt/binfmt_audit_tests.blood:961
 > pkg/binfmt/patch.blood
 namespace		binfmt	12	namespace binfmt	Fail-closed incremental byte patching for the two executable containers the pure-Blood toolchain emits.	
 const		binfmt.PF_X	15	const PF_X: u32 = 1	`PF_X`: the program header segment is executable.	
 const		binfmt.ELF64_EHDR_LEN	17	const ELF64_EHDR_LEN: u64 = 64	The fixed 64-byte `Elf64_Ehdr` no patch window may touch.	
-const		binfmt.SHT_SYMTAB	19	const SHT_SYMTAB: u32 = 2	`SHT_SYMTAB`: the linker's full symbol table.	pkg/binfmt/binfmt_audit_tests.blood:745
+const		binfmt.SHT_SYMTAB	19	const SHT_SYMTAB: u32 = 2	`SHT_SYMTAB`: the linker's full symbol table.	pkg/binfmt/binfmt_audit_tests.blood:728
 const		binfmt.SHT_DYNSYM	21	const SHT_DYNSYM: u32 = 11	`SHT_DYNSYM`: the dynamic symbol table.	pkg/binfmt/patch_miss_tests.blood:89
 const		binfmt.STT_FUNC	23	const STT_FUNC: u8 = 2	`STT_FUNC`: the symbol names a function or other executable code.	
 const		binfmt.PATCH_PAGE_BYTES	25	const PATCH_PAGE_BYTES: u64 = CS_PAGE_BYTES	The 4 KiB page a `CodeDirectory` hashes, in bytes: the same page size the directory stores.	
@@ -409,7 +380,7 @@ fn		binfmt.patch_preimage_ok	183	fn patch_preimage_ok(bytes: [u8], at: u64, end:
 fn		binfmt.patch_write	190	fn patch_write(mut image: Vec<u8>, at: u64, new: [u8])	Overwrites `image[at .. at + new.len)` with `new`; the caller has already proved the window.	
 fn		binfmt.find_executable_segment	198	fn find_executable_segment(file: Elf64File, at: u64, end: u64, image_len: u64) -> Option<Phdr>	The first `PT_LOAD` that is executable and holds `[at, end)` inside its file bytes.	
 fn		binfmt.elf64_symbol_vaddr	216	fn elf64_symbol_vaddr(bytes: [u8], file: Elf64File, name: str) -> Option<(u64, u64)>	The `(value, size)` of the first defined symbol called `name` in `.symtab` or `.dynsym`. Function symbols win over any other definition that shares the name, so a data label never shadows the code a caller asked for.	
-fn		binfmt.elf64_symbol_vaddr_matching	390	fn elf64_symbol_vaddr_matching(bytes: [u8], file: Elf64File, needle: str, exact: bool) -> Option<(u64, u64)>	The `(value, size)` of the first defined symbol whose name answers `matches`, where `exact` selects a whole-name comparison and otherwise a substring one (the mangled `blood$pkg.name$hash` spelling a linked image carries).	pkg/binfmt/binfmt_audit_tests.blood:748
+fn		binfmt.elf64_symbol_vaddr_matching	390	fn elf64_symbol_vaddr_matching(bytes: [u8], file: Elf64File, needle: str, exact: bool) -> Option<(u64, u64)>	The `(value, size)` of the first defined symbol whose name answers `matches`, where `exact` selects a whole-name comparison and otherwise a substring one (the mangled `blood$pkg.name$hash` spelling a linked image carries).	pkg/binfmt/binfmt_audit_tests.blood:731
 fn		binfmt.elf64_find_symbol	627	fn elf64_find_symbol(bytes: [u8], file: Elf64File, name: str) -> Option<Elf64SymbolAt>	The file coordinates of the defined symbol `name`, or `None` when no symbol table names it or its virtual address falls outside every `PT_LOAD`.	pkg/binfmt/patch_tests.blood:319
 fn		binfmt.elf64_find_mangled_symbol	642	fn elf64_find_mangled_symbol(bytes: [u8], file: Elf64File, needle: str) -> Option<Elf64SymbolAt>	The file coordinates of the first defined function whose name contains `needle`, for the mangled `blood$pkg.name$hash` symbols the toolchain's own symbol table uses.	pkg/binfmt/patch_tests.blood:324
 fn		binfmt.patch_elf64_image	660	fn patch_elf64_image(mut image: Vec<u8>, plan: PatchPlan) -> Result<ElfPatchReceipt, PatchError>	Patches one window of an ELF64 image in place. The window must sit inside an executable `PT_LOAD` (and inside `.text` when a section table names one), must not touch the 64-byte image header or either header table, and must match the plan's pre-image when one is given.	pkg/binfmt/patch_tests.blood:268
@@ -419,84 +390,83 @@ fn		binfmt.patch_macho64_image	774	fn patch_macho64_image(mut image: Vec<u8>, pl
 fn		binfmt.code_signature_bytes	828	fn code_signature_bytes(bytes: [u8]) -> Option<[u8]>	The `LC_CODE_SIGNATURE` bytes of a thin Mach-O, or `None` when it is unsigned or truncated.	pkg/binfmt/patch_tests.blood:379
 > pkg/binfmt/pe.blood
 namespace		binfmt	6	namespace binfmt	The PE32/PE32+ reader behind the Windows release gate: `MZ` and `PE\0\0`, the COFF header, the optional header (both `0x010B` and `0x020B`), the section table, the RVA-to-file-offset resolver, the `.idata` and delay-load import directories, the documented DLL allowlist, and the optional-header…	
-const		binfmt.PE_DOS_MAGIC	9	const PE_DOS_MAGIC: u16 = 0x5A4D	`MZ` as a little-endian word.	pkg/binfmt/binfmt_audit_tests.blood:34
-const		binfmt.PE_SIGNATURE	11	const PE_SIGNATURE: u32 = 0x0000_4550	`PE\0\0` as a little-endian word.	pkg/binfmt/binfmt_audit_tests.blood:36
-const		binfmt.PE32_MAGIC	13	const PE32_MAGIC: u16 = 0x010B	PE32 optional-header magic.	pkg/binfmt/binfmt_tests.blood:1621
-const		binfmt.PE32_PLUS_MAGIC	15	const PE32_PLUS_MAGIC: u16 = 0x020B	PE32+ optional-header magic.	pkg/binfmt/binfmt_audit_tests.blood:42
-const		binfmt.PE_MACHINE_AMD64	18	const PE_MACHINE_AMD64: u16 = 0x8664	COFF `Machine` for x86-64.	pkg/binfmt/binfmt_audit_tests.blood:38
-const		binfmt.PE_MACHINE_ARM64	20	const PE_MACHINE_ARM64: u16 = 0xAA64	COFF `Machine` for ARM64.	pkg/binfmt/binfmt_tests.blood:1773
+const		binfmt.PE_DOS_MAGIC	9	const PE_DOS_MAGIC: u16 = 0x5A4D	`MZ` as a little-endian word.	pkg/binfmt/binfmt_audit_tests.blood:17
+const		binfmt.PE_SIGNATURE	11	const PE_SIGNATURE: u32 = 0x0000_4550	`PE\0\0` as a little-endian word.	pkg/binfmt/binfmt_audit_tests.blood:19
+const		binfmt.PE32_MAGIC	13	const PE32_MAGIC: u16 = 0x010B	PE32 optional-header magic.	pkg/binfmt/binfmt_tests.blood:1595
+const		binfmt.PE32_PLUS_MAGIC	15	const PE32_PLUS_MAGIC: u16 = 0x020B	PE32+ optional-header magic.	pkg/binfmt/binfmt_audit_tests.blood:25
+const		binfmt.PE_MACHINE_AMD64	18	const PE_MACHINE_AMD64: u16 = 0x8664	COFF `Machine` for x86-64.	pkg/binfmt/binfmt_audit_tests.blood:21
+const		binfmt.PE_MACHINE_ARM64	20	const PE_MACHINE_ARM64: u16 = 0xAA64	COFF `Machine` for ARM64.	pkg/binfmt/binfmt_tests.blood:1747
 const		binfmt.PE_DIR_EXPORT	23	const PE_DIR_EXPORT: u64 = 0	`IMAGE_DIRECTORY_ENTRY_EXPORT`.	
 const		binfmt.PE_DIR_IMPORT	25	const PE_DIR_IMPORT: u64 = 1	`IMAGE_DIRECTORY_ENTRY_IMPORT`.	
 const		binfmt.PE_SCN_MEM_EXECUTE	28	const PE_SCN_MEM_EXECUTE: u32 = 0x2000_0000	`IMAGE_SCN_MEM_EXECUTE`.	
-const		binfmt.PE_SCN_MEM_READ	30	const PE_SCN_MEM_READ: u32 = 0x4000_0000	`IMAGE_SCN_MEM_READ`.	pkg/binfmt/binfmt_audit_tests.blood:57
+const		binfmt.PE_SCN_MEM_READ	30	const PE_SCN_MEM_READ: u32 = 0x4000_0000	`IMAGE_SCN_MEM_READ`.	pkg/binfmt/binfmt_audit_tests.blood:40
 struct		binfmt.PeHeader	42	struct PeHeader { machine: u16, number_of_sections: u16, time_date_stamp: u32, pointer_to_symbol_table: u32, number_of_symbols: u32, size_of_optional_header: u16, characteristics: u16, magic: u16, pe32_plus: bool, address_of_entry_point: u32, image_base: u64, file_alignment: u32, .. }	The `IMAGE_FILE_MACHINE` plus optional-header facts the gate checks.	pkg/binfmt/pe_rva_tests.blood:6
-struct		binfmt.PeSection	67	struct PeSection { name: [u8; 8], virtual_size: u32, virtual_address: u32, size_of_raw_data: u32, pointer_to_raw_data: u32, pointer_to_relocations: u32, pointer_to_linenumbers: u32, number_of_relocations: u16, number_of_linenumbers: u16, characteristics: u32 }	One 40-byte section-table entry.	pkg/binfmt/binfmt_audit_tests.blood:1055
-struct		binfmt.PeFile	81	struct PeFile { header: PeHeader, sections: Vec<PeSection>, import_rva: u32, import_size: u32, export_rva: u32, export_size: u32, file_len: u64, header_limit: u64 }	One decoded PE image: its header, sections and the data directories the gate reads.	pkg/binfmt/binfmt_audit_tests.blood:187
-struct		binfmt.PeImport	96	struct PeImport { dll: str, functions: Vec<str>, ordinals: Vec<u16> }	One imported DLL and the symbols the image takes from it.	pkg/binfmt/binfmt_audit_tests.blood:206
-enum		binfmt.PeValidation	104	enum PeValidation { Valid { machine: u16 }, Invalid { reason: str } }	A header verdict, with the reason a shipping build would be refused.	pkg/binfmt/binfmt_tests.blood:1682
-variant		binfmt.PeValidation.Valid	105	PeValidation.Valid { machine: u16 }	One of the 2 values that `PeValidation` can be.	pkg/binfmt/binfmt_tests.blood:1682
-variant		binfmt.PeValidation.Invalid	106	PeValidation.Invalid { reason: str }	One of the 2 values that `PeValidation` can be.	pkg/binfmt/binfmt_tests.blood:1779
-enum		binfmt.DllKind	111	enum DllKind { System, Forbidden, Unlisted }	How a PE import's DLL name fares against the release gate.	pkg/binfmt/binfmt_tests.blood:1729
-variant		binfmt.DllKind.System	111	DllKind.System	One of the 3 values that `DllKind` can be.	pkg/binfmt/binfmt_tests.blood:1729
-variant		binfmt.DllKind.Forbidden	111	DllKind.Forbidden	One of the 3 values that `DllKind` can be.	pkg/binfmt/binfmt_tests.blood:1732
-variant		binfmt.DllKind.Unlisted	111	DllKind.Unlisted	One of the 3 values that `DllKind` can be.	pkg/binfmt/binfmt_tests.blood:1736
+struct		binfmt.PeSection	67	struct PeSection { name: [u8; 8], virtual_size: u32, virtual_address: u32, size_of_raw_data: u32, pointer_to_raw_data: u32, pointer_to_relocations: u32, pointer_to_linenumbers: u32, number_of_relocations: u16, number_of_linenumbers: u16, characteristics: u32 }	One 40-byte section-table entry.	pkg/binfmt/binfmt_audit_tests.blood:1038
+struct		binfmt.PeFile	81	struct PeFile { header: PeHeader, sections: Vec<PeSection>, import_rva: u32, import_size: u32, export_rva: u32, export_size: u32, file_len: u64, header_limit: u64 }	One decoded PE image: its header, sections and the data directories the gate reads.	pkg/binfmt/binfmt_audit_tests.blood:170
+struct		binfmt.PeImport	96	struct PeImport { dll: str, functions: Vec<str>, ordinals: Vec<u16> }	One imported DLL and the symbols the image takes from it.	pkg/binfmt/binfmt_audit_tests.blood:189
+enum		binfmt.PeValidation	104	enum PeValidation { Valid { machine: u16 }, Invalid { reason: str } }	A header verdict, with the reason a shipping build would be refused.	pkg/binfmt/binfmt_tests.blood:1656
+variant		binfmt.PeValidation.Valid	105	PeValidation.Valid { machine: u16 }	One of the 2 values that `PeValidation` can be.	pkg/binfmt/binfmt_tests.blood:1656
+variant		binfmt.PeValidation.Invalid	106	PeValidation.Invalid { reason: str }	One of the 2 values that `PeValidation` can be.	pkg/binfmt/binfmt_tests.blood:1753
+enum		binfmt.DllKind	111	enum DllKind { System, Forbidden, Unlisted }	How a PE import's DLL name fares against the release gate.	pkg/binfmt/binfmt_tests.blood:1703
+variant		binfmt.DllKind.System	111	DllKind.System	One of the 3 values that `DllKind` can be.	pkg/binfmt/binfmt_tests.blood:1703
+variant		binfmt.DllKind.Forbidden	111	DllKind.Forbidden	One of the 3 values that `DllKind` can be.	pkg/binfmt/binfmt_tests.blood:1706
+variant		binfmt.DllKind.Unlisted	111	DllKind.Unlisted	One of the 3 values that `DllKind` can be.	pkg/binfmt/binfmt_tests.blood:1710
 fn		binfmt.PeSection.name	114	fn PeSection.name(sec: PeSection) -> str	A section's NUL-trimmed eight-byte name.	
 fn		binfmt.PeSection.executable	120	fn PeSection.executable(sec: PeSection) -> bool	Whether section `sec` is executable.	
 fn		binfmt.PeSection.readable	123	fn PeSection.readable(sec: PeSection) -> bool	Whether section `sec` is readable.	
-fn		binfmt.pe_offset	127	fn pe_offset(bytes: [u8]) -> Option<u64>	Reads the `e_lfanew` pointer of a DOS header, or `None` without an `MZ` signature or a full `e_lfanew` field.	pkg/binfmt/binfmt_audit_tests.blood:149
-fn		binfmt.parse_pe	188	fn parse_pe(bytes: [u8]) -> Option<PeFile>	Parses a PE32 or PE32+ image: DOS stub pointer, `PE\0\0`, COFF header, optional header, section table and the import/export data directories.	pkg/binfmt/binfmt_audit_tests.blood:187
+fn		binfmt.pe_offset	127	fn pe_offset(bytes: [u8]) -> Option<u64>	Reads the `e_lfanew` pointer of a DOS header, or `None` without an `MZ` signature or a full `e_lfanew` field.	pkg/binfmt/binfmt_audit_tests.blood:132
+fn		binfmt.parse_pe	188	fn parse_pe(bytes: [u8]) -> Option<PeFile>	Parses a PE32 or PE32+ image: DOS stub pointer, `PE\0\0`, COFF header, optional header, section table and the import/export data directories.	pkg/binfmt/binfmt_audit_tests.blood:170
 fn		binfmt.fixed8	245	fn fixed8(raw: [u8]) -> [u8; 8]	Copies eight section-name bytes into a fixed array.	
-fn		binfmt.rva_to_offset	255	fn rva_to_offset(file: view PeFile, rva: u32) -> Option<u64>	Translates an RVA to a file offset through the header area or the section that holds it, answering `None` for an RVA in a section's virtual-only tail, outside every section, or whose mapped byte lies past the image buffer.	pkg/binfmt/binfmt_tests.blood:1676
-fn		binfmt.section_for_rva	269	fn section_for_rva(file: view PeFile, rva: u32) -> Option<PeSection>	The section that holds `rva`.	pkg/binfmt/binfmt_tests.blood:2621
-fn		binfmt.validate_pe32_plus	283	fn validate_pe32_plus(bytes: [u8]) -> PeValidation	Validates the Windows gate: `MZ`, `PE\0\0`, PE32+ `0x020B`, and machine `0x8664` or `0xAA64`.	pkg/binfmt/binfmt_tests.blood:1682
+fn		binfmt.rva_to_offset	255	fn rva_to_offset(file: view PeFile, rva: u32) -> Option<u64>	Translates an RVA to a file offset through the header area or the section that holds it, answering `None` for an RVA in a section's virtual-only tail, outside every section, or whose mapped byte lies past the image buffer.	pkg/binfmt/binfmt_tests.blood:1650
+fn		binfmt.section_for_rva	269	fn section_for_rva(file: view PeFile, rva: u32) -> Option<PeSection>	The section that holds `rva`.	pkg/binfmt/binfmt_tests.blood:2595
+fn		binfmt.validate_pe32_plus	283	fn validate_pe32_plus(bytes: [u8]) -> PeValidation	Validates the Windows gate: `MZ`, `PE\0\0`, PE32+ `0x020B`, and machine `0x8664` or `0xAA64`.	pkg/binfmt/binfmt_tests.blood:1656
 fn		binfmt.is_forbidden_runtime_dll	308	fn is_forbidden_runtime_dll(name: str) -> bool	Whether `name` is a non-Windows runtime DLL the gate refuses (lowercased prefix match).	
-fn		binfmt.classify_dll	313	fn classify_dll(name: str) -> DllKind	Classifies an import against the documented Windows allowlist.	pkg/binfmt/binfmt_audit_tests.blood:1154
-fn		binfmt.parse_imports	798	fn parse_imports(bytes: [u8], file: view PeFile) -> Vec<PeImport>	Every eagerly imported DLL name (directory 1) and its symbols, in descriptor order; delay-load entries (directory 13) are not decoded here.	pkg/binfmt/binfmt_audit_tests.blood:188
-fn		binfmt.try_imported_dlls	1015	fn try_imported_dlls(bytes: [u8], file: view PeFile) -> Option<Vec<str>>	Every eager and delay-loaded DLL name in descriptor order, or `None` when the shared descriptor cap or `PE_MAX_IMPORT_STRING_BYTES` DLL-name budget is exhausted, or when the eager or delay-load directory is malformed, truncated, unmapped, unterminated, or non-RVA.	pkg/binfmt/binfmt_audit_tests.blood:410
-fn		binfmt.imported_dlls	1025	fn imported_dlls(bytes: [u8], file: PeFile) -> Vec<str>	Every eager and delay-loaded DLL name in descriptor order. Returns the prefix decoded before stopping on budget exhaustion or a malformed or unterminated eager or delay-load directory; use `try_imported_dlls` to fail closed.	pkg/binfmt/binfmt_audit_tests.blood:407
-fn		binfmt.forbidden_dll_imports	1032	fn forbidden_dll_imports(bytes: [u8], file: PeFile) -> Vec<str>	Every eager or delay-loaded DLL the Windows gate refuses (MinGW/MSYS/libgcc/libstdc++ and friends). Calls `imported_dlls`; use `try_imported_dlls` to fail closed on exhaustion or a malformed or unterminated eager or delay-load directory.	pkg/binfmt/binfmt_audit_tests.blood:413
-fn		binfmt.pe_checksum	1110	fn pe_checksum(bytes: [u8], checksum_offset: u64) -> u32		pkg/binfmt/binfmt_audit_tests.blood:166
-fn		binfmt.checksum_finalize	1143	fn checksum_finalize(folded: u32, length: u32) -> u32	Adds the file length to the folded sum as a wrapping 32-bit value.	pkg/binfmt/binfmt_tests.blood:2652
-fn		binfmt.checksum_offset	1148	fn checksum_offset(bytes: [u8]) -> Option<u64>	The offset of the optional header's `CheckSum` field in `bytes`.	pkg/binfmt/binfmt_audit_tests.blood:152
-fn		binfmt.checksum_matches	1154	fn checksum_matches(bytes: [u8], file: PeFile) -> bool	Whether the stored checksum equals the recomputed one.	pkg/binfmt/binfmt_tests.blood:1749
+fn		binfmt.classify_dll	313	fn classify_dll(name: str) -> DllKind	Classifies an import against the documented Windows allowlist.	pkg/binfmt/binfmt_audit_tests.blood:1137
+fn		binfmt.parse_imports	798	fn parse_imports(bytes: [u8], file: view PeFile) -> Vec<PeImport>	Every eagerly imported DLL name (directory 1) and its symbols, in descriptor order; delay-load entries (directory 13) are not decoded here.	pkg/binfmt/binfmt_audit_tests.blood:171
+fn		binfmt.try_imported_dlls	1015	fn try_imported_dlls(bytes: [u8], file: view PeFile) -> Option<Vec<str>>	Every eager and delay-loaded DLL name in descriptor order, or `None` when the shared descriptor cap or `PE_MAX_IMPORT_STRING_BYTES` DLL-name budget is exhausted, or when the eager or delay-load directory is malformed, truncated, unmapped, unterminated, or non-RVA.	pkg/binfmt/binfmt_audit_tests.blood:393
+fn		binfmt.imported_dlls	1025	fn imported_dlls(bytes: [u8], file: PeFile) -> Vec<str>	Every eager and delay-loaded DLL name in descriptor order. Returns the prefix decoded before stopping on budget exhaustion or a malformed or unterminated eager or delay-load directory; use `try_imported_dlls` to fail closed.	pkg/binfmt/binfmt_audit_tests.blood:390
+fn		binfmt.forbidden_dll_imports	1032	fn forbidden_dll_imports(bytes: [u8], file: PeFile) -> Vec<str>	Every eager or delay-loaded DLL the Windows gate refuses (MinGW/MSYS/libgcc/libstdc++ and friends). Calls `imported_dlls`; use `try_imported_dlls` to fail closed on exhaustion or a malformed or unterminated eager or delay-load directory.	pkg/binfmt/binfmt_audit_tests.blood:396
+fn		binfmt.pe_checksum	1110	fn pe_checksum(bytes: [u8], checksum_offset: u64) -> u32		pkg/binfmt/binfmt_audit_tests.blood:149
+fn		binfmt.checksum_finalize	1143	fn checksum_finalize(folded: u32, length: u32) -> u32	Adds the file length to the folded sum as a wrapping 32-bit value.	pkg/binfmt/binfmt_tests.blood:2626
+fn		binfmt.checksum_offset	1148	fn checksum_offset(bytes: [u8]) -> Option<u64>	The offset of the optional header's `CheckSum` field in `bytes`.	pkg/binfmt/binfmt_audit_tests.blood:135
+fn		binfmt.checksum_matches	1154	fn checksum_matches(bytes: [u8], file: PeFile) -> bool	Whether the stored checksum equals the recomputed one.	pkg/binfmt/binfmt_tests.blood:1723
 > pkg/binfmt/x86_isa_scan.blood
 namespace		binfmt	9	namespace binfmt	The x86-64 instruction scanner behind the baseline-ISA release gate, plus the printable ASCII/UTF-16 string scanner that replaces `strings` for the private-reference leak check.	
-enum		binfmt.IsaKind	13	enum IsaKind { Vex, Evex, Bmi1, Bmi2, Fma, Tzcnt, Lzcnt, Popcnt, Movbe, Crc32, Sse3, Ssse3, Sse41, Sse42, Aes, Pclmul, Sha, Adx, LegacyExt }	The ISA feature a flagged instruction requires.	pkg/binfmt/binfmt_audit_tests.blood:995
-variant		binfmt.IsaKind.Vex	15	IsaKind.Vex	Any of AVX/AVX2/AVX-512 encoded with a two- or three-byte VEX prefix. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1829
-variant		binfmt.IsaKind.Evex	17	IsaKind.Evex	AVX-512's four-byte EVEX prefix. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1849
-variant		binfmt.IsaKind.Bmi1	19	IsaKind.Bmi1	BMI1 (`andn`, `bextr`, `blsi`, `blsmsk`, `blsr`, `tzcnt`). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1839
-variant		binfmt.IsaKind.Bmi2	21	IsaKind.Bmi2	BMI2 (`bzhi`, `mulx`, `pdep`, `pext`, `rorx`, `sarx`, `shlx`, `shrx`). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_audit_tests.blood:1008
-variant		binfmt.IsaKind.Fma	23	IsaKind.Fma	FMA3. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1864
-variant		binfmt.IsaKind.Tzcnt	25	IsaKind.Tzcnt	TZCNT (F3 0F BC). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1854
-variant		binfmt.IsaKind.Lzcnt	27	IsaKind.Lzcnt	LZCNT (F3 0F BD). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1859
-variant		binfmt.IsaKind.Popcnt	29	IsaKind.Popcnt	POPCNT (F3 0F B8). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2420
-variant		binfmt.IsaKind.Movbe	31	IsaKind.Movbe	MOVBE ([66] 0F 38 F0/F1). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2424
-variant		binfmt.IsaKind.Crc32	33	IsaKind.Crc32	CRC32 (F2 0F 38 F0/F1). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2431
-variant		binfmt.IsaKind.Sse3	37	IsaKind.Sse3	SSE3: prefix-dependent 0F opcodes (`movsldup`, `movddup`, `movshdup`, `haddpd`, `haddps`, `hsubpd`, `hsubps`, `addsubpd`, `addsubps`, `lddqu`) and x87 `fisttp` (`DB`/`DD`/`DF /1` with a memory ModRM operand). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2477
-variant		binfmt.IsaKind.Ssse3	39	IsaKind.Ssse3	SSSE3: the 66-prefixed horizontal-add, shuffle and sign opcodes of the 0F 38/0F 3A maps. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2438
-variant		binfmt.IsaKind.Sse41	42	IsaKind.Sse41	SSE4.1: `ptest`, `round*`, `blend*`, `pmovsx`/`pmovzx`, `pmin`/`pmax`, `pmuldq`, `pmulld` and `phminposuw`. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2445
-variant		binfmt.IsaKind.Sse42	44	IsaKind.Sse42	SSE4.2: `pcmpgtq` and the `pcmpestri`/`pcmpestrm`/`pcmpistri`/`pcmpistrm` opcodes. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2452
-variant		binfmt.IsaKind.Aes	46	IsaKind.Aes	Legacy-encoded AES-NI (`66 0F 38 DB..DF`, `66 0F 3A DF`); VEX `vaes*` stays `IsaKind.Vex`. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2460
-variant		binfmt.IsaKind.Pclmul	48	IsaKind.Pclmul	Legacy-encoded PCLMULQDQ (`66 0F 3A 44`); VEX `vpclmulqdq` stays `IsaKind.Vex`. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2463
-variant		binfmt.IsaKind.Sha	50	IsaKind.Sha	Legacy-encoded SHA-NI (`0F 38 C8..CD`, `0F 3A CC`, no mandatory prefix). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2466
+enum		binfmt.IsaKind	13	enum IsaKind { Vex, Evex, Bmi1, Bmi2, Fma, Tzcnt, Lzcnt, Popcnt, Movbe, Crc32, Sse3, Ssse3, Sse41, Sse42, Aes, Pclmul, Sha, Adx, LegacyExt }	The ISA feature a flagged instruction requires.	pkg/binfmt/binfmt_audit_tests.blood:978
+variant		binfmt.IsaKind.Vex	15	IsaKind.Vex	Any of AVX/AVX2/AVX-512 encoded with a two- or three-byte VEX prefix. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1803
+variant		binfmt.IsaKind.Evex	17	IsaKind.Evex	AVX-512's four-byte EVEX prefix. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1823
+variant		binfmt.IsaKind.Bmi1	19	IsaKind.Bmi1	BMI1 (`andn`, `bextr`, `blsi`, `blsmsk`, `blsr`, `tzcnt`). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1813
+variant		binfmt.IsaKind.Bmi2	21	IsaKind.Bmi2	BMI2 (`bzhi`, `mulx`, `pdep`, `pext`, `rorx`, `sarx`, `shlx`, `shrx`). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_audit_tests.blood:991
+variant		binfmt.IsaKind.Fma	23	IsaKind.Fma	FMA3. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1838
+variant		binfmt.IsaKind.Tzcnt	25	IsaKind.Tzcnt	TZCNT (F3 0F BC). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1828
+variant		binfmt.IsaKind.Lzcnt	27	IsaKind.Lzcnt	LZCNT (F3 0F BD). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:1833
+variant		binfmt.IsaKind.Popcnt	29	IsaKind.Popcnt	POPCNT (F3 0F B8). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2394
+variant		binfmt.IsaKind.Movbe	31	IsaKind.Movbe	MOVBE ([66] 0F 38 F0/F1). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2398
+variant		binfmt.IsaKind.Crc32	33	IsaKind.Crc32	CRC32 (F2 0F 38 F0/F1). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2405
+variant		binfmt.IsaKind.Sse3	37	IsaKind.Sse3	SSE3: prefix-dependent 0F opcodes (`movsldup`, `movddup`, `movshdup`, `haddpd`, `haddps`, `hsubpd`, `hsubps`, `addsubpd`, `addsubps`, `lddqu`) and x87 `fisttp` (`DB`/`DD`/`DF /1` with a memory ModRM operand). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2451
+variant		binfmt.IsaKind.Ssse3	39	IsaKind.Ssse3	SSSE3: the 66-prefixed horizontal-add, shuffle and sign opcodes of the 0F 38/0F 3A maps. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2412
+variant		binfmt.IsaKind.Sse41	42	IsaKind.Sse41	SSE4.1: `ptest`, `round*`, `blend*`, `pmovsx`/`pmovzx`, `pmin`/`pmax`, `pmuldq`, `pmulld` and `phminposuw`. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2419
+variant		binfmt.IsaKind.Sse42	44	IsaKind.Sse42	SSE4.2: `pcmpgtq` and the `pcmpestri`/`pcmpestrm`/`pcmpistri`/`pcmpistrm` opcodes. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2426
+variant		binfmt.IsaKind.Aes	46	IsaKind.Aes	Legacy-encoded AES-NI (`66 0F 38 DB..DF`, `66 0F 3A DF`); VEX `vaes*` stays `IsaKind.Vex`. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2434
+variant		binfmt.IsaKind.Pclmul	48	IsaKind.Pclmul	Legacy-encoded PCLMULQDQ (`66 0F 3A 44`); VEX `vpclmulqdq` stays `IsaKind.Vex`. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2437
+variant		binfmt.IsaKind.Sha	50	IsaKind.Sha	Legacy-encoded SHA-NI (`0F 38 C8..CD`, `0F 3A CC`, no mandatory prefix). One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_tests.blood:2440
 variant		binfmt.IsaKind.Adx	52	IsaKind.Adx	Legacy-encoded ADX (`adcx` `66 0F 38 F6`, `adox` `F3 0F 38 F6`). One of the 19 values that `IsaKind` can be.	
-variant		binfmt.IsaKind.LegacyExt	56	IsaKind.LegacyExt	Any other 0F 38/0F 3A opcode not classified above (MMX SSSE3, wrong-prefix encodings, and the remaining legacy-map extensions), 3DNow! (`0F 0F /r ib`), SSE4a `EXTRQ`/`INSERTQ` (`66`/`F2 0F 78`/`79`), or AMD XOP (`8F` maps 8 to 10), none of which is baseline. One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_audit_tests.blood:995
-struct		binfmt.IsaHit	61	struct IsaHit { at: u64, kind: IsaKind, opcode: u32 }	One flagged instruction: where it starts and what it needs.	pkg/binfmt/binfmt_tests.blood:1827
-struct		binfmt.IsaScan	69	struct IsaScan { hits: Vec<IsaHit>, instructions: u64, undecodable: u64 }	The whole scan: every hit, how many instructions were decoded, and how many bytes could not be.	pkg/binfmt/binfmt_audit_tests.blood:632
-struct		binfmt.FoundString	77	struct FoundString { offset: u64, text: str, utf16: bool }	One printable string found in a binary.	pkg/binfmt/binfmt_tests.blood:2079
-struct		binfmt.LeakFind	85	struct LeakFind { offset: u64, needle: str, utf16: bool }	One private-reference needle found inside a printable string.	pkg/binfmt/binfmt_audit_tests.blood:658
-struct		binfmt.X86Prefixes	94	struct X86Prefixes { op16: bool, has66: bool, hasf2: bool, hasf3: bool, rexw: bool, addr32: bool }	The legacy prefixes and REX.W seen before an opcode. `op16` is the operand-size decision: 66 selects a 16-bit immediate only when no later REX.W overrides it.	
-struct		binfmt.Instr	111	struct Instr { len: u64, kind: Option<IsaKind>, opcode: u32 }	The decoded shape of one instruction.	pkg/binfmt/binfmt_audit_tests.blood:994
-fn		binfmt.is_legacy_prefix	180	fn is_legacy_prefix(b: u8) -> bool	Whether `b` is a legacy prefix the decoder accepts before an opcode.	
-fn		binfmt.is_rex	183	fn is_rex(b: u8) -> bool	Whether `b` is a REX prefix (0x40..0x4F).	
-fn		binfmt.decode_instruction	288	fn decode_instruction(code: [u8], at: u64) -> Instr	Decodes the length and feature of the instruction at `at`, answering `len = 0` when the buffer ends inside it or the encoding exceeds x86-64's 15-byte maximum length.	pkg/binfmt/binfmt_audit_tests.blood:621
-fn		binfmt.modrm_bytes	391	fn modrm_bytes(code: [u8], at: u64) -> u64	The bytes a ModRM byte implies: itself, a SIB byte, and the displacement.	pkg/binfmt/binfmt_audit_tests.blood:613
-fn		binfmt.scan_x86_64	501	fn scan_x86_64(code: [u8]) -> IsaScan	Scans `code` instruction by instruction.	pkg/binfmt/binfmt_audit_tests.blood:632
-fn		binfmt.is_baseline_compatible	587	fn is_baseline_compatible(scan: IsaScan) -> bool	Returns `true` only when `scan` reports no above-baseline (post-SSE2) instructions and no undecodable bytes.	pkg/binfmt/binfmt_tests.blood:1817
-fn		binfmt.uses_vex	590	fn uses_vex(scan: IsaScan) -> bool	Whether the text uses any VEX or EVEX encoding (AVX/AVX2/AVX-512).	pkg/binfmt/binfmt_tests.blood:1818
-fn		binfmt.uses_bmi_or_fma	601	fn uses_bmi_or_fma(scan: IsaScan) -> bool	Whether the text uses BMI1, BMI2, FMA, TZCNT or LZCNT.	pkg/binfmt/binfmt_tests.blood:1819
-fn		binfmt.is_printable	612	fn is_printable(b: u8) -> bool	Whether `b` is printable ASCII.	
-fn		binfmt.find_ascii_strings	615	fn find_ascii_strings(bytes: [u8], min_len: u64) -> Vec<FoundString>	Every printable ASCII run of at least `min_len` bytes.	
-fn		binfmt.find_utf16_strings	658	fn find_utf16_strings(bytes: [u8], min_len: u64) -> Vec<FoundString>	Every UTF-16LE ASCII run of at least `min_len` characters (printable byte followed by `0`).	
-fn		binfmt.find_strings	722	fn find_strings(bytes: [u8], min_len: u64) -> Vec<FoundString>	Every printable string, ASCII and UTF-16LE, of at least `min_len` characters.	pkg/binfmt/binfmt_audit_tests.blood:660
-fn		binfmt.scan_leaks	754	fn scan_leaks(bytes: [u8], needles: [str]) -> Vec<LeakFind>	Finds every `needle` inside the printable strings of `bytes`.	pkg/binfmt/binfmt_audit_tests.blood:658
+variant		binfmt.IsaKind.LegacyExt	57	IsaKind.LegacyExt	Any other 0F 38/0F 3A opcode not classified above (MMX SSSE3, wrong-prefix encodings, invalid register-form encodings of memory-only 0F 38 opcodes, and the remaining legacy-map extensions), 3DNow! (`0F 0F /r ib`), SSE4a `EXTRQ`/`INSERTQ` (`66`/`F2 0F 78`/`79`), or AMD XOP (`8F` maps 8 to 10), none… One of the 19 values that `IsaKind` can be.	pkg/binfmt/binfmt_audit_tests.blood:978
+struct		binfmt.IsaHit	62	struct IsaHit { at: u64, kind: IsaKind, opcode: u32 }	One flagged instruction: where it starts and what it needs.	pkg/binfmt/binfmt_tests.blood:1801
+struct		binfmt.IsaScan	70	struct IsaScan { hits: Vec<IsaHit>, instructions: u64, undecodable: u64 }	The whole scan: every hit, how many instructions were decoded, and how many bytes could not be.	pkg/binfmt/binfmt_audit_tests.blood:615
+struct		binfmt.FoundString	78	struct FoundString { offset: u64, text: str, utf16: bool }	One printable string found in a binary.	pkg/binfmt/binfmt_tests.blood:2053
+struct		binfmt.LeakFind	86	struct LeakFind { offset: u64, needle: str, utf16: bool }	One private-reference needle found inside a printable string.	pkg/binfmt/binfmt_audit_tests.blood:641
+struct		binfmt.Instr	94	struct Instr { len: u64, kind: Option<IsaKind>, opcode: u32 }	The decoded shape of one instruction.	pkg/binfmt/binfmt_audit_tests.blood:977
+fn		binfmt.is_legacy_prefix	164	fn is_legacy_prefix(b: u8) -> bool	Whether `b` is a legacy prefix the decoder accepts before an opcode.	
+fn		binfmt.is_rex	167	fn is_rex(b: u8) -> bool	Whether `b` is a REX prefix (0x40..0x4F).	
+fn		binfmt.decode_instruction	340	fn decode_instruction(code: [u8], at: u64) -> Instr	Decodes the length and feature of the instruction at `at`, answering `len = 0` on truncation, encodings over x86-64's 15-byte maximum length, or rejected invalid or reserved encodings (invalid 64-bit one-byte opcodes, reserved `0x8f` forms, and reserved prefix or ModRM forms on prefix-gated plain…	pkg/binfmt/binfmt_audit_tests.blood:604
+fn		binfmt.modrm_bytes	414	fn modrm_bytes(code: [u8], at: u64) -> u64	The bytes a ModRM byte implies: itself, a SIB byte, and the displacement.	pkg/binfmt/binfmt_audit_tests.blood:596
+fn		binfmt.scan_x86_64	557	fn scan_x86_64(code: [u8]) -> IsaScan	Scans `code` instruction by instruction.	pkg/binfmt/binfmt_audit_tests.blood:615
+fn		binfmt.is_baseline_compatible	621	fn is_baseline_compatible(scan: IsaScan) -> bool	Returns `true` only when `scan` reports no above-baseline (post-SSE2) instructions and no undecodable bytes.	pkg/binfmt/binfmt_tests.blood:1791
+fn		binfmt.uses_vex	624	fn uses_vex(scan: IsaScan) -> bool	Whether the text uses any VEX or EVEX encoding (AVX/AVX2/AVX-512).	pkg/binfmt/binfmt_tests.blood:1792
+fn		binfmt.uses_bmi_or_fma	635	fn uses_bmi_or_fma(scan: IsaScan) -> bool	Whether the text uses BMI1, BMI2, FMA, TZCNT or LZCNT.	pkg/binfmt/binfmt_tests.blood:1793
+fn		binfmt.is_printable	646	fn is_printable(b: u8) -> bool	Whether `b` is printable ASCII.	
+fn		binfmt.find_ascii_strings	649	fn find_ascii_strings(bytes: [u8], min_len: u64) -> Vec<FoundString>	Every printable ASCII run of at least `min_len` bytes.	
+fn		binfmt.find_utf16_strings	692	fn find_utf16_strings(bytes: [u8], min_len: u64) -> Vec<FoundString>	Every UTF-16LE ASCII run of at least `min_len` characters (printable byte followed by `0`).	
+fn		binfmt.find_strings	756	fn find_strings(bytes: [u8], min_len: u64) -> Vec<FoundString>	Every printable string, ASCII and UTF-16LE, of at least `min_len` characters.	pkg/binfmt/binfmt_audit_tests.blood:643
+fn		binfmt.scan_leaks	788	fn scan_leaks(bytes: [u8], needles: [str]) -> Vec<LeakFind>	Finds every `needle` inside the printable strings of `bytes`.	pkg/binfmt/binfmt_audit_tests.blood:641

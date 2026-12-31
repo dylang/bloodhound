@@ -93,7 +93,7 @@ fn		bsqlite.Database.open_writer_trusted	115	fn Database.open_writer_trusted(pat
 fn		bsqlite.Database.open_rw_with_key	132	fn Database.open_rw_with_key(path: str, key: std.crypto.SipKey) -> Database needs { std.sys.Fs } fails { Error }	Same as `Database.open_rw`, supplying a per-connection `SipKey` `key` for keyed query hash tables.	pkg/bsqlite/session_tests.blood:737
 fn		bsqlite.Database.open_rw	140	fn Database.open_rw(path: str) -> Database needs { std.sys.Fs } fails { Error }	Open (or create lazily on first commit) a writable database using its parent directory for any temporary spill files, creating missing parent directories automatically. Uses an all-zero hash key; for untrusted data, call `Database.open_rw_with_key` with `std.crypto.SipKey.random()`.	pkg/bsqlite/disk_full_tests.blood:362
 fn		bsqlite.Database.open_rw_trusted_with_key	147	fn Database.open_rw_trusted_with_key(path: str, key: std.crypto.SipKey) -> Database needs { std.sys.Fs } fails { Error }	Same as `Database.open_rw_trusted`, supplying a per-connection `SipKey` `key` for keyed query hash tables. Strictly for caller-vouched local databases; never use on untrusted or attacker-controlled files.	pkg/bsqlite/session_tests.blood:778
-fn		bsqlite.Database.open_rw_trusted	159	fn Database.open_rw_trusted(path: str) -> Database needs { std.sys.Fs } fails { Error }	Open (or create lazily on first commit) a writable database for a caller-vouched local file.	pkg/bsqlite/write/mutation_tests.blood:2425
+fn		bsqlite.Database.open_rw_trusted	159	fn Database.open_rw_trusted(path: str) -> Database needs { std.sys.Fs } fails { Error }	Open (or create lazily on first commit) a writable database for a caller-vouched local file.	pkg/bsqlite/index_build_tests.blood:977
 fn		bsqlite.Database.close	170	fn Database.close(move db: Database) needs { std.sys.Fs }		pkg/bsqlite/b10e_tests.blood:26
 fn		bsqlite.Database.changes	208	fn Database.changes(db: Database) -> i64	Rows changed by the most recently completed INSERT, UPDATE or DELETE.	pkg/bsqlite/dml_counters_tests.blood:7
 fn		bsqlite.Database.total_changes	211	fn Database.total_changes(db: Database) -> i64	Rows changed by all completed DML since this connection opened.	pkg/bsqlite/dml_counters_tests.blood:8
@@ -103,43 +103,43 @@ fn		bsqlite.Database.is_poisoned	222	fn Database.is_poisoned(db: Database) -> bo
 fn		bsqlite.Database.last_constraint_kind	226	fn Database.last_constraint_kind(db: Database) -> Option<ConstraintKind>	Returns the `ConstraintKind` of the most recent failed operation on `db`, or `None` if the last operation succeeded or failed with a non-constraint error.	
 fn		bsqlite.Database.set_clock_wall_ns	232	fn Database.set_clock_wall_ns(mut db: Database, wall_ns: i64)	Override the connection's wall clock (UTC nanoseconds). Unset uses the deterministic fallback exposed by `clock_wall_ns`.	
 fn		bsqlite.Database.set_zone_offset_s	238	fn Database.set_zone_offset_s(mut db: Database, offset_s: i64)	Override the fixed offset in seconds used by `'localtime'` and `'utc'`. Unset behaves as UTC (zero offset).	
-fn		bsqlite.Database.set_busy_timeout	243	fn Database.set_busy_timeout(mut db: Database, timeout: std.time.Duration)	Configure the busy timeout (truncated toward zero to milliseconds, clamped to 0..2^31-1).	pkg/bsqlite/orm_schema_tests.blood:171
-fn		bsqlite.Database.exec	316	fn Database.exec(mut db: Database, sql: str) -> Outcome needs { std.sys.Fs } fails { Error }	Discard results, not errors. Stop at the first failure. Unlike a CLI script, the last transaction may span calls, even across a local ABORT.	
-fn		bsqlite.Database.exec_params	341	fn Database.exec_params(mut db: Database, sql: str, params: [OwnedVal]) -> i64 needs { std.sys.Fs } fails { Error }	Execute a single statement with positional `?` and `?NNN` bindings (exact arity required), discarding any returned rows, and return `Database.changes()`. Values are bound as typed `OwnedVal`s through the prepared-statement path and never interpolated into SQL.	
-fn		bsqlite.Database.returning_params	464	fn Database.returning_params(mut db: Database, sql: str, params: [OwnedVal]) -> RowSet needs { std.sys.Fs } fails { Error }	Execute a single statement (including `INSERT`/`UPDATE`/`DELETE ... RETURNING`) with positional `?` and `?NNN` bindings (exact arity required), collecting all emitted rows and stepping all the way to `.Done` before returning.	
-fn		bsqlite.Database.returning	470	fn Database.returning(mut db: Database, sql: str) -> RowSet needs { std.sys.Fs } fails { Error }	Execute a single parameterless statement (including `INSERT`/`UPDATE`/`DELETE ... RETURNING`) and collect all emitted rows through `.Done`. Equivalent to `db.returning_params(sql, [])`.	
-fn		bsqlite.Database.transaction	497	fn Database.transaction<T>(mut db: Database, body: |mut Database| -> T from { body } fails E) -> T needs { std.sys.Fs } fails { Error, E }	Run `body` inside an explicit `BEGIN` transaction on `db`.	
-fn		bsqlite.Database.transaction_immediate	519	fn Database.transaction_immediate<T>(mut db: Database, body: |mut Database| -> T from { body } fails E) -> T needs { std.sys.Fs } fails { Error, E }	Run `body` inside an explicit `BEGIN IMMEDIATE` transaction on `db`, acquiring the write lock upfront before `body` executes. Follows the same commit, rollback-on-exit, error-preservation, and non-nesting rules as `Database.transaction`.	
-struct		bsqlite.RowSet	538	struct RowSet { columns: Vec<ColSpec>, rows: Vec<OutRow>, outcome: Outcome }	Owned typed results are independent of the database lifetime. Missing cells return None; a present SQL NULL is Some(OwnedVal.Null). Text preserves bytes.	pkg/bsqlite/ergonomics_tests.blood:32
-fn		bsqlite.RowSet.len	545	fn RowSet.len(r: RowSet) -> u64		
-fn		bsqlite.RowSet.is_empty	548	fn RowSet.is_empty(r: RowSet) -> bool		
-fn		bsqlite.RowSet.get	552	fn RowSet.get(r: RowSet, row: u64) -> Option<view OutRow>	Return a read view of row `row`, or `.None` when out of bounds.	
-fn		bsqlite.RowSet.cell	554	fn RowSet.cell(r: RowSet, row: u64, column: u64) -> Option<view OwnedVal>		
-fn		bsqlite.Parser.parameter	577	fn Parser.parameter(mut p: Parser, t: Token) -> u64 fails { Error }		
-fn		bsqlite.Database.query_params	730	fn Database.query_params(mut db: Database, sql: str, params: [OwnedVal]) -> RowSet needs { std.sys.Fs } fails { Error }	Execute a single `SELECT`, `VALUES`, `WITH ... SELECT`, or `PRAGMA` statement with `?`, `?NNN`, and named parameter bindings (`PRAGMA` takes zero bindings). Arity mismatches are errors, including an extra argument. One argument reused in an inner `SELECT` has the same index.	
-fn		bsqlite.Database.query	755	fn Database.query(mut db: Database, sql: str) -> RowSet needs { std.sys.Fs } fails { Error }	Execute a single parameterless `SELECT`, `VALUES`, `WITH ... SELECT`, or `PRAGMA` statement.	
-fn		bsqlite.Database.write_tsv_params	761	fn Database.write_tsv_params(mut db: Database, sql: str, params: [OwnedVal], header: bool, fd: i32) -> Outcome needs { std.sys.Fs } fails { Error }	Publishes raw TSV only after the bound query (`SELECT`/`VALUES`/`WITH`/`PRAGMA`) and final snapshot check succeed. The descriptor belongs to the caller and remains open, even on failure.	
-fn		bsqlite.Database.write_tsv	795	fn Database.write_tsv(mut db: Database, sql: str, header: bool, fd: i32) -> Outcome needs { std.sys.Fs } fails { Error }		
+fn		bsqlite.Database.set_busy_timeout	243	fn Database.set_busy_timeout(mut db: Database, timeout: std.time.Duration)	Configure the busy timeout (truncated toward zero to milliseconds, clamped to 0..2^31-1).	pkg/bsqlite/orm_schema_tests.blood:150
+fn		bsqlite.Database.exec	320	fn Database.exec(mut db: Database, sql: str) -> Outcome needs { std.sys.Fs } fails { Error }	Discard results, not errors. Stop at the first failure. Unlike a CLI script, the last transaction may span calls, even across a local ABORT.	
+fn		bsqlite.Database.exec_params	345	fn Database.exec_params(mut db: Database, sql: str, params: [OwnedVal]) -> i64 needs { std.sys.Fs } fails { Error }	Execute a single statement with positional `?` and `?NNN` bindings (exact arity required), discarding any returned rows, and return `Database.changes()`. Values are bound as typed `OwnedVal`s through the prepared-statement path and never interpolated into SQL.	
+fn		bsqlite.Database.returning_params	468	fn Database.returning_params(mut db: Database, sql: str, params: [OwnedVal]) -> RowSet needs { std.sys.Fs } fails { Error }	Execute a single statement (including `INSERT`/`UPDATE`/`DELETE ... RETURNING`) with positional `?` and `?NNN` bindings (exact arity required), collecting all emitted rows and stepping all the way to `.Done` before returning.	
+fn		bsqlite.Database.returning	474	fn Database.returning(mut db: Database, sql: str) -> RowSet needs { std.sys.Fs } fails { Error }	Execute a single parameterless statement (including `INSERT`/`UPDATE`/`DELETE ... RETURNING`) and collect all emitted rows through `.Done`. Equivalent to `db.returning_params(sql, [])`.	
+fn		bsqlite.Database.transaction	501	fn Database.transaction<T>(mut db: Database, body: |mut Database| -> T from { body } fails E) -> T needs { std.sys.Fs } fails { Error, E }	Run `body` inside an explicit `BEGIN` transaction on `db`.	
+fn		bsqlite.Database.transaction_immediate	523	fn Database.transaction_immediate<T>(mut db: Database, body: |mut Database| -> T from { body } fails E) -> T needs { std.sys.Fs } fails { Error, E }	Run `body` inside an explicit `BEGIN IMMEDIATE` transaction on `db`, acquiring the write lock upfront before `body` executes. Follows the same commit, rollback-on-exit, error-preservation, and non-nesting rules as `Database.transaction`.	
+struct		bsqlite.RowSet	542	struct RowSet { columns: Vec<ColSpec>, rows: Vec<OutRow>, outcome: Outcome }	Owned typed results are independent of the database lifetime. Missing cells return None; a present SQL NULL is Some(OwnedVal.Null). Text preserves bytes.	pkg/bsqlite/ergonomics_tests.blood:32
+fn		bsqlite.RowSet.len	549	fn RowSet.len(r: RowSet) -> u64		
+fn		bsqlite.RowSet.is_empty	552	fn RowSet.is_empty(r: RowSet) -> bool		
+fn		bsqlite.RowSet.get	556	fn RowSet.get(r: RowSet, row: u64) -> Option<view OutRow>	Return a read view of row `row`, or `.None` when out of bounds.	
+fn		bsqlite.RowSet.cell	558	fn RowSet.cell(r: RowSet, row: u64, column: u64) -> Option<view OwnedVal>		
+fn		bsqlite.Parser.parameter	581	fn Parser.parameter(mut p: Parser, t: Token) -> u64 fails { Error }		
+fn		bsqlite.Database.query_params	736	fn Database.query_params(mut db: Database, sql: str, params: [OwnedVal]) -> RowSet needs { std.sys.Fs } fails { Error }	Execute a single `SELECT`, `VALUES`, `WITH ... SELECT`, or `PRAGMA` statement with `?`, `?NNN`, and named parameter bindings (`PRAGMA` takes zero bindings). Arity mismatches are errors, including an extra argument. One argument reused in an inner `SELECT` has the same index.	
+fn		bsqlite.Database.query	761	fn Database.query(mut db: Database, sql: str) -> RowSet needs { std.sys.Fs } fails { Error }	Execute a single parameterless `SELECT`, `VALUES`, `WITH ... SELECT`, or `PRAGMA` statement.	
+fn		bsqlite.Database.write_tsv_params	767	fn Database.write_tsv_params(mut db: Database, sql: str, params: [OwnedVal], header: bool, fd: i32) -> Outcome needs { std.sys.Fs } fails { Error }	Publishes raw TSV only after the bound query (`SELECT`/`VALUES`/`WITH`/`PRAGMA`) and final snapshot check succeed. The descriptor belongs to the caller and remains open, even on failure.	
+fn		bsqlite.Database.write_tsv	801	fn Database.write_tsv(mut db: Database, sql: str, header: bool, fd: i32) -> Outcome needs { std.sys.Fs } fails { Error }		
 > pkg/bsqlite/error.blood
 namespace		bsqlite	1	namespace bsqlite		
 enum		bsqlite.Error	5	enum Error { Io, Truncated, Corrupt, InvalidHeader, Unsupported, Sql { at: u64 }, NotFound, Usage, Ambiguous, IntegerOverflow, ResourceLimit, Full, BrokenPipe, Busy, Constraint, Mismatch, Transaction }	Every failure the engine raises: one closed set so `?` composes everywhere.	pkg/bsqlite/b10e_tests.blood:7
 variant		bsqlite.Error.Io	6	Error.Io	One of the 17 values that `Error` can be.	pkg/bsqlite/bulk_b8_tests.blood:12
 variant		bsqlite.Error.Truncated	7	Error.Truncated	One of the 17 values that `Error` can be.	pkg/bsqlite/memory.blood:13
 variant		bsqlite.Error.Corrupt	8	Error.Corrupt	One of the 17 values that `Error` can be.	pkg/bsqlite/b10e_tests.blood:10
-variant		bsqlite.Error.InvalidHeader	9	Error.InvalidHeader	One of the 17 values that `Error` can be.	pkg/bsqlite/schema/introspect.blood:72
-variant		bsqlite.Error.Unsupported	10	Error.Unsupported	One of the 17 values that `Error` can be.	pkg/bsqlite/orm_schema_tests.blood:298
-variant		bsqlite.Error.Sql	11	Error.Sql { at: u64 }	One of the 17 values that `Error` can be.	pkg/bsqlite/ffi_tests.blood:14
+variant		bsqlite.Error.InvalidHeader	9	Error.InvalidHeader	One of the 17 values that `Error` can be.	pkg/bsqlite/schema/introspect.blood:59
+variant		bsqlite.Error.Unsupported	10	Error.Unsupported	One of the 17 values that `Error` can be.	pkg/bsqlite/orm_schema_tests.blood:260
+variant		bsqlite.Error.Sql	11	Error.Sql { at: u64 }	One of the 17 values that `Error` can be.	pkg/bsqlite/ffi_tests.blood:22
 variant		bsqlite.Error.NotFound	12	Error.NotFound	One of the 17 values that `Error` can be.	pkg/bsqlite/index_build_tests.blood:9
 variant		bsqlite.Error.Usage	13	Error.Usage	One of the 17 values that `Error` can be.	pkg/bsqlite/ergonomics_tests.blood:1024
 variant		bsqlite.Error.Ambiguous	14	Error.Ambiguous	One of the 17 values that `Error` can be.	pkg/bsqlite/functions/json1_tvf_tests.blood:751
 variant		bsqlite.Error.IntegerOverflow	15	Error.IntegerOverflow	One of the 17 values that `Error` can be.	pkg/bsqlite/functions/json1_tvf_tests.blood:777
-variant		bsqlite.Error.ResourceLimit	16	Error.ResourceLimit	One of the 17 values that `Error` can be.	pkg/bsqlite/functions/json1_tvf_tests.blood:771
+variant		bsqlite.Error.ResourceLimit	16	Error.ResourceLimit	One of the 17 values that `Error` can be.	pkg/bsqlite/storage_tests.blood:35
 variant		bsqlite.Error.Full	17	Error.Full	One of the 17 values that `Error` can be.	pkg/bsqlite/fts5/dml_match.blood:103
 variant		bsqlite.Error.BrokenPipe	18	Error.BrokenPipe	One of the 17 values that `Error` can be.	pkg/bsqlite/output.blood:107
 variant		bsqlite.Error.Busy	19	Error.Busy	One of the 17 values that `Error` can be.	pkg/bsqlite/concurrent_stmt_tests.blood:1235
-variant		bsqlite.Error.Constraint	20	Error.Constraint	One of the 17 values that `Error` can be.	pkg/bsqlite/write/fast_dml_tests.blood:1125
-variant		bsqlite.Error.Mismatch	21	Error.Mismatch	One of the 17 values that `Error` can be.	pkg/bsqlite/query_tests.blood:2833
-variant		bsqlite.Error.Transaction	22	Error.Transaction	One of the 17 values that `Error` can be.	pkg/bsqlite/ffi/volume.blood:33
+variant		bsqlite.Error.Constraint	20	Error.Constraint	One of the 17 values that `Error` can be.	pkg/bsqlite/write/fast_dml_tests.blood:1159
+variant		bsqlite.Error.Mismatch	21	Error.Mismatch	One of the 17 values that `Error` can be.	pkg/bsqlite/query_tests.blood:2832
+variant		bsqlite.Error.Transaction	22	Error.Transaction	One of the 17 values that `Error` can be.	pkg/bsqlite/storage_tests.blood:33
 enum		bsqlite.ConstraintKind	28	enum ConstraintKind { Check, ForeignKey, NotNull, PrimaryKey, Trigger, Unique, RowId, DataType }	Sub-classification of `Error.Constraint` derived from the engine's last extended SQLite constraint code (`pager.err_ext`).	pkg/bsqlite/trusted_writer_tests.blood:41
 variant		bsqlite.ConstraintKind.Check	29	ConstraintKind.Check	One of the 8 values that `ConstraintKind` can be.	
 variant		bsqlite.ConstraintKind.ForeignKey	30	ConstraintKind.ForeignKey	One of the 8 values that `ConstraintKind` can be.	
@@ -152,38 +152,38 @@ variant		bsqlite.ConstraintKind.DataType	36	ConstraintKind.DataType	One of the 8
 fn		bsqlite.error_text	82	fn error_text(e: Error) -> str	The one home for engine failure prose (CLI and tests read this; `Error` derives `std.Show`).	pkg/bsqlite/disk_full_tests.blood:126
 > pkg/bsqlite/ffi/bind.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` C ABI fast reset, parameter binding, and statement result/rowid exports.	
-fn		bsqlite.c_bs_reenter_reader	409	fn c_bs_reenter_reader(stmt: u64) -> i32		pkg/bsqlite/cabi/abi.blood:116
-fn		bsqlite.c_bs_bind_and_step_batch	629	fn c_bs_bind_and_step_batch(stmt: u64, flags: u32, binds: [u8], shape: u32, mut tags: [u8], mut vals: [u64], mut bytes: [u8], mut out_applied: u32, mut out_batch: u64) -> i32 needs { std.sys.Fs, std.sys.Clock }		pkg/bsqlite/cabi/abi.blood:120
-fn		bsqlite.c_bs_bind_and_step	637	fn c_bs_bind_and_step(stmt: u64, flags: u32, binds: [u8], mut out_applied: u32) -> i32 needs { std.sys.Fs, std.sys.Clock }		pkg/bsqlite/cabi/abi.blood:126
-fn		bsqlite.c_bs_format_real	641	fn c_bs_format_real(bits: u64, mut out: [u8], mut needed: u64) -> i32		pkg/bsqlite/ffi_tests.blood:410
-fn		bsqlite.c_bs_parse_real	648	fn c_bs_parse_real(bytes: [u8], mut out: f64) -> i32		pkg/bsqlite/ffi_tests.blood:414
-fn		bsqlite.c_bs_reset	654	fn c_bs_reset(stmt: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/cabi/abi.blood:138
-fn		bsqlite.c_bs_finalize	659	fn c_bs_finalize(stmt: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/exclusive_wal_tests.blood:518
-fn		bsqlite.c_bs_errmsg	664	fn c_bs_errmsg(handle: u64, mut out: [u8], mut needed: u64) -> i32		pkg/bsqlite/cabi/abi.blood:149
-fn		bsqlite.c_bs_bind_parameter_count	668	fn c_bs_bind_parameter_count(stmt: u64, mut count: u32) -> i32		pkg/bsqlite/cabi/abi.blood:152
-fn		bsqlite.c_bs_bind_null	672	fn c_bs_bind_null(stmt: u64, index: u32) -> i32		pkg/bsqlite/cabi/abi.blood:155
-fn		bsqlite.c_bs_bind_int64	676	fn c_bs_bind_int64(stmt: u64, index: u32, value: i64) -> i32		pkg/bsqlite/cabi/abi.blood:158
-fn		bsqlite.c_bs_bind_double	680	fn c_bs_bind_double(stmt: u64, index: u32, value: f64) -> i32		pkg/bsqlite/cabi/abi.blood:161
-fn		bsqlite.c_bs_bind_text	684	fn c_bs_bind_text(stmt: u64, index: u32, value: [u8]) -> i32		pkg/bsqlite/cabi/abi.blood:164
-fn		bsqlite.c_bs_bind_blob	688	fn c_bs_bind_blob(stmt: u64, index: u32, value: [u8]) -> i32		pkg/bsqlite/cabi/abi.blood:167
-fn		bsqlite.c_bs_clear_bindings	692	fn c_bs_clear_bindings(stmt: u64) -> i32		pkg/bsqlite/ffi_tests.blood:261
-fn		bsqlite.c_bs_column_count	707	fn c_bs_column_count(stmt: u64, mut count: u32) -> i32		pkg/bsqlite/cabi/abi.blood:173
-fn		bsqlite.c_bs_column_type	731	fn c_bs_column_type(stmt: u64, column: u32, mut kind: u32) -> i32		pkg/bsqlite/ffi_tests.blood:257
-fn		bsqlite.c_bs_column_int64	756	fn c_bs_column_int64(stmt: u64, column: u32, mut value: i64) -> i32		pkg/bsqlite/fast_range_tests.blood:219
-fn		bsqlite.c_bs_column_double	785	fn c_bs_column_double(stmt: u64, column: u32, mut value: f64) -> i32		pkg/bsqlite/ffi_tests.blood:259
-fn		bsqlite.c_bs_column_text	815	fn c_bs_column_text(stmt: u64, column: u32, mut out: [u8], mut needed: u64) -> i32		pkg/bsqlite/ffi_tests.blood:1958
-fn		bsqlite.c_bs_column_blob	819	fn c_bs_column_blob(stmt: u64, column: u32, mut out: [u8], mut needed: u64) -> i32		pkg/bsqlite/cabi/abi.blood:188
-fn		bsqlite.c_bs_column_name	823	fn c_bs_column_name(stmt: u64, column: u32, mut out: [u8], mut needed: u64) -> i32		pkg/bsqlite/cabi/abi.blood:191
-fn		bsqlite.c_bs_changes	849	fn c_bs_changes(db: u64, mut changes: i64) -> i32		pkg/bsqlite/sql_dropin_tests.blood:316
-fn		bsqlite.c_bs_total_changes	853	fn c_bs_total_changes(db: u64, mut total: i64) -> i32		pkg/bsqlite/sql_dropin_tests.blood:317
-fn		bsqlite.c_bs_busy_timeout	857	fn c_bs_busy_timeout(db: u64, timeout_ms: i64) -> i32		pkg/bsqlite/cabi/abi.blood:200
-fn		bsqlite.c_bs_last_insert_rowid	862	fn c_bs_last_insert_rowid(db: u64, mut rowid: i64) -> i32		pkg/bsqlite/sql_dropin_tests.blood:318
+fn		bsqlite.c_bs_reenter_reader	401	fn c_bs_reenter_reader(stmt: u64) -> i32		pkg/bsqlite/cabi/abi.blood:116
+fn		bsqlite.c_bs_bind_and_step_batch	621	fn c_bs_bind_and_step_batch(stmt: u64, flags: u32, binds: [u8], shape: u32, mut tags: [u8], mut vals: [u64], mut bytes: [u8], mut out_applied: u32, mut out_batch: u64) -> i32 needs { std.sys.Fs, std.sys.Clock }		pkg/bsqlite/cabi/abi.blood:120
+fn		bsqlite.c_bs_bind_and_step	629	fn c_bs_bind_and_step(stmt: u64, flags: u32, binds: [u8], mut out_applied: u32) -> i32 needs { std.sys.Fs, std.sys.Clock }		pkg/bsqlite/cabi/abi.blood:126
+fn		bsqlite.c_bs_format_real	633	fn c_bs_format_real(bits: u64, mut out: [u8], mut needed: u64) -> i32		pkg/bsqlite/ffi_tests.blood:418
+fn		bsqlite.c_bs_parse_real	640	fn c_bs_parse_real(bytes: [u8], mut out: f64) -> i32		pkg/bsqlite/ffi_tests.blood:422
+fn		bsqlite.c_bs_reset	646	fn c_bs_reset(stmt: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/cabi/abi.blood:138
+fn		bsqlite.c_bs_finalize	651	fn c_bs_finalize(stmt: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/exclusive_wal_tests.blood:455
+fn		bsqlite.c_bs_errmsg	656	fn c_bs_errmsg(handle: u64, mut out: [u8], mut needed: u64) -> i32		pkg/bsqlite/cabi/abi.blood:149
+fn		bsqlite.c_bs_bind_parameter_count	660	fn c_bs_bind_parameter_count(stmt: u64, mut count: u32) -> i32		pkg/bsqlite/cabi/abi.blood:152
+fn		bsqlite.c_bs_bind_null	664	fn c_bs_bind_null(stmt: u64, index: u32) -> i32		pkg/bsqlite/cabi/abi.blood:155
+fn		bsqlite.c_bs_bind_int64	668	fn c_bs_bind_int64(stmt: u64, index: u32, value: i64) -> i32		pkg/bsqlite/cabi/abi.blood:158
+fn		bsqlite.c_bs_bind_double	672	fn c_bs_bind_double(stmt: u64, index: u32, value: f64) -> i32		pkg/bsqlite/cabi/abi.blood:161
+fn		bsqlite.c_bs_bind_text	676	fn c_bs_bind_text(stmt: u64, index: u32, value: [u8]) -> i32		pkg/bsqlite/cabi/abi.blood:164
+fn		bsqlite.c_bs_bind_blob	680	fn c_bs_bind_blob(stmt: u64, index: u32, value: [u8]) -> i32		pkg/bsqlite/cabi/abi.blood:167
+fn		bsqlite.c_bs_clear_bindings	684	fn c_bs_clear_bindings(stmt: u64) -> i32		pkg/bsqlite/ffi_tests.blood:269
+fn		bsqlite.c_bs_column_count	699	fn c_bs_column_count(stmt: u64, mut count: u32) -> i32		pkg/bsqlite/cabi/abi.blood:173
+fn		bsqlite.c_bs_column_type	723	fn c_bs_column_type(stmt: u64, column: u32, mut kind: u32) -> i32		pkg/bsqlite/ffi_tests.blood:265
+fn		bsqlite.c_bs_column_int64	748	fn c_bs_column_int64(stmt: u64, column: u32, mut value: i64) -> i32		pkg/bsqlite/fast_range_tests.blood:198
+fn		bsqlite.c_bs_column_double	777	fn c_bs_column_double(stmt: u64, column: u32, mut value: f64) -> i32		pkg/bsqlite/ffi_tests.blood:267
+fn		bsqlite.c_bs_column_text	807	fn c_bs_column_text(stmt: u64, column: u32, mut out: [u8], mut needed: u64) -> i32		pkg/bsqlite/ffi_tests.blood:1966
+fn		bsqlite.c_bs_column_blob	811	fn c_bs_column_blob(stmt: u64, column: u32, mut out: [u8], mut needed: u64) -> i32		pkg/bsqlite/cabi/abi.blood:188
+fn		bsqlite.c_bs_column_name	815	fn c_bs_column_name(stmt: u64, column: u32, mut out: [u8], mut needed: u64) -> i32		pkg/bsqlite/cabi/abi.blood:191
+fn		bsqlite.c_bs_changes	841	fn c_bs_changes(db: u64, mut changes: i64) -> i32		pkg/bsqlite/sql_dropin_tests.blood:316
+fn		bsqlite.c_bs_total_changes	845	fn c_bs_total_changes(db: u64, mut total: i64) -> i32		pkg/bsqlite/sql_dropin_tests.blood:317
+fn		bsqlite.c_bs_busy_timeout	849	fn c_bs_busy_timeout(db: u64, timeout_ms: i64) -> i32		pkg/bsqlite/cabi/abi.blood:200
+fn		bsqlite.c_bs_last_insert_rowid	854	fn c_bs_last_insert_rowid(db: u64, mut rowid: i64) -> i32		pkg/bsqlite/sql_dropin_tests.blood:318
 > pkg/bsqlite/ffi/calls.blood
 namespace		bsqlite	1	namespace bsqlite		
 fn		bsqlite.internal.abi_prepare	28	fn bsqlite.internal.abi_prepare(handle: u64, sql: [u8], mut out_stmt: u64) -> i32 needs { std.sys.Fs }	Internal fuzz shim preparing a statement against an open ABI database handle.	
-fn		bsqlite.internal.abi_step	1054	fn bsqlite.internal.abi_step(handle: u64) -> i32 needs { std.sys.Fs }	Internal fuzz shim stepping a prepared-statement handle.	
-fn		bsqlite.internal.abi_finish	1060	fn bsqlite.internal.abi_finish(handle: u64) -> i32 needs { std.sys.Fs }	Internal fuzz shim finishing a prepared-statement handle.	
-fn		bsqlite.internal.read_diagnostic	1074	fn bsqlite.internal.read_diagnostic(handle: u64, mut out: [u8], mut needed: u64) -> i32		
+fn		bsqlite.internal.abi_step	1132	fn bsqlite.internal.abi_step(handle: u64) -> i32 needs { std.sys.Fs }	Internal fuzz shim stepping a prepared-statement handle.	
+fn		bsqlite.internal.abi_finish	1138	fn bsqlite.internal.abi_finish(handle: u64) -> i32 needs { std.sys.Fs }	Internal fuzz shim finishing a prepared-statement handle.	
+fn		bsqlite.internal.read_diagnostic	1152	fn bsqlite.internal.read_diagnostic(handle: u64, mut out: [u8], mut needed: u64) -> i32		
 > pkg/bsqlite/ffi/ext.blood
 namespace		bsqlite	1	namespace bsqlite		
 fn		bsqlite.c_bs_open_v2	115	fn c_bs_open_v2(path: [u8], flags: u32, mut db: u64, mut err_out: [u8], mut err_len: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/cabi/abi.blood:207
@@ -242,15 +242,15 @@ fn		bsqlite.internal.abi_open_volume	10	fn bsqlite.internal.abi_open_volume(imag
 > pkg/bsqlite/ffi.blood
 namespace		bsqlite	1	namespace bsqlite		
 fn		bsqlite.c_bs_abi_version	3	fn c_bs_abi_version() -> u32		pkg/bsqlite/cabi/abi.blood:68
-fn		bsqlite.c_bs_open	5	fn c_bs_open(path: [u8], flags: u32, mut db: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/exclusive_wal_tests.blood:509
-fn		bsqlite.c_bs_open_image	19	fn c_bs_open_image(image: [u8], flags: u32, mut db: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/sql_dropin_tests.blood:565
-fn		bsqlite.c_bs_close	25	fn c_bs_close(db: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/exclusive_wal_tests.blood:519
+fn		bsqlite.c_bs_open	5	fn c_bs_open(path: [u8], flags: u32, mut db: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/exclusive_wal_tests.blood:446
+fn		bsqlite.c_bs_open_image	19	fn c_bs_open_image(image: [u8], flags: u32, mut db: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/sql_dropin_tests.blood:612
+fn		bsqlite.c_bs_close	25	fn c_bs_close(db: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/exclusive_wal_tests.blood:456
 fn		bsqlite.internal.close_handle	30	fn bsqlite.internal.close_handle(db: u64) -> i32 needs { std.sys.Fs }		
 fn		bsqlite.c_bs_export_image	52	fn c_bs_export_image(db: u64, mut out: [u8], mut needed: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/cabi/abi.blood:90
-fn		bsqlite.c_bs_prepare	57	fn c_bs_prepare(db: u64, sql: [u8], mut stmt: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/real_edge_tests.blood:585
-fn		bsqlite.c_bs_exec	63	fn c_bs_exec(db: u64, sql: [u8]) -> i32 needs { std.sys.Fs, std.sys.Clock }		pkg/bsqlite/real_edge_tests.blood:583
-fn		bsqlite.c_bs_step	70	fn c_bs_step(stmt: u64) -> i32 needs { std.sys.Fs, std.sys.Clock }		pkg/bsqlite/real_edge_tests.blood:586
-fn		bsqlite.c_bs_drain_rows	590	fn c_bs_drain_rows(stmt: u64, ncol: u32, max_rows: u32, advance: u32, mut tags: [u8], mut vals: [u64], mut bytes: [u8], mut out_rows: u32, mut out_bytes: u32, mut out_status: i32) -> i32		pkg/bsqlite/ffi_tests.blood:337
+fn		bsqlite.c_bs_prepare	57	fn c_bs_prepare(db: u64, sql: [u8], mut stmt: u64) -> i32 needs { std.sys.Fs }		pkg/bsqlite/real_edge_tests.blood:592
+fn		bsqlite.c_bs_exec	63	fn c_bs_exec(db: u64, sql: [u8]) -> i32 needs { std.sys.Fs, std.sys.Clock }		pkg/bsqlite/real_edge_tests.blood:590
+fn		bsqlite.c_bs_step	70	fn c_bs_step(stmt: u64) -> i32 needs { std.sys.Fs, std.sys.Clock }		pkg/bsqlite/real_edge_tests.blood:593
+fn		bsqlite.c_bs_drain_rows	524	fn c_bs_drain_rows(stmt: u64, ncol: u32, max_rows: u32, advance: u32, mut tags: [u8], mut vals: [u64], mut bytes: [u8], mut out_rows: u32, mut out_bytes: u32, mut out_status: i32) -> i32		pkg/bsqlite/ffi_tests.blood:345
 > pkg/bsqlite/fts5/batch.blood
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/fts5/bm25.blood
@@ -259,7 +259,7 @@ namespace		bsqlite	2	namespace bsqlite	FTS5 weighted `bm25()` lowering, stats en
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` FTS5 DML application, query lookup, and posting intersection.	
 > pkg/bsqlite/fts5/fts5.blood
 namespace		bsqlite	1	namespace bsqlite		
-struct		bsqlite.FtsTable	42	struct FtsTable { name: str, cols: Vec<str>, content: FtsContent, content_rowid: str, tokenizer: FtsTokenizer = FtsTokenizer {}, sql: str, shape: Table }		pkg/bsqlite/fts5/bm25.blood:185
+struct		bsqlite.FtsTable	42	struct FtsTable { name: str, cols: Vec<str>, content: FtsContent, content_rowid: str, tokenizer: FtsTokenizer = FtsTokenizer {}, sql: str, shape: Table }		pkg/bsqlite/schema/ddl_tests.blood:1098
 > pkg/bsqlite/fts5/porter.blood
 namespace		bsqlite	4	namespace bsqlite	SQLite FTS5 Porter stemmer (matching `ext/fts5/fts5_tokenize.c`) and `unicode61` `remove_diacritics` 0 / 2 differential fold tables (on top of `FTS_MAP_RUNS`, which encodes `remove_diacritics 1`).	
 > pkg/bsqlite/fts5/query.blood
@@ -289,7 +289,7 @@ fn		bsqlite.MemoryBase.len	9	fn MemoryBase.len(m: MemoryBase) -> u64
 fn		bsqlite.MemoryBase.read	12	fn MemoryBase.read(m: MemoryBase, at: u64, len: u64, mut dst: std.bytes.Bytes) fails { Error }	Replace `dst` with the `len` bytes at `at`, as a file read would.	
 fn		bsqlite.Database.open_memory_with_key	41	fn Database.open_memory_with_key(image: [u8], access: Access, key: std.crypto.SipKey) -> Database needs { std.sys.Fs } fails { Error }	A private database seeded with per-connection `SipKey` `key` for keyed query hash tables: `image`, or a new empty one for a writer. It has no name, journal, log or scratch file, so no call on it reaches std.sys.Fs.	pkg/bsqlite/session_tests.blood:727
 fn		bsqlite.Database.open_memory	54	fn Database.open_memory(image: [u8], access: Access) -> Database needs { std.sys.Fs } fails { Error }	A private database: `image`, or a new empty one for a writer. It has no name, journal, log or scratch file, so no call on it reaches std.sys.Fs. Its hash tables use an all-zero key. When querying untrusted data, call `Database.open_memory_with_key` with a key from `std.sys.Random`.	pkg/bsqlite/ergonomics_tests.blood:45
-fn		bsqlite.Database.open_memory_rw_with_key	61	fn Database.open_memory_rw_with_key(key: std.crypto.SipKey) -> Database needs { std.sys.Fs } fails { Error }	Open a fresh, private, writable in-memory database seeded with per-connection `SipKey` `key` for keyed query hash tables.	pkg/bsqlite/dml_counters_tests.blood:666
+fn		bsqlite.Database.open_memory_rw_with_key	61	fn Database.open_memory_rw_with_key(key: std.crypto.SipKey) -> Database needs { std.sys.Fs } fails { Error }	Open a fresh, private, writable in-memory database seeded with per-connection `SipKey` `key` for keyed query hash tables.	pkg/bsqlite/dml_counters_tests.blood:477
 fn		bsqlite.Database.open_memory_rw	69	fn Database.open_memory_rw() -> Database needs { std.sys.Fs } fails { Error }	Open a fresh, private, writable in-memory database. Its hash tables use an all-zero key. When querying untrusted data, call `Database.open_memory_rw_with_key` with a key from `std.sys.Random`.	pkg/bsqlite/ergonomics_tests.blood:348
 > pkg/bsqlite/oracle/acid/edges.blood
 namespace		bsqlite.acid	2	namespace bsqlite.acid	Edge-case and interop oracle scenarios for `bsqlite.acid`.	
@@ -318,31 +318,31 @@ namespace		bsqlite	2	namespace bsqlite	`bsqlite` aggregate post-group expression
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/query/compound.blood
 namespace		bsqlite	1	namespace bsqlite		
-struct		bsqlite.Arm	6	struct Arm { op: SetOp, sql: str, base: Option<u64> = .None, after_with: bool = false }		pkg/bsqlite/sql.blood:359
+struct		bsqlite.Arm	6	struct Arm { op: SetOp, sql: str, base: Option<u64> = .None, after_with: bool = false }		pkg/bsqlite/sql.blood:363
 > pkg/bsqlite/query/ctes.blood
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/query/exec.blood
 namespace		bsqlite	1	namespace bsqlite		
-struct		bsqlite.TableRef	8	struct TableRef { cols: [ColSpec], rowid_alias: Option<u32>, root: u32, without_rowid: bool = false, generated: Option<[GenExpr]> = .None }	A table bound for execution: its columns (as views) and rowid-alias column.	pkg/bsqlite/query/fast_scan_tests.blood:15
-struct		bsqlite.ScanBuffers	313	struct ScanBuffers { page: std.bytes.Bytes, bytes: std.bytes.Bytes, rec: Rec }		pkg/bsqlite/perf_regress_tests.blood:74
-fn		bsqlite.ScanBuffers.empty	319	fn ScanBuffers.empty() -> ScanBuffers		pkg/bsqlite/query/join.blood:238
-enum		bsqlite.Plan	682	enum Plan { NoTable, Join, HashJoin, Derived, Compound, CountStar, RowidSeek(i64), RowidRange(RowRange), IndexEq, IndexRange, IndexScan, PrimaryIndex, TableScan, LimitZero }	The access path an execution chose.	pkg/bsqlite/query/fast_scan_tests.blood:27
-variant		bsqlite.Plan.NoTable	683	Plan.NoTable	One of the 14 values that `Plan` can be.	pkg/bsqlite/query.blood:574
-variant		bsqlite.Plan.Join	684	Plan.Join	One of the 14 values that `Plan` can be.	
-variant		bsqlite.Plan.HashJoin	685	Plan.HashJoin	One of the 14 values that `Plan` can be.	
-variant		bsqlite.Plan.Derived	686	Plan.Derived	One of the 14 values that `Plan` can be.	
-variant		bsqlite.Plan.Compound	687	Plan.Compound	One of the 14 values that `Plan` can be.	
-variant		bsqlite.Plan.CountStar	688	Plan.CountStar	One of the 14 values that `Plan` can be.	pkg/bsqlite/query.blood:291
-variant		bsqlite.Plan.RowidSeek	689	Plan.RowidSeek(i64)	One of the 14 values that `Plan` can be.	pkg/bsqlite/database.blood:650
-variant		bsqlite.Plan.RowidRange	690	Plan.RowidRange(RowRange)	One of the 14 values that `Plan` can be.	pkg/bsqlite/database.blood:650
-variant		bsqlite.Plan.IndexEq	691	Plan.IndexEq	One of the 14 values that `Plan` can be.	pkg/bsqlite/query/index/seek.blood:1211
-variant		bsqlite.Plan.IndexRange	692	Plan.IndexRange	One of the 14 values that `Plan` can be.	pkg/bsqlite/query/index/seek.blood:1211
-variant		bsqlite.Plan.IndexScan	693	Plan.IndexScan	One of the 14 values that `Plan` can be.	pkg/bsqlite/query/index/seek.blood:1210
-variant		bsqlite.Plan.PrimaryIndex	694	Plan.PrimaryIndex	One of the 14 values that `Plan` can be.	pkg/bsqlite/query/index/seek.blood:1210
-variant		bsqlite.Plan.TableScan	695	Plan.TableScan	One of the 14 values that `Plan` can be.	pkg/bsqlite/query/group_scan.blood:538
-variant		bsqlite.Plan.LimitZero	696	Plan.LimitZero	One of the 14 values that `Plan` can be.	pkg/bsqlite/query.blood:421
-struct		bsqlite.Outcome	701	struct Outcome { rows: u64, plan: Plan, peak_rows: u64, changes: i64 = 0, total_changes: i64 = 0, last_insert_rowid: i64 = 0, used_outer: bool = false, used_non_trig_outer: bool = false, ran: bool = false }	The rows produced and the path that produced them.	pkg/bsqlite/query/group_scan_tests.blood:14
-fn		bsqlite.plan_text	718	fn plan_text(p: Plan) -> str	A one-line description of an access path, for `--plan`.	
+struct		bsqlite.TableRef	8	struct TableRef { cols: [ColSpec], rowid_alias: Option<u32>, root: u32, without_rowid: bool = false, generated: Option<[GenExpr]> = .None }	A table bound for execution: its columns (as views) and rowid-alias column.	pkg/bsqlite/query/exec_tests.blood:10
+struct		bsqlite.ScanBuffers	309	struct ScanBuffers { page: std.bytes.Bytes, bytes: std.bytes.Bytes, rec: Rec }		pkg/bsqlite/index_scan_perf_tests.blood:2330
+fn		bsqlite.ScanBuffers.empty	315	fn ScanBuffers.empty() -> ScanBuffers		pkg/bsqlite/index_scan_perf_tests.blood:2330
+enum		bsqlite.Plan	678	enum Plan { NoTable, Join, HashJoin, Derived, Compound, CountStar, RowidSeek(i64), RowidRange(RowRange), IndexEq, IndexRange, IndexScan, PrimaryIndex, TableScan, LimitZero }	The access path an execution chose.	pkg/bsqlite/query/exec_tests.blood:5
+variant		bsqlite.Plan.NoTable	679	Plan.NoTable	One of the 14 values that `Plan` can be.	pkg/bsqlite/query.blood:630
+variant		bsqlite.Plan.Join	680	Plan.Join	One of the 14 values that `Plan` can be.	
+variant		bsqlite.Plan.HashJoin	681	Plan.HashJoin	One of the 14 values that `Plan` can be.	
+variant		bsqlite.Plan.Derived	682	Plan.Derived	One of the 14 values that `Plan` can be.	
+variant		bsqlite.Plan.Compound	683	Plan.Compound	One of the 14 values that `Plan` can be.	
+variant		bsqlite.Plan.CountStar	684	Plan.CountStar	One of the 14 values that `Plan` can be.	pkg/bsqlite/query.blood:292
+variant		bsqlite.Plan.RowidSeek	685	Plan.RowidSeek(i64)	One of the 14 values that `Plan` can be.	pkg/bsqlite/database.blood:654
+variant		bsqlite.Plan.RowidRange	686	Plan.RowidRange(RowRange)	One of the 14 values that `Plan` can be.	pkg/bsqlite/database.blood:654
+variant		bsqlite.Plan.IndexEq	687	Plan.IndexEq	One of the 14 values that `Plan` can be.	pkg/bsqlite/query/index/seek.blood:1223
+variant		bsqlite.Plan.IndexRange	688	Plan.IndexRange	One of the 14 values that `Plan` can be.	pkg/bsqlite/query/index/seek.blood:1223
+variant		bsqlite.Plan.IndexScan	689	Plan.IndexScan	One of the 14 values that `Plan` can be.	pkg/bsqlite/query/index/seek.blood:1222
+variant		bsqlite.Plan.PrimaryIndex	690	Plan.PrimaryIndex	One of the 14 values that `Plan` can be.	pkg/bsqlite/query/index/seek.blood:1222
+variant		bsqlite.Plan.TableScan	691	Plan.TableScan	One of the 14 values that `Plan` can be.	pkg/bsqlite/query/group_scan.blood:533
+variant		bsqlite.Plan.LimitZero	692	Plan.LimitZero	One of the 14 values that `Plan` can be.	pkg/bsqlite/query.blood:441
+struct		bsqlite.Outcome	697	struct Outcome { rows: u64, plan: Plan, peak_rows: u64, changes: i64 = 0, total_changes: i64 = 0, last_insert_rowid: i64 = 0, used_outer: bool = false, used_non_trig_outer: bool = false, ran: bool = false }	The rows produced and the path that produced them.	pkg/bsqlite/query/group_scan_tests.blood:18
+fn		bsqlite.plan_text	714	fn plan_text(p: Plan) -> str	A one-line description of an access path, for `--plan`.	
 > pkg/bsqlite/query/fast_scan/agg.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` register-based fast aggregate scan planning and execution.	
 > pkg/bsqlite/query/fast_scan.blood
@@ -351,10 +351,12 @@ namespace		bsqlite	1	namespace bsqlite
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/query/index/access.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` composite index access packing, param checks, and exact literal matching.	
+> pkg/bsqlite/query/index/disjunctive.blood
+namespace		bsqlite	3	namespace bsqlite	Bounded literal key extraction for `IN (...)` and same-column `OR` equality conjuncts. Keeps the original `WHERE` predicate intact for residual checks.	
 > pkg/bsqlite/query/index/plan.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` index prefix matching, scan/plan flags, and seek-plan rebuilding.	
 struct		bsqlite.IndexCursor	553	struct IndexCursor { frames: Vec<IndexFrame>, spare: std.bytes.Bytes, next_page: Option<u32>, remaining: u64, has_seek: bool = false, seek_mode: u8 = 0, seek_flags: u8 = 0, seek_unique: bool = false, seek_aff: Affinity = .None, seek_rng_aff: Affinity = .None, seek_root: u32 = 0, .. }		pkg/bsqlite/perf_regress_tests.blood:76
-fn		bsqlite.IndexCursor.open	748	fn IndexCursor.open(p: Pager, root: u32, seek: Option<IndexPlan>) -> IndexCursor		pkg/bsqlite/seek_fast_tests.blood:1013
+fn		bsqlite.IndexCursor.open	748	fn IndexCursor.open(p: Pager, root: u32, seek: Option<IndexPlan>) -> IndexCursor		pkg/bsqlite/seek_fast_tests.blood:1029
 fn		bsqlite.IndexCursor.open_borrowed	758	fn IndexCursor.open_borrowed(p: Pager, root: u32, seek: Option<IndexPlan>) -> IndexCursor		pkg/bsqlite/perf_regress_tests.blood:76
 fn		bsqlite.IndexCursor.park	792	fn IndexCursor.park(mut c: IndexCursor)	Releases all pinned frames while retaining buffer capacity for reuse.	
 fn		bsqlite.IndexCursor.reopen	808	fn IndexCursor.reopen(mut c: IndexCursor, p: Pager, root: u32, seek: Option<IndexPlan>, borrowed: bool, phase: u8)		
@@ -366,7 +368,7 @@ fn		bsqlite.IndexCursor.next	606	fn IndexCursor.next(mut c: IndexCursor, mut p: 
 fn		bsqlite.IndexCursor.entry	694	fn IndexCursor.entry(mut c: IndexCursor, mut p: Pager, i: u64, plan: IndexPlan, lits: [u8], slots: [u64], mut target: Vec<OwnedVal>) -> (Ordering, Option<i64>) needs { std.sys.Fs } fails { Error }	Decodes the top frame's entry `i`: on the borrowed frame when its record is local, otherwise on a copy with the overflow assembled. An in-range entry's primary locator is read into `target` when `slots` names one.	
 > pkg/bsqlite/query/index.blood
 namespace		bsqlite	1	namespace bsqlite		
-enum		bsqlite.IndexTail	65	enum IndexTail { Rowid, Primary(u64), Clustered(u64) }		pkg/bsqlite/query/index/access.blood:254
+enum		bsqlite.IndexTail	65	enum IndexTail { Rowid, Primary(u64), Clustered(u64) }		pkg/bsqlite/query/index/access.blood:244
 variant		bsqlite.IndexTail.Rowid	65	IndexTail.Rowid	One of the 3 values that `IndexTail` can be.	
 variant		bsqlite.IndexTail.Primary	65	IndexTail.Primary(u64)	One of the 3 values that `IndexTail` can be.	
 variant		bsqlite.IndexTail.Clustered	65	IndexTail.Clustered(u64)	One of the 3 values that `IndexTail` can be.	
@@ -399,13 +401,13 @@ variant		bsqlite.IntPred.Cmp	285	IntPred.Cmp { col: LocalCol, op: IntCmp, rhs: i
 variant		bsqlite.IntPred.IsNull	285	IntPred.IsNull(LocalCol)	One of the 3 values that `IntPred` can be.	
 variant		bsqlite.IntPred.IsNotNull	285	IntPred.IsNotNull(LocalCol)	One of the 3 values that `IntPred` can be.	
 fn		bsqlite.IntPred.col	307	fn IntPred.col(pr: IntPred) -> LocalCol		
-struct		bsqlite.LocalFilter	332	struct LocalFilter { preds: Vec<IntPred> = [], sets: Vec<SetPred> = [], range: RowRange = RowRange {}, need: u64 = 0 }	A WHERE the fast paths decide on a local record: exact rowid bounds, which the walk's range enforces, integer predicates and integer-set memberships.	pkg/bsqlite/query/topk.blood:449
+struct		bsqlite.LocalFilter	332	struct LocalFilter { preds: Vec<IntPred> = [], sets: Vec<SetPred> = [], range: RowRange = RowRange {}, need: u64 = 0 }	A WHERE the fast paths decide on a local record: exact rowid bounds, which the walk's range enforces, integer predicates and integer-set memberships.	pkg/bsqlite/query/fast_scan/agg.blood:520
 fn		bsqlite.LocalFilter.test	381	fn LocalFilter.test(lf: LocalFilter, q: Query, f: LocalFields, payload: [u8], rowid: i64) -> Option<bool> fails { Error }	Whether the current row passes every conjunct, or `.None` when a comparison meets a value only the general executor decides.	
 fn		bsqlite.LocalFilter.access	405	fn LocalFilter.access(f: LocalFilter) -> Plan	The access path a walk of the filter's rowid range reports.	
-struct		bsqlite.LocalArith	733	struct LocalArith { a: ArithLeaf, b: ArithLeaf, c: ArithLeaf = ArithLeaf {}, op1: ArithOp, op2: Option<ArithOp> = .None, c_left: bool = false }	One or two chained `+`/`-`/`*` operations over local columns and integer literals (56 bytes).	pkg/bsqlite/query/fast_scan_tests.blood:495
+struct		bsqlite.LocalArith	733	struct LocalArith { a: ArithLeaf, b: ArithLeaf, c: ArithLeaf = ArithLeaf {}, op1: ArithOp, op2: Option<ArithOp> = .None, c_left: bool = false }	One or two chained `+`/`-`/`*` operations over local columns and integer literals (56 bytes).	pkg/bsqlite/query/fast_scan_tests.blood:499
 fn		bsqlite.LocalArith.eval_int	772	fn LocalArith.eval_int(la: LocalArith, f: LocalFields, payload: [u8], rowid: i64) -> LocalNum		
 fn		bsqlite.LocalArith.eval_val	795	fn LocalArith.eval_val(la: LocalArith, f: LocalFields, payload: [u8], rowid: i64, buf: Buf) -> Val fails { Error }		
-struct		bsqlite.AggFilter	841	struct AggFilter { base: LocalFilter = LocalFilter {}, likes: Vec<LikePred> = [], arith: Vec<ArithPred> = [], arith_exprs: Vec<LocalArith> = [], need: u64 = 0, active: bool = false }	Filter used exclusively by `fast_agg`, extending `LocalFilter` with pre-parsed ASCII `LIKE` predicates, non-negated integer-literal `BETWEEN` predicates, and simple arithmetic comparisons without changing the `LocalFilter` contract relied on by `fast_dml` and `fast_topk`.	pkg/bsqlite/query/fast_scan/agg.blood:32
+struct		bsqlite.AggFilter	841	struct AggFilter { base: LocalFilter = LocalFilter {}, likes: Vec<LikePred> = [], arith: Vec<ArithPred> = [], arith_exprs: Vec<LocalArith> = [], need: u64 = 0, active: bool = false }	Filter used exclusively by `fast_agg_with_key`, extending `LocalFilter` with pre-parsed ASCII `LIKE` predicates, non-negated integer-literal `BETWEEN` predicates, and simple arithmetic comparisons without changing the `LocalFilter` contract relied on by `fast_dml` and `fast_topk`.	pkg/bsqlite/query/fast_scan/agg.blood:32
 fn		bsqlite.AggFilter.test	921	fn AggFilter.test(af: AggFilter, q: Query, f: LocalFields, payload: [u8], rowid: i64, mut scratch: std.bytes.Bytes) -> Option<bool> fails { Error }		
 > pkg/bsqlite/query/pushdown.blood
 namespace		bsqlite	1	namespace bsqlite		
@@ -418,6 +420,8 @@ namespace		bsqlite	1	namespace bsqlite
 struct		bsqlite.OutRow	5	struct OutRow { vals: Vec<OwnedVal>, keys: Vec<OwnedVal>, ord: u64, bytes: u64, col0_json: bool = false }	Results which must outlive a cursor step have independent typed columns. Direction, collation and NULL placement live once in the bound ORDER BY.	pkg/bsqlite/query/join_multicol_tests.blood:289
 > pkg/bsqlite/query/subquery/bind.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` subquery row-set binding, reachability, and expression column-ref helpers.	
+> pkg/bsqlite/query/subquery/probe.blood
+namespace		bsqlite	2	namespace bsqlite	Speculative NULL outer-scope builders and lexical describe probes for subqueries.	
 > pkg/bsqlite/query/subquery/row_set.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` subquery row-value test helpers, affinity comparison, and `eval_row_set`.	
 > pkg/bsqlite/query/subquery.blood
@@ -431,14 +435,14 @@ namespace		bsqlite	2	namespace bsqlite	Post-`HAVING`, pre-projection SQLite wind
 namespace		bsqlite	2	namespace bsqlite	Window frame offset, bound, range and exclusion helpers, split from `pkg/bsqlite/query/window/eval.blood`.	
 > pkg/bsqlite/query/window/parse.blood
 namespace		bsqlite	2	namespace bsqlite	SQLite window function AST, `OVER` / `WINDOW` clause parsing, and binding/validation.	
-struct		bsqlite.WinDef	61	struct WinDef { name: StrSpan, spec: WinSpec, at: u32 = 0, expr_start: u32 = 0, expr_end: u32 = 0 }	One named entry in a `SELECT ... WINDOW name AS (...)` clause.	pkg/bsqlite/sql.blood:389
+struct		bsqlite.WinDef	61	struct WinDef { name: StrSpan, spec: WinSpec, at: u32 = 0, expr_start: u32 = 0, expr_end: u32 = 0 }	One named entry in a `SELECT ... WINDOW name AS (...)` clause.	pkg/bsqlite/sql.blood:393
 struct		bsqlite.WinExpr	70	struct WinExpr { func: WinFunc, agg: AggArg = AggArg { func: .Count, arg: .None, separator: .None, filter: .None, distinct: false }, arg0: Option<ExprId> = .None, arg1: Option<ExprId> = .None, arg2: Option<ExprId> = .None, ref_name: Option<StrSpan> = .None, at: u32 = 0, .. }	One window function invocation `fn(...) [FILTER (...)] OVER (spec | ref_name)`.	pkg/bsqlite/query/window/eval.blood:298
 > pkg/bsqlite/query.blood
 namespace		bsqlite	1	namespace bsqlite		
-enum		bsqlite.Destination	37	enum Destination { Tsv, Typed, Discard }		pkg/bsqlite/output.blood:6
-variant		bsqlite.Destination.Tsv	37	Destination.Tsv	One of the 3 values that `Destination` can be.	
-variant		bsqlite.Destination.Typed	37	Destination.Typed	One of the 3 values that `Destination` can be.	
-variant		bsqlite.Destination.Discard	37	Destination.Discard	One of the 3 values that `Destination` can be.	
+enum		bsqlite.Destination	38	enum Destination { Tsv, Typed, Discard }		pkg/bsqlite/output.blood:6
+variant		bsqlite.Destination.Tsv	38	Destination.Tsv	One of the 3 values that `Destination` can be.	
+variant		bsqlite.Destination.Typed	38	Destination.Typed	One of the 3 values that `Destination` can be.	
+variant		bsqlite.Destination.Discard	38	Destination.Discard	One of the 3 values that `Destination` can be.	
 > pkg/bsqlite/real.blood
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/schema/alter.blood
@@ -449,14 +453,14 @@ namespace		bsqlite	1	namespace bsqlite
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/schema/ddl.blood
 namespace		bsqlite	1	namespace bsqlite		
-struct		bsqlite.Ddl	98	struct Ddl { b: [u8], at: u64 }	A token cursor over one statement; at always advances through the raw bytes.	pkg/bsqlite/fts5/fts5.blood:637
-fn		bsqlite.Ddl.peek	103	fn Ddl.peek(d: Ddl) -> Token		
-fn		bsqlite.Ddl.take	105	fn Ddl.take(mut d: Ddl) -> Token		
-fn		bsqlite.Ddl.is_word	111	fn Ddl.is_word(d: Ddl, word: str) -> bool		
-fn		bsqlite.Ddl.punct	113	fn Ddl.punct(d: Ddl, c: u8) -> bool		
-fn		bsqlite.Ddl.accept	115	fn Ddl.accept(mut d: Ddl, word: str) -> bool		
-fn		bsqlite.Ddl.expect	121	fn Ddl.expect(mut d: Ddl, word: str) fails { Error }		
-fn		bsqlite.Ddl.take_name	127	fn Ddl.take_name(mut d: Ddl) -> Token fails { Error }		
+struct		bsqlite.Ddl	104	struct Ddl { b: [u8], at: u64 }	A token cursor over one statement; at always advances through the raw bytes.	pkg/bsqlite/fts5/fts5.blood:637
+fn		bsqlite.Ddl.peek	109	fn Ddl.peek(d: Ddl) -> Token		
+fn		bsqlite.Ddl.take	111	fn Ddl.take(mut d: Ddl) -> Token		
+fn		bsqlite.Ddl.is_word	117	fn Ddl.is_word(d: Ddl, word: str) -> bool		
+fn		bsqlite.Ddl.punct	119	fn Ddl.punct(d: Ddl, c: u8) -> bool		
+fn		bsqlite.Ddl.accept	121	fn Ddl.accept(mut d: Ddl, word: str) -> bool		
+fn		bsqlite.Ddl.expect	127	fn Ddl.expect(mut d: Ddl, word: str) fails { Error }		
+fn		bsqlite.Ddl.take_name	133	fn Ddl.take_name(mut d: Ddl) -> Token fails { Error }		
 > pkg/bsqlite/schema/fk/actions.blood
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/schema/fk/check.blood
@@ -473,23 +477,23 @@ namespace		bsqlite	1	namespace bsqlite
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/schema/name_sites.blood
 namespace		bsqlite	1	namespace bsqlite		
-struct		bsqlite.TokenSite	9	struct TokenSite { role: TokenRole, span: StrSpan }		pkg/bsqlite/sql.blood:347
+struct		bsqlite.TokenSite	9	struct TokenSite { role: TokenRole, span: StrSpan }		pkg/bsqlite/sql.blood:351
 > pkg/bsqlite/schema/rename.blood
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/schema/views.blood
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/schema.blood
 namespace		bsqlite	1	namespace bsqlite		
-struct		bsqlite.ColSpec	44	struct ColSpec { name: str, decl: str, affinity: Affinity, coll: Collation, has_coll: bool = true, source: u32 = 0, pk: bool, integer_pk: bool, not_null: bool = false, slot: i64, dflt_text: Option<str> = .None, generated: bool = false, generated_expr: str = "", .. }	One column definition parsed out of `CREATE TABLE`.	pkg/bsqlite/mem_tests.blood:333
-fn		bsqlite.internal.parse_create_table	168	fn bsqlite.internal.parse_create_table(sql: str) -> Vec<ColSpec>	Parses the column list of a CREATE TABLE statement, mapping every declared column to its physical record slot: a VIRTUAL generated column is computed, never stored, so the columns after it live one slot earlier than their declared position.	
-struct		bsqlite.IndexKey	572	struct IndexKey { column: u32, coll: Collation, desc: bool }	An ordered search is legal only after every position, direction and comparison rule is known. A complete expression index can still be visited in full using its arity. A partial index cannot enumerate the table.	pkg/bsqlite/concurrent_stmt_tests.blood:970
-struct		bsqlite.GenExpr	783	struct GenExpr { col: u32, query: Query }	A compiled generated-column expression, evaluated against its table row.	pkg/bsqlite/query/exec.blood:13
-struct		bsqlite.Table	789	struct Table { name: str, root: u32, sql: str, cols: Vec<ColSpec>, rowid_alias: Option<u32>, without_rowid: bool, generated: Vec<GenExpr> = [], generated_order: Vec<u32> = [], autoincrement: Option<u32> = .None, .. }	A read-only table: its root page, its DDL, and its parsed columns.	pkg/bsqlite/dml_counters_tests.blood:634
-struct		bsqlite.Schema	818	struct Schema { tables: Vec<Table>, views: Vec<CommonTable>, .. }	Every table, index and view named by `sqlite_schema`.	pkg/bsqlite/index_scan_perf_tests.blood:10
-fn		bsqlite.Schema.table_index	840	fn Schema.table_index(s: Schema, name: str) -> Option<u64>	Index of `name` among the schema's tables.	
-fn		bsqlite.Schema.view_index	845	fn Schema.view_index(s: Schema, name: str) -> Option<u64>	Index of `name` among the schema's views.	
-fn		bsqlite.Schema.fts_index	849	fn Schema.fts_index(s: Schema, name: str) -> Option<u64>		
-fn		bsqlite.Table.col_index	894	fn Table.col_index(t: Table, name: str) -> Option<u64>	Index of `name` among a table's columns.	
+struct		bsqlite.ColSpec	118	struct ColSpec { name: str, decl: str, affinity: Affinity, coll: Collation, has_coll: bool = true, source: u32 = 0, pk: bool, integer_pk: bool, not_null: bool = false, slot: i64, dflt_text: Option<str> = .None, generated: bool = false, generated_expr: str = "", .. }	One column definition parsed out of `CREATE TABLE`.	pkg/bsqlite/mem_tests.blood:337
+fn		bsqlite.internal.parse_create_table	253	fn bsqlite.internal.parse_create_table(sql: str) -> Vec<ColSpec>	Parses the column list of a CREATE TABLE statement, mapping every declared column to its physical record slot: a VIRTUAL generated column is computed, never stored, so the columns after it live one slot earlier than their declared position.	pkg/bsqlite/schema/ddl_tests.blood:940
+struct		bsqlite.IndexKey	707	struct IndexKey { column: u32, coll: Collation, desc: bool }	An ordered search is legal only after every position, direction and comparison rule is known. A complete expression index can still be visited in full using its arity. A partial index cannot enumerate the table.	pkg/bsqlite/concurrent_stmt_tests.blood:970
+struct		bsqlite.GenExpr	919	struct GenExpr { col: u32, query: Query }	A compiled generated-column expression, evaluated against its table row.	pkg/bsqlite/query/exec.blood:13
+struct		bsqlite.Table	925	struct Table { name: str, root: u32, sql: str, cols: Vec<ColSpec>, rowid_alias: Option<u32>, without_rowid: bool, generated: Vec<GenExpr> = [], generated_order: Vec<u32> = [], autoincrement: Option<u32> = .None, .. }	A read-only table: its root page, its DDL, and its parsed columns.	pkg/bsqlite/dml_counters_tests.blood:445
+struct		bsqlite.Schema	964	struct Schema { tables: Vec<Table>, views: Vec<CommonTable>, .. }	Every table, index and view named by `sqlite_schema`.	pkg/bsqlite/index_scan_perf_tests.blood:10
+fn		bsqlite.Schema.table_index	987	fn Schema.table_index(s: Schema, name: str) -> Option<u64>	Index of `name` among the schema's tables.	
+fn		bsqlite.Schema.view_index	992	fn Schema.view_index(s: Schema, name: str) -> Option<u64>	Index of `name` among the schema's views.	
+fn		bsqlite.Schema.fts_index	996	fn Schema.fts_index(s: Schema, name: str) -> Option<u64>		
+fn		bsqlite.Table.col_index	1061	fn Table.col_index(t: Table, name: str) -> Option<u64>	Index of `name` among a table's columns.	
 > pkg/bsqlite/session/control.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` session operand helpers, rollback-write prep, and transaction control parsing.	
 > pkg/bsqlite/session/pragma.blood
@@ -548,15 +552,17 @@ fn		bsqlite.PragmaOp.writes	45	fn PragmaOp.writes(op: PragmaOp) -> bool
 fn		bsqlite.internal.parse_pragma	52	fn bsqlite.internal.parse_pragma(sql: [u8]) fails { Error }	Parse the shared PRAGMA name [= value | (value)] grammar once, including the end-of-statement check. A trailing token must not turn into a setter.	
 > pkg/bsqlite/session/pull/batch.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` range and index leaf batch-drain emitters.	
+> pkg/bsqlite/session/pull/bound.blood
+namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/session/pull/cursor.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` index-cursor stepping, ordered leaf spill, and `pull_flat`/`pull_next_clocked`.	
 > pkg/bsqlite/session/pull.blood
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/session/schema_exec.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` session `schema_edit`, `dml_statement`, and script execution.	
-fn		bsqlite.execute_script	1038	fn execute_script(path: str, sql: str, header: bool, fd: i32) -> Outcome needs { std.sys.Fs } fails { Error }	Run a script with a bounded in-memory result. Each autocommit publishes separately. An error discards the entire result and any uncommitted work. SQL dates use the same fixed clock as `execute_script_in`.	pkg/bsqlite/session/pragma_tests.blood:499
-fn		bsqlite.execute_script_in	1069	fn execute_script_in(path: str, sql: str, header: bool, fd: i32, scratch: str) -> Outcome needs { std.sys.Fs } fails { Error }	With a scratch directory, spill large results into an unlinked file. The descriptor belongs to the caller, even when publication fails. SQL dates use the same fixed clock as a `Database` that has not set its own.	pkg/bsqlite/bulk_b8_tests.blood:14
-fn		bsqlite.execute_script_stdio	1077	fn execute_script_stdio(path: str, sql: str, header: bool, scratch: str) -> Outcome needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { Error }	`execute_script_in` publishing to `std.sys.Stdio` instead of a descriptor. A result under FLUSH_AT never touches `scratch`: it goes from memory straight to stdout. A reader that hung up fails `BrokenPipe`. SQL dates use the UTC time the script starts, read once from `std.sys.Clock`.	pkg/bsqlite/session_tests.blood:929
+fn		bsqlite.execute_script	1115	fn execute_script(path: str, sql: str, header: bool, fd: i32) -> Outcome needs { std.sys.Fs } fails { Error }	Run a script with a bounded in-memory result. Each autocommit publishes separately. An error discards the entire result and any uncommitted work. SQL dates use the same fixed clock as `execute_script_in`.	pkg/bsqlite/session/pragma_tests.blood:499
+fn		bsqlite.execute_script_in	1146	fn execute_script_in(path: str, sql: str, header: bool, fd: i32, scratch: str) -> Outcome needs { std.sys.Fs } fails { Error }	With a scratch directory, spill large results into an unlinked file. The descriptor belongs to the caller, even when publication fails. SQL dates use the same fixed clock as a `Database` that has not set its own.	pkg/bsqlite/bulk_b8_tests.blood:14
+fn		bsqlite.execute_script_stdio	1154	fn execute_script_stdio(path: str, sql: str, header: bool, scratch: str) -> Outcome needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { Error }	`execute_script_in` publishing to `std.sys.Stdio` instead of a descriptor. A result under FLUSH_AT never touches `scratch`: it goes from memory straight to stdout. A reader that hung up fails `BrokenPipe`. SQL dates use the UTC time the script starts, read once from `std.sys.Clock`.	pkg/bsqlite/session_tests.blood:929
 > pkg/bsqlite/session/statement/exec.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` statement preparation, join start, stepping, and `Statement.cancel`.	
 fn		bsqlite.Database.prepare	35	fn Database.prepare(mut db: Database, sql: str) -> Statement needs { std.sys.Fs } fails { Error }		
@@ -565,42 +571,42 @@ fn		bsqlite.Statement.column_count	81	fn Statement.column_count(st: Statement) -
 fn		bsqlite.Statement.column_name	85	fn Statement.column_name(st: Statement, column: u32) -> [u8] from { st } fails { Error }		
 fn		bsqlite.Statement.column_decltype	92	fn Statement.column_decltype(st: Statement, column: u32) -> [u8] from { st } fails { Error }		
 fn		bsqlite.Statement.column	100	fn Statement.column(st: Statement, column: u32) -> view OwnedVal from { st } fails { Error }		
-fn		bsqlite.Statement.bind	119	fn Statement.bind(mut st: Statement, index: u32, value: OwnedVal) fails { Error }		
-fn		bsqlite.Statement.clear_bindings	197	fn Statement.clear_bindings(mut st: Statement) fails { Error }		
-fn		bsqlite.Statement.step	777	fn Statement.step(mut st: Statement, mut db: Database) -> StepResult needs { std.sys.Fs } fails { Error }		
-fn		bsqlite.Statement.reset	890	fn Statement.reset(mut st: Statement, mut db: Database) needs { std.sys.Fs } fails { Error }		
-fn		bsqlite.Statement.finish	950	fn Statement.finish(move st: Statement, mut db: Database) -> StatementEnd needs { std.sys.Fs }		pkg/bsqlite/concurrent_stmt_tests.blood:10
-fn		bsqlite.Statement.cancel	969	fn Statement.cancel(move st: Statement, mut db: Database) -> StatementEnd needs { std.sys.Fs }	Finalize `st`, cancelling any pending draining `RETURNING` write boundary before closing instead of committing it (unlike `Statement.finish`). Safe on idle, done, or read-only statements; consumes `st` on `Closed` and `Failed`, returning `WrongOwner(st)` if `db` does not own `st`.	pkg/bsqlite/dml_counters_tests.blood:535
+fn		bsqlite.Statement.bind	120	fn Statement.bind(mut st: Statement, index: u32, value: OwnedVal) fails { Error }		
+fn		bsqlite.Statement.clear_bindings	199	fn Statement.clear_bindings(mut st: Statement) fails { Error }		
+fn		bsqlite.Statement.step	835	fn Statement.step(mut st: Statement, mut db: Database) -> StepResult needs { std.sys.Fs } fails { Error }		
+fn		bsqlite.Statement.reset	962	fn Statement.reset(mut st: Statement, mut db: Database) needs { std.sys.Fs } fails { Error }		
+fn		bsqlite.Statement.finish	1023	fn Statement.finish(move st: Statement, mut db: Database) -> StatementEnd needs { std.sys.Fs }		pkg/bsqlite/concurrent_stmt_tests.blood:10
+fn		bsqlite.Statement.cancel	1042	fn Statement.cancel(move st: Statement, mut db: Database) -> StatementEnd needs { std.sys.Fs }	Finalize `st`, cancelling any pending draining `RETURNING` write boundary before closing instead of committing it (unlike `Statement.finish`). Safe on idle, done, or read-only statements; consumes `st` on `Closed` and `Failed`, returning `WrongOwner(st)` if `db` does not own `st`.	pkg/bsqlite/dml_counters_tests.blood:346
 > pkg/bsqlite/session/statement.blood
 namespace		bsqlite	1	namespace bsqlite		
 enum		bsqlite.StepResult	4	enum StepResult { Row, Done }		pkg/bsqlite/session/statement_tests.blood:128
 variant		bsqlite.StepResult.Row	4	StepResult.Row	One of the 2 values that `StepResult` can be.	
 variant		bsqlite.StepResult.Done	4	StepResult.Done	One of the 2 values that `StepResult` can be.	
 struct		bsqlite.Statement	22	linear struct Statement { .. }	A statement owns its SQL, program, bindings and current row. The shared word identifies its owner, never a pointer to the file or the database.	pkg/bsqlite/session/statement_tests.blood:3
-enum		bsqlite.StatementEnd	74	enum StatementEnd { Closed, Failed(Error), WrongOwner(Statement) }		pkg/bsqlite/session/statement/exec.blood:950
+enum		bsqlite.StatementEnd	74	enum StatementEnd { Closed, Failed(Error), WrongOwner(Statement) }		pkg/bsqlite/session/statement/exec.blood:1023
 variant		bsqlite.StatementEnd.Closed	74	StatementEnd.Closed	One of the 3 values that `StatementEnd` can be.	
 variant		bsqlite.StatementEnd.Failed	74	StatementEnd.Failed(Error)	One of the 3 values that `StatementEnd` can be.	
 variant		bsqlite.StatementEnd.WrongOwner	74	StatementEnd.WrongOwner(Statement)	One of the 3 values that `StatementEnd` can be.	
-fn		bsqlite.internal.release_statement	183	fn bsqlite.internal.release_statement(move st: Statement)		
-fn		bsqlite.Statement.release_closed	201	fn Statement.release_closed(move st: Statement) -> Option<Statement>	An orphan has no pager or file resource. A live child must go back to the owner, since completing its execution can still fail.	pkg/bsqlite/session/statement_tests.blood:422
+fn		bsqlite.internal.release_statement	184	fn bsqlite.internal.release_statement(move st: Statement)		
+fn		bsqlite.Statement.release_closed	202	fn Statement.release_closed(move st: Statement) -> Option<Statement>	An orphan has no pager or file resource. A live child must go back to the owner, since completing its execution can still fail.	pkg/bsqlite/session/statement_tests.blood:422
 > pkg/bsqlite/session/writer.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` session writer checks, page helpers, and `SchemaEdit` definitions.	
 > pkg/bsqlite/session.blood
 namespace		bsqlite	1	namespace bsqlite		
-fn		bsqlite.internal.next_sql	291	fn bsqlite.internal.next_sql(b: [u8], start: u64) -> (u64, u64) fails { Error }		
+fn		bsqlite.internal.next_sql	372	fn bsqlite.internal.next_sql(b: [u8], start: u64) -> (u64, u64) fails { Error }		
 > pkg/bsqlite/sql/bind.blood
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/sql/clauses.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` SQL subquery-row comparison finishing, clause parsing, and unsupported-clause errors.	
-enum		bsqlite.UnionOne	344	enum UnionOne { Bare, Signed, None, Unsupported }	Eligibility of an unordered compound `LIMIT 1` (without `OFFSET`) for SQLite's `UNION -> UNION ALL` rewrite.	pkg/bsqlite/sql.blood:383
-variant		bsqlite.UnionOne.Bare	344	UnionOne.Bare	One of the 4 values that `UnionOne` can be.	
-variant		bsqlite.UnionOne.Signed	344	UnionOne.Signed	One of the 4 values that `UnionOne` can be.	
-variant		bsqlite.UnionOne.None	344	UnionOne.None	One of the 4 values that `UnionOne` can be.	
-variant		bsqlite.UnionOne.Unsupported	344	UnionOne.Unsupported	One of the 4 values that `UnionOne` can be.	
+enum		bsqlite.UnionOne	346	enum UnionOne { Bare, Signed, None, Unsupported }	Eligibility of an unordered compound `LIMIT 1` (without `OFFSET`) for SQLite's `UNION -> UNION ALL` rewrite.	pkg/bsqlite/sql.blood:387
+variant		bsqlite.UnionOne.Bare	346	UnionOne.Bare	One of the 4 values that `UnionOne` can be.	
+variant		bsqlite.UnionOne.Signed	346	UnionOne.Signed	One of the 4 values that `UnionOne` can be.	
+variant		bsqlite.UnionOne.None	346	UnionOne.None	One of the 4 values that `UnionOne` can be.	
+variant		bsqlite.UnionOne.Unsupported	346	UnionOne.Unsupported	One of the 4 values that `UnionOne` can be.	
 fn		bsqlite.internal.parse_select	774	fn bsqlite.internal.parse_select(src: str) -> Query fails { Error }	Parses exactly one read statement. No trailing tokens are ignored.	
 > pkg/bsqlite/sql/eval.blood
 namespace		bsqlite	1	namespace bsqlite		
-struct		bsqlite.RowView	7	struct RowView { table: TableRef, payload: [u8], types: [u64], offsets: [u64], rowid: i64, values: [Val], aggs: [Val], wins: Option<[Val]> = .None, missing: bool = false, sql: SqlState = SqlState {} }	Borrow one cell or one joined tuple. The only values surviving this step are aggregate winners, group samples and admitted result rows. Offsets in computed values refer to the caller's reusable expression scratch, never to a moved view.	pkg/bsqlite/mem_tests.blood:342
+struct		bsqlite.RowView	7	struct RowView { table: TableRef, payload: [u8], types: [u64], offsets: [u64], rowid: i64, values: [Val], aggs: [Val], wins: Option<[Val]> = .None, missing: bool = false, sql: SqlState = SqlState {} }	Borrow one cell or one joined tuple. The only values surviving this step are aggregate winners, group samples and admitted result rows. Offsets in computed values refer to the caller's reusable expression scratch, never to a moved view.	pkg/bsqlite/mem_tests.blood:346
 fn		bsqlite.RowView.buf	21	fn RowView.buf(row: RowView, q: Query, scratch: std.bytes.Bytes) -> Buf		
 > pkg/bsqlite/sql/expr.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` SQL date-arity and expression/subquery-row parsing.	
@@ -619,31 +625,31 @@ fn		bsqlite.TokenSink.push	274	fn TokenSink.push(mut s: TokenSink, t: Token)
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/sql/slots.blood
 namespace		bsqlite	1	namespace bsqlite		
-struct		bsqlite.InlineSlots	201	struct InlineSlots { count: u32, len: u64, head: [SlotUse; 4], spill: Vec<SlotUse> }	Stack-backed slot table for up to 4 parameter sites; spills to a Vec beyond that.	
-fn		bsqlite.InlineSlots.view	214	fn InlineSlots.view(s: InlineSlots) -> [SlotUse] from { s }		
-struct		bsqlite.SlotSource	305	struct SlotSource { uses: [SlotUse], base: Option<u64> }	A parser either reads legacy numbered arguments or emits typed operands into an immutable plan. An absent base is persisted SQL (no bind slots).	pkg/bsqlite/database.blood:626
-struct		bsqlite.Operand	324	struct Operand { node: ExprId, slot: ParamId }		pkg/bsqlite/perf_regress_tests.blood:159
-struct		bsqlite.LimitPlan	384	struct LimitPlan { first: LimitTerm, second: Option<LimitTerm>, swap: bool }		pkg/bsqlite/sql/clauses.blood:474
+struct		bsqlite.InlineSlots	207	struct InlineSlots { count: u32, len: u64, head: [SlotUse; 4], spill: Vec<SlotUse> }	Stack-backed slot table for up to 4 parameter sites; spills to a Vec beyond that.	
+fn		bsqlite.InlineSlots.view	220	fn InlineSlots.view(s: InlineSlots) -> [SlotUse] from { s }		
+struct		bsqlite.SlotSource	311	struct SlotSource { uses: [SlotUse], base: Option<u64> }	A parser either reads legacy numbered arguments or emits typed operands into an immutable plan. An absent base is persisted SQL (no bind slots).	pkg/bsqlite/sql/lexer_tests.blood:141
+struct		bsqlite.Operand	349	struct Operand { node: ExprId, slot: ParamId }		pkg/bsqlite/perf_regress_tests.blood:159
+struct		bsqlite.LimitPlan	461	struct LimitPlan { first: LimitTerm, second: Option<LimitTerm>, swap: bool }		pkg/bsqlite/sql/clauses.blood:476
 > pkg/bsqlite/sql.blood
 namespace		bsqlite	1	namespace bsqlite		
-struct		bsqlite.ExprId	41	struct ExprId { .. }	A typed handle into a query's expression arena.	pkg/bsqlite/ops_b7_tests.blood:994
-struct		bsqlite.AggArg	147	struct AggArg { arg: Option<ExprId>, separator: Option<ExprId>, filter: Option<ExprId>, distinct: bool, .. }		pkg/bsqlite/query/aggregate/finish.blood:120
-struct		bsqlite.CommonTable	227	struct CommonTable { name: str, columns: Vec<str>, sql: str, base: Option<u64> = .None, definition: str = "", body_at: u32 = 0 }		pkg/bsqlite/sql_dropin_tests.blood:1069
-struct		bsqlite.StrSpan	273	struct StrSpan { off: u32, len: u32 }	A byte span into the query text (for unresolved identifiers).	pkg/bsqlite/fts5/dml_match.blood:1163
-struct		bsqlite.Query	330	struct Query { uses_outer: bool = false, stepped: bool = false, args: Vec<ExprId>, lits: Vec<u8>, ctes: Vec<CommonTable>, value_rows: Vec<Vec<ExprId>>, values_no_merge_from: u64 = std.u64.MAX, projected: u64 = 0, parameter: Option<ExprId> = .None, filter: Option<ExprId>, .. }		pkg/bsqlite/dml_counters_tests.blood:639
-struct		bsqlite.Parser	413	struct Parser { b: [u8], toks: Vec<Token>, params: [OwnedVal], pos: u64, depth: u32 = 0, parameter_uses: u64 = 0, syntax: SyntaxUse = .Direct, slots: Option<SlotSource> = .None, seen_with: bool = false }	The parse cursor: tokens over the source bytes plus the current position.	pkg/bsqlite/database.blood:577
-fn		bsqlite.Parser.peek	426	fn Parser.peek(p: Parser) -> Token		
-fn		bsqlite.Parser.peek_at	432	fn Parser.peek_at(p: Parser, k: u64) -> Token		
-fn		bsqlite.Parser.word	439	fn Parser.word(p: Parser, w: str) -> bool		
-fn		bsqlite.Parser.word_at	442	fn Parser.word_at(p: Parser, k: u64, w: str) -> bool		
-fn		bsqlite.Parser.punct	445	fn Parser.punct(p: Parser, c: u8) -> bool		
-fn		bsqlite.Parser.take	448	fn Parser.take(mut p: Parser) -> Token		
-fn		bsqlite.Parser.expect_punct	454	fn Parser.expect_punct(mut p: Parser, c: u8) fails { Error }		
-fn		bsqlite.Parser.consume	613	fn Parser.consume(mut p: Parser, name: str) -> bool		
-fn		bsqlite.Parser.expect	619	fn Parser.expect(mut p: Parser, name: str) fails { Error }		
-fn		bsqlite.Parser.ident	623	fn Parser.ident(mut p: Parser) -> str fails { Error }		
-fn		bsqlite.Parser.fragment	629	fn Parser.fragment(p: Parser, start: u64) -> str		
-fn		bsqlite.Parser.nested	676	fn Parser.nested(mut p: Parser) -> str fails { Error }	Capture the exact source of a nested SELECT. Its own statement arena is prepared under the parent scope before the parent starts scanning.	
+struct		bsqlite.ExprId	42	struct ExprId { .. }	A typed handle into a query's expression arena.	pkg/bsqlite/ops_b7_tests.blood:994
+struct		bsqlite.AggArg	148	struct AggArg { arg: Option<ExprId>, separator: Option<ExprId>, filter: Option<ExprId>, distinct: bool, .. }		pkg/bsqlite/query/aggregate/finish.blood:120
+struct		bsqlite.CommonTable	228	struct CommonTable { name: str, columns: Vec<str>, sql: str, base: Option<u64> = .None, definition: str = "", body_at: u32 = 0 }		pkg/bsqlite/sql_dropin_tests.blood:1116
+struct		bsqlite.StrSpan	275	struct StrSpan { off: u32, len: u32 }	A byte span into the query text (for unresolved identifiers).	pkg/bsqlite/fts5/dml_match.blood:1195
+struct		bsqlite.Query	332	struct Query { uses_outer: bool = false, stepped: bool = false, args: Vec<ExprId>, lits: Vec<u8>, ctes: Vec<CommonTable>, value_rows: Vec<Vec<ExprId>>, values_no_merge_from: u64 = std.u64.MAX, projected: u64 = 0, parameter: Option<ExprId> = .None, filter: Option<ExprId>, .. }		pkg/bsqlite/dml_counters_tests.blood:450
+struct		bsqlite.Parser	417	struct Parser { b: [u8], toks: Vec<Token>, params: [OwnedVal], pos: u64, depth: u32 = 0, parameter_uses: u64 = 0, syntax: SyntaxUse = .Direct, slots: Option<SlotSource> = .None, seen_with: bool = false }	The parse cursor: tokens over the source bytes plus the current position.	pkg/bsqlite/database.blood:581
+fn		bsqlite.Parser.peek	430	fn Parser.peek(p: Parser) -> Token		
+fn		bsqlite.Parser.peek_at	436	fn Parser.peek_at(p: Parser, k: u64) -> Token		
+fn		bsqlite.Parser.word	443	fn Parser.word(p: Parser, w: str) -> bool		
+fn		bsqlite.Parser.word_at	446	fn Parser.word_at(p: Parser, k: u64, w: str) -> bool		
+fn		bsqlite.Parser.punct	449	fn Parser.punct(p: Parser, c: u8) -> bool		
+fn		bsqlite.Parser.take	452	fn Parser.take(mut p: Parser) -> Token		
+fn		bsqlite.Parser.expect_punct	458	fn Parser.expect_punct(mut p: Parser, c: u8) fails { Error }		
+fn		bsqlite.Parser.consume	617	fn Parser.consume(mut p: Parser, name: str) -> bool		
+fn		bsqlite.Parser.expect	623	fn Parser.expect(mut p: Parser, name: str) fails { Error }		
+fn		bsqlite.Parser.ident	627	fn Parser.ident(mut p: Parser) -> str fails { Error }		
+fn		bsqlite.Parser.fragment	633	fn Parser.fragment(p: Parser, start: u64) -> str		
+fn		bsqlite.Parser.nested	680	fn Parser.nested(mut p: Parser) -> str fails { Error }	Capture the exact source of a nested SELECT. Its own statement arena is prepared under the parent scope before the parent starts scanning.	
 > pkg/bsqlite/storage/admit/catalog.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` catalog root lookup, key-prefix fast helpers, and `read_catalog`.	
 > pkg/bsqlite/storage/admit/index.blood
@@ -657,50 +663,50 @@ const		bsqlite.internal.MIN_PAGE_SIZE	11	const bsqlite.internal.MIN_PAGE_SIZE: u
 const		bsqlite.internal.MAX_PAGE_SIZE	13	const bsqlite.internal.MAX_PAGE_SIZE: u64 = 65536		
 const		bsqlite.internal.MIN_USABLE_SIZE	16	const bsqlite.internal.MIN_USABLE_SIZE: u64 = 480	The file format's floor on usable page bytes: 480 (page size minus reserved tail).	
 const		bsqlite.internal.SQLITE_TEXT_UTF8	21	const bsqlite.internal.SQLITE_TEXT_UTF8: u32 = 1		
-const		bsqlite.internal.DB_MAGIC	27	const bsqlite.internal.DB_MAGIC: [u8; 16] = b"SQLite format 3\x00"	`"SQLite format 3"` plus the terminating NUL, the first 16 bytes of page 1.	
-fn		bsqlite.internal.be32	46	fn bsqlite.internal.be32(b: [u8], at: u64) -> u32 fails { Error }	Big-endian `u32` at `at`.	
-struct		bsqlite.DbHeader	71	struct DbHeader { page_size: u64, write_version: u8, read_version: u8, reserved: u8, change_counter: u32, page_count: u64, freelist_trunk: u32, freelist_pages: u32, schema_cookie: u32, schema_format: u32, text_encoding: u32, user_version: u32, application_id: u32 }	The fields of the 100-byte header this engine relies on.	pkg/bsqlite/storage/format_tests.blood:20
-fn		bsqlite.internal.parse_header	104	fn bsqlite.internal.parse_header(page1: [u8]) -> DbHeader fails { Error }	Validates and parses the 100-byte header that opens page 1.	
-fn		bsqlite.internal.usable_size	142	fn bsqlite.internal.usable_size(h: DbHeader) -> u64	Bytes of each page the b-tree may use (page size minus the reserved tail).	
-fn		bsqlite.internal.varint	152	fn bsqlite.internal.varint(b: [u8], at: u64) -> (u64, u64) fails { Error }	Decodes the 1..9-byte SQLite varint at `at`; returns `(value, next offset)`. Eight groups of seven bits, then a ninth byte contributing all eight bits.	
-fn		bsqlite.internal.serial_len	177	fn bsqlite.internal.serial_len(t: u64) -> u64 fails { Error }	The on-disk byte length of one serial type; `10` and `11` are refused (reserved).	
-fn		bsqlite.internal.record_header_len	213	fn bsqlite.internal.record_header_len(payload: [u8]) -> u64 fails { Error }	Size of the record header, which always includes its own varint.	
-struct		bsqlite.SerialCursor	226	struct SerialCursor { at: u64, len: u64, body: u64, total: u64 }	Header validation is shared by readers that need offsets and by writers which only need the logical size of the stored row.	pkg/bsqlite/storage/format_tests.blood:218
-fn		bsqlite.SerialCursor.open	234	fn SerialCursor.open(payload: [u8], total: u64) -> SerialCursor fails { Error }		pkg/bsqlite/storage/format_tests.blood:218
-fn		bsqlite.SerialCursor.field	241	fn SerialCursor.field(mut c: SerialCursor, hdr: [u8]) -> (u64, u64) fails { Error }		
-fn		bsqlite.SerialCursor.finish	251	fn SerialCursor.finish(c: SerialCursor) fails { Error }		
-fn		bsqlite.internal.record_prefix	300	fn bsqlite.internal.record_prefix(payload: [u8], total: u64, need: u64, mut types: Vec<u64>, mut offs: Vec<u64>) -> u64 fails { Error }		
-fn		bsqlite.internal.record_scan	320	fn bsqlite.internal.record_scan(payload: [u8], need: u64, mut types: Vec<u64>, mut offs: Vec<u64>) -> u64 fails { Error }		
-fn		bsqlite.internal.decode_local_col	385	fn bsqlite.internal.decode_local_col(payload: [u8], column: u64, affinity: Affinity, fallback: Val) -> Val fails { Error }	Decode one physical field with no offset vectors. Missing trailing fields use the schema default; an explicit NULL stays NULL. Text/blob spans refer to payload (literal defaults refer to the query's literal buffer).	
+const		bsqlite.internal.DB_MAGIC	25	const bsqlite.internal.DB_MAGIC: [u8; 16] = b"SQLite format 3\x00"	`"SQLite format 3"` plus the terminating NUL, the first 16 bytes of page 1.	
+fn		bsqlite.internal.be32	44	fn bsqlite.internal.be32(b: [u8], at: u64) -> u32 fails { Error }	Big-endian `u32` at `at`.	
+struct		bsqlite.DbHeader	69	struct DbHeader { page_size: u64, write_version: u8, read_version: u8, reserved: u8, change_counter: u32, page_count: u64, freelist_trunk: u32, freelist_pages: u32, schema_cookie: u32, schema_format: u32, text_encoding: u32, user_version: u32, application_id: u32 }	The fields of the 100-byte header this engine relies on.	pkg/bsqlite/storage/format_tests.blood:20
+fn		bsqlite.internal.parse_header	102	fn bsqlite.internal.parse_header(page1: [u8]) -> DbHeader fails { Error }	Validates and parses the 100-byte header that opens page 1.	
+fn		bsqlite.internal.usable_size	140	fn bsqlite.internal.usable_size(h: DbHeader) -> u64	Bytes of each page the b-tree may use (page size minus the reserved tail).	
+fn		bsqlite.internal.varint	150	fn bsqlite.internal.varint(b: [u8], at: u64) -> (u64, u64) fails { Error }	Decodes the 1..9-byte SQLite varint at `at`; returns `(value, next offset)`. Eight groups of seven bits, then a ninth byte contributing all eight bits.	
+fn		bsqlite.internal.serial_len	175	fn bsqlite.internal.serial_len(t: u64) -> u64 fails { Error }	The on-disk byte length of one serial type; `10` and `11` are refused (reserved).	
+fn		bsqlite.internal.record_header_len	211	fn bsqlite.internal.record_header_len(payload: [u8]) -> u64 fails { Error }	Size of the record header, which always includes its own varint.	
+struct		bsqlite.SerialCursor	224	struct SerialCursor { at: u64, len: u64, body: u64, total: u64 }	Header validation is shared by readers that need offsets and by writers which only need the logical size of the stored row.	pkg/bsqlite/storage/format_tests.blood:218
+fn		bsqlite.SerialCursor.open	232	fn SerialCursor.open(payload: [u8], total: u64) -> SerialCursor fails { Error }		pkg/bsqlite/storage/format_tests.blood:218
+fn		bsqlite.SerialCursor.field	239	fn SerialCursor.field(mut c: SerialCursor, hdr: [u8]) -> (u64, u64) fails { Error }		
+fn		bsqlite.SerialCursor.finish	249	fn SerialCursor.finish(c: SerialCursor) fails { Error }		
+fn		bsqlite.internal.record_prefix	298	fn bsqlite.internal.record_prefix(payload: [u8], total: u64, need: u64, mut types: Vec<u64>, mut offs: Vec<u64>) -> u64 fails { Error }		
+fn		bsqlite.internal.record_scan	318	fn bsqlite.internal.record_scan(payload: [u8], need: u64, mut types: Vec<u64>, mut offs: Vec<u64>) -> u64 fails { Error }		
+fn		bsqlite.internal.decode_local_col	383	fn bsqlite.internal.decode_local_col(payload: [u8], column: u64, affinity: Affinity, fallback: Val) -> Val fails { Error }	Decode one physical field with no offset vectors. Missing trailing fields use the schema default; an explicit NULL stays NULL. Text/blob spans refer to payload (literal defaults refer to the query's literal buffer).	
 > pkg/bsqlite/storage/pager/sidecars.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` pager sidecar adoption, `PageMemo`, and empty-evidence helpers.	
 fn		bsqlite.Pager.open	542	fn Pager.open(path: str) -> Pager needs { std.sys.Fs } fails { Error }		pkg/bsqlite/index_scan_perf_tests.blood:8
 fn		bsqlite.Pager.close	560	fn Pager.close(move p: Pager) needs { std.sys.Fs }		pkg/bsqlite/bulk_b8_tests.blood:207
 > pkg/bsqlite/storage/pager.blood
 namespace		bsqlite	1	namespace bsqlite		
-struct		bsqlite.PageId	4	struct PageId { .. }		pkg/bsqlite/storage/wal_write_tests.blood:68
+struct		bsqlite.PageId	4	struct PageId { .. }		pkg/bsqlite/storage/wal_write_tests.blood:82
 struct		bsqlite.ParamId	34	struct ParamId { .. }		pkg/bsqlite/perf_regress_tests.blood:159
-enum		bsqlite.Access	142	enum Access { Reader, Exclusive, SharedWriter }		pkg/bsqlite/storage/undo_journal_tests.blood:1204
-variant		bsqlite.Access.Reader	142	Access.Reader	One of the 3 values that `Access` can be.	pkg/bsqlite/storage/wal_tests.blood:256
-variant		bsqlite.Access.Exclusive	142	Access.Exclusive	One of the 3 values that `Access` can be.	pkg/bsqlite/storage/wal_tests.blood:256
+enum		bsqlite.Access	142	enum Access { Reader, Exclusive, SharedWriter }		pkg/bsqlite/storage/undo_journal_tests.blood:1220
+variant		bsqlite.Access.Reader	142	Access.Reader	One of the 3 values that `Access` can be.	pkg/bsqlite/storage/wal_tests.blood:341
+variant		bsqlite.Access.Exclusive	142	Access.Exclusive	One of the 3 values that `Access` can be.	pkg/bsqlite/storage/wal_tests.blood:341
 variant		bsqlite.Access.SharedWriter	142	Access.SharedWriter	One of the 3 values that `Access` can be.	
-enum		bsqlite.MainMode	157	enum MainMode { Rollback, Wal }		pkg/bsqlite/session/pragma.blood:5
+enum		bsqlite.MainMode	157	enum MainMode { Rollback, Wal }		pkg/bsqlite/storage/wal_write_tests.blood:54
 variant		bsqlite.MainMode.Rollback	157	MainMode.Rollback	One of the 2 values that `MainMode` can be.	
 variant		bsqlite.MainMode.Wal	157	MainMode.Wal	One of the 2 values that `MainMode` can be.	
-enum		bsqlite.SyncPolicy	162	enum SyncPolicy { Default, WalPending, AppleWal, Off, Normal, Full, Extra }		pkg/bsqlite/storage/undo_journal_tests.blood:958
-variant		bsqlite.SyncPolicy.Default	162	SyncPolicy.Default	One of the 7 values that `SyncPolicy` can be.	pkg/bsqlite/storage/wal_write_tests.blood:153
+enum		bsqlite.SyncPolicy	162	enum SyncPolicy { Default, WalPending, AppleWal, Off, Normal, Full, Extra }		pkg/bsqlite/storage/undo_journal_tests.blood:974
+variant		bsqlite.SyncPolicy.Default	162	SyncPolicy.Default	One of the 7 values that `SyncPolicy` can be.	pkg/bsqlite/storage/wal_write_tests.blood:167
 variant		bsqlite.SyncPolicy.WalPending	162	SyncPolicy.WalPending	One of the 7 values that `SyncPolicy` can be.	
-variant		bsqlite.SyncPolicy.AppleWal	162	SyncPolicy.AppleWal	One of the 7 values that `SyncPolicy` can be.	pkg/bsqlite/storage/wal_write_tests.blood:153
+variant		bsqlite.SyncPolicy.AppleWal	162	SyncPolicy.AppleWal	One of the 7 values that `SyncPolicy` can be.	pkg/bsqlite/storage/wal_write_tests.blood:167
 variant		bsqlite.SyncPolicy.Off	162	SyncPolicy.Off	One of the 7 values that `SyncPolicy` can be.	
-variant		bsqlite.SyncPolicy.Normal	162	SyncPolicy.Normal	One of the 7 values that `SyncPolicy` can be.	pkg/bsqlite/storage/wal_write_tests.blood:153
-variant		bsqlite.SyncPolicy.Full	162	SyncPolicy.Full	One of the 7 values that `SyncPolicy` can be.	pkg/bsqlite/storage/undo_journal_tests.blood:986
-variant		bsqlite.SyncPolicy.Extra	162	SyncPolicy.Extra	One of the 7 values that `SyncPolicy` can be.	pkg/bsqlite/storage/wal_write_tests.blood:153
-enum		bsqlite.Checkpoint	164	enum Checkpoint { Passive, Full, Restart, Truncate }		pkg/bsqlite/storage/wal_write_tests.blood:231
-variant		bsqlite.Checkpoint.Passive	164	Checkpoint.Passive	One of the 4 values that `Checkpoint` can be.	pkg/bsqlite/storage/wal_write_tests.blood:269
-variant		bsqlite.Checkpoint.Full	164	Checkpoint.Full	One of the 4 values that `Checkpoint` can be.	pkg/bsqlite/storage/wal_write_tests.blood:269
-variant		bsqlite.Checkpoint.Restart	164	Checkpoint.Restart	One of the 4 values that `Checkpoint` can be.	pkg/bsqlite/storage/wal_write_tests.blood:269
-variant		bsqlite.Checkpoint.Truncate	164	Checkpoint.Truncate	One of the 4 values that `Checkpoint` can be.	pkg/bsqlite/storage/wal_write_tests.blood:269
-struct		bsqlite.Published	193	struct Published { change: u32, end: u32, pages: u32, size: u64, big: bool, salt1: u32, salt2: u32, sum1: u32, sum2: u32 }		pkg/bsqlite/storage/wal_write_tests.blood:817
+variant		bsqlite.SyncPolicy.Normal	162	SyncPolicy.Normal	One of the 7 values that `SyncPolicy` can be.	pkg/bsqlite/storage/wal_write_tests.blood:167
+variant		bsqlite.SyncPolicy.Full	162	SyncPolicy.Full	One of the 7 values that `SyncPolicy` can be.	pkg/bsqlite/storage/undo_journal_tests.blood:1002
+variant		bsqlite.SyncPolicy.Extra	162	SyncPolicy.Extra	One of the 7 values that `SyncPolicy` can be.	pkg/bsqlite/storage/wal_write_tests.blood:167
+enum		bsqlite.Checkpoint	164	enum Checkpoint { Passive, Full, Restart, Truncate }		pkg/bsqlite/storage/wal_write_tests.blood:245
+variant		bsqlite.Checkpoint.Passive	164	Checkpoint.Passive	One of the 4 values that `Checkpoint` can be.	pkg/bsqlite/storage/wal_write_tests.blood:283
+variant		bsqlite.Checkpoint.Full	164	Checkpoint.Full	One of the 4 values that `Checkpoint` can be.	pkg/bsqlite/storage/wal_write_tests.blood:283
+variant		bsqlite.Checkpoint.Restart	164	Checkpoint.Restart	One of the 4 values that `Checkpoint` can be.	pkg/bsqlite/storage/wal_write_tests.blood:283
+variant		bsqlite.Checkpoint.Truncate	164	Checkpoint.Truncate	One of the 4 values that `Checkpoint` can be.	pkg/bsqlite/storage/wal_write_tests.blood:283
+struct		bsqlite.Published	193	struct Published { change: u32, end: u32, pages: u32, size: u64, big: bool, salt1: u32, salt2: u32, sum1: u32, sum2: u32 }		pkg/bsqlite/storage/wal_tests.blood:228
 struct		bsqlite.Pager	256	struct Pager { sql: SqlState = SqlState {}, live_sql: Option<SqlState> = .None, attempt: DmlAttempt = DmlAttempt {}, clock_wall_ns: Option<i64> = .None, zone_offset_s: Option<i64> = .None, real_clock: bool = false, fast_paths: bool = true, err_primary: i32 = 0, requests: u64, .. }		pkg/bsqlite/storage/admit_tests.blood:3
 > pkg/bsqlite/storage/pool/pages.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` private-slot tracking, `ScanPage`, and `edit_slab_page`.	
@@ -710,7 +716,7 @@ namespace		bsqlite	1	namespace bsqlite
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` snapshot-guard rollback/WAL lock acquisition and downgrade transitions.	
 > pkg/bsqlite/storage/snapshot_guard/pin.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` snapshot-guard backfill pin sampling, wait budgets, and poison helpers.	
-enum		bsqlite.ShmMap	417	linear enum ShmMap { .. }	A live `MAP_SHARED` view of one WAL index file, tagged with the file it maps. Only a host mapping qualifies: a virtual `Fs` snapshot would go stale under another connection's commit, so those keep reading the descriptor.	pkg/bsqlite/storage/snapshot_guard_tests.blood:949
+enum		bsqlite.ShmMap	417	linear enum ShmMap { .. }	A live `MAP_SHARED` view of one WAL index file, tagged with the file it maps. Only a host mapping qualifies: a virtual `Fs` snapshot would go stale under another connection's commit, so those keep reading the descriptor.	pkg/bsqlite/storage/snapshot_guard_tests.blood:952
 fn		bsqlite.ShmMap.len	458	fn ShmMap.len(m: ShmMap) -> u64	The mapped length: the writable map when there is one, else the read-only one.	
 fn		bsqlite.ShmMap.load_u32_le	468	fn ShmMap.load_u32_le(m: ShmMap, at: u64) -> u32	Reads the little-endian index word at byte `at`, or `0` outside the map. At an aligned address this uses one acquire atomic word load; otherwise four acquire atomic byte loads may tear under concurrent modification.	
 fn		bsqlite.ShmMap.close	499	fn ShmMap.close(move m: ShmMap)		pkg/bsqlite/wal_concurrency_tests.blood:1063
@@ -743,8 +749,8 @@ fn		bsqlite.internal.shm_append_prepared	179	fn bsqlite.internal.shm_append_prep
 fn		bsqlite.internal.shm_append	264	fn bsqlite.internal.shm_append(mut buf: std.bytes.Bytes, part: u64, frame: u64, page: u32) fails { Error }	walIndexAppend into one region-sized buffer. The first frame clears aHash; stale entries at or past this frame trigger a full walCleanupHash rebuild from aPgno so linear-probing chains stay intact.	
 fn		bsqlite.internal.wal_cksum	540	fn bsqlite.internal.wal_cksum(data: [u8], s1_in: u32, s2_in: u32, big_endian: bool) -> (u32, u32)	The SQLite checksum chain: for each consecutive pair of 32-bit words, s1 += x0 + s2; s2 += x1 + s1, all modulo 2^32. Words are native order for a native-endian log and byte-swapped for a big-endian one. A trailing partial pair is not part of the chain.	
 fn		bsqlite.internal.parse_wal_header	608	fn bsqlite.internal.parse_wal_header(wal: [u8]) -> WalHeader fails { Error }	Parses and checksum-validates the 32-byte WAL header.	
-fn		bsqlite.internal.check_frame	640	fn bsqlite.internal.check_frame(mut r: Rolling, frame: [u8]) -> Option<FrameHeader> fails { Error }	The one checked frame decoder both the pure index and the file-backed scan use.	
-fn		bsqlite.internal.build_index	680	fn bsqlite.internal.build_index(wal: [u8], db_page_size: u64, mut frames: std.SecureMap<u32, u64>, mut info: WalInfo) -> bool fails { Error }	This caller owns a bounded `std.SecureMap`. The checked pass fixes the committed frontier without allocating; the indexing pass then keeps the newest frame of every page within the final extent, exactly as wal_directory does.	
+fn		bsqlite.internal.check_frame	641	fn bsqlite.internal.check_frame(mut r: Rolling, frame: [u8]) -> Option<FrameHeader> fails { Error }	The one checked frame decoder both the pure index and the file-backed scan use.	
+fn		bsqlite.internal.build_index	681	fn bsqlite.internal.build_index(wal: [u8], db_page_size: u64, mut frames: std.SecureMap<u32, u64>, mut info: WalInfo) -> bool fails { Error }	This caller owns a bounded `std.SecureMap`. The checked pass fixes the committed frontier without allocating; the indexing pass then keeps the newest frame of every page within the final extent, exactly as wal_directory does.	
 > pkg/bsqlite/storage/wal_write/checkpoint.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` WAL backfill, checkpointing, and journal-mode transition helpers.	
 > pkg/bsqlite/storage/wal_write.blood
@@ -760,7 +766,7 @@ namespace		bsqlite	2	namespace bsqlite	`bsqlite` B-tree seek verification, level
 > pkg/bsqlite/tree/btree.blood
 namespace		bsqlite	1	namespace bsqlite		
 fn		bsqlite.internal.page_type	31	fn bsqlite.internal.page_type(page: [u8], hdr: u64) -> u8 fails { Error }	The page kind byte at `hdr` (100 on page 1).	
-struct		bsqlite.PageLayout	44	struct PageLayout { kind: u8, first: u64, count: u64, content: u64 }	The pointer array and the cell content area are disjoint, even on page 1. Callers pass just the usable prefix (never the reserved trailer).	pkg/bsqlite/fast_range_tests.blood:3409
+struct		bsqlite.PageLayout	44	struct PageLayout { kind: u8, first: u64, count: u64, content: u64 }	The pointer array and the cell content area are disjoint, even on page 1. Callers pass just the usable prefix (never the reserved trailer).	pkg/bsqlite/fast_range_tests.blood:2816
 fn		bsqlite.PageLayout.cell	120	fn PageLayout.cell(h: PageLayout, page: [u8], i: u64) -> u64 fails { Error }		
 fn		bsqlite.internal.page_ncells	144	fn bsqlite.internal.page_ncells(page: [u8], hdr: u64) -> u64 fails { Error }		
 fn		bsqlite.internal.page_cell_off	154	fn bsqlite.internal.page_cell_off(page: [u8], hdr: u64, i: u64) -> u64 fails { Error }		
@@ -776,9 +782,9 @@ fn		bsqlite.internal.index_leaf_cell	324	fn bsqlite.internal.index_leaf_cell(pag
 fn		bsqlite.internal.index_interior_cell	333	fn bsqlite.internal.index_interior_cell(page: [u8], off: u64, usable: u64) -> IndexCell fails { Error }		
 fn		bsqlite.internal.interior_table_child	345	fn bsqlite.internal.interior_table_child(page: [u8], off: u64) -> u32 fails { Error }	Interior table cell: 4-byte left child then the varint key.	
 fn		bsqlite.internal.interior_table_key	354	fn bsqlite.internal.interior_table_key(page: [u8], off: u64) -> i64 fails { Error }	Interior table cell key: the largest rowid in that child subtree.	
-struct		bsqlite.RowRange	363	struct RowRange { lo: i64 = std.i64.MIN, hi: i64 = std.i64.MAX }	Inclusive rowid interval. Its upper bound is never computed as MAX + 1.	pkg/bsqlite/fast_dml_slab_tests.blood:602
-struct		bsqlite.TableCursor	421	struct TableCursor { remaining: u64, reverse: bool, range: RowRange, last: Option<i64> = .None, .. }	One bounded table walk for schema collection, COUNT and SELECT. A cursor owns page numbers only. The caller lends a page buffer, valid until its next call.	pkg/bsqlite/query/exec.blood:386
-fn		bsqlite.TableCursor.open	429	fn TableCursor.open(p: Pager, root: u32, reverse: bool) -> TableCursor		pkg/bsqlite/query/exec.blood:414
+struct		bsqlite.RowRange	363	struct RowRange { lo: i64 = std.i64.MIN, hi: i64 = std.i64.MAX }	Inclusive rowid interval. Its upper bound is never computed as MAX + 1.	pkg/bsqlite/fast_dml_slab_tests.blood:616
+struct		bsqlite.TableCursor	421	struct TableCursor { remaining: u64, reverse: bool, range: RowRange, last: Option<i64> = .None, .. }	One bounded table walk for schema collection, COUNT and SELECT. A cursor owns page numbers only. The caller lends a page buffer, valid until its next call.	pkg/bsqlite/query/exec.blood:382
+fn		bsqlite.TableCursor.open	429	fn TableCursor.open(p: Pager, root: u32, reverse: bool) -> TableCursor		pkg/bsqlite/query/exec.blood:410
 fn		bsqlite.TableCursor.next	433	fn TableCursor.next(mut c: TableCursor, mut p: Pager, mut buf: std.bytes.Bytes) -> Option<PageLayout> needs { std.sys.Fs } fails { Error }		
 fn		bsqlite.TableCursor.visit	447	fn TableCursor.visit(mut c: TableCursor, node: PgNode) fails { Error }	Spend one page of the walk's budget on `node`.	
 fn		bsqlite.TableCursor.expand	454	fn TableCursor.expand(mut c: TableCursor, page: [u8], node: PgNode, h: PageLayout) fails { Error }	Queue the children of interior page `h` whose subtrees can hold rowids in the walk's range, the next one to visit last.	
@@ -811,46 +817,46 @@ namespace		bsqlite	4	namespace bsqlite
 > pkg/bsqlite/value.blood
 namespace		bsqlite	1	namespace bsqlite		
 enum		bsqlite.Collation	7	enum Collation { Binary, NoCase, RTrim, Unknown }		pkg/bsqlite/arena_tests.blood:53
-variant		bsqlite.Collation.Binary	7	Collation.Binary	One of the 4 values that `Collation` can be.	pkg/bsqlite/orm_schema_tests.blood:532
+variant		bsqlite.Collation.Binary	7	Collation.Binary	One of the 4 values that `Collation` can be.	pkg/bsqlite/orm_schema_tests.blood:504
 variant		bsqlite.Collation.NoCase	7	Collation.NoCase	One of the 4 values that `Collation` can be.	pkg/bsqlite/arena_tests.blood:53
-variant		bsqlite.Collation.RTrim	7	Collation.RTrim	One of the 4 values that `Collation` can be.	pkg/bsqlite/seek_fast_tests.blood:1200
+variant		bsqlite.Collation.RTrim	7	Collation.RTrim	One of the 4 values that `Collation` can be.	pkg/bsqlite/seek_fast_tests.blood:1216
 variant		bsqlite.Collation.Unknown	7	Collation.Unknown	One of the 4 values that `Collation` can be.	
-enum		bsqlite.Affinity	18	enum Affinity { None, Blob, Text, Integer, Real, Numeric }	The five type affinities a declared column type can resolve to.	pkg/bsqlite/orm_schema_tests.blood:532
-variant		bsqlite.Affinity.None	18	Affinity.None	One of the 6 values that `Affinity` can be.	pkg/bsqlite/seek_fast_tests.blood:1268
-variant		bsqlite.Affinity.Blob	18	Affinity.Blob	One of the 6 values that `Affinity` can be.	pkg/bsqlite/seek_fast_tests.blood:2256
-variant		bsqlite.Affinity.Text	18	Affinity.Text	One of the 6 values that `Affinity` can be.	pkg/bsqlite/seek_fast_tests.blood:1268
-variant		bsqlite.Affinity.Integer	18	Affinity.Integer	One of the 6 values that `Affinity` can be.	pkg/bsqlite/orm_schema_tests.blood:532
-variant		bsqlite.Affinity.Real	18	Affinity.Real	One of the 6 values that `Affinity` can be.	pkg/bsqlite/seek_fast_tests.blood:1268
-variant		bsqlite.Affinity.Numeric	18	Affinity.Numeric	One of the 6 values that `Affinity` can be.	pkg/bsqlite/seek_fast_tests.blood:2256
-enum		bsqlite.Val	59	enum Val { Null, Int(i64), Real(f64), Text { off: u32, len: u32 }, LitText { off: u32, len: u32 }, Blob { off: u32, len: u32 }, LitBlob { off: u32, len: u32 }, AggText { off: u32, len: u32 }, JsonText { off: u32, len: u32 }, AggBlob { off: u32, len: u32 } }	A value that points into the current row payload, the query's literal pool, or the aggregate text buffer. `off`/`len` are byte ranges into `Buf.row` (`Text`/`Blob`), `Buf.lits` (`LitText`/`LitBlob`) or `Buf.agg` (`AggText`/`AggBlob`).	pkg/bsqlite/mem_tests.blood:364
-variant		bsqlite.Val.Null	60	Val.Null	One of the 10 values that `Val` can be.	pkg/bsqlite/ops_b7_tests.blood:592
-variant		bsqlite.Val.Int	61	Val.Int(i64)	One of the 10 values that `Val` can be.	pkg/bsqlite/mem_tests.blood:364
-variant		bsqlite.Val.Real	62	Val.Real(f64)	One of the 10 values that `Val` can be.	pkg/bsqlite/query/group_scan_tests.blood:1071
-variant		bsqlite.Val.Text	63	Val.Text { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/sql_dropin_tests.blood:983
-variant		bsqlite.Val.LitText	64	Val.LitText { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/storage_tests.blood:178
-variant		bsqlite.Val.Blob	65	Val.Blob { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/query/aggregate/finish.blood:452
-variant		bsqlite.Val.LitBlob	66	Val.LitBlob { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/query/subquery_tests.blood:29
-variant		bsqlite.Val.AggText	67	Val.AggText { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/functions/json1/path_ops.blood:483
-variant		bsqlite.Val.JsonText	68	Val.JsonText { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/functions/json1/path_ops.blood:476
-variant		bsqlite.Val.AggBlob	69	Val.AggBlob { off: u32, len: u32 }	One of the 10 values that `Val` can be.	
-struct		bsqlite.DmlAttempt	78	struct DmlAttempt { changes: i64 = 0, total_changes: i64 = 0, aborted_total: i64 = 0, last_insert_rowid: i64 = 0 }		pkg/bsqlite/session/schema_exec.blood:534
-struct		bsqlite.SqlState	87	struct SqlState { changes: i64 = 0, total_changes: i64 = 0, last_insert_rowid: i64 = 0, now_ns: i64 = 0, now_set: bool = false, zone_offset_s: i64 = 0, schema: bool = false }	Connection-level SQL state visible to scalar expressions.	pkg/bsqlite/mem_tests.blood:342
-fn		bsqlite.internal.val_from_serial	497	fn bsqlite.internal.val_from_serial(payload: [u8], t: u64, off: u64) -> Val fails { Error }	Decodes one serial type at `off` in a record payload into a `Val`.	
-enum		bsqlite.OwnedVal	667	enum OwnedVal { Null, Int(i64), Real(f64), Text(Vec<u8>), Blob(Vec<u8>) }	Keep original bytes even for TEXT (which may be ill-formed UTF-8). Only catalog identifiers and SQL source must decode to a Blood string.	pkg/bsqlite/bulk_b8_tests.blood:644
-variant		bsqlite.OwnedVal.Null	667	OwnedVal.Null	One of the 5 values that `OwnedVal` can be.	pkg/bsqlite/bulk_b8_tests.blood:644
-variant		bsqlite.OwnedVal.Int	667	OwnedVal.Int(i64)	One of the 5 values that `OwnedVal` can be.	pkg/bsqlite/bulk_b8_tests.blood:649
-variant		bsqlite.OwnedVal.Real	667	OwnedVal.Real(f64)	One of the 5 values that `OwnedVal` can be.	pkg/bsqlite/ergonomics_tests.blood:69
-variant		bsqlite.OwnedVal.Text	667	OwnedVal.Text(Vec<u8>)	One of the 5 values that `OwnedVal` can be.	pkg/bsqlite/ergonomics_tests.blood:70
-variant		bsqlite.OwnedVal.Blob	667	OwnedVal.Blob(Vec<u8>)	One of the 5 values that `OwnedVal` can be.	pkg/bsqlite/ergonomics_tests.blood:71
-fn		bsqlite.OwnedVal.text	671	fn OwnedVal.text(s: str) -> OwnedVal	Construct a `TEXT` value copying the UTF-8 bytes of `s`.	pkg/bsqlite/ergonomics_tests.blood:360
-fn		bsqlite.OwnedVal.blob	675	fn OwnedVal.blob(data: [u8]) -> OwnedVal	Construct a `BLOB` value copying `data`.	pkg/bsqlite/ergonomics_tests.blood:369
-fn		bsqlite.OwnedVal.bool	679	fn OwnedVal.bool(v: bool) -> OwnedVal	Construct an `INTEGER` value representing a SQLite boolean (`1` or `0`).	pkg/bsqlite/ergonomics_tests.blood:374
-fn		bsqlite.OwnedVal.is_null	682	fn OwnedVal.is_null(v: OwnedVal) -> bool		
-fn		bsqlite.OwnedVal.as_i64	685	fn OwnedVal.as_i64(v: OwnedVal) -> Option<i64>		
-fn		bsqlite.OwnedVal.as_f64	691	fn OwnedVal.as_f64(v: OwnedVal) -> Option<f64>	Returns the stored `REAL` value without coercing `INTEGER` or `TEXT`.	
-fn		bsqlite.OwnedVal.as_str	697	fn OwnedVal.as_str(v: OwnedVal) -> Option<str>	Decodes a `TEXT` value as UTF-8, returning `.None` for other variants or `TEXT` containing ill-formed UTF-8 bytes.	
-fn		bsqlite.OwnedVal.as_blob	706	fn OwnedVal.as_blob(v: OwnedVal) -> Option<[u8]>	Returns a borrowed slice of a `BLOB` value's bytes, or `.None` for other variants.	
-fn		bsqlite.OwnedVal.as_bool	713	fn OwnedVal.as_bool(v: OwnedVal) -> Option<bool>	Interprets an `INTEGER` value as a SQLite boolean (`0` is `false`, nonzero is `true`). Returns `.None` for non-integer variants.	
+enum		bsqlite.Affinity	18	enum Affinity { None, Blob, Text, Integer, Real, Numeric }	The five type affinities a declared column type can resolve to.	pkg/bsqlite/orm_schema_tests.blood:504
+variant		bsqlite.Affinity.None	18	Affinity.None	One of the 6 values that `Affinity` can be.	pkg/bsqlite/seek_fast_tests.blood:1284
+variant		bsqlite.Affinity.Blob	18	Affinity.Blob	One of the 6 values that `Affinity` can be.	pkg/bsqlite/seek_fast_tests.blood:2272
+variant		bsqlite.Affinity.Text	18	Affinity.Text	One of the 6 values that `Affinity` can be.	pkg/bsqlite/seek_fast_tests.blood:1284
+variant		bsqlite.Affinity.Integer	18	Affinity.Integer	One of the 6 values that `Affinity` can be.	pkg/bsqlite/orm_schema_tests.blood:504
+variant		bsqlite.Affinity.Real	18	Affinity.Real	One of the 6 values that `Affinity` can be.	pkg/bsqlite/seek_fast_tests.blood:1284
+variant		bsqlite.Affinity.Numeric	18	Affinity.Numeric	One of the 6 values that `Affinity` can be.	pkg/bsqlite/seek_fast_tests.blood:2272
+enum		bsqlite.Val	53	enum Val { Null, Int(i64), Real(f64), Text { off: u32, len: u32 }, LitText { off: u32, len: u32 }, Blob { off: u32, len: u32 }, LitBlob { off: u32, len: u32 }, AggText { off: u32, len: u32 }, JsonText { off: u32, len: u32 }, AggBlob { off: u32, len: u32 } }	A value that points into the current row payload, the query's literal pool, or the aggregate text buffer. `off`/`len` are byte ranges into `Buf.row` (`Text`/`Blob`), `Buf.lits` (`LitText`/`LitBlob`) or `Buf.agg` (`AggText`/`AggBlob`).	pkg/bsqlite/mem_tests.blood:368
+variant		bsqlite.Val.Null	54	Val.Null	One of the 10 values that `Val` can be.	pkg/bsqlite/ops_b7_tests.blood:592
+variant		bsqlite.Val.Int	55	Val.Int(i64)	One of the 10 values that `Val` can be.	pkg/bsqlite/mem_tests.blood:368
+variant		bsqlite.Val.Real	56	Val.Real(f64)	One of the 10 values that `Val` can be.	pkg/bsqlite/query/group_scan_tests.blood:1075
+variant		bsqlite.Val.Text	57	Val.Text { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/sql_dropin_tests.blood:1030
+variant		bsqlite.Val.LitText	58	Val.LitText { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/storage_tests.blood:205
+variant		bsqlite.Val.Blob	59	Val.Blob { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/query/aggregate/finish.blood:452
+variant		bsqlite.Val.LitBlob	60	Val.LitBlob { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/query/subquery_tests.blood:29
+variant		bsqlite.Val.AggText	61	Val.AggText { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/functions/json1/path_ops.blood:469
+variant		bsqlite.Val.JsonText	62	Val.JsonText { off: u32, len: u32 }	One of the 10 values that `Val` can be.	pkg/bsqlite/functions/json1/path_ops.blood:462
+variant		bsqlite.Val.AggBlob	63	Val.AggBlob { off: u32, len: u32 }	One of the 10 values that `Val` can be.	
+struct		bsqlite.DmlAttempt	72	struct DmlAttempt { changes: i64 = 0, total_changes: i64 = 0, aborted_total: i64 = 0, last_insert_rowid: i64 = 0 }		pkg/bsqlite/session/schema_exec.blood:535
+struct		bsqlite.SqlState	81	struct SqlState { changes: i64 = 0, total_changes: i64 = 0, last_insert_rowid: i64 = 0, now_ns: i64 = 0, now_set: bool = false, zone_offset_s: i64 = 0, schema: bool = false }	Connection-level SQL state visible to scalar expressions.	pkg/bsqlite/mem_tests.blood:346
+fn		bsqlite.internal.val_from_serial	491	fn bsqlite.internal.val_from_serial(payload: [u8], t: u64, off: u64) -> Val fails { Error }	Decodes one serial type at `off` in a record payload into a `Val`.	
+enum		bsqlite.OwnedVal	656	enum OwnedVal { Null, Int(i64), Real(f64), Text(Vec<u8>), Blob(Vec<u8>) }	Keep original bytes even for TEXT (which may be ill-formed UTF-8). Only catalog identifiers and SQL source must decode to a Blood string.	pkg/bsqlite/bulk_b8_tests.blood:644
+variant		bsqlite.OwnedVal.Null	656	OwnedVal.Null	One of the 5 values that `OwnedVal` can be.	pkg/bsqlite/bulk_b8_tests.blood:644
+variant		bsqlite.OwnedVal.Int	656	OwnedVal.Int(i64)	One of the 5 values that `OwnedVal` can be.	pkg/bsqlite/bulk_b8_tests.blood:649
+variant		bsqlite.OwnedVal.Real	656	OwnedVal.Real(f64)	One of the 5 values that `OwnedVal` can be.	pkg/bsqlite/ergonomics_tests.blood:69
+variant		bsqlite.OwnedVal.Text	656	OwnedVal.Text(Vec<u8>)	One of the 5 values that `OwnedVal` can be.	pkg/bsqlite/ergonomics_tests.blood:70
+variant		bsqlite.OwnedVal.Blob	656	OwnedVal.Blob(Vec<u8>)	One of the 5 values that `OwnedVal` can be.	pkg/bsqlite/ergonomics_tests.blood:71
+fn		bsqlite.OwnedVal.text	660	fn OwnedVal.text(s: str) -> OwnedVal	Construct a `TEXT` value copying the UTF-8 bytes of `s`.	pkg/bsqlite/ergonomics_tests.blood:360
+fn		bsqlite.OwnedVal.blob	664	fn OwnedVal.blob(data: [u8]) -> OwnedVal	Construct a `BLOB` value copying `data`.	pkg/bsqlite/ergonomics_tests.blood:369
+fn		bsqlite.OwnedVal.bool	668	fn OwnedVal.bool(v: bool) -> OwnedVal	Construct an `INTEGER` value representing a SQLite boolean (`1` or `0`).	pkg/bsqlite/ergonomics_tests.blood:374
+fn		bsqlite.OwnedVal.is_null	671	fn OwnedVal.is_null(v: OwnedVal) -> bool		
+fn		bsqlite.OwnedVal.as_i64	674	fn OwnedVal.as_i64(v: OwnedVal) -> Option<i64>		
+fn		bsqlite.OwnedVal.as_f64	680	fn OwnedVal.as_f64(v: OwnedVal) -> Option<f64>	Returns the stored `REAL` value without coercing `INTEGER` or `TEXT`.	
+fn		bsqlite.OwnedVal.as_str	686	fn OwnedVal.as_str(v: OwnedVal) -> Option<str>	Decodes a `TEXT` value as UTF-8, returning `.None` for other variants or `TEXT` containing ill-formed UTF-8 bytes.	
+fn		bsqlite.OwnedVal.as_blob	695	fn OwnedVal.as_blob(v: OwnedVal) -> Option<[u8]>	Returns a borrowed slice of a `BLOB` value's bytes, or `.None` for other variants.	
+fn		bsqlite.OwnedVal.as_bool	702	fn OwnedVal.as_bool(v: OwnedVal) -> Option<bool>	Interprets an `INTEGER` value as a SQLite boolean (`0` is `false`, nonzero is `true`). Returns `.None` for non-integer variants.	
 > pkg/bsqlite/write/autoinc.blood
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/write/drain.blood
@@ -864,7 +870,7 @@ namespace		bsqlite	2	namespace bsqlite	`bsqlite` fast DML unique upsert and chec
 > pkg/bsqlite/write/fast_dml.blood
 namespace		bsqlite	1	namespace bsqlite		
 > pkg/bsqlite/write/mutation/apply.blood
-namespace		bsqlite	2	namespace bsqlite	`bsqlite` mutation lockstep index certification, `apply_change`, and `mu_point`.	
+namespace		bsqlite	2	namespace bsqlite	`bsqlite` mutation lockstep index certification, `apply_checked`, and `mu_point`.	
 > pkg/bsqlite/write/mutation/exec.blood
 namespace		bsqlite	2	namespace bsqlite	`bsqlite` mutation events, foreign-key action coercion, and `execute_dml`.	
 > pkg/bsqlite/write/mutation.blood

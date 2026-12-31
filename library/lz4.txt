@@ -5,9 +5,9 @@ fn		lz4.compress_block_slice_accel	808	fn compress_block_slice_accel(src: [u8], 
 fn		lz4.decompress_block_slice_at	1113	fn decompress_block_slice_at(src: [u8], mut dst: [u8], base: u64) -> u64 fails { Error }	Decompresses a raw LZ4 block `src` into `dst[base..]`, allowing back-references to reach initialized history in `dst[0..base]` (pass `base = 0` for independent blocks). Accepts both the canonical 1-byte `[0x00]` empty block and an empty `b""` slice (returning `0`).	pkg/lz4/lz4_tests.blood:132
 > pkg/lz4/frame.blood
 namespace		lz4	6	namespace lz4	LZ4 Frame Format v1.6.4 encoder and decoder.	
-fn		lz4.compress_frame_with_scratch_into	116	fn compress_frame_with_scratch_into(src: [u8], options: FrameOptions, mut scratch: CompressScratch, mut out: Vec<u8>) -> u64	Appends one LZ4 Frame Format v1.6.4 frame containing `src` onto `out`, returning bytes written.	pkg/lz4/lz4_tests.blood:1127
-fn		lz4.decompress_frame_with_scratch_into	342	fn decompress_frame_with_scratch_into(src: [u8], max_out: u64, mut scratch: DecompressScratch, mut out: Vec<u8>) -> u64 fails { Error }	Decodes one or more concatenated LZ4 frames (v1.6.4, legacy `0x184c_2102`, and skippable) from `src` onto `out` using reusable `scratch`, returning total bytes appended. On failure, `out` is truncated back to its prior length. `max_out` is a hard cap on appended bytes.	pkg/lz4/lz4_tests.blood:1767
-fn		lz4.decompress_frame_slice	442	fn decompress_frame_slice(src: [u8], mut dst: [u8]) -> u64 fails { Error }	Decodes one or more concatenated LZ4 frames (v1.6.4, legacy `0x184c_2102`, and skippable) from `src` directly into `dst[0..]`, returning total bytes written. Both independent and linked-block frames decode in place without allocating scratch memory or zero-filling `dst`.	pkg/lz4/lz4_tests.blood:137
+fn		lz4.compress_frame_with_scratch_into	108	fn compress_frame_with_scratch_into(src: [u8], options: FrameOptions, mut scratch: CompressScratch, mut out: Vec<u8>) -> u64	Appends one LZ4 Frame Format v1.6.4 frame containing `src` onto `out`, returning bytes written.	pkg/lz4/lz4_tests.blood:1127
+fn		lz4.decompress_frame_with_scratch_into	334	fn decompress_frame_with_scratch_into(src: [u8], max_out: u64, mut scratch: DecompressScratch, mut out: Vec<u8>) -> u64 fails { Error }	Decodes one or more concatenated LZ4 frames (v1.6.4, legacy `0x184c_2102`, and skippable) from `src` onto `out` using reusable `scratch`, returning total bytes appended. On failure, `out` is truncated back to its prior length. `max_out` is a hard cap on appended bytes.	pkg/lz4/lz4_tests.blood:1767
+fn		lz4.decompress_frame_slice	434	fn decompress_frame_slice(src: [u8], mut dst: [u8]) -> u64 fails { Error }	Decodes one or more concatenated LZ4 frames (v1.6.4, legacy `0x184c_2102`, and skippable) from `src` directly into `dst[0..]`, returning total bytes written. Both independent and linked-block frames decode in place without allocating scratch memory or zero-filling `dst`.	pkg/lz4/lz4_tests.blood:137
 > pkg/lz4/lz4.blood
 namespace		lz4	3	namespace lz4	Public API for `pkg/lz4`: raw LZ4 block and LZ4 Frame Format v1.6.4 compression and decompression, pure Blood, zero `unsafe`.	
 const		lz4.DEFAULT_MAX_OUT	6	const DEFAULT_MAX_OUT: u64 = 67_108_864u64	Default hard cap on decoded output (64 MiB), matching `std.compress.zstd` and `pkg/brotli`.	pkg/lz4/lz4_tests.blood:723
@@ -15,11 +15,11 @@ enum		lz4.Error	10	enum Error { Truncated, Corrupt, OutputTooLarge, BadMagic, Un
 variant		lz4.Error.Truncated	11	Error.Truncated	One of the 8 values that `Error` can be.	pkg/lz4/block.blood:830
 variant		lz4.Error.Corrupt	12	Error.Corrupt	One of the 8 values that `Error` can be.	pkg/lz4/block.blood:827
 variant		lz4.Error.OutputTooLarge	13	Error.OutputTooLarge	One of the 8 values that `Error` can be.	pkg/lz4/block.blood:812
-variant		lz4.Error.BadMagic	14	Error.BadMagic	One of the 8 values that `Error` can be.	pkg/lz4/frame.blood:234
-variant		lz4.Error.UnsupportedVersion	15	Error.UnsupportedVersion	One of the 8 values that `Error` can be.	pkg/lz4/frame.blood:240
+variant		lz4.Error.BadMagic	14	Error.BadMagic	One of the 8 values that `Error` can be.	pkg/lz4/frame.blood:226
+variant		lz4.Error.UnsupportedVersion	15	Error.UnsupportedVersion	One of the 8 values that `Error` can be.	pkg/lz4/frame.blood:232
 variant		lz4.Error.UnsupportedFeature	16	Error.UnsupportedFeature	One of the 8 values that `Error` can be.	pkg/lz4/frame.blood:54
-variant		lz4.Error.HeaderChecksumMismatch	17	Error.HeaderChecksumMismatch	One of the 8 values that `Error` can be.	pkg/lz4/frame.blood:258
-variant		lz4.Error.ChecksumMismatch	18	Error.ChecksumMismatch	One of the 8 values that `Error` can be.	pkg/lz4/frame.blood:290
+variant		lz4.Error.HeaderChecksumMismatch	17	Error.HeaderChecksumMismatch	One of the 8 values that `Error` can be.	pkg/lz4/frame.blood:250
+variant		lz4.Error.ChecksumMismatch	18	Error.ChecksumMismatch	One of the 8 values that `Error` can be.	pkg/lz4/frame.blood:282
 enum		lz4.BlockSize	23	enum BlockSize { K64, K256, M1, M4 }	Maximum uncompressed block size inside an LZ4 frame.	pkg/lz4/lz4_tests.blood:31
 variant		lz4.BlockSize.K64	24	BlockSize.K64	One of the 4 values that `BlockSize` can be.	pkg/arrow/ipc/message.blood:105
 variant		lz4.BlockSize.K256	25	BlockSize.K256	One of the 4 values that `BlockSize` can be.	
@@ -49,8 +49,8 @@ fn		lz4.decompress_frame_into	183	fn decompress_frame_into(src: [u8], max_out: u
 fn		lz4.decompress_frame	189	fn decompress_frame(src: [u8], max_out: u64) -> Vec<u8> fails { Error }	Decompresses one or more concatenated LZ4 frames into a fresh `Vec<u8>`, bounded by `max_out`.	pkg/lz4/lz4_tests.blood:452
 > pkg/lz4/xxh32.blood
 namespace		lz4	3	namespace lz4	XXH32 checksums (32-bit, seed 0) used by the LZ4 Frame Format v1.6.4 for header, block, and content integrity checks. Pure Blood, zero `unsafe`, 4-lane accumulator hot loop.	
-fn		lz4.xxh32	36	fn xxh32(data: [u8], seed: u32) -> u32	Computes the 32-bit XXH32 digest of `data` with `seed`.	pkg/lz4/lz4_tests.blood:88
-struct		lz4.Xxh32	94	struct Xxh32 { .. }	Streaming XXH32 state for multi-block LZ4 frame content checksums.	pkg/lz4/lz4_tests.blood:93
-fn		lz4.Xxh32.new	105	fn Xxh32.new(seed: u32) -> Xxh32		pkg/lz4/lz4_tests.blood:93
-fn		lz4.Xxh32.update	118	fn Xxh32.update(mut st: Xxh32, data: [u8])		
-fn		lz4.Xxh32.finish	183	fn Xxh32.finish(st: Xxh32) -> u32		
+fn		lz4.xxh32	30	fn xxh32(data: [u8], seed: u32) -> u32	Computes the 32-bit XXH32 digest of `data` with `seed`.	pkg/lz4/lz4_tests.blood:88
+struct		lz4.Xxh32	88	struct Xxh32 { .. }	Streaming XXH32 state for multi-block LZ4 frame content checksums.	pkg/lz4/lz4_tests.blood:93
+fn		lz4.Xxh32.new	99	fn Xxh32.new(seed: u32) -> Xxh32		pkg/lz4/lz4_tests.blood:93
+fn		lz4.Xxh32.update	112	fn Xxh32.update(mut st: Xxh32, data: [u8])		
+fn		lz4.Xxh32.finish	177	fn Xxh32.finish(st: Xxh32) -> u32		

@@ -25,7 +25,7 @@ variant		parquet.RepetitionType.Required	71	RepetitionType.Required	One of the 3
 variant		parquet.RepetitionType.Optional	72	RepetitionType.Optional	One of the 3 values that `RepetitionType` can be.	
 variant		parquet.RepetitionType.Repeated	73	RepetitionType.Repeated	One of the 3 values that `RepetitionType` can be.	
 fn		parquet.RepetitionType.label	83	fn RepetitionType.label(rt: RepetitionType) -> str		
-enum		parquet.Encoding	93	enum Encoding { Plain, PlainDictionary, Rle, BitPacked, DeltaBinaryPacked, DeltaLengthByteArray, DeltaByteArray, RleDictionary, ByteStreamSplit }	Parquet page/value encodings (`parquet.thrift` `Encoding`).	pkg/parquet/reader/page.blood:107
+enum		parquet.Encoding	93	enum Encoding { Plain, PlainDictionary, Rle, BitPacked, DeltaBinaryPacked, DeltaLengthByteArray, DeltaByteArray, RleDictionary, ByteStreamSplit }	Parquet page/value encodings (`parquet.thrift` `Encoding`).	pkg/parquet/reader/page.blood:147
 variant		parquet.Encoding.Plain	94	Encoding.Plain	One of the 9 values that `Encoding` can be.	
 variant		parquet.Encoding.PlainDictionary	95	Encoding.PlainDictionary	One of the 9 values that `Encoding` can be.	
 variant		parquet.Encoding.Rle	96	Encoding.Rle	One of the 9 values that `Encoding` can be.	
@@ -60,7 +60,7 @@ struct		parquet.RowGroup	284	struct RowGroup { columns: Vec<ColumnChunk>, total_
 struct		parquet.FileMetaData	294	struct FileMetaData { version: i32, schema: Vec<SchemaElement>, leaves: Vec<LeafColumn>, num_rows: i64, row_groups: Vec<RowGroup>, key_value_metadata: Vec<KeyValue>, created_by: Option<str> }	Parquet `FileMetaData`.	pkg/parquet/reader/stats.blood:196
 struct		parquet.DataPageHeader	306	struct DataPageHeader { num_values: i32, encoding: Encoding, def_level_encoding: Encoding, rep_level_encoding: Encoding }	Parquet `DataPageHeader` (V1).	pkg/parquet/parquet_tests.blood:1479
 struct		parquet.DataPageHeaderV2	315	struct DataPageHeaderV2 { num_values: i32, num_nulls: i32, num_rows: i32, encoding: Encoding, def_levels_byte_length: i32, rep_levels_byte_length: i32, is_compressed: bool }	Parquet `DataPageHeaderV2` (V2).	pkg/parquet/parquet_tests.blood:2539
-struct		parquet.DictionaryPageHeader	327	struct DictionaryPageHeader { num_values: i32, encoding: Encoding, is_sorted: bool }	Parquet `DictionaryPageHeader`.	pkg/parquet/reader/page.blood:75
+struct		parquet.DictionaryPageHeader	327	struct DictionaryPageHeader { num_values: i32, encoding: Encoding, is_sorted: bool }	Parquet `DictionaryPageHeader`.	pkg/parquet/reader/page.blood:115
 struct		parquet.PageHeader	335	struct PageHeader { page_type: PageType, uncompressed_page_size: i32, compressed_page_size: i32, crc: Option<i32>, data_v1: Option<DataPageHeader>, data_v2: Option<DataPageHeaderV2>, dictionary: Option<DictionaryPageHeader> }	Parquet `PageHeader`.	pkg/parquet/parquet_tests.blood:1474
 fn		parquet.find_column	939	fn find_column(meta: FileMetaData, name: str) -> u64 fails { Error }	Find a leaf column index by exact column name.	
 > pkg/parquet/reader/filter_dict.blood
@@ -86,14 +86,14 @@ variant		parquet.CmpOp.Lt	11	CmpOp.Lt	One of the 6 values that `CmpOp` can be.
 variant		parquet.CmpOp.Le	12	CmpOp.Le	One of the 6 values that `CmpOp` can be.	
 variant		parquet.CmpOp.Gt	13	CmpOp.Gt	One of the 6 values that `CmpOp` can be.	
 variant		parquet.CmpOp.Ge	14	CmpOp.Ge	One of the 6 values that `CmpOp` can be.	
-enum		parquet.PredValue	19	enum PredValue { Int { v: i64 }, Float { v: f64 }, Bytes { v: Vec<u8> } }	Typed scalar literal for a filter predicate.	pkg/parquet/reader/filter_dict.blood:51
+enum		parquet.PredValue	19	enum PredValue { Int { v: i64 }, Float { v: f64 }, Bytes { v: Vec<u8> } }	Typed scalar literal for a filter predicate.	pkg/parquet/reader/filter_dict.blood:119
 variant		parquet.PredValue.Int	20	PredValue.Int { v: i64 }	One of the 3 values that `PredValue` can be.	
 variant		parquet.PredValue.Float	21	PredValue.Float { v: f64 }	One of the 3 values that `PredValue` can be.	
 variant		parquet.PredValue.Bytes	22	PredValue.Bytes { v: Vec<u8> }	One of the 3 values that `PredValue` can be.	
 struct		parquet.Predicate	27	struct Predicate { col_index: u64, op: CmpOp, value: PredValue }	Resolved predicate bound to a leaf column index.	pkg/parquet/integer_tests.blood:19
 struct		parquet.QueryScratch	34	struct QueryScratch { .. }	Reusable scratch buffers shared across row groups and pages to avoid heap churn.	pkg/parquet/parquet_tests.blood:768
 fn		parquet.QueryScratch.new	49	fn QueryScratch.new() -> QueryScratch		pkg/parquet/parquet_tests.blood:768
-struct		parquet.SumResult	68	struct SumResult { count: u64, nulls: u64, sum: I128 }	Result of `sum` over a single integer column.	pkg/parquet/reader/sum.blood:99
+struct		parquet.SumResult	68	struct SumResult { count: u64, nulls: u64, sum: I128 }	Result of `sum` over a single integer column.	pkg/parquet/reader/sum.blood:91
 struct		parquet.ColStatsResult	76	struct ColStatsResult { count: u64, nulls: u64, has_int: bool, min_int: i64, max_int: i64, has_uint: bool, min_uint: u64, max_uint: u64, has_bytes: bool, min_bytes: Vec<u8>, max_bytes: Vec<u8>, has_float: bool, min_float: f64, max_float: f64 }	Result of exact `stats` over a single column.	pkg/parquet/parquet_tests.blood:1934
 struct		parquet.FilterSumResult	97	struct FilterSumResult { count: u64, sums: Vec<I128>, has_val: Vec<bool> }	Result of `filter-sum`.	
 fn		parquet.read_metadata_slice	104	fn read_metadata_slice(file: [u8]) -> FileMetaData fails { Error }	Read and validate `FileMetaData` from an in-memory Parquet file byte slice.	pkg/parquet/integer_tests.blood:12
@@ -134,8 +134,8 @@ variant		parquet.Error.InvalidQuery	61	Error.InvalidQuery { msg: str }	One of th
 variant		parquet.Error.SizeLimit	62	Error.SizeLimit	One of the 21 values that `Error` can be.	
 struct		parquet.I128	67	struct I128 { hi: i64, lo: u64 }	Exact two's-complement signed 128-bit integer accumulator (`hi * 2^64 + lo`).	pkg/parquet/integer_tests.blood:15
 fn		parquet.I128.zero	72	fn I128.zero() -> I128		pkg/parquet/integer_tests.blood:15
-fn		parquet.I128.add_i64	78	fn I128.add_i64(mut a: I128, x: i64)		
-fn		parquet.I128.add_assign	89	fn I128.add_assign(mut a: I128, other: I128)		
-fn		parquet.I128.push_decimal	113	fn I128.push_decimal(a: I128, mut out: std.bytes.Bytes)	Append the canonical base-10 decimal representation of `a` to `out`.	
-struct		parquet.ThriftCursor	153	struct ThriftCursor { .. }	Cursor tracking the current offset within a byte slice for TCompactProtocol decoding.	pkg/parquet/parquet_tests.blood:283
-fn		parquet.ThriftCursor.new	158	fn ThriftCursor.new(start: u64, end: u64) -> ThriftCursor		pkg/parquet/parquet_tests.blood:283
+fn		parquet.I128.add_i64	77	fn I128.add_i64(mut a: I128, x: i64)		
+fn		parquet.I128.add_assign	83	fn I128.add_assign(mut a: I128, other: I128)		
+fn		parquet.I128.push_decimal	107	fn I128.push_decimal(a: I128, mut out: std.bytes.Bytes)	Append the canonical base-10 decimal representation of `a` to `out`.	
+struct		parquet.ThriftCursor	147	struct ThriftCursor { .. }	Cursor tracking the current offset within a byte slice for TCompactProtocol decoding.	pkg/parquet/parquet_tests.blood:283
+fn		parquet.ThriftCursor.new	152	fn ThriftCursor.new(start: u64, end: u64) -> ThriftCursor		pkg/parquet/parquet_tests.blood:283

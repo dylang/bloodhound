@@ -26,9 +26,9 @@ fn		blood_core.input_digest	3	fn input_digest(bytes: [u8]) -> ContentDigest		pkg
 fn		blood_core.request_id	5	fn request_id(probe: Probe) -> ContentDigest		pkg/core/contract_tests.blood:167
 fn		blood_core.cache_key	201	fn cache_key(probe: Probe, move reads: Vec<Read>) -> CacheKey fails { ReadFault }	Sort by *encoded selector bytes*, not by numeric word order. Equal repetitions collapse; two different observations of one selector cannot inhabit one pin. An already canonical list is kept as is.	pkg/core/cache_order_tests.blood:141
 fn		blood_core.judgment	219	fn judgment(key: CacheKey) -> ContentDigest fails { ReadFault }	Reject noncanonical wire input. Never repair a decoded candidate into a hit.	pkg/core/cache_order_tests.blood:145
-fn		blood_core.facet_digest	225	fn facet_digest(packed_output: [u8]) -> ContentDigest	The one facet answer identity, so its domain tag is stated once.	pkg/core/cache_order_tests.blood:192
-fn		blood_core.ready_digest	285	fn ready_digest(facet: Facet, payload: [u8]) -> ContentDigest	Hashes a borrowed `.Ready` facet payload without copying it into an owned `Output`.	
-fn		blood_core.projection	290	fn projection(output: Output) -> Projection	Hashes the packed output without packing it, so a projection allocates nothing.	pkg/core/cache_order_tests.blood:191
+fn		blood_core.facet_digest	227	fn facet_digest(packed_output: [u8]) -> ContentDigest	The one facet answer identity, so its domain tag is stated once.	pkg/core/cache_order_tests.blood:192
+fn		blood_core.ready_digest	286	fn ready_digest(facet: Facet, payload: [u8]) -> ContentDigest	Hashes a borrowed `.Ready` facet payload without copying it into an owned `Output`.	
+fn		blood_core.projection	291	fn projection(output: Output) -> Projection	Hashes the packed output without packing it, so a projection allocates nothing.	pkg/core/cache_order_tests.blood:191
 > pkg/core/identity.blood
 namespace		blood_core	1	namespace blood_core		
 struct		blood_core.DefId	5	struct DefId { hi: u64, lo: u64 }	Permanent definition identity. Only the snapshot owner allocates both words.	pkg/core/cache_order_tests.blood:46
@@ -41,26 +41,26 @@ fn		blood_core.ContentDigest.zero	72	fn ContentDigest.zero() -> ContentDigest	Th
 fn		blood_core.ContentDigest.is_zero	74	fn ContentDigest.is_zero(h: ContentDigest) -> bool		
 fn		blood_core.ContentDigest.append_le	77	fn ContentDigest.append_le(h: ContentDigest, mut out: std.bytes.Bytes)	The 32-byte little-endian word layout every on-disk frame and trailer uses.	
 fn		blood_core.ContentDigest.load_le	85	fn ContentDigest.load_le(raw: [u8], at: u64) -> Option<ContentDigest>	Reads the 32 bytes at `at`; `.None` when fewer remain.	pkg/core/contract_tests.blood:92
-const		blood_core.CACHE_FORMAT	131	const CACHE_FORMAT: u32 = 37	Format 37 adds `EscapeTransfer.StoreBehind` for open stores that may write behind a handle and `witness_impls` to `FrontTypesAnswer.Header` and `FrontTypesAnswer.Checked` so `Access` demands committed witness `impl` proofs (`b2.facts-sig.v16`, `b2.solved-unit.v21`, `b2.query.seal.v35`,…	pkg/core/cache_order_tests.blood:119
-struct		blood_core.CacheSpace	135	struct CacheSpace { toolchain: ContentDigest, format: u32 }	A toolchain and wire format shared by all targets and runners.	pkg/core/cache_order_tests.blood:119
-struct		blood_core.DomainDigest	139	struct DomainDigest { space: CacheSpace, policy: ContentDigest }	Rules include the ordered stage certificates and std identity.	pkg/core/contract_tests.blood:166
-fn		blood_core.domain	141	fn domain(space: CacheSpace, rules: ContentDigest, target_options: ContentDigest, runtime: ContentDigest) -> DomainDigest		pkg/core/cache_order_tests.blood:119
-enum		blood_core.Subject	148	enum Subject { Member(DefId), Bucket(ContentDigest), Group(ContentDigest), Root(ContentDigest), Asset(ContentDigest) }	Content-addressed descriptors name stable questions, never their current answers.	pkg/core/cache_order_tests.blood:42
-variant		blood_core.Subject.Member	148	Subject.Member(DefId)	One of the 5 values that `Subject` can be.	
-variant		blood_core.Subject.Bucket	148	Subject.Bucket(ContentDigest)	One of the 5 values that `Subject` can be.	
-variant		blood_core.Subject.Group	148	Subject.Group(ContentDigest)	One of the 5 values that `Subject` can be.	
-variant		blood_core.Subject.Root	148	Subject.Root(ContentDigest)	One of the 5 values that `Subject` can be.	
-variant		blood_core.Subject.Asset	148	Subject.Asset(ContentDigest)	One of the 5 values that `Subject` can be.	pkg/core/contract_tests.blood:157
-enum		blood_core.InputKind	167	enum InputKind { Form, Binding, Candidates, Membership, AssetBytes, AssetMetadata, Environment, Parameter }		pkg/core/cache_order_tests.blood:14
-variant		blood_core.InputKind.Form	167	InputKind.Form	One of the 8 values that `InputKind` can be.	
-variant		blood_core.InputKind.Binding	167	InputKind.Binding	One of the 8 values that `InputKind` can be.	
-variant		blood_core.InputKind.Candidates	167	InputKind.Candidates	One of the 8 values that `InputKind` can be.	
-variant		blood_core.InputKind.Membership	167	InputKind.Membership	One of the 8 values that `InputKind` can be.	
-variant		blood_core.InputKind.AssetBytes	167	InputKind.AssetBytes	One of the 8 values that `InputKind` can be.	
-variant		blood_core.InputKind.AssetMetadata	167	InputKind.AssetMetadata	One of the 8 values that `InputKind` can be.	
-variant		blood_core.InputKind.Environment	167	InputKind.Environment	One of the 8 values that `InputKind` can be.	
-variant		blood_core.InputKind.Parameter	167	InputKind.Parameter	One of the 8 values that `InputKind` can be.	
-struct		blood_core.InputKey	187	struct InputKey { subject: Subject, kind: InputKind, argument: Option<ContentDigest> = .None }		pkg/core/cache_order_tests.blood:68
+const		blood_core.CACHE_FORMAT	146	const CACHE_FORMAT: u32 = 43	Format 43 bumps `SLOT_FORM_VERSION` to 5 for `Open.BracedEnumInit` so default workspace stores do not reuse accepted v4 slot forms across upgrades.	pkg/core/cache_order_tests.blood:119
+struct		blood_core.CacheSpace	150	struct CacheSpace { toolchain: ContentDigest, format: u32 }	A toolchain and wire format shared by all targets and runners.	pkg/core/cache_order_tests.blood:119
+struct		blood_core.DomainDigest	154	struct DomainDigest { space: CacheSpace, policy: ContentDigest }	Rules include the ordered stage certificates and std identity.	pkg/core/contract_tests.blood:166
+fn		blood_core.domain	156	fn domain(space: CacheSpace, rules: ContentDigest, target_options: ContentDigest, runtime: ContentDigest) -> DomainDigest		pkg/core/cache_order_tests.blood:119
+enum		blood_core.Subject	163	enum Subject { Member(DefId), Bucket(ContentDigest), Group(ContentDigest), Root(ContentDigest), Asset(ContentDigest) }	Content-addressed descriptors name stable questions, never their current answers.	pkg/core/cache_order_tests.blood:42
+variant		blood_core.Subject.Member	163	Subject.Member(DefId)	One of the 5 values that `Subject` can be.	
+variant		blood_core.Subject.Bucket	163	Subject.Bucket(ContentDigest)	One of the 5 values that `Subject` can be.	
+variant		blood_core.Subject.Group	163	Subject.Group(ContentDigest)	One of the 5 values that `Subject` can be.	
+variant		blood_core.Subject.Root	163	Subject.Root(ContentDigest)	One of the 5 values that `Subject` can be.	
+variant		blood_core.Subject.Asset	163	Subject.Asset(ContentDigest)	One of the 5 values that `Subject` can be.	pkg/core/contract_tests.blood:157
+enum		blood_core.InputKind	182	enum InputKind { Form, Binding, Candidates, Membership, AssetBytes, AssetMetadata, Environment, Parameter }		pkg/core/cache_order_tests.blood:14
+variant		blood_core.InputKind.Form	182	InputKind.Form	One of the 8 values that `InputKind` can be.	
+variant		blood_core.InputKind.Binding	182	InputKind.Binding	One of the 8 values that `InputKind` can be.	
+variant		blood_core.InputKind.Candidates	182	InputKind.Candidates	One of the 8 values that `InputKind` can be.	
+variant		blood_core.InputKind.Membership	182	InputKind.Membership	One of the 8 values that `InputKind` can be.	
+variant		blood_core.InputKind.AssetBytes	182	InputKind.AssetBytes	One of the 8 values that `InputKind` can be.	
+variant		blood_core.InputKind.AssetMetadata	182	InputKind.AssetMetadata	One of the 8 values that `InputKind` can be.	
+variant		blood_core.InputKind.Environment	182	InputKind.Environment	One of the 8 values that `InputKind` can be.	
+variant		blood_core.InputKind.Parameter	182	InputKind.Parameter	One of the 8 values that `InputKind` can be.	
+struct		blood_core.InputKey	202	struct InputKey { subject: Subject, kind: InputKind, argument: Option<ContentDigest> = .None }		pkg/core/cache_order_tests.blood:68
 > pkg/core/query.blood
 namespace		blood_core	1	namespace blood_core		
 enum		blood_core.Phase	5	enum Phase { Expand, Members, Contract, Access, Check, Emit, Behavior, Link, Test, Bake, Instance, Verify, Unit, CountedUnit }	Wire tags, not a scheduling order.	pkg/core/cache_order_tests.blood:18
@@ -79,33 +79,32 @@ variant		blood_core.Phase.Verify	5	Phase.Verify	One of the 14 values that `Phase
 variant		blood_core.Phase.Unit	5	Phase.Unit	One of the 14 values that `Phase` can be.	
 variant		blood_core.Phase.CountedUnit	5	Phase.CountedUnit	One of the 14 values that `Phase` can be.	
 struct		blood_core.Product	8	struct Product { subject: Subject, phase: Phase, specialization: Option<ContentDigest> = .None }		pkg/core/cache_order_tests.blood:70
-enum		blood_core.Facet	11	enum Facet { Generated, Members, Signature, Effects, Abi, TypedCore, ControlFlowLoan, CheckedUnit, EmbeddedBody, BakedValue, Behavior, Object, LinkInputs, Executable, Verdict, Diagnostics, Calls, Parameters, Failure, StepEdges, Body, DevRow, DevInput, TestCones, Fields, .. }		pkg/core/cache_order_tests.blood:22
-variant		blood_core.Facet.Generated	12	Facet.Generated	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Members	12	Facet.Members	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Signature	12	Facet.Signature	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Effects	12	Facet.Effects	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Abi	12	Facet.Abi	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.TypedCore	12	Facet.TypedCore	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.ControlFlowLoan	12	Facet.ControlFlowLoan	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.CheckedUnit	12	Facet.CheckedUnit	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.EmbeddedBody	13	Facet.EmbeddedBody	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.BakedValue	13	Facet.BakedValue	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Behavior	13	Facet.Behavior	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Object	13	Facet.Object	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.LinkInputs	13	Facet.LinkInputs	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Executable	13	Facet.Executable	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Verdict	13	Facet.Verdict	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Diagnostics	13	Facet.Diagnostics	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Calls	14	Facet.Calls	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Parameters	14	Facet.Parameters	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Failure	14	Facet.Failure	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.StepEdges	14	Facet.StepEdges	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Body	14	Facet.Body	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.DevRow	14	Facet.DevRow	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.DevInput	14	Facet.DevInput	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.TestCones	14	Facet.TestCones	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.Fields	14	Facet.Fields	One of the 26 values that `Facet` can be.	
-variant		blood_core.Facet.TestManifest	14	Facet.TestManifest	One of the 26 values that `Facet` can be.	
+enum		blood_core.Facet	11	enum Facet { Generated, Members, Signature, Effects, Abi, TypedCore, ControlFlowLoan, CheckedUnit, BakedValue, Behavior, Object, LinkInputs, Executable, Verdict, Diagnostics, Calls, Parameters, Failure, StepEdges, Body, DevRow, DevInput, TestCones, Fields, TestManifest }		pkg/core/cache_order_tests.blood:22
+variant		blood_core.Facet.Generated	12	Facet.Generated	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Members	12	Facet.Members	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Signature	12	Facet.Signature	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Effects	12	Facet.Effects	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Abi	12	Facet.Abi	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.TypedCore	12	Facet.TypedCore	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.ControlFlowLoan	12	Facet.ControlFlowLoan	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.CheckedUnit	12	Facet.CheckedUnit	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.BakedValue	13	Facet.BakedValue	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Behavior	13	Facet.Behavior	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Object	13	Facet.Object	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.LinkInputs	13	Facet.LinkInputs	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Executable	13	Facet.Executable	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Verdict	13	Facet.Verdict	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Diagnostics	13	Facet.Diagnostics	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Calls	14	Facet.Calls	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Parameters	14	Facet.Parameters	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Failure	14	Facet.Failure	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.StepEdges	14	Facet.StepEdges	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Body	14	Facet.Body	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.DevRow	14	Facet.DevRow	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.DevInput	14	Facet.DevInput	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.TestCones	14	Facet.TestCones	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.Fields	14	Facet.Fields	One of the 25 values that `Facet` can be.	
+variant		blood_core.Facet.TestManifest	14	Facet.TestManifest	One of the 25 values that `Facet` can be.	
 struct		blood_core.OutputKey	18	struct OutputKey { provider: Product, facet: Facet }		pkg/core/cache_order_tests.blood:70
 enum		blood_core.Selector	21	enum Selector { Input(InputKey), Output(OutputKey) }		pkg/core/cache_order_tests.blood:58
 variant		blood_core.Selector.Input	21	Selector.Input(InputKey)	One of the 2 values that `Selector` can be.	pkg/core/plug_tests.blood:40
@@ -136,7 +135,7 @@ trait		blood_core.Stage	49	trait Stage<R>	Implement generically for R: Reads. No
 op		blood_core.Stage.produce	50	fn produce(stage: Self, mut ctx: R, product: Product) -> Vec<Output> from {} fails { ReadFault }	Part of the `Stage` trait.	pkg/core/plug_tests.blood:86
 struct		blood_core.Probe	55	struct Probe { domain: DomainDigest, product: Product }	Local form and parameters are ordinary observations, recorded once.	pkg/core/cache_order_tests.blood:117
 struct		blood_core.CacheKey	60	struct CacheKey { probe: Probe, reads: Vec<Read> }	Canonical wire: reads are non-empty and strictly ascend by packed selector, so no empty, unsorted, duplicate or contradictory key decodes. Fields stay readable for in-memory callers.	pkg/core/cache_order_tests.blood:144
-struct		blood_core.Projection	79	struct Projection { facet: Facet, digest: ContentDigest }		pkg/core/cache.blood:290
+struct		blood_core.Projection	79	struct Projection { facet: Facet, digest: ContentDigest }		pkg/core/cache.blood:291
 struct		blood_core.CacheEntry	83	struct CacheEntry { key: CacheKey, outputs: Vec<Projection>, peers: Vec<OutputKey> }	Evidence is data, never a permission to serve a hit.	pkg/core/plug_tests.blood:90
 enum		blood_core.Evidence	85	enum Evidence { Tracked(CacheEntry), RunOnly(Gap) }		
 variant		blood_core.Evidence.Tracked	85	Evidence.Tracked(CacheEntry)	One of the 2 values that `Evidence` can be.	

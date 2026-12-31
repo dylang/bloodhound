@@ -2,8 +2,8 @@
 namespace		time	2	namespace time	Bounded, traversal-checked filesystem loader for compiled TZif zoneinfo files.	
 const		time.DEFAULT_ZONEINFO_DIR	5	const DEFAULT_ZONEINFO_DIR: str = "/usr/share/zoneinfo"	Default system zoneinfo directory on POSIX hosts.	pkg/time/load_tests.blood:191
 fn		time.is_valid_zone_name	69	fn is_valid_zone_name(name: str) -> bool	Returns `true` when `name` is a safe relative zone name: non-empty, at most 255 bytes, printable ASCII without `\` or `:`, no leading/trailing `/`, no empty segment, and no `.` or `..` segment.	pkg/time/load_tests.blood:36
-fn		time.load_from_dir	208	fn load_from_dir(dir: str, name: str) -> TimeZone needs { std.sys.Fs } fails { TzError, std.sys.IoError }	Loads and parses `<dir>/<name>` using `std.sys.Fs.read_regular_bounded_nofollow`, capped at `MAX_TZIF_BYTES`.	pkg/time/load_tests.blood:10
-fn		time.load_system	237	fn load_system(name: str) -> TimeZone needs { std.sys.Fs } fails { TzError, std.sys.IoError }	Loads and parses a named time zone from `DEFAULT_ZONEINFO_DIR` (`"/usr/share/zoneinfo"`), capped at `MAX_TZIF_BYTES`.	pkg/time/load_tests.blood:124
+fn		time.load_from_dir	199	fn load_from_dir(dir: str, name: str) -> TimeZone needs { std.sys.Fs } fails { TzError, std.sys.IoError }	Loads and parses `<dir>/<name>` using `std.sys.Fs.read_regular_bounded_nofollow`, capped at `MAX_TZIF_BYTES`.	pkg/time/load_tests.blood:10
+fn		time.load_system	228	fn load_system(name: str) -> TimeZone needs { std.sys.Fs } fails { TzError, std.sys.IoError }	Loads and parses a named time zone from `DEFAULT_ZONEINFO_DIR` (`"/usr/share/zoneinfo"`), capped at `MAX_TZIF_BYTES`.	pkg/time/load_tests.blood:124
 > pkg/time/posix_tz.blood
 namespace		time	2	namespace time	POSIX TZ string footer parser and evaluator (RFC 8536 §3.3.1 / IEEE Std 1003.1).	
 > pkg/time/tzif.blood
@@ -36,12 +36,12 @@ variant		time.LocalResolve.Gap	92	LocalResolve.Gap { before: ZoneInfo after: Zon
 struct		time.TimeZone	108	struct TimeZone { .. }	A parsed or fixed-offset time zone.	pkg/time/tzif_tests.blood:125
 fn		time.TimeZone.utc	141	fn TimeZone.utc() -> TimeZone	Returns the fixed UTC time zone (`+00:00`, `"UTC"`).	pkg/time/tzif_tests.blood:138
 fn		time.TimeZone.fixed	146	fn TimeZone.fixed(offset_secs: i32, abbrev: str) -> TimeZone	Returns a fixed-offset time zone with no transitions and `is_dst = false`.	pkg/time/tzif_tests.blood:147
-fn		time.TimeZone.version	164	fn TimeZone.version(tz: TimeZone) -> Option<u8>	Returns the TZif format version (`1`–`4`) for parsed zones, or `.None` for `TimeZone.utc` and `TimeZone.fixed`.	
-fn		time.TimeZone.transition_count	169	fn TimeZone.transition_count(tz: TimeZone) -> u64	Returns the number of explicit transition instants stored in `tz`.	
-fn		time.TimeZone.footer	174	fn TimeZone.footer(tz: TimeZone) -> Option<str>	Returns the non-empty trailing POSIX TZ footer string, if one was present.	
-fn		time.TimeZone.parse	189	fn TimeZone.parse(bytes: [u8]) -> TimeZone fails { TzError }	Parses an RFC 8536 / RFC 9636 TZif (v1–v4) byte slice.	pkg/time/tzif_tests.blood:125
-fn		time.TimeZone.offset_at	236	fn TimeZone.offset_at(tz: TimeZone, unix_secs: i64) -> ZoneInfo	Returns the active `ZoneInfo` at `unix_secs` (seconds since `1970-01-01T00:00:00Z`).	
-fn		time.TimeZone.offset_at_timestamp	247	fn TimeZone.offset_at_timestamp(tz: TimeZone, t: std.time.Timestamp) -> ZoneInfo	Returns the active `ZoneInfo` at `t`.	
-fn		time.TimeZone.date_time_at	252	fn TimeZone.date_time_at(tz: TimeZone, t: std.time.Timestamp) -> std.time.DateTime	Converts `t` into a local `std.time.DateTime` using `tz`'s offset at `t`.	
-fn		time.TimeZone.resolve_local	266	fn TimeZone.resolve_local(tz: TimeZone, local_unix_secs: i64) -> LocalResolve	Resolves a local wall-clock timestamp (expressed as seconds since `1970-01-01T00:00:00` local time) to a `LocalResolve`.	
-fn		time.TimeZone.resolve_civil	389	fn TimeZone.resolve_civil(tz: TimeZone, dt: std.time.DateTime) -> LocalResolve	Resolves a local civil `std.time.DateTime` (ignoring sub-second nanoseconds) in `tz`.	
+fn		time.TimeZone.version	163	fn TimeZone.version(tz: TimeZone) -> Option<u8>	Returns the TZif format version (`1`–`4`) for parsed zones, or `.None` for `TimeZone.utc` and `TimeZone.fixed`.	
+fn		time.TimeZone.transition_count	168	fn TimeZone.transition_count(tz: TimeZone) -> u64	Returns the number of explicit transition instants stored in `tz`.	
+fn		time.TimeZone.footer	173	fn TimeZone.footer(tz: TimeZone) -> Option<str>	Returns the non-empty trailing POSIX TZ footer string, if one was present.	
+fn		time.TimeZone.parse	188	fn TimeZone.parse(bytes: [u8]) -> TimeZone fails { TzError }	Parses an RFC 8536 / RFC 9636 TZif (v1–v4) byte slice.	pkg/time/tzif_tests.blood:125
+fn		time.TimeZone.offset_at	235	fn TimeZone.offset_at(tz: TimeZone, unix_secs: i64) -> ZoneInfo	Returns the active `ZoneInfo` at `unix_secs` (seconds since `1970-01-01T00:00:00Z`).	
+fn		time.TimeZone.offset_at_timestamp	246	fn TimeZone.offset_at_timestamp(tz: TimeZone, t: std.time.Timestamp) -> ZoneInfo	Returns the active `ZoneInfo` at `t`.	
+fn		time.TimeZone.date_time_at	251	fn TimeZone.date_time_at(tz: TimeZone, t: std.time.Timestamp) -> std.time.DateTime	Converts `t` into a local `std.time.DateTime` using `tz`'s offset at `t`.	
+fn		time.TimeZone.resolve_local	265	fn TimeZone.resolve_local(tz: TimeZone, local_unix_secs: i64) -> LocalResolve	Resolves a local wall-clock timestamp (expressed as seconds since `1970-01-01T00:00:00` local time) to a `LocalResolve`.	
+fn		time.TimeZone.resolve_civil	388	fn TimeZone.resolve_civil(tz: TimeZone, dt: std.time.DateTime) -> LocalResolve	Resolves a local civil `std.time.DateTime` (ignoring sub-second nanoseconds) in `tz`.	

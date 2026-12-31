@@ -35,7 +35,7 @@ variant		mcp.Error.Kind.DuplicatePrompt	31	Error.Kind.DuplicatePrompt	One of the
 variant		mcp.Error.Kind.InvalidConfig	32	Error.Kind.InvalidConfig	One of the 8 values that `Error.Kind` can be.	
 struct		mcp.Error	37	struct Error { kind: Error.Kind, message: str }	Host-side error raised by `Schema`, `JsonObject`, `Catalog`, `Session`, and `LineFramer`.	pkg/mcp/frame_tests.blood:11
 fn		mcp.resource_not_found	47	fn resource_not_found(uri: str) -> jsonrpc.RpcError	Builds an MCP `-32002` `Resource not found` JSON-RPC error carrying `data: {"uri": ...}`.	pkg/mcp/session_tests.blood:566
-fn		mcp.unsupported_protocol_version	62	fn unsupported_protocol_version(requested: str) -> jsonrpc.RpcError	Builds an MCP `-32022` `Unsupported protocol version` JSON-RPC error carrying `data: {"supported":[...],"requested":"..."}` (supported versions ordered newest to oldest).	pkg/mcp/session.blood:730
+fn		mcp.unsupported_protocol_version	62	fn unsupported_protocol_version(requested: str) -> jsonrpc.RpcError	Builds an MCP `-32022` `Unsupported protocol version` JSON-RPC error carrying `data: {"supported":[...],"requested":"..."}` (supported versions ordered newest to oldest).	pkg/mcp/session.blood:738
 > pkg/mcp/frame.blood
 namespace		mcp	2	namespace mcp	Pure, bounded newline-delimited JSON framer that resynchronizes after overlong lines.	
 enum		mcp.LineFramer.Step	6	enum LineFramer.Step { Line { consumed: u64 }, TooLong { consumed: u64 }, NeedMore }	Result of feeding one byte chunk into `LineFramer.feed`.	
@@ -102,27 +102,27 @@ enum		mcp.ListKind	121	enum ListKind { Tools, Resources, Prompts }	Catalog list 
 variant		mcp.ListKind.Tools	122	ListKind.Tools	One of the 3 values that `ListKind` can be.	
 variant		mcp.ListKind.Resources	123	ListKind.Resources	One of the 3 values that `ListKind` can be.	
 variant		mcp.ListKind.Prompts	124	ListKind.Prompts	One of the 3 values that `ListKind` can be.	
-struct		mcp.Session	182	struct Session { .. }	Pure, sans-I/O MCP server session.	pkg/mcp/session_tests.blood:20
-fn		mcp.Session.new	196	fn Session.new(move config: Session.Config, move catalog: Catalog) -> Session fails { Error }	Validates `config` and constructs a new `Session` in `Phase.Uninitialized`.	pkg/mcp/session_tests.blood:205
-fn		mcp.Session.max_message_bytes	236	fn Session.max_message_bytes(s: Session) -> u64	Returns the maximum accepted inbound JSON-RPC message length in bytes.	
-fn		mcp.Session.phase	241	fn Session.phase(s: Session) -> view Phase from { s }	Borrows the current lifecycle phase of `s`.	
-fn		mcp.Session.in_flight_len	246	fn Session.in_flight_len(s: Session) -> u64	Returns the number of currently pending, unreplied application requests.	
-fn		mcp.Session.log_level	251	fn Session.log_level(s: Session) -> Option<LogLevel>	Returns the active minimum log level, or `.None` when logging is disabled.	
-fn		mcp.Session.feed	256	fn Session.feed(mut s: Session, message: [u8]) -> Option<Event>	Feeds one complete inbound JSON-RPC message (without framing delimiters) into `s`.	
-fn		mcp.Session.reject_oversized	296	fn Session.reject_oversized(mut s: Session)	Queues a `-32600` reply for a message rejected by the transport as oversized.	
-fn		mcp.Session.notify_list_changed	308	fn Session.notify_list_changed(mut s: Session, kind: ListKind) -> bool	Queues `notifications/{tools,resources,prompts}/list_changed` for `kind`.	
-fn		mcp.Session.set_catalog	341	fn Session.set_catalog(mut s: Session, move catalog: Catalog)	Atomically replaces the active `Catalog` without altering capabilities negotiated at `initialize`.	
-fn		mcp.Session.reply_tool	352	fn Session.reply_tool(mut s: Session, id: CallId, move result: Tool.Result) -> ReplyStatus	Queues the response for a pending `Event.CallTool`.	
-fn		mcp.Session.reply_resources	366	fn Session.reply_resources(mut s: Session, id: CallId, move page: Page<Resource>) -> ReplyStatus	Queues the response for a pending `Event.ListResources`.	
-fn		mcp.Session.reply_resource_contents	384	fn Session.reply_resource_contents(mut s: Session, id: CallId, move contents: Vec<Resource.Contents>) -> ReplyStatus	Queues the response for a pending `Event.ReadResource`.	
-fn		mcp.Session.reply_prompts	402	fn Session.reply_prompts(mut s: Session, id: CallId, move page: Page<Prompt>) -> ReplyStatus	Queues the response for a pending `Event.ListPrompts`.	
-fn		mcp.Session.reply_prompt	416	fn Session.reply_prompt(mut s: Session, id: CallId, move result: Prompt.Result) -> ReplyStatus	Queues the response for a pending `Event.GetPrompt`.	
-fn		mcp.Session.reply_error	434	fn Session.reply_error(mut s: Session, id: CallId, move error: jsonrpc.RpcError) -> ReplyStatus	Queues a JSON-RPC error response for any pending request, compacting `error.data`.	
-fn		mcp.Session.notify_progress	468	fn Session.notify_progress(mut s: Session, call: CallId, progress: Progress) -> bool	Queues `notifications/progress` for an active in-flight `call` using its stored `_meta.progressToken`.	
-fn		mcp.Session.log	499	fn Session.log<T: std.Json>(mut s: Session, level: LogLevel, logger: Option<str>, data: T) -> bool	Queues `notifications/message` when `s` is `Ready`, logging is enabled, and `level` meets the active threshold. Returns `false` when suppressed or when `data` fails strict JSON compaction.	
-fn		mcp.Session.log_call	524	fn Session.log_call<T: std.Json>(mut s: Session, call: CallId, level: LogLevel, logger: Option<str>, data: T) -> bool	Queues `notifications/message` scoped to an active in-flight `call`.	
-fn		mcp.Session.has_outbound	584	fn Session.has_outbound(s: Session) -> bool	Reports whether `s` has queued outbound messages waiting to be drained.	
-fn		mcp.Session.take_outbound	589	fn Session.take_outbound(mut s: Session) -> Vec<Outbound>	Drains and returns all queued outbound messages in FIFO order.	
+struct		mcp.Session	190	struct Session { .. }	Pure, sans-I/O MCP server session.	pkg/mcp/session_tests.blood:20
+fn		mcp.Session.new	204	fn Session.new(move config: Session.Config, move catalog: Catalog) -> Session fails { Error }	Validates `config` and constructs a new `Session` in `Phase.Uninitialized`.	pkg/mcp/session_tests.blood:205
+fn		mcp.Session.max_message_bytes	244	fn Session.max_message_bytes(s: Session) -> u64	Returns the maximum accepted inbound JSON-RPC message length in bytes.	
+fn		mcp.Session.phase	249	fn Session.phase(s: Session) -> view Phase from { s }	Borrows the current lifecycle phase of `s`.	
+fn		mcp.Session.in_flight_len	254	fn Session.in_flight_len(s: Session) -> u64	Returns the number of currently pending, unreplied application requests.	
+fn		mcp.Session.log_level	259	fn Session.log_level(s: Session) -> Option<LogLevel>	Returns the active minimum log level, or `.None` when logging is disabled.	
+fn		mcp.Session.feed	264	fn Session.feed(mut s: Session, message: [u8]) -> Option<Event>	Feeds one complete inbound JSON-RPC message (without framing delimiters) into `s`.	
+fn		mcp.Session.reject_oversized	304	fn Session.reject_oversized(mut s: Session)	Queues a `-32600` reply for a message rejected by the transport as oversized.	
+fn		mcp.Session.notify_list_changed	316	fn Session.notify_list_changed(mut s: Session, kind: ListKind) -> bool	Queues `notifications/{tools,resources,prompts}/list_changed` for `kind`.	
+fn		mcp.Session.set_catalog	349	fn Session.set_catalog(mut s: Session, move catalog: Catalog)	Atomically replaces the active `Catalog` without altering capabilities negotiated at `initialize`.	
+fn		mcp.Session.reply_tool	360	fn Session.reply_tool(mut s: Session, id: CallId, move result: Tool.Result) -> ReplyStatus	Queues the response for a pending `Event.CallTool`.	
+fn		mcp.Session.reply_resources	374	fn Session.reply_resources(mut s: Session, id: CallId, move page: Page<Resource>) -> ReplyStatus	Queues the response for a pending `Event.ListResources`.	
+fn		mcp.Session.reply_resource_contents	392	fn Session.reply_resource_contents(mut s: Session, id: CallId, move contents: Vec<Resource.Contents>) -> ReplyStatus	Queues the response for a pending `Event.ReadResource`.	
+fn		mcp.Session.reply_prompts	410	fn Session.reply_prompts(mut s: Session, id: CallId, move page: Page<Prompt>) -> ReplyStatus	Queues the response for a pending `Event.ListPrompts`.	
+fn		mcp.Session.reply_prompt	424	fn Session.reply_prompt(mut s: Session, id: CallId, move result: Prompt.Result) -> ReplyStatus	Queues the response for a pending `Event.GetPrompt`.	
+fn		mcp.Session.reply_error	442	fn Session.reply_error(mut s: Session, id: CallId, move error: jsonrpc.RpcError) -> ReplyStatus	Queues a JSON-RPC error response for any pending request, compacting `error.data`.	
+fn		mcp.Session.notify_progress	476	fn Session.notify_progress(mut s: Session, call: CallId, progress: Progress) -> bool	Queues `notifications/progress` for an active in-flight `call` using its stored `_meta.progressToken`.	
+fn		mcp.Session.log	507	fn Session.log<T: std.Json>(mut s: Session, level: LogLevel, logger: Option<str>, data: T) -> bool	Queues `notifications/message` when `s` is `Ready`, logging is enabled, and `level` meets the active threshold. Returns `false` when suppressed or when `data` fails strict JSON compaction.	
+fn		mcp.Session.log_call	532	fn Session.log_call<T: std.Json>(mut s: Session, call: CallId, level: LogLevel, logger: Option<str>, data: T) -> bool	Queues `notifications/message` scoped to an active in-flight `call`.	
+fn		mcp.Session.has_outbound	592	fn Session.has_outbound(s: Session) -> bool	Reports whether `s` has queued outbound messages waiting to be drained.	
+fn		mcp.Session.take_outbound	597	fn Session.take_outbound(mut s: Session) -> Vec<Outbound>	Drains and returns all queued outbound messages in FIFO order.	
 > pkg/mcp/stdio/runner.blood
 namespace		mcp.stdio	2	namespace mcp.stdio	Bounded newline-delimited JSON-RPC stdio runner for `mcp.Session`.	
 const		mcp.stdio.DEFAULT_READ_CHUNK_BYTES	5	const DEFAULT_READ_CHUNK_BYTES: u64 = 65_536	Default maximum byte count requested per `std.sys.Stdio.read_in_max` call (64 KiB).	
@@ -149,7 +149,7 @@ fn		mcp.Tool.new	32	fn Tool.new(move name: str, move description: str, move inpu
 fn		mcp.Tool.with_output_schema	41	fn Tool.with_output_schema(move t: Tool, move schema: Schema) -> Tool	Returns `t` with `output_schema` set.	
 fn		mcp.Tool.with_annotations	46	fn Tool.with_annotations(move t: Tool, move annotations: Tool.Annotations) -> Tool	Returns `t` with `annotations` set.	
 fn		mcp.Tool.with_title	51	fn Tool.with_title(move t: Tool, move title: str) -> Tool	Returns `t` with `title` set.	
-enum		mcp.Resource.Contents	57	enum Resource.Contents { Text { uri: str, mime_type: Option<str> = .None, text: str }, Blob { uri: str, mime_type: Option<str> = .None, blob_base64: str } }	Contents returned by `resources/read` or embedded in `Content.Resource`.	pkg/mcp/session.blood:387
+enum		mcp.Resource.Contents	57	enum Resource.Contents { Text { uri: str, mime_type: Option<str> = .None, text: str }, Blob { uri: str, mime_type: Option<str> = .None, blob_base64: str } }	Contents returned by `resources/read` or embedded in `Content.Resource`.	pkg/mcp/session.blood:395
 variant		mcp.Resource.Contents.Text	58	Resource.Contents.Text { uri: str, mime_type: Option<str> = .None, text: str }	One of the 2 values that `Resource.Contents` can be.	
 variant		mcp.Resource.Contents.Blob	59	Resource.Contents.Blob { uri: str, mime_type: Option<str> = .None, blob_base64: str }	One of the 2 values that `Resource.Contents` can be.	
 enum		mcp.Content	64	enum Content { Text { text: str }, Image { data_base64: str, mime_type: str }, Audio { data_base64: str, mime_type: str }, Resource { resource: Resource.Contents }, ResourceLink { uri: str name: str description: Option<str> = .None mime_type: Option<str> = .None } }	One content block in a tool result or prompt message.	
@@ -186,7 +186,7 @@ variant		mcp.LogLevel.Error	213	LogLevel.Error	One of the 8 values that `LogLeve
 variant		mcp.LogLevel.Critical	214	LogLevel.Critical	One of the 8 values that `LogLevel` can be.	
 variant		mcp.LogLevel.Alert	215	LogLevel.Alert	One of the 8 values that `LogLevel` can be.	
 variant		mcp.LogLevel.Emergency	216	LogLevel.Emergency	One of the 8 values that `LogLevel` can be.	
-enum		mcp.Progress.Token	221	enum Progress.Token { Int { value: i64 }, Str { value: str } }	Opaque token correlating `notifications/progress` with an in-flight request.	pkg/mcp/session.blood:161
+enum		mcp.Progress.Token	221	enum Progress.Token { Int { value: i64 }, Str { value: str } }	Opaque token correlating `notifications/progress` with an in-flight request.	pkg/mcp/session.blood:169
 variant		mcp.Progress.Token.Int	222	Progress.Token.Int { value: i64 }	One of the 2 values that `Progress.Token` can be.	
 variant		mcp.Progress.Token.Str	223	Progress.Token.Str { value: str }	One of the 2 values that `Progress.Token` can be.	
 fn		mcp.LogLevel.to_str	238	fn LogLevel.to_str(level: LogLevel) -> str	Returns the wire severity name for `level` (for example `"warning"`).	
@@ -204,7 +204,7 @@ enum		mcp.Version	6	enum Version { V2025_06_18, V2025_11_25, V2026_07_28 }	Suppo
 variant		mcp.Version.V2025_06_18	7	Version.V2025_06_18	One of the 3 values that `Version` can be.	pkg/mcp/session_tests.blood:89
 variant		mcp.Version.V2025_11_25	8	Version.V2025_11_25	One of the 3 values that `Version` can be.	pkg/mcp/session_tests.blood:89
 variant		mcp.Version.V2026_07_28	9	Version.V2026_07_28	One of the 3 values that `Version` can be.	pkg/mcp/session_tests.blood:90
-enum		mcp.Version.Era	14	enum Version.Era { Handshake, Modern }	Lifecycle era of a supported MCP protocol revision.	pkg/mcp/session.blood:941
+enum		mcp.Version.Era	14	enum Version.Era { Handshake, Modern }	Lifecycle era of a supported MCP protocol revision.	pkg/mcp/session.blood:949
 variant		mcp.Version.Era.Handshake	15	Version.Era.Handshake	One of the 2 values that `Version.Era` can be.	
 variant		mcp.Version.Era.Modern	16	Version.Era.Modern	One of the 2 values that `Version.Era` can be.	
 fn		mcp.Version.to_str	34	fn Version.to_str(v: Version) -> str	Returns the wire date string for `v` (for example `"2026-07-28"`).	

@@ -1,3 +1,204 @@
+> pkg/math/dmat.blood
+namespace		math	6	namespace math	Double-precision (`f64`) column-major 3x3 and 4x4 matrices.	
+struct		math.DMat3	425	struct DMat3 { x_axis: DVec3 = DVec3 { x: 1.0, y: 0.0, z: 0.0 }, y_axis: DVec3 = DVec3 { x: 0.0, y: 1.0, z: 0.0 }, z_axis: DVec3 = DVec3 { x: 0.0, y: 0.0, z: 1.0 } }	A 64-bit column-major 3x3 matrix (72 bytes, `@repr(C)`). Defaults to identity.	pkg/math/dmath_tests.blood:24
+const		math.DMat3.ZERO	431	const DMat3.ZERO: DMat3		pkg/math/dmath_tests.blood:200
+const		math.DMat3.IDENTITY	437	const DMat3.IDENTITY: DMat3		pkg/math/dmath_tests.blood:67
+fn		math.DMat3.from_cols	444	fn DMat3.from_cols(x_axis: DVec3, y_axis: DVec3, z_axis: DVec3) -> DMat3		pkg/math/dmath_tests.blood:181
+fn		math.DMat3.from_diagonal	449	fn DMat3.from_diagonal(diag: DVec3) -> DMat3		pkg/math/dmath_tests.blood:204
+fn		math.DMat3.from_mat4	458	fn DMat3.from_mat4(m: DMat4) -> DMat3		pkg/math/dmath_tests.blood:244
+fn		math.DMat3.from_f32	463	fn DMat3.from_f32(m: Mat3) -> DMat3		pkg/math/dmath_tests.blood:251
+fn		math.DMat3.to_f32	472	fn DMat3.to_f32(m: DMat3) -> Mat3		
+fn		math.DMat3.from_quat	481	fn DMat3.from_quat(rotation: DQuat) -> DMat3		pkg/math/dmath_tests.blood:195
+fn		math.DMat3.from_axis_angle	486	fn DMat3.from_axis_angle(axis: DVec3, angle: f64) -> DMat3	Right-handed rotation of `angle` radians about `axis`. Zero/non-finite axis or non-finite angle gives `DMat3.IDENTITY`.	pkg/math/dmath_tests.blood:196
+fn		math.DMat3.from_rotation_x	493	fn DMat3.from_rotation_x(angle: f64) -> DMat3	Rotation around the X axis by `angle` radians. Returns `DMat3.IDENTITY` if `angle` is non-finite.	pkg/math/dmath_tests.blood:175
+fn		math.DMat3.from_rotation_y	502	fn DMat3.from_rotation_y(angle: f64) -> DMat3	Rotation around the Y axis by `angle` radians. Returns `DMat3.IDENTITY` if `angle` is non-finite.	pkg/math/dmath_tests.blood:176
+fn		math.DMat3.from_rotation_z	511	fn DMat3.from_rotation_z(angle: f64) -> DMat3	Rotation around the Z axis by `angle` radians. Returns `DMat3.IDENTITY` if `angle` is non-finite.	pkg/math/dmath_tests.blood:177
+fn		math.DMat3.is_finite	518	fn DMat3.is_finite(m: DMat3) -> bool		
+fn		math.DMat3.mul_vec3	523	fn DMat3.mul_vec3(m: DMat3, v: DVec3) -> DVec3		
+fn		math.DMat3.mul	529	fn DMat3.mul(a: DMat3, b: DMat3) -> DMat3	Matrix product `a * b` (applies `b` first, then `a`).	
+fn		math.DMat3.transpose	534	fn DMat3.transpose(m: DMat3) -> DMat3		
+fn		math.DMat3.determinant	543	fn DMat3.determinant(m: DMat3) -> f64		
+fn		math.DMat3.try_inverse	564	fn DMat3.try_inverse(m: DMat3) -> Option<DMat3>	Returns the inverse of `m`, or `.None` if `m` is singular, non-finite, or its inverse overflows. Rows and columns are power-of-two equilibrated before elimination; pivots at or below the accumulated cancellation bound `4 * n * f64.EPSILON * err` are treated as numerically singular.	
+fn		math.DMat3.solve	601	fn DMat3.solve(m: DMat3, b: DVec3) -> Option<DVec3>	Solves `m * x = b` with row/column equilibration and partial-pivoted Gaussian elimination; returns `.None` when `m` is numerically singular (pivot at or below the accumulated cancellation bound `4 * n * f64.EPSILON * err`) or any input or result is non-finite.	
+struct		math.DMat4	621	struct DMat4 { x_axis: DVec4 = DVec4 { x: 1.0, y: 0.0, z: 0.0, w: 0.0 }, y_axis: DVec4 = DVec4 { x: 0.0, y: 1.0, z: 0.0, w: 0.0 }, z_axis: DVec4 = DVec4 { x: 0.0, y: 0.0, z: 1.0, w: 0.0 }, w_axis: DVec4 = DVec4 { x: 0.0, y: 0.0, z: 0.0, w: 1.0 } }	A 64-bit column-major 4x4 matrix (128 bytes, `@repr(C)`). Defaults to identity.	pkg/math/dmath_tests.blood:29
+const		math.DMat4.ZERO	628	const DMat4.ZERO: DMat4		pkg/math/dmath_tests.blood:274
+const		math.DMat4.IDENTITY	635	const DMat4.IDENTITY: DMat4		pkg/math/dmath_tests.blood:68
+fn		math.DMat4.from_cols	643	fn DMat4.from_cols(x_axis: DVec4, y_axis: DVec4, z_axis: DVec4, w_axis: DVec4) -> DMat4		pkg/math/dmath_tests.blood:279
+fn		math.DMat4.from_diagonal	648	fn DMat4.from_diagonal(diag: DVec4) -> DMat4		pkg/math/dmath_tests.blood:347
+fn		math.DMat4.from_mat3	658	fn DMat4.from_mat3(m: DMat3) -> DMat4		pkg/math/dmath_tests.blood:244
+fn		math.DMat4.from_mat3_translation	668	fn DMat4.from_mat3_translation(m: DMat3, translation: DVec3) -> DMat4		pkg/math/dmath_tests.blood:351
+fn		math.DMat4.from_f32	678	fn DMat4.from_f32(m: Mat4) -> DMat4		pkg/math/dmath_tests.blood:364
+fn		math.DMat4.to_f32	688	fn DMat4.to_f32(m: DMat4) -> Mat4		
+fn		math.DMat4.from_translation	698	fn DMat4.from_translation(translation: DVec3) -> DMat4		pkg/math/dmath_tests.blood:351
+fn		math.DMat4.from_scale	708	fn DMat4.from_scale(scale: DVec3) -> DMat4		pkg/math/dmath_tests.blood:300
+fn		math.DMat4.from_quat	718	fn DMat4.from_quat(rotation: DQuat) -> DMat4		pkg/math/dmath_tests.blood:352
+fn		math.DMat4.from_axis_angle	721	fn DMat4.from_axis_angle(axis: DVec3, angle: f64) -> DMat4		
+fn		math.DMat4.from_rotation_x	726	fn DMat4.from_rotation_x(angle: f64) -> DMat4		
+fn		math.DMat4.from_rotation_y	729	fn DMat4.from_rotation_y(angle: f64) -> DMat4		pkg/math/dmath_tests.blood:352
+fn		math.DMat4.from_rotation_z	732	fn DMat4.from_rotation_z(angle: f64) -> DMat4		
+fn		math.DMat4.from_rotation_translation	735	fn DMat4.from_rotation_translation(rotation: DQuat, translation: DVec3) -> DMat4		pkg/math/dmath_tests.blood:353
+fn		math.DMat4.from_scale_rotation_translation	741	fn DMat4.from_scale_rotation_translation(scale: DVec3, rotation: DQuat, translation: DVec3) -> DMat4	Builds an affine TRS matrix applying `scale` first, then `rotation`, then `translation`.	pkg/math/dmath_tests.blood:264
+fn		math.DMat4.is_finite	752	fn DMat4.is_finite(m: DMat4) -> bool		
+fn		math.DMat4.mul_vec4	757	fn DMat4.mul_vec4(m: DMat4, v: DVec4) -> DVec4		
+fn		math.DMat4.transform_point3	767	fn DMat4.transform_point3(m: DMat4, p: DVec3) -> DVec3	Transforms a 3D point assuming an affine matrix (no perspective divide; use `mul_vec4` for projective matrices).	
+fn		math.DMat4.transform_vector3	777	fn DMat4.transform_vector3(m: DMat4, v: DVec3) -> DVec3	Transforms a 3D direction vector using the upper-left 3x3 linear part (ignores translation).	
+fn		math.DMat4.mul	787	fn DMat4.mul(a: DMat4, b: DMat4) -> DMat4	Matrix product `a * b` (applies `b` first, then `a`).	
+fn		math.DMat4.transpose	797	fn DMat4.transpose(m: DMat4) -> DMat4		
+fn		math.DMat4.determinant	807	fn DMat4.determinant(m: DMat4) -> f64		
+fn		math.DMat4.try_inverse	844	fn DMat4.try_inverse(m: DMat4) -> Option<DMat4>	Returns the inverse of `m`, or `.None` if `m` is singular, non-finite, or its inverse overflows. Rows and columns are power-of-two equilibrated before elimination; pivots at or below the accumulated cancellation bound `4 * n * f64.EPSILON * err` are treated as numerically singular.	
+fn		math.DMat4.solve	879	fn DMat4.solve(m: DMat4, b: DVec4) -> Option<DVec4>	Solves `m * x = b` with row/column equilibration and partial-pivoted Gaussian elimination; returns `.None` when `m` is numerically singular (pivot at or below the accumulated cancellation bound `4 * n * f64.EPSILON * err`) or any input or result is non-finite.	
+fn		math.DMat4.look_to_rh	903	fn DMat4.look_to_rh(eye: DVec3, dir: DVec3, up: DVec3) -> DMat4	Right-handed view matrix looking from `eye` along `dir` (`dir` maps to `-Z`). Degenerate, non-finite, or overflowing inputs return `DMat4.IDENTITY`; `up` zero or parallel to `dir` falls back to an orthonormal right-handed basis without roll blow-up.	pkg/math/dmath_tests.blood:482
+fn		math.DMat4.look_at_rh	933	fn DMat4.look_at_rh(eye: DVec3, center: DVec3, up: DVec3) -> DMat4	Right-handed view matrix looking from `eye` toward `center`.	pkg/math/dmath_tests.blood:477
+fn		math.DMat4.perspective_rh_zo	940	fn DMat4.perspective_rh_zo(fov_y_rad: f64, aspect: f64, z_near: f64, z_far: f64) -> DMat4	Right-handed perspective projection mapping depth `[-z_near, -z_far]` to `[0, 1]` (Metal, Vulkan, WebGPU, DX12). Swap `z_near` and `z_far` for finite reverse-Z. Returns `DMat4.IDENTITY` for degenerate or non-finite parameters.	pkg/math/dmath_tests.blood:489
+fn		math.DMat4.perspective_rh_no	953	fn DMat4.perspective_rh_no(fov_y_rad: f64, aspect: f64, z_near: f64, z_far: f64) -> DMat4	Right-handed perspective projection mapping depth `[-z_near, -z_far]` to `[-1, 1]` (OpenGL). Returns `DMat4.IDENTITY` for degenerate or non-finite parameters.	pkg/math/dmath_tests.blood:497
+fn		math.DMat4.perspective_infinite_reverse_rh	972	fn DMat4.perspective_infinite_reverse_rh(fov_y_rad: f64, aspect: f64, z_near: f64) -> DMat4	Right-handed infinite reverse-Z perspective projection mapping `-z_near` to `1` and `-inf` to `0`. Returns `DMat4.IDENTITY` for degenerate or non-finite parameters.	pkg/math/dmath_tests.blood:502
+fn		math.DMat4.orthographic_rh_zo	1020	fn DMat4.orthographic_rh_zo(left: f64, right: f64, bottom: f64, top: f64, z_near: f64, z_far: f64) -> DMat4	Right-handed orthographic projection mapping depth `[-z_near, -z_far]` to `[0, 1]`. Returns `DMat4.IDENTITY` for degenerate or non-finite bounds.	pkg/math/dmath_tests.blood:511
+fn		math.DMat4.orthographic_rh_no	1026	fn DMat4.orthographic_rh_no(left: f64, right: f64, bottom: f64, top: f64, z_near: f64, z_far: f64) -> DMat4	Right-handed orthographic projection mapping depth `[-z_near, -z_far]` to `[-1, 1]`. Returns `DMat4.IDENTITY` for degenerate or non-finite bounds.	pkg/math/dmath_tests.blood:519
+> pkg/math/dquat.blood
+namespace		math	6	namespace math	Double-precision Hamilton quaternions (`DQuat`, `f64`) stored as `(x, y, z, w)`.	
+struct		math.DQuat	11	struct DQuat { x: f64 = 0.0, y: f64 = 0.0, z: f64 = 0.0, w: f64 = 1.0 }	A 64-bit Hamilton quaternion `(x, y, z, w)` (32 bytes, `@repr(C)`). Defaults to identity.	pkg/math/dmath_tests.blood:34
+const		math.DQuat.ZERO	18	const DQuat.ZERO: DQuat = DQuat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 }		pkg/math/dmath_tests.blood:455
+const		math.DQuat.IDENTITY	19	const DQuat.IDENTITY: DQuat = DQuat { x: 0.0, y: 0.0, z: 0.0, w: 1.0 }		pkg/math/dmath_tests.blood:69
+fn		math.DQuat.from_xyzw	22	fn DQuat.from_xyzw(x: f64, y: f64, z: f64, w: f64) -> DQuat		pkg/math/dmath_tests.blood:46
+fn		math.DQuat.from_f32	25	fn DQuat.from_f32(q: Quat) -> DQuat		pkg/math/dmath_tests.blood:431
+fn		math.DQuat.to_f32	30	fn DQuat.to_f32(q: DQuat) -> Quat		
+fn		math.DQuat.from_axis_angle	37	fn DQuat.from_axis_angle(axis: DVec3, angle: f64) -> DQuat	Right-handed rotation of `angle` radians about `axis`. Zero/non-finite axis or non-finite angle gives `DQuat.IDENTITY`.	pkg/math/dmath_tests.blood:372
+fn		math.DQuat.from_rotation_x	50	fn DQuat.from_rotation_x(angle: f64) -> DQuat	Rotation around the X axis by `angle` radians. Returns `DQuat.IDENTITY` if `angle` is non-finite.	pkg/math/dmath_tests.blood:195
+fn		math.DQuat.from_rotation_y	59	fn DQuat.from_rotation_y(angle: f64) -> DQuat	Rotation around the Y axis by `angle` radians. Returns `DQuat.IDENTITY` if `angle` is non-finite.	pkg/math/dmath_tests.blood:352
+fn		math.DQuat.from_rotation_z	68	fn DQuat.from_rotation_z(angle: f64) -> DQuat	Rotation around the Z axis by `angle` radians. Returns `DQuat.IDENTITY` if `angle` is non-finite.	pkg/math/dmath_tests.blood:266
+fn		math.DQuat.from_euler	75	fn DQuat.from_euler(order: EulerRot, a: f64, b: f64, c: f64) -> DQuat	Intrinsic Tait-Bryan rotation from angles in radians. Non-finite angles give `DQuat.IDENTITY`.	pkg/math/dmath_tests.blood:376
+fn		math.DQuat.from_rotation_arc	107	fn DQuat.from_rotation_arc(from: DVec3, to: DVec3) -> DQuat	Shortest rotation mapping direction `from` onto direction `to` (both are normalized safely). Zero or non-finite inputs give `DQuat.IDENTITY`; opposite directions return a 180-degree turn about an orthogonal axis.	pkg/math/dmath_tests.blood:418
+fn		math.DQuat.from_mat3	154	fn DQuat.from_mat3(m: DMat3) -> DQuat	Rotation quaternion from a 3x3 rotation matrix via Shepperd's method. Non-finite matrices give `DQuat.IDENTITY`.	pkg/math/dmath_tests.blood:378
+fn		math.DQuat.is_finite	203	fn DQuat.is_finite(q: DQuat) -> bool		
+fn		math.DQuat.dot	209	fn DQuat.dot(a: DQuat, b: DQuat) -> f64		
+fn		math.DQuat.length_sq	214	fn DQuat.length_sq(q: DQuat) -> f64		
+fn		math.DQuat.length	220	fn DQuat.length(q: DQuat) -> f64	Euclidean norm, delegating to `DVec4.length` for overflow/underflow-safe scaling.	
+fn		math.DQuat.conjugate	225	fn DQuat.conjugate(q: DQuat) -> DQuat		
+fn		math.DQuat.try_normalize	232	fn DQuat.try_normalize(q: DQuat) -> Option<DQuat>	Normalizes via max-component scaling so extreme finite magnitudes do not overflow or underflow. Returns `.None` for zero or any non-finite component.	
+fn		math.DQuat.normalize_or_identity	241	fn DQuat.normalize_or_identity(q: DQuat) -> DQuat	Normalizes `q`, returning `DQuat.IDENTITY` for zero or any non-finite component.	
+fn		math.DQuat.inverse	248	fn DQuat.inverse(q: DQuat) -> DQuat	Inverse rotation (conjugate of the normalized quaternion); zero or non-finite gives `DQuat.IDENTITY`.	
+fn		math.DQuat.mul	254	fn DQuat.mul(a: DQuat, b: DQuat) -> DQuat	Hamilton product `a * b` (applies `b` first, then `a`).	
+fn		math.DQuat.mul_vec3	265	fn DQuat.mul_vec3(q: DQuat, v: DVec3) -> DVec3	Rotates `v` by `q` (implicitly normalized); zero or non-finite `q` leaves `v` unchanged.	
+fn		math.DQuat.nlerp	311	fn DQuat.nlerp(a: DQuat, b: DQuat, t: f64) -> DQuat	Shortest-path normalized linear interpolation between `a` and `b`.	
+fn		math.DQuat.slerp	345	fn DQuat.slerp(a: DQuat, b: DQuat, t: f64) -> DQuat	Shortest-path spherical linear interpolation between `a` and `b`.	
+fn		math.DQuat.to_mat3	393	fn DQuat.to_mat3(q: DQuat) -> DMat3	Converts `q` to a 3x3 rotation matrix, normalizing first; zero or non-finite gives `DMat3.IDENTITY`.	
+fn		math.DQuat.to_axis_angle	415	fn DQuat.to_axis_angle(q: DQuat) -> (DVec3, f64)	Extracts a unit rotation axis and angle in `[0, pi]`; identity returns `(DVec3.X, 0.0)`.	
+fn		math.DQuat.to_euler	440	fn DQuat.to_euler(q: DQuat, order: EulerRot) -> DVec3	Extracts intrinsic Tait-Bryan angles `(a, b, c)` in radians for `order`, matching `from_euler`, via a direct quaternion decomposition that stays accurate near gimbal lock. Gimbal-lock cases set the third angle to `0.0`; angles are normalized to `[-PI, PI]`.	
+> pkg/math/dvec.blood
+namespace		math	5	namespace math	Double-precision (`f64`) 2D, 3D and 4D vectors.	
+struct		math.DVec2	10	struct DVec2 { x: f64 = 0.0, y: f64 = 0.0 }	A 64-bit 2D vector (16 bytes, `@repr(C)`).	pkg/math/dmath_tests.blood:11
+const		math.DVec2.ZERO	15	const DVec2.ZERO: DVec2 = DVec2 { x: 0.0, y: 0.0 }		pkg/math/dmath_tests.blood:64
+const		math.DVec2.ONE	16	const DVec2.ONE: DVec2 = DVec2 { x: 1.0, y: 1.0 }		
+const		math.DVec2.X	17	const DVec2.X: DVec2 = DVec2 { x: 1.0, y: 0.0 }		
+const		math.DVec2.Y	18	const DVec2.Y: DVec2 = DVec2 { x: 0.0, y: 1.0 }		
+const		math.DVec2.NEG_X	19	const DVec2.NEG_X: DVec2 = DVec2 { x: -1.0, y: 0.0 }		
+const		math.DVec2.NEG_Y	20	const DVec2.NEG_Y: DVec2 = DVec2 { x: 0.0, y: -1.0 }		
+fn		math.DVec2.new	23	fn DVec2.new(x: f64, y: f64) -> DVec2		pkg/math/dmath_tests.blood:75
+fn		math.DVec2.splat	26	fn DVec2.splat(v: f64) -> DVec2		pkg/math/dmath_tests.blood:90
+fn		math.DVec2.from_f32	29	fn DVec2.from_f32(a: Vec2) -> DVec2		pkg/math/dmath_tests.blood:164
+fn		math.DVec2.to_f32	32	fn DVec2.to_f32(a: DVec2) -> Vec2		
+fn		math.DVec2.extend	35	fn DVec2.extend(a: DVec2, z: f64) -> DVec3		
+fn		math.DVec2.add	38	fn DVec2.add(a: DVec2, b: DVec2) -> DVec2		
+fn		math.DVec2.sub	41	fn DVec2.sub(a: DVec2, b: DVec2) -> DVec2		
+fn		math.DVec2.mul	45	fn DVec2.mul(a: DVec2, b: DVec2) -> DVec2	Component-wise multiply. Use `scale` for scalar multiplication.	
+fn		math.DVec2.div	49	fn DVec2.div(a: DVec2, b: DVec2) -> DVec2	Component-wise divide.	
+fn		math.DVec2.scale	52	fn DVec2.scale(a: DVec2, s: f64) -> DVec2		
+fn		math.DVec2.neg	55	fn DVec2.neg(a: DVec2) -> DVec2		
+fn		math.DVec2.dot	58	fn DVec2.dot(a: DVec2, b: DVec2) -> f64		
+fn		math.DVec2.length_sq	61	fn DVec2.length_sq(a: DVec2) -> f64		
+fn		math.DVec2.length	66	fn DVec2.length(a: DVec2) -> f64	Euclidean length computed with max-component scaling so intermediate squares never overflow or underflow; `NaN` dominates infinity and all-zero yields `+0.0`.	
+fn		math.DVec2.distance_sq	76	fn DVec2.distance_sq(a: DVec2, b: DVec2) -> f64		
+fn		math.DVec2.distance	79	fn DVec2.distance(a: DVec2, b: DVec2) -> f64		
+fn		math.DVec2.is_finite	82	fn DVec2.is_finite(a: DVec2) -> bool		
+fn		math.DVec2.try_normalize	87	fn DVec2.try_normalize(a: DVec2) -> Option<DVec2>	Normalizes via max-component scaling so extreme finite magnitudes do not overflow or underflow. Returns `.None` for zero or any non-finite component.	
+fn		math.DVec2.normalize_or_zero	99	fn DVec2.normalize_or_zero(a: DVec2) -> DVec2	Normalizes `a`, returning `DVec2.ZERO` when `a` is zero or contains any non-finite component.	
+fn		math.DVec2.lerp	104	fn DVec2.lerp(a: DVec2, b: DVec2, t: f64) -> DVec2	Component-wise linear interpolation between `a` (`t = 0`) and `b` (`t = 1`) via `std.f64.lerp`, extrapolating outside `[0, 1]`.	
+fn		math.DVec2.abs	109	fn DVec2.abs(a: DVec2) -> DVec2		
+fn		math.DVec2.min	113	fn DVec2.min(a: DVec2, b: DVec2) -> DVec2	Component-wise IEEE-754 `minimumNumber` (returns the non-NaN operand; prefers `-0.0`).	
+fn		math.DVec2.max	119	fn DVec2.max(a: DVec2, b: DVec2) -> DVec2	Component-wise IEEE-754 `maximumNumber` (returns the non-NaN operand; prefers `+0.0`).	
+fn		math.DVec2.clamp	125	fn DVec2.clamp(a: DVec2, lo: DVec2, hi: DVec2) -> DVec2	Component-wise clamp assuming `lo <= hi`. Evaluates `a.max(lo).min(hi)`.	
+fn		math.DVec2.floor	128	fn DVec2.floor(a: DVec2) -> DVec2		
+fn		math.DVec2.ceil	133	fn DVec2.ceil(a: DVec2) -> DVec2		
+fn		math.DVec2.round	138	fn DVec2.round(a: DVec2) -> DVec2		
+fn		math.DVec2.fract	144	fn DVec2.fract(a: DVec2) -> DVec2	Component-wise fractional part `x - trunc(x)`, matching `std.f64.fract`.	
+struct		math.DVec3	151	struct DVec3 { x: f64 = 0.0, y: f64 = 0.0, z: f64 = 0.0 }	A 64-bit 3D vector (24 bytes, tightly packed `@repr(C)`).	pkg/math/dmath_tests.blood:15
+const		math.DVec3.ZERO	157	const DVec3.ZERO: DVec3 = DVec3 { x: 0.0, y: 0.0, z: 0.0 }		pkg/math/dmath_tests.blood:65
+const		math.DVec3.ONE	158	const DVec3.ONE: DVec3 = DVec3 { x: 1.0, y: 1.0, z: 1.0 }		pkg/math/dmath_tests.blood:219
+const		math.DVec3.X	159	const DVec3.X: DVec3 = DVec3 { x: 1.0, y: 0.0, z: 0.0 }		pkg/math/dmath_tests.blood:108
+const		math.DVec3.Y	160	const DVec3.Y: DVec3 = DVec3 { x: 0.0, y: 1.0, z: 0.0 }		pkg/math/dmath_tests.blood:108
+const		math.DVec3.Z	161	const DVec3.Z: DVec3 = DVec3 { x: 0.0, y: 0.0, z: 1.0 }		pkg/math/dmath_tests.blood:108
+const		math.DVec3.NEG_X	162	const DVec3.NEG_X: DVec3 = DVec3 { x: -1.0, y: 0.0, z: 0.0 }		pkg/math/dmath_tests.blood:422
+const		math.DVec3.NEG_Y	163	const DVec3.NEG_Y: DVec3 = DVec3 { x: 0.0, y: -1.0, z: 0.0 }		pkg/math/dmath_tests.blood:832
+const		math.DVec3.NEG_Z	164	const DVec3.NEG_Z: DVec3 = DVec3 { x: 0.0, y: 0.0, z: -1.0 }		pkg/math/dmath_tests.blood:70
+fn		math.DVec3.new	167	fn DVec3.new(x: f64, y: f64, z: f64) -> DVec3		pkg/math/dmath_tests.blood:70
+fn		math.DVec3.splat	170	fn DVec3.splat(v: f64) -> DVec3		pkg/math/dmath_tests.blood:112
+fn		math.DVec3.from_f32	173	fn DVec3.from_f32(a: Vec3) -> DVec3		pkg/math/dmath_tests.blood:165
+fn		math.DVec3.to_f32	178	fn DVec3.to_f32(a: DVec3) -> Vec3		
+fn		math.DVec3.extend	183	fn DVec3.extend(a: DVec3, w: f64) -> DVec4		
+fn		math.DVec3.truncate	186	fn DVec3.truncate(a: DVec3) -> DVec2		
+fn		math.DVec3.add	189	fn DVec3.add(a: DVec3, b: DVec3) -> DVec3		
+fn		math.DVec3.sub	194	fn DVec3.sub(a: DVec3, b: DVec3) -> DVec3		
+fn		math.DVec3.mul	200	fn DVec3.mul(a: DVec3, b: DVec3) -> DVec3	Component-wise multiply. Use `scale` for scalar multiplication.	
+fn		math.DVec3.div	206	fn DVec3.div(a: DVec3, b: DVec3) -> DVec3	Component-wise divide.	
+fn		math.DVec3.scale	211	fn DVec3.scale(a: DVec3, s: f64) -> DVec3		
+fn		math.DVec3.neg	216	fn DVec3.neg(a: DVec3) -> DVec3		
+fn		math.DVec3.dot	219	fn DVec3.dot(a: DVec3, b: DVec3) -> f64		
+fn		math.DVec3.cross	223	fn DVec3.cross(a: DVec3, b: DVec3) -> DVec3	Right-handed cross product (`DVec3.X.cross(DVec3.Y) == DVec3.Z`).	
+fn		math.DVec3.length_sq	232	fn DVec3.length_sq(a: DVec3) -> f64		
+fn		math.DVec3.length	237	fn DVec3.length(a: DVec3) -> f64	Euclidean length computed with max-component scaling so intermediate squares never overflow or underflow; `NaN` dominates infinity and all-zero yields `+0.0`.	
+fn		math.DVec3.distance_sq	248	fn DVec3.distance_sq(a: DVec3, b: DVec3) -> f64		
+fn		math.DVec3.distance	251	fn DVec3.distance(a: DVec3, b: DVec3) -> f64		
+fn		math.DVec3.is_finite	254	fn DVec3.is_finite(a: DVec3) -> bool		
+fn		math.DVec3.try_normalize	261	fn DVec3.try_normalize(a: DVec3) -> Option<DVec3>	Normalizes via max-component scaling so extreme finite magnitudes do not overflow or underflow. Returns `.None` for zero or any non-finite component.	
+fn		math.DVec3.normalize_or_zero	274	fn DVec3.normalize_or_zero(a: DVec3) -> DVec3	Normalizes `a`, returning `DVec3.ZERO` when `a` is zero or contains any non-finite component.	
+fn		math.DVec3.lerp	279	fn DVec3.lerp(a: DVec3, b: DVec3, t: f64) -> DVec3	Component-wise linear interpolation between `a` (`t = 0`) and `b` (`t = 1`) via `std.f64.lerp`, extrapolating outside `[0, 1]`.	
+fn		math.DVec3.abs	288	fn DVec3.abs(a: DVec3) -> DVec3		
+fn		math.DVec3.min	294	fn DVec3.min(a: DVec3, b: DVec3) -> DVec3	Component-wise IEEE-754 `minimumNumber` (returns the non-NaN operand; prefers `-0.0`).	
+fn		math.DVec3.max	304	fn DVec3.max(a: DVec3, b: DVec3) -> DVec3	Component-wise IEEE-754 `maximumNumber` (returns the non-NaN operand; prefers `+0.0`).	
+fn		math.DVec3.clamp	314	fn DVec3.clamp(a: DVec3, lo: DVec3, hi: DVec3) -> DVec3	Component-wise clamp assuming `lo <= hi`. Evaluates `a.max(lo).min(hi)`.	
+fn		math.DVec3.floor	317	fn DVec3.floor(a: DVec3) -> DVec3		
+fn		math.DVec3.ceil	322	fn DVec3.ceil(a: DVec3) -> DVec3		
+fn		math.DVec3.round	327	fn DVec3.round(a: DVec3) -> DVec3		
+fn		math.DVec3.fract	333	fn DVec3.fract(a: DVec3) -> DVec3	Component-wise fractional part `x - trunc(x)`, matching `std.f64.fract`.	
+struct		math.DVec4	340	struct DVec4 { x: f64 = 0.0, y: f64 = 0.0, z: f64 = 0.0, w: f64 = 0.0 }	A 64-bit 4D vector (32 bytes, `@repr(C)`).	pkg/math/dmath_tests.blood:19
+const		math.DVec4.ZERO	347	const DVec4.ZERO: DVec4 = DVec4 { x: 0.0, y: 0.0, z: 0.0, w: 0.0 }		pkg/math/dmath_tests.blood:66
+const		math.DVec4.ONE	348	const DVec4.ONE: DVec4 = DVec4 { x: 1.0, y: 1.0, z: 1.0, w: 1.0 }		pkg/math/dmath_tests.blood:318
+const		math.DVec4.X	349	const DVec4.X: DVec4 = DVec4 { x: 1.0, y: 0.0, z: 0.0, w: 0.0 }		pkg/math/dmath_tests.blood:323
+const		math.DVec4.Y	350	const DVec4.Y: DVec4 = DVec4 { x: 0.0, y: 1.0, z: 0.0, w: 0.0 }		pkg/math/dmath_tests.blood:309
+const		math.DVec4.Z	351	const DVec4.Z: DVec4 = DVec4 { x: 0.0, y: 0.0, z: 1.0, w: 0.0 }		pkg/math/dmath_tests.blood:304
+const		math.DVec4.W	352	const DVec4.W: DVec4 = DVec4 { x: 0.0, y: 0.0, z: 0.0, w: 1.0 }		pkg/math/dmath_tests.blood:305
+const		math.DVec4.NEG_X	353	const DVec4.NEG_X: DVec4 = DVec4 { x: -1.0, y: 0.0, z: 0.0, w: 0.0 }		
+const		math.DVec4.NEG_Y	354	const DVec4.NEG_Y: DVec4 = DVec4 { x: 0.0, y: -1.0, z: 0.0, w: 0.0 }		
+const		math.DVec4.NEG_Z	355	const DVec4.NEG_Z: DVec4 = DVec4 { x: 0.0, y: 0.0, z: -1.0, w: 0.0 }		
+const		math.DVec4.NEG_W	356	const DVec4.NEG_W: DVec4 = DVec4 { x: 0.0, y: 0.0, z: 0.0, w: -1.0 }		pkg/math/dmath_tests.blood:71
+fn		math.DVec4.new	359	fn DVec4.new(x: f64, y: f64, z: f64, w: f64) -> DVec4		pkg/math/dmath_tests.blood:71
+fn		math.DVec4.splat	362	fn DVec4.splat(v: f64) -> DVec4		
+fn		math.DVec4.from_f32	365	fn DVec4.from_f32(a: Vec4) -> DVec4		pkg/math/dmath_tests.blood:166
+fn		math.DVec4.to_f32	370	fn DVec4.to_f32(a: DVec4) -> Vec4		
+fn		math.DVec4.truncate	375	fn DVec4.truncate(a: DVec4) -> DVec3		
+fn		math.DVec4.add	378	fn DVec4.add(a: DVec4, b: DVec4) -> DVec4		
+fn		math.DVec4.sub	383	fn DVec4.sub(a: DVec4, b: DVec4) -> DVec4		
+fn		math.DVec4.mul	389	fn DVec4.mul(a: DVec4, b: DVec4) -> DVec4	Component-wise multiply. Use `scale` for scalar multiplication.	
+fn		math.DVec4.div	395	fn DVec4.div(a: DVec4, b: DVec4) -> DVec4	Component-wise divide.	
+fn		math.DVec4.scale	400	fn DVec4.scale(a: DVec4, s: f64) -> DVec4		
+fn		math.DVec4.neg	405	fn DVec4.neg(a: DVec4) -> DVec4		
+fn		math.DVec4.dot	408	fn DVec4.dot(a: DVec4, b: DVec4) -> f64		
+fn		math.DVec4.length_sq	413	fn DVec4.length_sq(a: DVec4) -> f64		
+fn		math.DVec4.length	418	fn DVec4.length(a: DVec4) -> f64	Euclidean length computed with max-component scaling so intermediate squares never overflow or underflow; `NaN` dominates infinity and all-zero yields `+0.0`.	
+fn		math.DVec4.distance_sq	433	fn DVec4.distance_sq(a: DVec4, b: DVec4) -> f64		
+fn		math.DVec4.distance	436	fn DVec4.distance(a: DVec4, b: DVec4) -> f64		
+fn		math.DVec4.is_finite	439	fn DVec4.is_finite(a: DVec4) -> bool		
+fn		math.DVec4.try_normalize	447	fn DVec4.try_normalize(a: DVec4) -> Option<DVec4>	Normalizes via max-component scaling so extreme finite magnitudes do not overflow or underflow. Returns `.None` for zero or any non-finite component.	
+fn		math.DVec4.normalize_or_zero	464	fn DVec4.normalize_or_zero(a: DVec4) -> DVec4	Normalizes `a`, returning `DVec4.ZERO` when `a` is zero or contains any non-finite component.	
+fn		math.DVec4.lerp	469	fn DVec4.lerp(a: DVec4, b: DVec4, t: f64) -> DVec4	Component-wise linear interpolation between `a` (`t = 0`) and `b` (`t = 1`) via `std.f64.lerp`, extrapolating outside `[0, 1]`.	
+fn		math.DVec4.abs	479	fn DVec4.abs(a: DVec4) -> DVec4		
+fn		math.DVec4.min	485	fn DVec4.min(a: DVec4, b: DVec4) -> DVec4	Component-wise IEEE-754 `minimumNumber` (returns the non-NaN operand; prefers `-0.0`).	
+fn		math.DVec4.max	496	fn DVec4.max(a: DVec4, b: DVec4) -> DVec4	Component-wise IEEE-754 `maximumNumber` (returns the non-NaN operand; prefers `+0.0`).	
+fn		math.DVec4.clamp	507	fn DVec4.clamp(a: DVec4, lo: DVec4, hi: DVec4) -> DVec4	Component-wise clamp assuming `lo <= hi`. Evaluates `a.max(lo).min(hi)`.	
+fn		math.DVec4.floor	510	fn DVec4.floor(a: DVec4) -> DVec4		
+fn		math.DVec4.ceil	520	fn DVec4.ceil(a: DVec4) -> DVec4		
+fn		math.DVec4.round	530	fn DVec4.round(a: DVec4) -> DVec4		
+fn		math.DVec4.fract	541	fn DVec4.fract(a: DVec4) -> DVec4	Component-wise fractional part `x - trunc(x)`, matching `std.f64.fract`.	
 > pkg/math/geom.blood
 namespace		math	7	namespace math	Single-precision (`f32`) 3D bounding volumes, rays, and segment proximity queries.	
 struct		math.Aabb	38	struct Aabb { min: Vec3 = Vec3 { x: std.f32.INFINITY, y: std.f32.INFINITY, z: std.f32.INFINITY }, max: Vec3 = Vec3 { x: std.f32.NEG_INFINITY, y: std.f32.NEG_INFINITY, z: std.f32.NEG_INFINITY } }	A 32-bit axis-aligned 3D bounding box (24 bytes, `@repr(C)`).	pkg/math/geom_tests.blood:5
@@ -16,13 +217,13 @@ fn		math.Ray.is_finite	130	fn Ray.is_finite(r: Ray) -> bool
 fn		math.Ray.at	135	fn Ray.at(r: Ray, t: f32) -> Vec3	Evaluates `r.origin + r.dir * t` in `f64` before narrowing to `f32`, avoiding spurious overflow when `dir * t` exceeds `f32` range but the sum is representable.	
 fn		math.Ray.intersect_aabb	168	fn Ray.intersect_aabb(r: Ray, b: Aabb) -> Option<f32>	Intersects `r` (`t >= 0`) with closed box `b` using the slab method in `f64`.	
 struct		math.ClosestPoints	191	struct ClosestPoints { point_a: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 0.0 }, point_b: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 0.0 }, s: f32 = 0.0, t: f32 = 0.0 }	Closest points returned by `closest_seg_seg` (32 bytes, `@repr(C)`).	pkg/math/geom_tests.blood:7
-fn		math.closest_seg_seg	227	fn closest_seg_seg(a0: Vec3, a1: Vec3, b0: Vec3, b1: Vec3) -> ClosestPoints	Computes the closest pair of points between closed, finite `f32` 3D segments `[a0, a1]` and `[b0, b1]`.	pkg/math/geom_tests.blood:166
+fn		math.closest_seg_seg	220	fn closest_seg_seg(a0: Vec3, a1: Vec3, b0: Vec3, b1: Vec3) -> ClosestPoints	Computes the closest pair of points between closed, finite `f32` 3D segments `[a0, a1]` and `[b0, b1]`.	pkg/math/geom_tests.blood:166
 > pkg/math/mat.blood
 namespace		math	6	namespace math	Single-precision (`f32`) column-major 3x3 and 4x4 matrices.	
-struct		math.Mat3	135	struct Mat3 { x_axis: Vec3 = Vec3 { x: 1.0, y: 0.0, z: 0.0 }, y_axis: Vec3 = Vec3 { x: 0.0, y: 1.0, z: 0.0 }, z_axis: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 1.0 } }	A 32-bit column-major 3x3 matrix (36 bytes, `@repr(C)`). Defaults to identity.	pkg/math/math_tests.blood:15
+struct		math.Mat3	135	struct Mat3 { x_axis: Vec3 = Vec3 { x: 1.0, y: 0.0, z: 0.0 }, y_axis: Vec3 = Vec3 { x: 0.0, y: 1.0, z: 0.0 }, z_axis: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 1.0 } }	A 32-bit column-major 3x3 matrix (36 bytes, `@repr(C)`). Defaults to identity.	pkg/math/dmath_tests.blood:246
 const		math.Mat3.ZERO	141	const Mat3.ZERO: Mat3		pkg/math/math_tests.blood:139
 const		math.Mat3.IDENTITY	147	const Mat3.IDENTITY: Mat3		pkg/math/math_tests.blood:38
-fn		math.Mat3.from_cols	154	fn Mat3.from_cols(x_axis: Vec3, y_axis: Vec3, z_axis: Vec3) -> Mat3		pkg/math/math_tests.blood:130
+fn		math.Mat3.from_cols	154	fn Mat3.from_cols(x_axis: Vec3, y_axis: Vec3, z_axis: Vec3) -> Mat3		pkg/math/dmath_tests.blood:246
 fn		math.Mat3.from_diagonal	159	fn Mat3.from_diagonal(diag: Vec3) -> Mat3		pkg/math/math_tests.blood:144
 fn		math.Mat3.from_mat4	168	fn Mat3.from_mat4(m: Mat4) -> Mat3		pkg/math/math_tests.blood:1165
 fn		math.Mat3.from_quat	173	fn Mat3.from_quat(rotation: Quat) -> Mat3		pkg/math/math_tests.blood:1166
@@ -36,7 +237,7 @@ fn		math.Mat3.mul	218	fn Mat3.mul(a: Mat3, b: Mat3) -> Mat3	Matrix product `a * 
 fn		math.Mat3.transpose	223	fn Mat3.transpose(m: Mat3) -> Mat3		
 fn		math.Mat3.determinant	234	fn Mat3.determinant(m: Mat3) -> f32	Determinant computed in `f64` so intermediate products of finite `f32` entries do not overflow (turning `inf - inf` into `NaN`) or underflow before rounding back to `f32`.	
 fn		math.Mat3.try_inverse	483	fn Mat3.try_inverse(m: Mat3) -> Option<Mat3>	Returns the inverse of `m`, or `.None` if `m` is singular, non-finite, or its inverse overflows.	
-struct		math.Mat4	512	struct Mat4 { x_axis: Vec4 = Vec4 { x: 1.0, y: 0.0, z: 0.0, w: 0.0 }, y_axis: Vec4 = Vec4 { x: 0.0, y: 1.0, z: 0.0, w: 0.0 }, z_axis: Vec4 = Vec4 { x: 0.0, y: 0.0, z: 1.0, w: 0.0 }, w_axis: Vec4 = Vec4 { x: 0.0, y: 0.0, z: 0.0, w: 1.0 } }	A 32-bit column-major 4x4 matrix (64 bytes, `@repr(C)`). Defaults to identity.	pkg/math/math_tests.blood:19
+struct		math.Mat4	512	struct Mat4 { x_axis: Vec4 = Vec4 { x: 1.0, y: 0.0, z: 0.0, w: 0.0 }, y_axis: Vec4 = Vec4 { x: 0.0, y: 1.0, z: 0.0, w: 0.0 }, z_axis: Vec4 = Vec4 { x: 0.0, y: 0.0, z: 1.0, w: 0.0 }, w_axis: Vec4 = Vec4 { x: 0.0, y: 0.0, z: 0.0, w: 1.0 } }	A 32-bit column-major 4x4 matrix (64 bytes, `@repr(C)`). Defaults to identity.	pkg/math/dmath_tests.blood:359
 const		math.Mat4.ZERO	519	const Mat4.ZERO: Mat4		pkg/math/math_tests.blood:621
 const		math.Mat4.IDENTITY	526	const Mat4.IDENTITY: Mat4		pkg/math/math_tests.blood:39
 fn		math.Mat4.from_cols	534	fn Mat4.from_cols(x_axis: Vec4, y_axis: Vec4, z_axis: Vec4, w_axis: Vec4) -> Mat4		pkg/math/math_tests.blood:890
@@ -50,7 +251,7 @@ fn		math.Mat4.from_rotation_x	587	fn Mat4.from_rotation_x(angle: f32) -> Mat4		p
 fn		math.Mat4.from_rotation_y	590	fn Mat4.from_rotation_y(angle: f32) -> Mat4		pkg/math/math_tests.blood:807
 fn		math.Mat4.from_rotation_z	593	fn Mat4.from_rotation_z(angle: f32) -> Mat4		pkg/math/math_tests.blood:1188
 fn		math.Mat4.from_rotation_translation	596	fn Mat4.from_rotation_translation(rotation: Quat, translation: Vec3) -> Mat4		pkg/math/math_tests.blood:1189
-fn		math.Mat4.from_scale_rotation_translation	602	fn Mat4.from_scale_rotation_translation(scale: Vec3, rotation: Quat, translation: Vec3) -> Mat4	Builds an affine TRS matrix applying `scale` first, then `rotation`, then `translation`.	pkg/math/math_tests.blood:149
+fn		math.Mat4.from_scale_rotation_translation	602	fn Mat4.from_scale_rotation_translation(scale: Vec3, rotation: Quat, translation: Vec3) -> Mat4	Builds an affine TRS matrix applying `scale` first, then `rotation`, then `translation`.	pkg/math/dmath_tests.blood:359
 fn		math.Mat4.is_finite	613	fn Mat4.is_finite(m: Mat4) -> bool		
 fn		math.Mat4.mul_vec4	618	fn Mat4.mul_vec4(m: Mat4, v: Vec4) -> Vec4		
 fn		math.Mat4.transform_point3	627	fn Mat4.transform_point3(m: Mat4, p: Vec3) -> Vec3	Transforms a 3D point assuming an affine matrix (no perspective divide; use `mul_vec4` for projective matrices).	
@@ -61,29 +262,29 @@ fn		math.Mat4.determinant	669	fn Mat4.determinant(m: Mat4) -> f32	Determinant co
 fn		math.Mat4.try_inverse	976	fn Mat4.try_inverse(m: Mat4) -> Option<Mat4>	Returns the inverse of `m`, or `.None` if `m` is singular, non-finite, or its inverse overflows.	
 fn		math.Mat4.look_to_rh	1011	fn Mat4.look_to_rh(eye: Vec3, dir: Vec3, up: Vec3) -> Mat4	Right-handed view matrix looking from `eye` along `dir` (`dir` maps to `-Z`). Degenerate, non-finite, or overflowing inputs return `Mat4.IDENTITY`; `up` zero or parallel to `dir` falls back to an orthonormal right-handed basis without roll blow-up.	pkg/math/math_tests.blood:177
 fn		math.Mat4.look_at_rh	1041	fn Mat4.look_at_rh(eye: Vec3, center: Vec3, up: Vec3) -> Mat4	Right-handed view matrix looking from `eye` toward `center`.	pkg/math/math_tests.blood:170
-fn		math.Mat4.perspective_rh_zo	1049	fn Mat4.perspective_rh_zo(fov_y_rad: f32, aspect: f32, z_near: f32, z_far: f32) -> Mat4	Right-handed perspective projection mapping depth `[-z_near, -z_far]` to `[0, 1]` (Metal, Vulkan, WebGPU, DX12). Swap `z_near` and `z_far` for finite reverse-Z. Returns `Mat4.IDENTITY` for degenerate or non-finite parameters, or when any entry overflows `f32` (e.g. `cot(fov_y_rad / 2) / aspect`).	pkg/math/math_tests.blood:193
-fn		math.Mat4.perspective_rh_no	1079	fn Mat4.perspective_rh_no(fov_y_rad: f32, aspect: f32, z_near: f32, z_far: f32) -> Mat4	Right-handed perspective projection mapping depth `[-z_near, -z_far]` to `[-1, 1]` (OpenGL). Returns `Mat4.IDENTITY` for degenerate or non-finite parameters, or when any entry overflows `f32` (e.g. `cot(fov_y_rad / 2) / aspect`). A negative `aspect` otherwise mirrors the X axis.	pkg/math/math_tests.blood:212
-fn		math.Mat4.perspective_infinite_reverse_rh	1111	fn Mat4.perspective_infinite_reverse_rh(fov_y_rad: f32, aspect: f32, z_near: f32) -> Mat4	Right-handed infinite reverse-Z perspective projection mapping `-z_near` to `1` and `-inf` to `0`. Returns `Mat4.IDENTITY` for degenerate or non-finite parameters, or when any entry overflows `f32` (e.g. `cot(fov_y_rad / 2) / aspect`). A negative `aspect` otherwise mirrors the X axis.	pkg/math/math_tests.blood:218
-fn		math.Mat4.orthographic_rh_zo	1155	fn Mat4.orthographic_rh_zo(left: f32, right: f32, bottom: f32, top: f32, z_near: f32, z_far: f32) -> Mat4	Right-handed orthographic projection mapping depth `[-z_near, -z_far]` to `[0, 1]`. Returns `Mat4.IDENTITY` for degenerate or non-finite bounds.	pkg/math/math_tests.blood:224
-fn		math.Mat4.orthographic_rh_no	1161	fn Mat4.orthographic_rh_no(left: f32, right: f32, bottom: f32, top: f32, z_near: f32, z_far: f32) -> Mat4	Right-handed orthographic projection mapping depth `[-z_near, -z_far]` to `[-1, 1]`. Returns `Mat4.IDENTITY` for degenerate or non-finite bounds.	pkg/math/math_tests.blood:228
+fn		math.Mat4.perspective_rh_zo	1060	fn Mat4.perspective_rh_zo(fov_y_rad: f32, aspect: f32, z_near: f32, z_far: f32) -> Mat4	Right-handed perspective projection mapping depth `[-z_near, -z_far]` to `[0, 1]` (Metal, Vulkan, WebGPU, DX12). Swap `z_near` and `z_far` for finite reverse-Z. Returns `Mat4.IDENTITY` for degenerate or non-finite parameters, or when any entry overflows `f32` (e.g. `cot(fov_y_rad / 2) / aspect`).	pkg/math/math_tests.blood:193
+fn		math.Mat4.perspective_rh_no	1076	fn Mat4.perspective_rh_no(fov_y_rad: f32, aspect: f32, z_near: f32, z_far: f32) -> Mat4	Right-handed perspective projection mapping depth `[-z_near, -z_far]` to `[-1, 1]` (OpenGL). Returns `Mat4.IDENTITY` for degenerate or non-finite parameters, or when any entry overflows `f32` (e.g. `cot(fov_y_rad / 2) / aspect`). A negative `aspect` otherwise mirrors the X axis.	pkg/math/math_tests.blood:212
+fn		math.Mat4.perspective_infinite_reverse_rh	1098	fn Mat4.perspective_infinite_reverse_rh(fov_y_rad: f32, aspect: f32, z_near: f32) -> Mat4	Right-handed infinite reverse-Z perspective projection mapping `-z_near` to `1` and `-inf` to `0`. Returns `Mat4.IDENTITY` for degenerate or non-finite parameters, or when any entry overflows `f32` (e.g. `cot(fov_y_rad / 2) / aspect`). A negative `aspect` otherwise mirrors the X axis.	pkg/math/math_tests.blood:218
+fn		math.Mat4.orthographic_rh_zo	1132	fn Mat4.orthographic_rh_zo(left: f32, right: f32, bottom: f32, top: f32, z_near: f32, z_far: f32) -> Mat4	Right-handed orthographic projection mapping depth `[-z_near, -z_far]` to `[0, 1]`. Returns `Mat4.IDENTITY` for degenerate or non-finite bounds.	pkg/math/math_tests.blood:224
+fn		math.Mat4.orthographic_rh_no	1138	fn Mat4.orthographic_rh_no(left: f32, right: f32, bottom: f32, top: f32, z_near: f32, z_far: f32) -> Mat4	Right-handed orthographic projection mapping depth `[-z_near, -z_far]` to `[-1, 1]`. Returns `Mat4.IDENTITY` for degenerate or non-finite bounds.	pkg/math/math_tests.blood:228
 > pkg/math/quat.blood
 namespace		math	6	namespace math	Hamilton quaternions (`Quat`, `f32`) stored as `(x, y, z, w)`.	
-enum		math.EulerRot	38	enum EulerRot { Zyx, Zxy, Yxz, Yzx, Xyz, Xzy }	Intrinsic Tait-Bryan Euler rotation order for `Quat.from_euler`.	pkg/math/math_tests.blood:327
+enum		math.EulerRot	38	enum EulerRot { Zyx, Zxy, Yxz, Yzx, Xyz, Xzy }	Intrinsic Tait-Bryan Euler rotation order for `Quat.from_euler`.	pkg/math/dmath_tests.blood:402
 variant		math.EulerRot.Zyx	38	EulerRot.Zyx	One of the 6 values that `EulerRot` can be.	pkg/math/math_tests.blood:339
 variant		math.EulerRot.Zxy	38	EulerRot.Zxy	One of the 6 values that `EulerRot` can be.	pkg/math/math_tests.blood:345
 variant		math.EulerRot.Yxz	38	EulerRot.Yxz	One of the 6 values that `EulerRot` can be.	pkg/math/math_tests.blood:327
 variant		math.EulerRot.Yzx	38	EulerRot.Yzx	One of the 6 values that `EulerRot` can be.	pkg/math/math_tests.blood:351
 variant		math.EulerRot.Xyz	38	EulerRot.Xyz	One of the 6 values that `EulerRot` can be.	pkg/math/math_tests.blood:333
 variant		math.EulerRot.Xzy	38	EulerRot.Xzy	One of the 6 values that `EulerRot` can be.	pkg/math/math_tests.blood:357
-struct		math.Quat	43	struct Quat { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0, w: f32 = 1.0 }	A 32-bit Hamilton quaternion `(x, y, z, w)` (16 bytes, `@repr(C)`). Defaults to identity.	pkg/math/math_tests.blood:32
+struct		math.Quat	43	struct Quat { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0, w: f32 = 1.0 }	A 32-bit Hamilton quaternion `(x, y, z, w)` (16 bytes, `@repr(C)`). Defaults to identity.	pkg/math/dmath_tests.blood:361
 const		math.Quat.ZERO	50	const Quat.ZERO: Quat = Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 }		pkg/math/math_tests.blood:427
-const		math.Quat.IDENTITY	51	const Quat.IDENTITY: Quat = Quat { x: 0.0, y: 0.0, z: 0.0, w: 1.0 }		pkg/math/math_tests.blood:40
+const		math.Quat.IDENTITY	51	const Quat.IDENTITY: Quat = Quat { x: 0.0, y: 0.0, z: 0.0, w: 1.0 }		pkg/math/dmath_tests.blood:432
 fn		math.Quat.from_xyzw	54	fn Quat.from_xyzw(x: f32, y: f32, z: f32, w: f32) -> Quat		pkg/math/math_tests.blood:383
 fn		math.Quat.from_axis_angle	59	fn Quat.from_axis_angle(axis: Vec3, angle: f32) -> Quat	Right-handed rotation of `angle` radians about `axis`. Zero/non-finite axis or non-finite angle gives `Quat.IDENTITY`.	pkg/math/math_tests.blood:452
 fn		math.Quat.from_rotation_x	71	fn Quat.from_rotation_x(angle: f32) -> Quat	Rotation around the X axis by `angle` radians. Returns `Quat.IDENTITY` if `angle` is non-finite.	pkg/math/math_tests.blood:320
 fn		math.Quat.from_rotation_y	79	fn Quat.from_rotation_y(angle: f32) -> Quat	Rotation around the Y axis by `angle` radians. Returns `Quat.IDENTITY` if `angle` is non-finite.	pkg/math/math_tests.blood:328
-fn		math.Quat.from_rotation_z	87	fn Quat.from_rotation_z(angle: f32) -> Quat	Rotation around the Z axis by `angle` radians. Returns `Quat.IDENTITY` if `angle` is non-finite.	pkg/math/math_tests.blood:151
-fn		math.Quat.from_euler	94	fn Quat.from_euler(order: EulerRot, a: f32, b: f32, c: f32) -> Quat	Intrinsic Tait-Bryan rotation from angles in radians. Non-finite angles give `Quat.IDENTITY`.	pkg/math/math_tests.blood:327
+fn		math.Quat.from_rotation_z	87	fn Quat.from_rotation_z(angle: f32) -> Quat	Rotation around the Z axis by `angle` radians. Returns `Quat.IDENTITY` if `angle` is non-finite.	pkg/math/dmath_tests.blood:361
+fn		math.Quat.from_euler	94	fn Quat.from_euler(order: EulerRot, a: f32, b: f32, c: f32) -> Quat	Intrinsic Tait-Bryan rotation from angles in radians. Non-finite angles give `Quat.IDENTITY`.	pkg/math/dmath_tests.blood:430
 fn		math.Quat.from_rotation_arc	114	fn Quat.from_rotation_arc(from: Vec3, to: Vec3) -> Quat	Shortest rotation mapping direction `from` onto direction `to` (both are normalized safely). Zero or non-finite inputs give `Quat.IDENTITY`; opposite directions return a 180-degree turn about an orthogonal axis.	pkg/math/math_tests.blood:363
 fn		math.Quat.is_finite	142	fn Quat.is_finite(q: Quat) -> bool		
 fn		math.Quat.dot	147	fn Quat.dot(a: Quat, b: Quat) -> f32		
@@ -97,12 +298,12 @@ fn		math.Quat.normalize_or_zero	195	fn Quat.normalize_or_zero(q: Quat) -> Quat	N
 fn		math.Quat.normalize_or_identity	199	fn Quat.normalize_or_identity(q: Quat) -> Quat	Normalizes `q`, returning `Quat.IDENTITY` for zero or any non-finite component.	
 fn		math.Quat.inverse	203	fn Quat.inverse(q: Quat) -> Quat	Inverse rotation (conjugate of the normalized quaternion); zero or non-finite gives `Quat.IDENTITY`.	
 fn		math.Quat.mul	207	fn Quat.mul(a: Quat, b: Quat) -> Quat	Hamilton product `a * b` (applies `b` first, then `a`).	
-fn		math.Quat.mul_vec3	218	fn Quat.mul_vec3(q: Quat, v: Vec3) -> Vec3	Rotates `v` by `q`, normalizing `q` first; zero or non-finite `q` leaves `v` unchanged.	
-fn		math.Quat.integrate	232	fn Quat.integrate(q: Quat, omega: Vec3, dt: f32) -> Quat	Advances `q` by world-space angular velocity `omega` (radians per second) over `dt` seconds via the exponential map (`exp(0.5 * omega * dt) * q`), returning a unit quaternion.	
-fn		math.Quat.nlerp	254	fn Quat.nlerp(a: Quat, b: Quat, t: f32) -> Quat	Shortest-path normalized linear interpolation between `a` and `b`.	
-fn		math.Quat.slerp	273	fn Quat.slerp(a: Quat, b: Quat, t: f32) -> Quat	Shortest-path spherical linear interpolation between `a` and `b`. Falls back to normalized linear interpolation when inputs are nearly identical.	pkg/math/math_tests.blood:1097
-fn		math.Quat.to_mat3	311	fn Quat.to_mat3(q: Quat) -> Mat3	Converts `q` to a 3x3 rotation matrix, normalizing first; zero or non-finite gives `Mat3.IDENTITY`.	
-fn		math.Quat.to_mat4	336	fn Quat.to_mat4(q: Quat) -> Mat4	Converts `q` to a 4x4 rotation matrix, normalizing first; zero or non-finite gives `Mat4.IDENTITY`.	
+fn		math.Quat.mul_vec3	221	fn Quat.mul_vec3(q: Quat, v: Vec3) -> Vec3	Rotates `v` by `q` (implicitly normalized); zero or non-finite `q` leaves `v` unchanged.	
+fn		math.Quat.integrate	251	fn Quat.integrate(q: Quat, omega: Vec3, dt: f32) -> Quat	Advances `q` by world-space angular velocity `omega` (radians per second) over `dt` seconds via the exponential map (`exp(0.5 * omega * dt) * q`), returning a unit quaternion.	
+fn		math.Quat.nlerp	273	fn Quat.nlerp(a: Quat, b: Quat, t: f32) -> Quat	Shortest-path normalized linear interpolation between `a` and `b`.	
+fn		math.Quat.slerp	292	fn Quat.slerp(a: Quat, b: Quat, t: f32) -> Quat	Shortest-path spherical linear interpolation between `a` and `b`. Falls back to normalized linear interpolation when inputs are nearly identical.	pkg/math/math_tests.blood:1097
+fn		math.Quat.to_mat3	330	fn Quat.to_mat3(q: Quat) -> Mat3	Converts `q` to a 3x3 rotation matrix, normalizing first; zero or non-finite gives `Mat3.IDENTITY`.	
+fn		math.Quat.to_mat4	355	fn Quat.to_mat4(q: Quat) -> Mat4	Converts `q` to a 4x4 rotation matrix, normalizing first; zero or non-finite gives `Mat4.IDENTITY`.	
 > pkg/math/tex/layout/constructs.blood
 namespace		math.tex	2	namespace math.tex	Appendix G compound layout rules: scripts, fractions, radicals, delimiters, accents, and matrices.	
 > pkg/math/tex/layout/stretchy.blood
@@ -127,15 +328,15 @@ variant		math.tex.TokenKind.DoubleBackslash	20	TokenKind.DoubleBackslash	One of 
 variant		math.tex.TokenKind.Space	21	TokenKind.Space { mu: i32 }	One of the 12 values that `TokenKind` can be.	
 struct		math.tex.Token	25	struct Token { kind: TokenKind, offset: u32, len: u32 }		pkg/math/tex/parser.blood:5
 struct		math.tex.Lexer	32	struct Lexer { pos: u64, end: u64, emitted: u64 }		pkg/math/tex/parser_tests.blood:749
-struct		math.tex.DecodedScalar	39	struct DecodedScalar { codepoint: u32, len: u64 }		pkg/math/tex/metrics.blood:557
-fn		math.tex.decode_utf8_at	51	fn decode_utf8_at(data: [u8], at: u64, end: u64) -> DecodedScalar fails { ParseError }		pkg/math/tex/metrics.blood:558
+struct		math.tex.DecodedScalar	39	struct DecodedScalar { codepoint: u32, len: u64 }		
+fn		math.tex.decode_utf8_at	51	fn decode_utf8_at(data: [u8], at: u64, end: u64) -> DecodedScalar fails { ParseError }		pkg/math/tex/metrics.blood:532
 fn		math.tex.Lexer.new	109	fn Lexer.new(data: [u8]) -> Lexer fails { ParseError }	Creates a validated lexer spanning all bytes of `data`.	
-fn		math.tex.lex_next	191	fn lex_next(data: [u8], mut lex: Lexer) -> Token fails { ParseError }		pkg/math/tex/parser_tests.blood:751
-fn		math.tex.lex_text_group	275	fn lex_text_group(data: [u8], mut lex: Lexer, mut out: str) -> TextSpan fails { ParseError }		pkg/math/tex/parser_tests.blood:761
-fn		math.tex.lex_text_group_bounded	279	fn lex_text_group_bounded(data: [u8], mut lex: Lexer, mut out: str, base_depth: u64) -> TextSpan fails { ParseError }		
+fn		math.tex.lex_next	189	fn lex_next(data: [u8], mut lex: Lexer) -> Token fails { ParseError }		pkg/math/tex/parser_tests.blood:751
+fn		math.tex.lex_text_group	244	fn lex_text_group(data: [u8], mut lex: Lexer, mut out: str) -> TextSpan fails { ParseError }		pkg/math/tex/parser_tests.blood:761
+fn		math.tex.lex_text_group_bounded	248	fn lex_text_group_bounded(data: [u8], mut lex: Lexer, mut out: str, base_depth: u64) -> TextSpan fails { ParseError }		
 > pkg/math/tex/macros.blood
 namespace		math.tex	2	namespace math.tex	Standalone bounded LaTeX macro expander for `math.tex`.	
-fn		math.tex.expand_macros	513	fn expand_macros(src: str, macros: [Macro], limits: Limits = Limits {}) -> str fails { ParseError }	Expands caller-supplied `macros` and inline `\newcommand`/`\renewcommand` definitions in `src` under `limits.clamped()`.	pkg/math/tex/macros_tests.blood:5
+fn		math.tex.expand_macros	501	fn expand_macros(src: str, macros: [Macro], limits: Limits = Limits {}) -> str fails { ParseError }	Expands caller-supplied `macros` and inline `\newcommand`/`\renewcommand` definitions in `src` under `limits.clamped()`.	pkg/math/tex/macros_tests.blood:5
 > pkg/math/tex/math_tex.blood
 namespace		math.tex	2	namespace math.tex	Public convenience entry points for `math_tex`.	
 fn		math.tex.layout_default	5	fn layout_default(doc: MathDoc, options: LayoutOptions, limits: Limits = Limits {}) -> MathBox fails { LayoutError }	Lays out a parsed `MathDoc` using deterministic `FallbackMetrics` (no font file required).	pkg/math/tex/layout_cap_tests.blood:49
@@ -149,8 +350,8 @@ struct		math.tex.TextMetrics	19	struct TextMetrics { width: f32, ascent: f32, de
 struct		math.tex.GlyphVariantRecord	27	struct GlyphVariantRecord { variant_glyph: u16, advance_measurement: f32 }	One discrete size variant from `MATH` `MathVariants`.	pkg/math/tex/layout_tests.blood:351
 struct		math.tex.GlyphPartRecord	34	struct GlyphPartRecord { glyph: u16, start_connector_len: f32, end_connector_len: f32, full_advance: f32, is_extender: bool }	One part in a `MATH` `GlyphAssembly` (distances normalized to em units).	pkg/math/tex/layout_tests.blood:69
 struct		math.tex.AssemblyInfo	44	struct AssemblyInfo { italic_correction: f32, part_count: u64 }	Summary header for a vertical or horizontal `GlyphAssembly`.	pkg/math/tex/layout_tests.blood:354
-struct		math.tex.CmapRange	51	struct CmapRange { start_cp: u32, end_cp: u32, start_gid: u16 }	Compact sorted Unicode-to-glyph range (`start_cp..=end_cp` maps contiguously from `start_gid`).	pkg/math/tex/sfnt_tests.blood:860
-struct		math.tex.GlyphValue	59	struct GlyphValue { glyph_id: u16, value: i16 }	Compact sorted glyph-to-design-unit entry from `MathGlyphInfo`.	pkg/math/tex/sfnt.blood:292
+struct		math.tex.CmapRange	51	struct CmapRange { start_cp: u32, end_cp: u32, start_gid: u16 }	Compact sorted Unicode-to-glyph range (`start_cp..=end_cp` maps contiguously from `start_gid`).	pkg/math/tex/sfnt_tests.blood:545
+struct		math.tex.GlyphValue	59	struct GlyphValue { glyph_id: u16, value: i16 }	Compact sorted glyph-to-design-unit entry from `MathGlyphInfo`.	pkg/math/tex/sfnt.blood:240
 struct		math.tex.MathConstants	86	struct MathConstants { script_scale: f32, script_script_scale: f32, delimited_sub_formula_min_height: f32, display_operator_min_height: f32, math_leading: f32, axis_height: f32, accent_base_height: f32, flattened_accent_base_height: f32, subscript_shift_down: f32, .. }	Normalized OpenType `MATH` v1.0 `MathConstants` (lengths in em units; scale factors in 0..1). Passed by borrow (`> 64` bytes, so intentionally not `@derive(Copy)`).	pkg/math/tex/layout_tests.blood:42
 fn		math.tex.MathConstants.default	130	fn MathConstants.default() -> MathConstants	Default OpenType `MATH` proportions matching STIX Two Math (normalized to 1 em).	pkg/math/tex/layout_tests.blood:329
 fn		math.tex.style_scale	176	fn style_scale(style: MathStyle, c: MathConstants) -> f32	Returns the em scale factor for `style` using `c`.	pkg/math/tex/layout_tests.blood:42
@@ -158,44 +359,44 @@ enum		math.tex.MathMetrics.Axis	186	enum MathMetrics.Axis { Vertical, Horizontal
 variant		math.tex.MathMetrics.Axis.Vertical	187	MathMetrics.Axis.Vertical	One of the 2 values that `MathMetrics.Axis` can be.	
 variant		math.tex.MathMetrics.Axis.Horizontal	188	MathMetrics.Axis.Horizontal	One of the 2 values that `MathMetrics.Axis` can be.	
 trait		math.tex.MathMetrics	193	trait MathMetrics	Metrics interface consumed by `layout`. Implemented by `FallbackMetrics` and `MathFont`, and open for host adapters supplying tight OS-queried glyph bounding boxes. A trait: types that have it provide `constants`, `glyph_metrics`, `glyph_metrics_by_id`, `text_metrics`, `min_connector_overlap` and 4 more.	pkg/math/tex/layout_tests.blood:327
-op		math.tex.MathMetrics.constants	194	fn constants(m: Self) -> MathConstants	Part of the `MathMetrics` trait.	pkg/math/tex/layout.blood:62
-op		math.tex.MathMetrics.glyph_metrics	195	fn glyph_metrics(m: Self, codepoint: u32) -> GlyphMetrics	Part of the `MathMetrics` trait.	pkg/math/tex/layout/constructs.blood:385
-op		math.tex.MathMetrics.glyph_metrics_by_id	196	fn glyph_metrics_by_id(m: Self, glyph_id: u16, fallback_cp: u32) -> GlyphMetrics	Part of the `MathMetrics` trait.	pkg/math/tex/layout/stretchy.blood:242
+op		math.tex.MathMetrics.constants	194	fn constants(m: Self) -> MathConstants	Part of the `MathMetrics` trait.	pkg/math/tex/layout.blood:58
+op		math.tex.MathMetrics.glyph_metrics	195	fn glyph_metrics(m: Self, codepoint: u32) -> GlyphMetrics	Part of the `MathMetrics` trait.	pkg/math/tex/layout.blood:199
+op		math.tex.MathMetrics.glyph_metrics_by_id	196	fn glyph_metrics_by_id(m: Self, glyph_id: u16, fallback_cp: u32) -> GlyphMetrics	Part of the `MathMetrics` trait.	pkg/math/tex/layout.blood:209
 op		math.tex.MathMetrics.text_metrics	197	fn text_metrics(m: Self, text: str) -> TextMetrics	Part of the `MathMetrics` trait.	pkg/math/tex/layout_tests.blood:1482
-op		math.tex.MathMetrics.min_connector_overlap	198	fn min_connector_overlap(m: Self) -> f32	Part of the `MathMetrics` trait.	pkg/math/tex/layout.blood:64
-op		math.tex.MathMetrics.variant_count	199	fn variant_count(m: Self, axis: MathMetrics.Axis, glyph_id: u16) -> u64	Part of the `MathMetrics` trait.	pkg/math/tex/sfnt_tests.blood:958
-op		math.tex.MathMetrics.variant	200	fn variant(m: Self, axis: MathMetrics.Axis, glyph_id: u16, index: u64) -> Option<GlyphVariantRecord>	Part of the `MathMetrics` trait.	pkg/math/tex/sfnt_tests.blood:969
-op		math.tex.MathMetrics.assembly_info	201	fn assembly_info(m: Self, axis: MathMetrics.Axis, glyph_id: u16) -> Option<AssemblyInfo>	Part of the `MathMetrics` trait.	pkg/math/tex/sfnt_tests.blood:960
-op		math.tex.MathMetrics.assembly_part	202	fn assembly_part(m: Self, axis: MathMetrics.Axis, glyph_id: u16, index: u64) -> Option<GlyphPartRecord>	Part of the `MathMetrics` trait.	pkg/math/tex/sfnt_tests.blood:993
+op		math.tex.MathMetrics.min_connector_overlap	198	fn min_connector_overlap(m: Self) -> f32	Part of the `MathMetrics` trait.	pkg/math/tex/layout.blood:60
+op		math.tex.MathMetrics.variant_count	199	fn variant_count(m: Self, axis: MathMetrics.Axis, glyph_id: u16) -> u64	Part of the `MathMetrics` trait.	pkg/math/tex/sfnt_tests.blood:639
+op		math.tex.MathMetrics.variant	200	fn variant(m: Self, axis: MathMetrics.Axis, glyph_id: u16, index: u64) -> Option<GlyphVariantRecord>	Part of the `MathMetrics` trait.	pkg/math/tex/sfnt_tests.blood:650
+op		math.tex.MathMetrics.assembly_info	201	fn assembly_info(m: Self, axis: MathMetrics.Axis, glyph_id: u16) -> Option<AssemblyInfo>	Part of the `MathMetrics` trait.	pkg/math/tex/sfnt_tests.blood:641
+op		math.tex.MathMetrics.assembly_part	202	fn assembly_part(m: Self, axis: MathMetrics.Axis, glyph_id: u16, index: u64) -> Option<GlyphPartRecord>	Part of the `MathMetrics` trait.	pkg/math/tex/sfnt_tests.blood:674
 struct		math.tex.FallbackMetrics	207	struct FallbackMetrics {}	Deterministic proportional fallback metrics requiring no font file.	pkg/math/tex/layout_tests.blood:869
 fn		math.tex.FallbackMetrics.new	209	fn FallbackMetrics.new() -> FallbackMetrics		pkg/math/tex/layout_tests.blood:869
 struct		math.tex.MathFont	212	struct MathFont { units_per_em: u16, ascender: i16, descender: i16, num_glyphs: u16, num_hmetrics: u16, min_connector_overlap: f32, math: MathConstants, advances: Vec<u16>, italic_corrections: Vec<GlyphValue>, top_accents: Vec<GlyphValue>, .. }	Parsed SFNT + OpenType `MATH` v1.0 font metrics (retains no outline tables).	pkg/math/tex/layout_tests.blood:278
 fn		math.tex.fallback_glyph_metrics	230	fn fallback_glyph_metrics(codepoint: u32) -> GlyphMetrics	Maps a Unicode code point to a proportional fallback `GlyphMetrics` in em units.	pkg/math/tex/layout_cap_tests.blood:120
-fn		math.tex.MathFont.lookup_glyph	441	fn MathFont.lookup_glyph(f: MathFont, codepoint: u32) -> u16	Maps a Unicode scalar value to its glyph ID (`0` = `.notdef`), preferring `cmap` format 12.	
-fn		math.tex.MathFont.advance_width	449	fn MathFont.advance_width(f: MathFont, glyph_id: u16) -> f32	Returns the horizontal advance width of `glyph_id` normalized to em units.	
-fn		math.tex.MathFont.italic_correction	457	fn MathFont.italic_correction(f: MathFont, glyph_id: u16) -> f32	Returns the `MATH` italics correction of `glyph_id` in em units (`0.0` if absent).	
-fn		math.tex.MathFont.top_accent	466	fn MathFont.top_accent(f: MathFont, glyph_id: u16) -> Option<f32>	Returns the `MATH` top accent attachment x-offset of `glyph_id` in em units, if present.	
+fn		math.tex.MathFont.lookup_glyph	423	fn MathFont.lookup_glyph(f: MathFont, codepoint: u32) -> u16	Maps a Unicode scalar value to its glyph ID (`0` = `.notdef`), preferring `cmap` format 12.	
+fn		math.tex.MathFont.advance_width	431	fn MathFont.advance_width(f: MathFont, glyph_id: u16) -> f32	Returns the horizontal advance width of `glyph_id` normalized to em units.	
+fn		math.tex.MathFont.italic_correction	439	fn MathFont.italic_correction(f: MathFont, glyph_id: u16) -> f32	Returns the `MATH` italics correction of `glyph_id` in em units (`0.0` if absent).	
+fn		math.tex.MathFont.top_accent	444	fn MathFont.top_accent(f: MathFont, glyph_id: u16) -> Option<f32>	Returns the `MATH` top accent attachment x-offset of `glyph_id` in em units, if present.	
 > pkg/math/tex/parser.blood
 namespace		math.tex	1	namespace math.tex		
-fn		math.tex.parse_bytes	1381	fn parse_bytes(data: [u8], limits: Limits = Limits {}) -> MathDoc fails { ParseError }		pkg/math/tex/parser_tests.blood:305
-fn		math.tex.parse	1413	fn parse(src: str, limits: Limits = Limits {}) -> MathDoc fails { ParseError }		pkg/math/tex/layout_tests.blood:689
+fn		math.tex.parse_bytes	1142	fn parse_bytes(data: [u8], limits: Limits = Limits {}) -> MathDoc fails { ParseError }		pkg/math/tex/parser_tests.blood:305
+fn		math.tex.parse	1174	fn parse(src: str, limits: Limits = Limits {}) -> MathDoc fails { ParseError }		pkg/math/tex/layout_tests.blood:689
 > pkg/math/tex/sfnt.blood
 namespace		math.tex	1	namespace math.tex		
-fn		math.tex.parse_font	525	fn parse_font(data: [u8]) -> MathFont fails { FontError }	Parses an SFNT / OpenType font and extracts its `MATH` layout metrics.	pkg/math/tex/layout_tests.blood:312
+fn		math.tex.parse_font	448	fn parse_font(data: [u8]) -> MathFont fails { FontError }	Parses an SFNT / OpenType font and extracts its `MATH` layout metrics.	pkg/math/tex/layout_tests.blood:312
 > pkg/math/tex/symbols.blood
 namespace		math.tex	1	namespace math.tex		
 struct		math.tex.SymbolEntry	4	struct SymbolEntry { codepoint: u32, kind: AtomKind, is_big_op: bool, limits: LimitMode }		
 fn		math.tex.bytes_eq_str	17	fn bytes_eq_str(data: [u8], lit: str) -> bool		pkg/math/tex/lexer.blood:65
-fn		math.tex.span_eq_str	22	fn span_eq_str(data: [u8], start: u64, len: u64, lit: str) -> bool		pkg/math/tex/parser.blood:125
+fn		math.tex.span_eq_str	22	fn span_eq_str(data: [u8], start: u64, len: u64, lit: str) -> bool		pkg/math/tex/parser.blood:123
 fn		math.tex.lookup_symbol	396	fn lookup_symbol(name: [u8]) -> Option<SymbolEntry>		pkg/math/tex/parser_tests.blood:869
 fn		math.tex.lookup_operator	401	fn lookup_operator(name: [u8]) -> Option<LimitMode>		pkg/math/tex/parser_tests.blood:871
 fn		math.tex.lookup_operator_text	406	fn lookup_operator_text(name: [u8]) -> Option<str>		pkg/math/tex/parser_tests.blood:873
 fn		math.tex.lookup_delimiter_cmd	441	fn lookup_delimiter_cmd(name: [u8]) -> Option<u32>		pkg/math/tex/parser_tests.blood:875
 fn		math.tex.lookup_delimiter_char	446	fn lookup_delimiter_char(cp: u32) -> Option<u32>		pkg/math/tex/layout_tests.blood:63
-fn		math.tex.lookup_space_cmd	480	fn lookup_space_cmd(name: [u8]) -> Option<i32>		pkg/math/tex/parser_tests.blood:808
-fn		math.tex.map_math_alnum	551	fn map_math_alnum(cp: u32, alpha: MathAlphabet) -> u32		pkg/math/tex/layout_tests.blood:60
-fn		math.tex.classify_ascii	648	fn classify_ascii(cp: u32) -> AtomKind		pkg/math/tex/layout_tests.blood:57
-fn		math.tex.tex_space_mu	672	fn tex_space_mu(left: AtomKind, right: AtomKind, is_script: bool) -> f32		pkg/math/tex/layout_tests.blood:54
+fn		math.tex.lookup_space_cmd	467	fn lookup_space_cmd(name: [u8]) -> Option<i32>		pkg/math/tex/parser_tests.blood:808
+fn		math.tex.map_math_alnum	545	fn map_math_alnum(cp: u32, alpha: MathAlphabet) -> u32		pkg/math/tex/layout_tests.blood:60
+fn		math.tex.classify_ascii	588	fn classify_ascii(cp: u32) -> AtomKind		pkg/math/tex/layout_tests.blood:57
+fn		math.tex.tex_space_mu	625	fn tex_space_mu(left: AtomKind, right: AtomKind, is_script: bool) -> f32		pkg/math/tex/layout_tests.blood:54
 > pkg/math/tex/types.blood
 namespace		math.tex	4	namespace math.tex	Shared locked AST, layout geometry, style, limit, and error types for `math_tex`. All layout coordinates are baseline-relative and y-up in points: `y = 0` is the main baseline, `height >= 0` is ascent upward (`+y`), and `depth >= 0` is descent downward (`-y`).	
 const		math.tex.MAX_INPUT_BYTES	6	const MAX_INPUT_BYTES: u64 = 16_384		pkg/math/tex/layout_tests.blood:1625
@@ -209,13 +410,13 @@ const		math.tex.MAX_MATRIX_CELLS	13	const MAX_MATRIX_CELLS: u64 = 1_024		pkg/mat
 const		math.tex.MAX_MACRO_EXPANSIONS	14	const MAX_MACRO_EXPANSIONS: u64 = 256		pkg/math/tex/parser_tests.blood:1725
 const		math.tex.MAX_MACRO_DEPTH	15	const MAX_MACRO_DEPTH: u64 = 16		pkg/math/tex/parser_tests.blood:1726
 const		math.tex.MAX_EXPANDED_BYTES	16	const MAX_EXPANDED_BYTES: u64 = MAX_INPUT_BYTES		pkg/math/tex/parser_tests.blood:1761
-const		math.tex.MAX_SFNT_TABLES	17	const MAX_SFNT_TABLES: u64 = 256		pkg/math/tex/sfnt.blood:532
+const		math.tex.MAX_SFNT_TABLES	17	const MAX_SFNT_TABLES: u64 = 256		pkg/math/tex/sfnt.blood:455
 const		math.tex.MAX_LOGICAL_DIM	18	const MAX_LOGICAL_DIM: f32 = 4096.0		pkg/math/tex/layout_tests.blood:561
 const		math.tex.MAX_FONT_SIZE	19	const MAX_FONT_SIZE: f32 = 256.0		pkg/math/tex/layout_tests.blood:2172
 const		math.tex.MAX_GLYPH_VARIANTS	21	const MAX_GLYPH_VARIANTS: u64 = 256	Maximum discrete size variants permitted per glyph on both the vertical and horizontal axes.	pkg/math/tex/layout_tests.blood:2961
 const		math.tex.MAX_ASSEMBLY_PARTS	22	const MAX_ASSEMBLY_PARTS: u64 = 64		pkg/math/tex/layout_tests.blood:3001
-const		math.tex.MAX_EXTENDER_REPEATS	23	const MAX_EXTENDER_REPEATS: u64 = 64		pkg/math/tex/layout/stretchy.blood:175
-const		math.tex.MAX_CMAP_RANGES	24	const MAX_CMAP_RANGES: u64 = 65_536		pkg/math/tex/sfnt.blood:76
+const		math.tex.MAX_EXTENDER_REPEATS	23	const MAX_EXTENDER_REPEATS: u64 = 64		pkg/math/tex/layout/stretchy.blood:169
+const		math.tex.MAX_CMAP_RANGES	24	const MAX_CMAP_RANGES: u64 = 65_536		pkg/math/tex/sfnt.blood:78
 struct		math.tex.Limits	29	struct Limits { max_input_bytes: u64 = MAX_INPUT_BYTES, max_tokens: u64 = MAX_TOKENS, max_nodes: u64 = MAX_NODES, max_list_children: u64 = MAX_LIST_CHILDREN, max_depth: u64 = MAX_DEPTH, max_matrix_cells: u64 = MAX_MATRIX_CELLS, max_items: u64 = MAX_ITEMS, .. }	Tighten-only resource bounds enforced by `expand_macros`, `parse`, `parse_bytes`, `layout`, and the `typeset*` entry points. Every field defaults to and is clamped to its `MAX_*` ceiling.	pkg/math/tex/layout_tests.blood:858
 fn		math.tex.Limits.clamped	46	fn Limits.clamped(l: Limits) -> Limits	Clamps each field of `l` into its permitted tighten-only range. `max_macro_expansions` clamps into `0..=MAX_MACRO_EXPANSIONS` and `max_macro_depth` clamps into `0..=MAX_MACRO_DEPTH`; `0` is the literal cap ("at most 0"), not "unlimited". The other eight fields clamp into `1..=MAX_*`.	
 struct		math.tex.Macro	66	struct Macro { name: str, arity: u8 = 0, body: str }	Caller-supplied LaTeX macro definition for `expand_macros`. `name` is non-empty ASCII letters without a leading `\` (excluding `newcommand` and `renewcommand`), `arity` is `0..=9`, and `body` uses `#1`..`#9` for positional arguments and `##` for a literal `#`.	pkg/math/tex/macros_tests.blood:3
@@ -244,8 +445,8 @@ variant		math.tex.LimitMode.Auto	104	LimitMode.Auto	One of the 3 values that `Li
 variant		math.tex.LimitMode.Limits	105	LimitMode.Limits	One of the 3 values that `LimitMode` can be.	pkg/math/tex/parser_tests.blood:498
 variant		math.tex.LimitMode.NoLimits	106	LimitMode.NoLimits	One of the 3 values that `LimitMode` can be.	pkg/math/tex/parser_tests.blood:423
 enum		math.tex.MathStyle	111	enum MathStyle { Display, Text, Script, ScriptScript }	TeX math style tier (before applying the cramped flag).	pkg/math/tex/layout_tests.blood:42
-variant		math.tex.MathStyle.Display	112	MathStyle.Display	One of the 4 values that `MathStyle` can be.	pkg/math/tex/parser.blood:1199
-variant		math.tex.MathStyle.Text	113	MathStyle.Text	One of the 4 values that `MathStyle` can be.	pkg/math/tex/parser.blood:1199
+variant		math.tex.MathStyle.Display	112	MathStyle.Display	One of the 4 values that `MathStyle` can be.	
+variant		math.tex.MathStyle.Text	113	MathStyle.Text	One of the 4 values that `MathStyle` can be.	
 variant		math.tex.MathStyle.Script	114	MathStyle.Script	One of the 4 values that `MathStyle` can be.	
 variant		math.tex.MathStyle.ScriptScript	115	MathStyle.ScriptScript	One of the 4 values that `MathStyle` can be.	
 struct		math.tex.StyleState	120	struct StyleState { style: MathStyle, cramped: bool }	Combined TeX style tier and cramped state per TeXbook Appendix G.	pkg/math/tex/layout_tests.blood:54
@@ -270,20 +471,20 @@ variant		math.tex.AccentKind.Underline	148	AccentKind.Underline	One of the 16 va
 variant		math.tex.AccentKind.Overbrace	149	AccentKind.Overbrace	One of the 16 values that `AccentKind` can be.	
 variant		math.tex.AccentKind.Underbrace	150	AccentKind.Underbrace	One of the 16 values that `AccentKind` can be.	
 enum		math.tex.Node.Alignment	155	enum Node.Alignment { Center, Left, Right }	Horizontal alignment for `Node.ContinuedFrac` numerators, starred matrices, and `array` columns.	pkg/math/tex/parser_tests.blood:1220
-variant		math.tex.Node.Alignment.Center	156	Node.Alignment.Center	One of the 3 values that `Node.Alignment` can be.	pkg/math/tex/layout/constructs.blood:1166
-variant		math.tex.Node.Alignment.Left	157	Node.Alignment.Left	One of the 3 values that `Node.Alignment` can be.	pkg/math/tex/layout/constructs.blood:1163
-variant		math.tex.Node.Alignment.Right	158	Node.Alignment.Right	One of the 3 values that `Node.Alignment` can be.	pkg/math/tex/layout/constructs.blood:1164
-enum		math.tex.Node.StackPosition	163	enum Node.StackPosition { Over, Under }	Vertical placement of an annotation relative to its base in `Node.Stack`.	pkg/math/tex/layout/constructs.blood:345
-variant		math.tex.Node.StackPosition.Over	164	Node.StackPosition.Over	One of the 2 values that `Node.StackPosition` can be.	pkg/math/tex/parser.blood:1239
-variant		math.tex.Node.StackPosition.Under	165	Node.StackPosition.Under	One of the 2 values that `Node.StackPosition` can be.	pkg/math/tex/parser.blood:1239
-enum		math.tex.Node.ArrowDirection	170	enum Node.ArrowDirection { Left, Right }	Direction of an extensible horizontal arrow in `Node.ExtensibleArrow`.	pkg/math/tex/layout/constructs.blood:708
-variant		math.tex.Node.ArrowDirection.Left	171	Node.ArrowDirection.Left	One of the 2 values that `Node.ArrowDirection` can be.	pkg/math/tex/parser.blood:1269
-variant		math.tex.Node.ArrowDirection.Right	172	Node.ArrowDirection.Right	One of the 2 values that `Node.ArrowDirection` can be.	pkg/math/tex/parser.blood:1271
-enum		math.tex.Node.PhantomKind	177	enum Node.PhantomKind { Full, Horizontal, Vertical }	Which extents a `Node.Phantom` preserves while emitting no display primitives.	pkg/math/tex/layout/constructs.blood:1299
+variant		math.tex.Node.Alignment.Center	156	Node.Alignment.Center	One of the 3 values that `Node.Alignment` can be.	pkg/math/tex/layout/constructs.blood:1028
+variant		math.tex.Node.Alignment.Left	157	Node.Alignment.Left	One of the 3 values that `Node.Alignment` can be.	pkg/math/tex/layout/constructs.blood:1025
+variant		math.tex.Node.Alignment.Right	158	Node.Alignment.Right	One of the 3 values that `Node.Alignment` can be.	pkg/math/tex/layout/constructs.blood:1026
+enum		math.tex.Node.StackPosition	163	enum Node.StackPosition { Over, Under }	Vertical placement of an annotation relative to its base in `Node.Stack`.	pkg/math/tex/layout/constructs.blood:312
+variant		math.tex.Node.StackPosition.Over	164	Node.StackPosition.Over	One of the 2 values that `Node.StackPosition` can be.	pkg/math/tex/parser.blood:1031
+variant		math.tex.Node.StackPosition.Under	165	Node.StackPosition.Under	One of the 2 values that `Node.StackPosition` can be.	pkg/math/tex/parser.blood:1031
+enum		math.tex.Node.ArrowDirection	170	enum Node.ArrowDirection { Left, Right }	Direction of an extensible horizontal arrow in `Node.ExtensibleArrow`.	pkg/math/tex/layout/constructs.blood:618
+variant		math.tex.Node.ArrowDirection.Left	171	Node.ArrowDirection.Left	One of the 2 values that `Node.ArrowDirection` can be.	pkg/math/tex/parser.blood:1054
+variant		math.tex.Node.ArrowDirection.Right	172	Node.ArrowDirection.Right	One of the 2 values that `Node.ArrowDirection` can be.	pkg/math/tex/parser.blood:1056
+enum		math.tex.Node.PhantomKind	177	enum Node.PhantomKind { Full, Horizontal, Vertical }	Which extents a `Node.Phantom` preserves while emitting no display primitives.	pkg/math/tex/layout/constructs.blood:1149
 variant		math.tex.Node.PhantomKind.Full	179	Node.PhantomKind.Full	`\phantom`: preserves width, height, and depth. One of the 3 values that `Node.PhantomKind` can be.	
 variant		math.tex.Node.PhantomKind.Horizontal	181	Node.PhantomKind.Horizontal	`\hphantom`: preserves width only. One of the 3 values that `Node.PhantomKind` can be.	
 variant		math.tex.Node.PhantomKind.Vertical	183	Node.PhantomKind.Vertical	`\vphantom`: preserves height and depth only. One of the 3 values that `Node.PhantomKind` can be.	
-enum		math.tex.Node.CancelKind	188	enum Node.CancelKind { Up, Down, Cross }	Diagonal stroke direction emitted by `Node.Cancel`.	pkg/math/tex/layout/constructs.blood:1368
+enum		math.tex.Node.CancelKind	188	enum Node.CancelKind { Up, Down, Cross }	Diagonal stroke direction emitted by `Node.Cancel`.	pkg/math/tex/layout/constructs.blood:1200
 variant		math.tex.Node.CancelKind.Up	190	Node.CancelKind.Up	`\cancel`: bottom-left to top-right. One of the 3 values that `Node.CancelKind` can be.	
 variant		math.tex.Node.CancelKind.Down	192	Node.CancelKind.Down	`\bcancel`: top-left to bottom-right. One of the 3 values that `Node.CancelKind` can be.	
 variant		math.tex.Node.CancelKind.Cross	194	Node.CancelKind.Cross	`\xcancel`: both diagonals. One of the 3 values that `Node.CancelKind` can be.	
@@ -325,9 +526,9 @@ struct		math.tex.NodeId	267	struct NodeId { raw: u32 }	Index into `MathDoc.nodes
 struct		math.tex.NodeRange	273	struct NodeRange { start: u32, len: u32 }	Contiguous slice into a `MathDoc` arena (`children`, `columns`, `row_gaps`, or `row_rules`).	pkg/math/tex/layout_cap_tests.blood:9
 struct		math.tex.MathDoc.TableLayout	280	struct MathDoc.TableLayout { align: Node.Alignment = .Center, columns: NodeRange = NodeRange { start: 0, len: 0 }, row_gaps: NodeRange = NodeRange { start: 0, len: 0 }, row_rules: NodeRange = NodeRange { start: 0, len: 0 } }	Optional per-table layout metadata stored in `MathDoc.tables` and referenced by `Node.Matrix`.	pkg/math/tex/layout_cap_tests.blood:145
 struct		math.tex.TextSpan	293	struct TextSpan { start: u32, len: u32 }	Contiguous UTF-8 byte slice into `MathDoc.text` or source bytes.	pkg/math/tex/layout_tests.blood:3831
-enum		math.tex.Tag.Style	300	enum Tag.Style { Parenthesized, Bare }	Formatting style for an equation `Tag`.	pkg/math/tex/parser.blood:488
-variant		math.tex.Tag.Style.Parenthesized	302	Tag.Style.Parenthesized	`\tag{...}`: callers render the label wrapped in parentheses. One of the 2 values that `Tag.Style` can be.	pkg/math/tex/parser.blood:490
-variant		math.tex.Tag.Style.Bare	304	Tag.Style.Bare	`\tag*{...}`: callers render the label verbatim without added parentheses. One of the 2 values that `Tag.Style` can be.	pkg/math/tex/parser.blood:488
+enum		math.tex.Tag.Style	300	enum Tag.Style { Parenthesized, Bare }	Formatting style for an equation `Tag`.	pkg/math/tex/parser.blood:462
+variant		math.tex.Tag.Style.Parenthesized	302	Tag.Style.Parenthesized	`\tag{...}`: callers render the label wrapped in parentheses. One of the 2 values that `Tag.Style` can be.	
+variant		math.tex.Tag.Style.Bare	304	Tag.Style.Bare	`\tag*{...}`: callers render the label verbatim without added parentheses. One of the 2 values that `Tag.Style` can be.	
 struct		math.tex.Tag	309	struct Tag { span: TextSpan, style: Tag.Style }	Equation tag parsed from a top-level `\tag` or `\tag*`.	pkg/math/tex/layout_tests.blood:3831
 enum		math.tex.Node	316	enum Node { Empty, Glyph { codepoint: u32, kind: AtomKind, is_big_op: bool, limits: LimitMode }, Space { mu: i32 }, StyleSpace { display_mu: i32, other_mu: i32 }, Row { items: NodeRange }, Group { items: NodeRange, kind: AtomKind }, TextRun { span: TextSpan }, .. }	Flat arena AST node (kept `<= 64` bytes and `Copy`, with no recursive heap boxing).	pkg/math/tex/layout_cap_tests.blood:11
 variant		math.tex.Node.Empty	317	Node.Empty	One of the 26 values that `Node` can be.	
@@ -355,7 +556,7 @@ variant		math.tex.Node.Boxed	338	Node.Boxed { body: NodeId }	One of the 26 value
 variant		math.tex.Node.Cancel	339	Node.Cancel { kind: Node.CancelKind, body: NodeId }	One of the 26 values that `Node` can be.	
 variant		math.tex.Node.Color	340	Node.Color { color: Color, body: NodeId }	One of the 26 values that `Node` can be.	
 variant		math.tex.Node.SetColor	341	Node.SetColor { color: Color }	One of the 26 values that `Node` can be.	
-variant		math.tex.Node.Matrix	342	Node.Matrix { kind: MatrixKind, rows: u32, cols: u32, cells: NodeRange, table: Option<u32> }	One of the 26 values that `Node` can be.	pkg/math/tex/parser.blood:1070
+variant		math.tex.Node.Matrix	342	Node.Matrix { kind: MatrixKind, rows: u32, cols: u32, cells: NodeRange, table: Option<u32> }	One of the 26 values that `Node` can be.	pkg/math/tex/parser.blood:945
 struct		math.tex.MathDoc	346	struct MathDoc { root: NodeId, nodes: Vec<Node>, children: Vec<NodeId>, text: str, tables: Vec<MathDoc.TableLayout> = [], columns: Vec<Node.ColumnEntry> = [], row_gaps: Vec<Node.Dimension> = [], row_rules: Vec<u32> = [], tag: Option<Tag> = .None }	Flat arena representation of a parsed LaTeX math expression.	pkg/math/tex/layout_cap_tests.blood:8
 enum		math.tex.ParseErrorKind	365	enum ParseErrorKind { InputTooLarge, TooManyTokens, TooManyNodes, DepthExceeded, TooManyMatrixCells, InvalidUtf8, UnexpectedEof, UnexpectedToken, UnclosedGroup, UnmatchedRight, UnclosedLeft, InvalidDelimiter, DoubleScript, MissingArgument, UnknownCommand, UnknownEnvironment, .. }	Specific reason `parse` rejected a LaTeX input.	pkg/math/tex/macros_tests.blood:3
 variant		math.tex.ParseErrorKind.InputTooLarge	366	ParseErrorKind.InputTooLarge	One of the 25 values that `ParseErrorKind` can be.	pkg/math/tex/parser_tests.blood:671
@@ -384,7 +585,7 @@ variant		math.tex.ParseErrorKind.DuplicateTag	388	ParseErrorKind.DuplicateTag	On
 variant		math.tex.ParseErrorKind.InvalidMacro	389	ParseErrorKind.InvalidMacro	One of the 25 values that `ParseErrorKind` can be.	
 variant		math.tex.ParseErrorKind.MacroLimitExceeded	390	ParseErrorKind.MacroLimitExceeded	One of the 25 values that `ParseErrorKind` can be.	
 struct		math.tex.ParseError	395	struct ParseError { kind: ParseErrorKind, offset: u64 }	LaTeX lexing or parsing failure anchored at the offending byte offset in the input.	pkg/math/tex/layout_tests.blood:688
-enum		math.tex.FontErrorKind	402	enum FontErrorKind { Truncated, InvalidMagic, TooManyTables, MissingTable, OffsetOverflow, InvalidTable, UnsupportedVersion, InvalidUnitsPerEm, InvalidGlyphCount, InvalidCmap, InvalidCoverage, LimitExceeded }	Specific reason `parse_font` rejected an SFNT / OpenType `MATH` byte buffer.	pkg/math/tex/sfnt_tests.blood:523
+enum		math.tex.FontErrorKind	402	enum FontErrorKind { Truncated, InvalidMagic, TooManyTables, MissingTable, OffsetOverflow, InvalidTable, UnsupportedVersion, InvalidUnitsPerEm, InvalidGlyphCount, InvalidCmap, InvalidCoverage, LimitExceeded }	Specific reason `parse_font` rejected an SFNT / OpenType `MATH` byte buffer.	pkg/math/tex/sfnt_tests.blood:252
 variant		math.tex.FontErrorKind.Truncated	403	FontErrorKind.Truncated	One of the 12 values that `FontErrorKind` can be.	
 variant		math.tex.FontErrorKind.InvalidMagic	404	FontErrorKind.InvalidMagic	One of the 12 values that `FontErrorKind` can be.	
 variant		math.tex.FontErrorKind.TooManyTables	405	FontErrorKind.TooManyTables	One of the 12 values that `FontErrorKind` can be.	
@@ -408,10 +609,10 @@ enum		math.tex.Error	441	enum Error { Parse { error: ParseError }, Layout { erro
 variant		math.tex.Error.Parse	442	Error.Parse { error: ParseError }	One of the 2 values that `Error` can be.	pkg/math/tex/layout_tests.blood:3929
 variant		math.tex.Error.Layout	443	Error.Layout { error: LayoutError }	One of the 2 values that `Error` can be.	pkg/math/tex/layout_tests.blood:3928
 enum		math.tex.PlacedItem	451	enum PlacedItem { Glyph { x: f32, y: f32, size: f32, codepoint: u32, glyph_id: u16 }, Rule { x: f32, y: f32, width: f32, height: f32 }, Line { x0: f32, y0: f32, x1: f32, y1: f32, thickness: f32 }, Text { x: f32, y: f32, size: f32, byte_off: u32, byte_len: u32 } }	One positioned display primitive inside a `MathBox` (baseline-relative y-up coordinates in pt). For `Glyph` and `Text`, `(x, y)` is the pen baseline origin. For `Rule`, `(x, y)` is the bottom-left corner, spanning `[x, x + width] x [y, y + height]`.	pkg/math/tex/layout_tests.blood:3590
-variant		math.tex.PlacedItem.Glyph	452	PlacedItem.Glyph { x: f32, y: f32, size: f32, codepoint: u32, glyph_id: u16 }	One of the 4 values that `PlacedItem` can be.	pkg/math/tex/layout/constructs.blood:402
-variant		math.tex.PlacedItem.Rule	453	PlacedItem.Rule { x: f32, y: f32, width: f32, height: f32 }	One of the 4 values that `PlacedItem` can be.	pkg/math/tex/layout/constructs.blood:320
-variant		math.tex.PlacedItem.Line	454	PlacedItem.Line { x0: f32, y0: f32, x1: f32, y1: f32, thickness: f32 }	One of the 4 values that `PlacedItem` can be.	pkg/math/tex/layout.blood:314
-variant		math.tex.PlacedItem.Text	455	PlacedItem.Text { x: f32, y: f32, size: f32, byte_off: u32, byte_len: u32 }	One of the 4 values that `PlacedItem` can be.	pkg/math/tex/layout.blood:321
+variant		math.tex.PlacedItem.Glyph	452	PlacedItem.Glyph { x: f32, y: f32, size: f32, codepoint: u32, glyph_id: u16 }	One of the 4 values that `PlacedItem` can be.	pkg/math/tex/layout/constructs.blood:368
+variant		math.tex.PlacedItem.Rule	453	PlacedItem.Rule { x: f32, y: f32, width: f32, height: f32 }	One of the 4 values that `PlacedItem` can be.	pkg/math/tex/layout/constructs.blood:441
+variant		math.tex.PlacedItem.Line	454	PlacedItem.Line { x0: f32, y0: f32, x1: f32, y1: f32, thickness: f32 }	One of the 4 values that `PlacedItem` can be.	pkg/math/tex/layout.blood:310
+variant		math.tex.PlacedItem.Text	455	PlacedItem.Text { x: f32, y: f32, size: f32, byte_off: u32, byte_len: u32 }	One of the 4 values that `PlacedItem` can be.	pkg/math/tex/layout.blood:317
 struct		math.tex.MathBox	459	struct MathBox { width: f32, height: f32, depth: f32, axis: f32, items: Vec<PlacedItem>, text: str, item_colors: Vec<Option<Color>> = [], tag: Option<Tag> = .None }	Laid-out equation geometry and positioned primitives (baseline-relative y-up in points).	pkg/math/tex/layout_tests.blood:555
 struct		math.tex.LayoutOptions	474	struct LayoutOptions { mode: DisplayMode, font_size: f32 }	Options controlling top-level layout style and base font size in points.	pkg/math/tex/layout_cap_tests.blood:49
 fn		math.tex.LayoutOptions.inline	479	fn LayoutOptions.inline(font_size: f32) -> LayoutOptions		pkg/math/tex/layout_cap_tests.blood:49
@@ -419,13 +620,13 @@ fn		math.tex.LayoutOptions.display	483	fn LayoutOptions.display(font_size: f32) 
 fn		math.tex.StyleState.from_mode	487	fn StyleState.from_mode(mode: DisplayMode) -> StyleState		pkg/math/tex/layout_tests.blood:2120
 fn		math.tex.StyleState.is_display	494	fn StyleState.is_display(s: StyleState) -> bool		
 fn		math.tex.StyleState.is_script	498	fn StyleState.is_script(s: StyleState) -> bool		
-fn		math.tex.StyleState.cramp	505	fn StyleState.cramp(s: StyleState) -> StyleState		
-fn		math.tex.StyleState.numerator	509	fn StyleState.numerator(s: StyleState) -> StyleState		
-fn		math.tex.StyleState.denominator	518	fn StyleState.denominator(s: StyleState) -> StyleState		
-fn		math.tex.StyleState.superscript	527	fn StyleState.superscript(s: StyleState) -> StyleState		
-fn		math.tex.StyleState.subscript	535	fn StyleState.subscript(s: StyleState) -> StyleState		
-fn		math.tex.MathBox.text_at	544	fn MathBox.text_at(b: MathBox, byte_off: u32, byte_len: u32) -> Option<str>	Returns the UTF-8 substring referenced by a `PlacedItem.Text`, or `None` when out of bounds.	
-fn		math.tex.MathBox.item_color	556	fn MathBox.item_color(b: MathBox, index: u64) -> Option<Color>	Returns the explicit color for `items[index]`, or `.None` when uncolored or out of bounds.	
+fn		math.tex.StyleState.cramp	502	fn StyleState.cramp(s: StyleState) -> StyleState		
+fn		math.tex.StyleState.numerator	506	fn StyleState.numerator(s: StyleState) -> StyleState		
+fn		math.tex.StyleState.denominator	515	fn StyleState.denominator(s: StyleState) -> StyleState		
+fn		math.tex.StyleState.superscript	519	fn StyleState.superscript(s: StyleState) -> StyleState		
+fn		math.tex.StyleState.subscript	527	fn StyleState.subscript(s: StyleState) -> StyleState		
+fn		math.tex.MathBox.text_at	532	fn MathBox.text_at(b: MathBox, byte_off: u32, byte_len: u32) -> Option<str>	Returns the UTF-8 substring referenced by a `PlacedItem.Text`, or `None` when out of bounds.	
+fn		math.tex.MathBox.item_color	538	fn MathBox.item_color(b: MathBox, index: u64) -> Option<Color>	Returns the explicit color for `items[index]`, or `.None` when uncolored or out of bounds.	
 > pkg/math/transform.blood
 namespace		math	6	namespace math	Affine 3D transforms (`Transform`, `f32`).	
 struct		math.Transform	11	struct Transform { x_axis: Vec3 = Vec3 { x: 1.0, y: 0.0, z: 0.0 }, y_axis: Vec3 = Vec3 { x: 0.0, y: 1.0, z: 0.0 }, z_axis: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 1.0 }, translation: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 0.0 } }	A 32-bit affine 3D transform (48 bytes, `@repr(C)`). Defaults to identity.	pkg/math/math_tests.blood:33
@@ -447,18 +648,18 @@ fn		math.Transform.is_finite	99	fn Transform.is_finite(t: Transform) -> bool
 fn		math.Transform.transform_vector3	105	fn Transform.transform_vector3(t: Transform, v: Vec3) -> Vec3	Transforms a 3D direction vector using the linear part only (ignores translation).	
 fn		math.Transform.transform_point3	111	fn Transform.transform_point3(t: Transform, p: Vec3) -> Vec3	Transforms a 3D point (linear part plus translation).	
 fn		math.Transform.mul	117	fn Transform.mul(parent: Transform, child: Transform) -> Transform	Composes `parent` after `child` (`child` is applied first).	
-fn		math.Transform.try_inverse	127	fn Transform.try_inverse(t: Transform) -> Option<Transform>	Returns the inverse transform, or `.None` if singular or non-finite.	
-fn		math.Transform.inverse	140	fn Transform.inverse(t: Transform) -> Transform	Returns the inverse transform, or `Transform.IDENTITY` when singular or non-finite.	
+fn		math.Transform.try_inverse	157	fn Transform.try_inverse(t: Transform) -> Option<Transform>	Returns the inverse transform, or `.None` if singular, non-finite, or its inverse overflows.	
+fn		math.Transform.inverse	171	fn Transform.inverse(t: Transform) -> Transform	Returns the inverse transform, or `Transform.IDENTITY` when singular or non-finite.	
 > pkg/math/vec.blood
 namespace		math	5	namespace math	Single-precision (`f32`) 2D, 3D and 4D vectors.	
-struct		math.Vec2	21	struct Vec2 { x: f32 = 0.0, y: f32 = 0.0 }	A 32-bit 2D vector (8 bytes, `@repr(C)`).	pkg/math/math_tests.blood:27
+struct		math.Vec2	21	struct Vec2 { x: f32 = 0.0, y: f32 = 0.0 }	A 32-bit 2D vector (8 bytes, `@repr(C)`).	pkg/math/dmath_tests.blood:161
 const		math.Vec2.ZERO	26	const Vec2.ZERO: Vec2 = Vec2 { x: 0.0, y: 0.0 }		pkg/math/math_tests.blood:35
 const		math.Vec2.ONE	27	const Vec2.ONE: Vec2 = Vec2 { x: 1.0, y: 1.0 }		
 const		math.Vec2.X	28	const Vec2.X: Vec2 = Vec2 { x: 1.0, y: 0.0 }		
 const		math.Vec2.Y	29	const Vec2.Y: Vec2 = Vec2 { x: 0.0, y: 1.0 }		
 const		math.Vec2.NEG_X	30	const Vec2.NEG_X: Vec2 = Vec2 { x: -1.0, y: 0.0 }		
 const		math.Vec2.NEG_Y	31	const Vec2.NEG_Y: Vec2 = Vec2 { x: 0.0, y: -1.0 }		
-fn		math.Vec2.new	34	fn Vec2.new(x: f32, y: f32) -> Vec2		pkg/math/math_tests.blood:45
+fn		math.Vec2.new	34	fn Vec2.new(x: f32, y: f32) -> Vec2		pkg/math/dmath_tests.blood:161
 fn		math.Vec2.splat	37	fn Vec2.splat(v: f32) -> Vec2		pkg/math/math_tests.blood:60
 fn		math.Vec2.extend	40	fn Vec2.extend(a: Vec2, z: f32) -> Vec3		
 fn		math.Vec2.add	43	fn Vec2.add(a: Vec2, b: Vec2) -> Vec2		
@@ -484,7 +685,7 @@ fn		math.Vec2.floor	128	fn Vec2.floor(a: Vec2) -> Vec2
 fn		math.Vec2.ceil	131	fn Vec2.ceil(a: Vec2) -> Vec2		
 fn		math.Vec2.round	134	fn Vec2.round(a: Vec2) -> Vec2		
 fn		math.Vec2.fract	138	fn Vec2.fract(a: Vec2) -> Vec2	Component-wise fractional part `x - trunc(x)`, matching `std.f32.fract` (e.g. `-2.75 -> -0.75`).	
-struct		math.Vec3	143	struct Vec3 { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0 }	A 32-bit 3D vector (12 bytes, tightly packed `@repr(C)`).	pkg/math/geom_tests.blood:12
+struct		math.Vec3	143	struct Vec3 { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0 }	A 32-bit 3D vector (12 bytes, tightly packed `@repr(C)`).	pkg/math/dmath_tests.blood:162
 const		math.Vec3.ZERO	149	const Vec3.ZERO: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 0.0 }		pkg/math/geom_tests.blood:12
 const		math.Vec3.ONE	150	const Vec3.ONE: Vec3 = Vec3 { x: 1.0, y: 1.0, z: 1.0 }		pkg/math/geom_tests.blood:60
 const		math.Vec3.X	151	const Vec3.X: Vec3 = Vec3 { x: 1.0, y: 0.0, z: 0.0 }		pkg/math/geom_tests.blood:102
@@ -493,7 +694,7 @@ const		math.Vec3.Z	153	const Vec3.Z: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 1.0 }		pkg
 const		math.Vec3.NEG_X	154	const Vec3.NEG_X: Vec3 = Vec3 { x: -1.0, y: 0.0, z: 0.0 }		pkg/math/math_tests.blood:366
 const		math.Vec3.NEG_Y	155	const Vec3.NEG_Y: Vec3 = Vec3 { x: 0.0, y: -1.0, z: 0.0 }		pkg/math/math_tests.blood:368
 const		math.Vec3.NEG_Z	156	const Vec3.NEG_Z: Vec3 = Vec3 { x: 0.0, y: 0.0, z: -1.0 }		pkg/math/geom_tests.blood:12
-fn		math.Vec3.new	159	fn Vec3.new(x: f32, y: f32, z: f32) -> Vec3		pkg/math/geom_tests.blood:30
+fn		math.Vec3.new	159	fn Vec3.new(x: f32, y: f32, z: f32) -> Vec3		pkg/math/dmath_tests.blood:162
 fn		math.Vec3.splat	162	fn Vec3.splat(v: f32) -> Vec3		pkg/math/geom_tests.blood:24
 fn		math.Vec3.extend	165	fn Vec3.extend(a: Vec3, w: f32) -> Vec4		
 fn		math.Vec3.truncate	168	fn Vec3.truncate(a: Vec3) -> Vec2		
@@ -521,7 +722,7 @@ fn		math.Vec3.floor	308	fn Vec3.floor(a: Vec3) -> Vec3
 fn		math.Vec3.ceil	313	fn Vec3.ceil(a: Vec3) -> Vec3		
 fn		math.Vec3.round	318	fn Vec3.round(a: Vec3) -> Vec3		
 fn		math.Vec3.fract	324	fn Vec3.fract(a: Vec3) -> Vec3	Component-wise fractional part `x - trunc(x)`, matching `std.f32.fract` (e.g. `-2.75 -> -0.75`).	
-struct		math.Vec4	331	struct Vec4 { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0, w: f32 = 0.0 }	A 32-bit 4D vector (16 bytes, `@repr(C)`).	pkg/math/math_tests.blood:11
+struct		math.Vec4	331	struct Vec4 { x: f32 = 0.0, y: f32 = 0.0, z: f32 = 0.0, w: f32 = 0.0 }	A 32-bit 4D vector (16 bytes, `@repr(C)`).	pkg/math/dmath_tests.blood:163
 const		math.Vec4.ZERO	338	const Vec4.ZERO: Vec4 = Vec4 { x: 0.0, y: 0.0, z: 0.0, w: 0.0 }		pkg/math/math_tests.blood:37
 const		math.Vec4.ONE	339	const Vec4.ONE: Vec4 = Vec4 { x: 1.0, y: 1.0, z: 1.0, w: 1.0 }		pkg/math/math_tests.blood:90
 const		math.Vec4.X	340	const Vec4.X: Vec4 = Vec4 { x: 1.0, y: 0.0, z: 0.0, w: 0.0 }		pkg/math/math_tests.blood:105
@@ -532,7 +733,7 @@ const		math.Vec4.NEG_X	344	const Vec4.NEG_X: Vec4 = Vec4 { x: -1.0, y: 0.0, z: 0
 const		math.Vec4.NEG_Y	345	const Vec4.NEG_Y: Vec4 = Vec4 { x: 0.0, y: -1.0, z: 0.0, w: 0.0 }		
 const		math.Vec4.NEG_Z	346	const Vec4.NEG_Z: Vec4 = Vec4 { x: 0.0, y: 0.0, z: -1.0, w: 0.0 }		
 const		math.Vec4.NEG_W	347	const Vec4.NEG_W: Vec4 = Vec4 { x: 0.0, y: 0.0, z: 0.0, w: -1.0 }		pkg/math/math_tests.blood:89
-fn		math.Vec4.new	350	fn Vec4.new(x: f32, y: f32, z: f32, w: f32) -> Vec4		pkg/math/math_tests.blood:76
+fn		math.Vec4.new	350	fn Vec4.new(x: f32, y: f32, z: f32, w: f32) -> Vec4		pkg/math/dmath_tests.blood:163
 fn		math.Vec4.splat	353	fn Vec4.splat(v: f32) -> Vec4		pkg/math/math_tests.blood:1141
 fn		math.Vec4.truncate	356	fn Vec4.truncate(a: Vec4) -> Vec3		
 fn		math.Vec4.add	359	fn Vec4.add(a: Vec4, b: Vec4) -> Vec4		
