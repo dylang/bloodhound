@@ -56,7 +56,7 @@ docker build --file store/firefox.Dockerfile --output dist-firefox .
 
 ## How it works
 
-- `bloodhound/` holds the page rules, colors and tooltip text, draws the light and the liquid, and uses Blood's own `syntax` package to read the code. `manifest.blood` reads `package.blood` and `workspace.blood`, and has the text of their tooltips.
+- `bloodhound/` holds the page rules, colors, styles and tooltip text, draws the light and the liquid, and uses Blood's own `syntax` package to read the code. `manifest.blood` reads `package.blood` and `workspace.blood`, and has the text of their tooltips.
 - `browser/` is the program that's built to WebAssembly. It reads a question from its standard input, such as how to color some text, and writes the answer from `bloodhound/` to its standard output. `web/wasm.js` runs it.
 - `pack/` is a Blood program that writes the extension's manifest and stylesheet.
 - `web/bridge.js` passes page text to the highlighter and shows the result with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API), so the code's HTML isn't changed.

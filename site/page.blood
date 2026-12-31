@@ -79,6 +79,6 @@ pub fn main() needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError, std.Mal
     let page = render(std.sys.Fs.read_text("site/index.html")?)?
     std.sys.write_text(std.path.join(dir, "index.html"), page)?
     std.sys.write_text(std.path.join(dir, "bloodhound.js"), bundle()?)?
-    let colors = pack.stylesheet(bloodhound.GITHUB, "")
+    let colors = bloodhound.stylesheet(bloodhound.GITHUB, "")
     std.sys.write_text(std.path.join(dir, "bloodhound/colors.css"), colors)?
 }
