@@ -1,11 +1,13 @@
 // Works out what the names in Blood code refer to: something in the same file, in the same
 // repository, or in Blood's standard library and packages. In a package's manifest, works out what
 // each field means and where the dependencies are. `outline`, `uses` and `clues` are Blood.
-function bloodhoundNames({ asset, outline, uses, clues }) {
+function bloodhoundNames({ asset, outline, uses, clues, site }) {
   const SOURCE = "https://github.com/anomalyco/blood";
   // How many of a repository's files to read, and how many at once.
   const MOST_FILES = 150;
   const AT_ONCE = 6;
+  // How many folders to list on a site that only lists one at a time.
+  const MOST_FOLDERS = 100;
 
   // Definitions by full name. `home` turns a definition into its links.
   const makeIndex = (home) => ({ names: new Map(), members: new Map(), short: new Map(), home });
@@ -249,6 +251,7 @@ function bloodhoundNames({ asset, outline, uses, clues }) {
   }
 
   async function openPlace(place) {
+    if (site === "Tangled") return openTangled(place);
     let version = commitIn(document, place);
     if (!version) {
       // After moving between files, the page's data is about where you started.
@@ -259,22 +262,58 @@ function bloodhoundNames({ asset, outline, uses, clues }) {
     return version && { ...place, ...version, path: place.rest.slice(version.ref.length + 1) };
   }
 
+  // Tangled's raw file pages lead to its API, whose addresses have the repository's ID.
+  async function openTangled({ owner, name }) {
+    const [ref, ...path] = location.pathname.split("/").slice(4).map(decodeURIComponent);
+    const raw = `/${owner}/${name}/raw/${encodeURIComponent(ref)}/${encodePath(path.join("/"))}`;
+    const response = await fetch(raw).catch(() => null);
+    const id = response?.ok && new URL(response.url).searchParams.get("repo");
+    if (!id) return null;
+    const api = (method) =>
+      `${response.url.split("?")[0].replace(/\w+$/, method)}?${new URLSearchParams({ repo: id, ref })}&path=`;
+    return { owner, name, ref, commit: ref, path: path.join("/"), api };
+  }
+
+  // The paths of a repository's Blood files on Tangled, nearest the top first.
+  async function listTangled(api) {
+    const paths = [];
+    let folders = [""];
+    let left = MOST_FOLDERS;
+    while (folders.length > 0 && left > 0) {
+      const batch = folders.splice(0, Math.min(AT_ONCE, left));
+      left -= batch.length;
+      const lists = await Promise.all(batch.map(async (dir) => {
+        const response = await fetch(api("getTree") + encodePath(dir)).catch(() => null);
+        if (response?.status === 429) left = 0;
+        const { entries = [] } = response?.ok ? await response.json() : {};
+        return entries.map(({ name, mode }) => ({ path: dir ? `${dir}/${name}` : name, name, folder: /^0*40000$/.test(mode) }));
+      }));
+      for (const { path, name, folder } of lists.flat()) {
+        if (!folder && name.endsWith(".blood")) paths.push(path);
+        else if (folder && !name.startsWith(".")) folders.push(path);
+      }
+    }
+    return paths;
+  }
+
   const repos = new Map();
   const encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
 
-  function openRepo({ owner, name, ref, commit }) {
+  function openRepo({ owner, name, ref, commit, api }) {
     const key = `${owner}/${name}/${commit}/${ref}`;
     if (!repos.has(key)) {
       const base = `/${owner}/${name}`;
+      // Tangled wants a branch's name in one piece.
+      const at = api ? encodeURIComponent(ref) : encodePath(ref);
       const index = makeIndex(({ path, line }) => [{
-        href: `${base}/blob/${encodePath(ref)}/${encodePath(path)}#L${line}`,
+        href: `${base}/blob/${at}/${encodePath(path)}#L${line}`,
         label: `${path}:${line}`,
       }]);
-      const raw = [`${base}/raw/${commit}/`];
+      const raw = [api ? api("getBlob") : `${base}/raw/${commit}/`];
       if (location.hostname === "github.com") {
         raw.unshift(`https://raw.githubusercontent.com${base}/${commit}/`);
       }
-      const readPaths = () => fetch(`${base}/tree-list/${commit}`, {
+      const readPaths = () => api ? listTangled(api) : fetch(`${base}/tree-list/${commit}`, {
         headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
         cache: "force-cache",
       })
@@ -284,7 +323,7 @@ function bloodhoundNames({ asset, outline, uses, clues }) {
       repos.set(key, {
         index,
         raw,
-        page: (path) => `${base}/${path.endsWith(".blood") ? "blob" : "tree"}/${encodePath(ref)}${path && `/${encodePath(path)}`}`,
+        page: (path) => `${base}/${path.endsWith(".blood") ? "blob" : "tree"}/${at}${path && `/${encodePath(path)}`}`,
         packages: new Map(),
         paths: () => (paths ??= readPaths()),
         texts: new Map(),

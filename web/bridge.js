@@ -8,7 +8,7 @@
     chrome.storage.local.get([themeKey, "theme"]),
   ]);
 
-  const { isBloodFile, paint, outline, uses, clues } = blood;
+  const { isBloodFile, paint, outline, uses, clues, site, paints } = blood;
 
   // Firefox keeps an extension's memory apart from the page's, and a canvas can only read the page's.
   const ownedByPage = (pixels) =>
@@ -17,6 +17,7 @@
   const image = (pixels, width, height) => new ImageData(ownedByPage(pixels), width, height);
 
   const {
+    root: ROOT,
     source: SOURCE,
     line: LINE,
     block: BLOCK,
@@ -26,6 +27,11 @@
     resultLine: RESULT_LINE,
     resultLink: RESULT_LINK,
   } = blood.selectors;
+
+  // Where a file page's code is: the page itself, or a shadow root in it.
+  const fileRoot = () => document.querySelector(ROOT)?.shadowRoot ?? document;
+
+  const lineNumber = (element) => Number(element.dataset.line ?? element.id.match(/\d+$/)[0]);
 
   const hasColor = (element) => element.querySelector(COLORED) !== null;
 
@@ -43,9 +49,10 @@
   function fileTargets() {
     const path = location.pathname;
     if (!isBloodFile(path)) return [];
-    const rows = [...document.querySelectorAll(LINE)].map((element) => ({
+    const root = fileRoot();
+    const rows = [...root.querySelectorAll(LINE)].map((element) => ({
       element,
-      index: Number(element.id.match(/\d+$/)[0]) - 1,
+      index: lineNumber(element) - 1,
       text: element.textContent.replace(/\n$/, ""),
     }));
     if (rows.length === 0 || rows.some((row) => hasColor(row.element))) return [];
@@ -53,7 +60,8 @@
     let lines = document.querySelector(SOURCE)?.value.split("\n");
     // During navigation the source can briefly belong to another file.
     if (!lines || rows.some((row) => lines[row.index] !== row.text)) {
-      if (seen.path !== path) seen = { path, lines: [] };
+      // A shadow root always has every line, and could still have had another file's a moment ago.
+      if (seen.path !== path || root !== document) seen = { path, lines: [] };
       for (const row of rows) seen.lines[row.index] = row.text;
       lines = Array.from(seen.lines, (line) => line ?? "");
     }
@@ -137,7 +145,8 @@
   function applyTheme() {
     for (const name of highlighted) CSS.highlights.delete(name);
     highlighted = [];
-    colors.forEach((ranges, i) => {
+    // A site that colors Blood itself keeps its colors.
+    if (theme === "blood" || !paints) colors.forEach((ranges, i) => {
       const name = `bloodhound-${theme}-${i}`;
       CSS.highlights.set(name, ranges);
       highlighted.push(name);
@@ -146,6 +155,8 @@
     page.toggleAttribute("data-bloodhound-file", shown.some((piece) => piece.file));
     if (shown.length > 0) page.dataset.bloodhound = theme;
     else delete page.dataset.bloodhound;
+    const { host } = fileRoot();
+    if (host) host.dataset.bloodhound = page.hasAttribute("data-bloodhound-file") ? theme : "";
   }
 
   function setTheme(next) {
@@ -158,7 +169,9 @@
   // text covers the code, and after a click GitHub also puts its own text cursor on top.
   const CODE = `${SOURCE}, ${LINE}, ${BLOCK}, ${RESULT}`;
   function isCodeAt(x, y) {
-    const [top, ...below] = document.elementsFromPoint(x, y);
+    const root = fileRoot();
+    let [top, ...below] = document.elementsFromPoint(x, y);
+    if (top && top === root.host) [top, ...below] = root.elementsFromPoint(x, y);
     if (!top) return false;
     // A block's padding belongs to its <pre>.
     if (top.closest(CODE) || top.firstElementChild?.matches(BLOCK)) return true;
@@ -236,7 +249,28 @@
 
   let address = location.pathname;
 
+  // The page's styles and `observer` don't reach into a shadow root. The site can also replace the
+  // root's styles, so check each time.
+  let shadowSheet = null;
+  let watched = document;
+  async function openShadow() {
+    const root = fileRoot();
+    if (root === document) return;
+    if (root !== watched) {
+      watched = root;
+      observer.observe(root, CHANGES);
+    }
+    shadowSheet ??= asset("shadow.css").then((response) => response.text()).then((css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      return sheet;
+    });
+    const sheet = await shadowSheet;
+    if (!root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets.push(sheet);
+  }
+
   function refresh() {
+    openShadow();
     // The same code can mean something else in another file.
     if (address !== location.pathname) {
       address = location.pathname;
@@ -280,10 +314,13 @@
     overlay.update(pieces.length > 0);
   }
 
-  const explainNames = bloodhoundNames({ asset, outline, uses, clues });
+  const explainNames = bloodhoundNames({ asset, outline, uses, clues, site });
   const overlay = bloodhoundOverlay({
     css,
+    site,
     explore,
+    findLine: (number) =>
+      [...fileRoot().querySelectorAll(LINE)].find((element) => lineNumber(element) === number),
     isCodeAt,
     groups: () => groups,
     toggleTheme() {
@@ -316,10 +353,8 @@
     });
   }
 
-  new MutationObserver(queue).observe(document, {
-    childList: true,
-    characterData: true,
-    subtree: true,
-  });
+  const CHANGES = { childList: true, characterData: true, subtree: true };
+  const observer = new MutationObserver(queue);
+  observer.observe(document, CHANGES);
   refresh();
 })();

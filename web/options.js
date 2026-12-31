@@ -2,7 +2,7 @@
   const find = (id) => document.getElementById(id);
   const store = chrome.storage.local;
   // What is a domain, and which ones are built in, is decided in Blood.
-  const { readDomain, isBuiltIn } = await bloodhoundWasm();
+  const { readDomain, isBuiltIn, offered } = await bloodhoundWasm();
   const manifest = chrome.runtime.getManifest();
   const originsOf = (domain) => ({ origins: [`https://${domain}/*`] });
   const readDomains = async () => (await store.get("domains")).domains ?? [];
@@ -36,7 +36,10 @@
       note.textContent = "Built in";
       return makeRow(pattern.slice("https://".length, -"/*".length), note);
     });
-    for (const domain of await readDomains()) {
+    const domains = await readDomains();
+    const other = offered();
+    if (!domains.includes(other)) rows.push(makeRow(other, makeButton("Add", other, () => add(other))));
+    for (const domain of domains) {
       const row = makeRow(domain, makeButton("Remove", domain, () => remove(domain)));
       // Permission can also be taken away in the browser's own settings.
       if (!(await chrome.permissions.contains(originsOf(domain)))) {

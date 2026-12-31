@@ -132,7 +132,7 @@ pub fn manifest(site: bloodhound.Site, browser: Browser) -> str {
             css: ["colors.css"],
         }],
         web_accessible_resources: [Resource {
-            resources: ["bloodhound.wasm", "overlay.css", "openmono-kinky-400.woff2", "library/*"],
+            resources: ["bloodhound.wasm", "overlay.css", "shadow.css", "openmono-kinky-400.woff2", "library/*"],
             // Added domains need these too, and Chrome can't change this list later.
             matches: ["https://*/*"],
         }],
@@ -142,10 +142,9 @@ pub fn manifest(site: bloodhound.Site, browser: Browser) -> str {
     "${shared[0..shared.len - 1]},${own[1..own.len]}"
 }
 
-/// One CSS highlight per color in each theme, the words under the lamp, and the Blood theme's
-/// page. The GitHub theme uses the site's own variables, so it follows every GitHub theme. `files` is
-/// the address the font is in, with a slash at the end.
-pub fn stylesheet(site: bloodhound.Site, files: str) -> str {
+/// One CSS highlight per color in each theme, and the words under the lamp. The GitHub theme uses the
+/// site's own variables, so it follows every GitHub theme.
+priv fn highlights() -> str {
     let out = ""
     for color in bloodhound.COLORS {
         let i = color.index()
@@ -159,7 +158,13 @@ pub fn stylesheet(site: bloodhound.Site, files: str) -> str {
     out.push("::highlight(bloodhound-lit-light) { color: #3a0ca3; text-shadow: 0 0 5px #fff; }\n")
     out.push("::highlight(bloodhound-hot-dark) { color: #fff; text-shadow: 0 0 7px #7cc4ff; }\n")
     out.push("::highlight(bloodhound-hot-light) { color: #00126b; text-shadow: 0 0 5px #fff; }\n")
+    out
+}
 
+/// The highlights and the Blood theme's page. `files` is the address the font is in, with a slash at
+/// the end.
+pub fn stylesheet(site: bloodhound.Site, files: str) -> str {
+    let out = highlights()
     // `data-bloodhound` is the theme, and `data-bloodhound-file` marks a page showing a Blood file.
     let theme = "html[data-bloodhound=blood]"
     let file = "html[data-bloodhound=blood][data-bloodhound-file]"
@@ -181,7 +186,34 @@ pub fn stylesheet(site: bloodhound.Site, files: str) -> str {
     out
 }
 
-/// `pack DIR [firefox]` writes `manifest.json` and `colors.css` into DIR.
+/// Blocks of Blood on a site that colors them itself, in the Blood theme. The site's colors are on
+/// the elements in a block, so those need to give way.
+pub fn block_styles(site: bloodhound.Site) -> str {
+    let theme = "html[data-bloodhound=blood]"
+    let block = site.block
+    let text = bloodhound.TEXT
+    let paper = bloodhound.PAPER
+    let out = "$theme pre:has(> :is($block)) { background: $paper !important; color: $text !important; }\n"
+    out.push("$theme :is($block), $theme :is($block) * { color: $text !important; font-family: \"Bloodhound Mono\", ui-monospace, Menlo, monospace !important; }\n")
+    out
+}
+
+/// The styles for a file page's code inside a shadow root, where the page's own styles don't reach.
+/// `data-bloodhound` on the element with the root is the theme.
+pub fn shadow_styles(site: bloodhound.Site) -> str {
+    let out = highlights()
+    let theme = ":host([data-bloodhound=blood])"
+    let line = site.line
+    let number = site.number
+    let text = bloodhound.TEXT
+    let paper = bloodhound.PAPER
+    out.push("$theme { color-scheme: dark !important; --diffs-bg: $paper !important; --diffs-fg: $text !important; background: $paper !important; }\n")
+    out.push("$theme :is($line), $theme :is($line) * { color: $text !important; font-family: \"Bloodhound Mono\", ui-monospace, Menlo, monospace !important; }\n")
+    out.push("$theme :is($number), $theme :is($number) * { color: #686868 !important; }\n")
+    out
+}
+
+/// `pack DIR [firefox]` writes `manifest.json`, `colors.css` and `shadow.css` into DIR.
 pub fn main() needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
     let args = std.os.args()
     let dir = if args.len() > 0 { args[0].clone() } else { "dist" }
@@ -189,5 +221,8 @@ pub fn main() needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
     let scheme = if browser == .Firefox { "moz-extension" } else { "chrome-extension" }
     std.sys.Fs.make_dir_all(dir)?
     std.sys.write_text(std.path.join(dir, "manifest.json"), manifest(bloodhound.GITHUB, browser))?
-    std.sys.write_text(std.path.join(dir, "colors.css"), stylesheet(bloodhound.GITHUB, "$scheme://__MSG_@@extension_id__/"))?
+    let colors = stylesheet(bloodhound.GITHUB, "$scheme://__MSG_@@extension_id__/")
+    colors.push(block_styles(bloodhound.TANGLED))
+    std.sys.write_text(std.path.join(dir, "colors.css"), colors)?
+    std.sys.write_text(std.path.join(dir, "shadow.css"), shadow_styles(bloodhound.TANGLED))?
 }

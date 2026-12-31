@@ -74,7 +74,7 @@ Anyone with the key can publish as you, so never commit it.
 >
 > Pick a look: click the blood drop in the corner to switch between Blood's colors and GitHub's.
 >
-> It runs on github.com and ghe.com. You can add your own GitHub Enterprise domains in the options.
+> It runs on github.com and ghe.com. You can add Tangled and your own GitHub Enterprise domains in the options.
 >
 > It collects nothing. The highlighting happens in your browser.
 >
@@ -88,15 +88,15 @@ Anyone with the key can publish as you, so never commit it.
 
 **storage**
 
-> Remembers the chosen color theme and the GitHub Enterprise domains the user has added.
+> Remembers the chosen color theme and the domains the user has added.
 
 **scripting**
 
-> Runs the same highlighter on GitHub Enterprise domains the user adds in the options. It's used only to register the content scripts in the package.
+> Runs the same highlighter on tangled.org or GitHub Enterprise domains, if the user adds them in the options. It's used only to register the content scripts in the package.
 
 **Host permissions**
 
-> github.com and ghe.com are where the code to highlight is. The extension reads the code on the page, and other Blood files in the same repository to find where names are defined. Access to other sites is optional. It's requested one domain at a time, only when the user types a GitHub Enterprise domain in the options and chooses to add it.
+> github.com and ghe.com are where the code to highlight is. The extension reads the code on the page, and other Blood files in the same repository to find where names are defined. Access to other sites is optional. It's requested one domain at a time, only when the user chooses to add tangled.org or a GitHub Enterprise domain in the options.
 
 **Remote code**: No. The WebAssembly is in the package.
 
@@ -148,4 +148,4 @@ The add-on's ID, `bloodhound@dylang`, is in `pack/pack.blood`. It can't change a
 >
 > bloodhound.wasm, manifest.json and colors.css are generated. The source zip has everything needed to build them. README.md has the steps under "Build". On Ubuntu 24.04, or with the Docker command there, the result is identical to the uploaded files, on both ARM and Intel. The .js, .html and overlay.css files are hand-written and copied as they are.
 >
-> Bloodhound collects nothing. To find where a name is defined, it requests other files of the repository being viewed, from github.com or raw.githubusercontent.com. Access to other sites is optional, for people who add a GitHub Enterprise domain in the options.
+> Bloodhound collects nothing. To find where a name is defined, it requests other files of the repository being viewed, from github.com or raw.githubusercontent.com. Access to other sites is optional, for people who add tangled.org or a GitHub Enterprise domain in the options. On tangled.org, it requests the files from there and from api.tangled.org.
