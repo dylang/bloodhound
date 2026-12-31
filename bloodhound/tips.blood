@@ -66,7 +66,7 @@ pub fn Guide.path(guide: Guide) -> str {
 }
 
 /// The docs of the Blood release that the tips describe.
-pub const DOCS: str = "https://github.com/anomalyco/blood/blob/v0.0.24/"
+pub const DOCS: str = "https://github.com/anomalyco/blood/blob/v0.0.26/"
 
 pub fn Guide.url(guide: Guide) -> str {
     let path = guide.path()

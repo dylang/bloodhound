@@ -1,6 +1,6 @@
 #!/bin/sh
 # Rebuilds library/, which lists what Blood's standard library and packages define, from the
-# release whose tag is given: ./library.sh v0.0.24
+# release whose tag is given: ./library.sh v0.0.26
 set -eu
 cd "$(dirname "$0")"
 release=$1
