@@ -1,6 +1,6 @@
 // The drop, the blacklight and the tooltips. Blood draws every frame of light and liquid; this file
 // decides when.
-function bloodhoundOverlay({ css, wasm, groups, isCodeAt, explore, toggleTheme }) {
+function bloodhoundOverlay({ css, site, wasm, groups, isCodeAt, findLine, explore, toggleTheme }) {
   // How long the pointer rests on a word before its tip opens, or before it replaces another tip.
   const OPEN_AFTER = 60;
   const SWITCH_AFTER = 90;
@@ -161,7 +161,7 @@ function bloodhoundOverlay({ css, wasm, groups, isCodeAt, explore, toggleTheme }
     event.stopPropagation();
     closeTip();
     if (location.hash !== hash) location.hash = hash;
-    else document.getElementById(`LC${hash.slice(2)}`)?.scrollIntoView({ block: "center" });
+    else findLine(Number(hash.slice(2)))?.scrollIntoView({ block: "center" });
   }
 
   function place(element, word, gap) {
@@ -541,7 +541,7 @@ function bloodhoundOverlay({ css, wasm, groups, isCodeAt, explore, toggleTheme }
       plain = !blood;
       drop.setAttribute("aria-pressed", String(blood));
       drop.setAttribute("aria-label", "Blood colors");
-      drop.title = blood ? "Use GitHub's colors" : "Use Blood's colors";
+      drop.title = blood ? `Use ${site}'s colors` : "Use Blood's colors";
       wake();
     },
   };

@@ -31,9 +31,10 @@ pub fn answer(request: [u8]) -> std.bytes.Bytes {
 
 fn read(name: str, text: str, mut out: std.bytes.Bytes) {
     match name {
-        "setup" => { out.push_str(setup()) }
+        "setup" => { out.push_str(setup(move bloodhound.site_at(text))) }
         "is_blood_file" => { if bloodhound.is_file_path(text) { out.push_str("yes") } }
         "is_built_in" => { if bloodhound.covers(bloodhound.GITHUB.hosts, text) { out.push_str("yes") } }
+        "offered" => { out.push_str(bloodhound.TANGLED.hosts[0]) }
         "domain" => { if bloodhound.domain_in(text) is .Some(found) { out.push_str(found) } }
         "outline" => { out.push_str(bloodhound.outline_text(text, false)) }
         "clues" => { out.push_str(bloodhound.clues_text(text)) }
@@ -59,10 +60,9 @@ fn read(name: str, text: str, mut out: std.bytes.Bytes) {
 }
 
 // What the page needs to know once, one to a line, in the order that `web/bridge.js` reads it.
-fn setup() -> str {
-    let site = bloodhound.GITHUB
-    let lines: Vec<str> = []
-    for selector in [site.source, site.line, site.block, site.panel, site.colored, site.result, site.result_line, site.result_link] {
+fn setup(move site: bloodhound.Site) -> str {
+    let lines: Vec<str> = [site.name.clone(), if site.paints { "yes" } else { "" }]
+    for selector in [site.root, site.source, site.line, site.block, site.panel, site.colored, site.result, site.result_line, site.result_link] {
         lines.push(selector.clone())
     }
     for size in [

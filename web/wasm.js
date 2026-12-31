@@ -78,15 +78,23 @@ async function bloodhoundWasm() {
       ask(name, new Uint32Array([width, height]), ...scene.map((part) => new Float32Array(part))).buffer,
     );
 
-  const setup = askText("setup").split("\n");
-  const [source, line, block, panel, colored, result, resultLine, resultLink] = setup;
-  const [halo, splash, margin, fall, drain, reach, afterglow] = setup.slice(8).map(Number);
+  const [site, paints, ...setup] = askText("setup", location.hostname).split("\n");
+  // What a site doesn't have gets a selector that never matches.
+  const [root, source, line, block, panel, colored, result, resultLine, resultLink] = setup
+    .slice(0, 9)
+    .map((selector) => selector || ":not(*)");
+  const [halo, splash, margin, fall, drain, reach, afterglow] = setup.slice(9).map(Number);
 
   return {
-    selectors: { source, line, block, panel, colored, result, resultLine, resultLink },
+    site,
+    // Whether the site colors Blood itself.
+    paints: paints !== "",
+    selectors: { root, source, line, block, panel, colored, result, resultLine, resultLink },
     sizes: { halo, splash, margin, fall, drain, reach, afterglow },
     isBloodFile: (path) => askText("is_blood_file", path) !== "",
     isBuiltIn: (domain) => askText("is_built_in", domain) !== "",
+    // The domain that the options page offers to add.
+    offered: () => askText("offered"),
     readDomain: (typed) => askText("domain", typed),
     // Start, end, color and tip for each patch, flattened.
     paint: (text) => askNumbers("paint", text),

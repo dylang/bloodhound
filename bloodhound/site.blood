@@ -2,11 +2,16 @@ namespace bloodhound
 
 /// Where one kind of repository web site keeps its code.
 pub struct Site {
+    pub name: str
     /// A leading `*.` also takes in every subdomain.
     pub hosts: [str; 2]
+    /// Whether the site colors Blood itself. Then its own colors stay when the Blood theme is off.
+    pub paints: bool
+    /// The element whose shadow root holds a file page's code, when it isn't in the page itself.
+    pub root: str
     /// Holds a file page's whole source as its `value`, when the page has one.
     pub source: str
-    /// Each rendered line of a file page. Its `id` ends with the 1-based line number.
+    /// Each rendered line of a file page. Its `data-line` is the 1-based line number, or its `id` ends with it.
     pub line: str
     /// Each block of Blood in a README, issue or comment.
     pub block: str
@@ -25,7 +30,10 @@ pub struct Site {
 }
 
 pub const GITHUB: Site = Site {
+    name: "GitHub",
     hosts: ["github.com", "*.ghe.com"],
+    paints: false,
+    root: "",
     source: "#read-only-cursor-text-area",
     line: ".react-file-line[id^=\"LC\"]",
     block: ".markdown-body pre[lang=\"blood\" i] > code",
@@ -38,7 +46,29 @@ pub const GITHUB: Site = Site {
     colored: "[class^=\"pl-\"]",
 }
 
-/// Whether a URL path is a GitHub page that shows one Blood file:
+/// People add this one in the options. An empty selector is for something it doesn't have.
+pub const TANGLED: Site = Site {
+    name: "Tangled",
+    hosts: ["tangled.org", "*.tangled.org"],
+    paints: true,
+    root: "diffs-container[data-testid=\"fileContents\"]",
+    source: "",
+    line: "[data-content] > [data-line]",
+    block: ".tngl-markdown pre > code[class~=\"language-blood\" i]",
+    result: "",
+    result_line: "",
+    result_link: "",
+    panel: "",
+    number: "[data-column-number]",
+    colored: "",
+}
+
+/// The kind of site at `domain`. Any that isn't known is taken for GitHub Enterprise.
+pub fn site_at(domain: str) -> Site {
+    if covers(TANGLED.hosts, domain) { TANGLED } else { GITHUB }
+}
+
+/// Whether a URL path is a page that shows one Blood file:
 /// `/owner/repo/blob/ref/path.blood`, or the same with `blame`.
 pub fn is_file_path(path: str) -> bool {
     if !path.ends_with(".blood") { return false }

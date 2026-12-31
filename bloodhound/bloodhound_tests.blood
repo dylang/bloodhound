@@ -165,3 +165,12 @@ test "every ghe.com domain is built in, and lookalikes aren't" {
     assert !covers(GITHUB.hosts, "acmeghe.com")
     assert !covers(GITHUB.hosts, "gist.github.com")
 }
+
+test "Tangled has its own rules, and any other domain is GitHub Enterprise" {
+    assert site_at("tangled.org").name == "Tangled"
+    for domain in ["github.com", "acme.ghe.com", "git.example.com", "nottangled.org", ""] {
+        assert site_at(domain).name == "GitHub"
+    }
+    assert !covers(GITHUB.hosts, "tangled.org")
+    assert is_file_path("/gvolpe.com/duxkie/blob/main/backend/model.blood")
+}
