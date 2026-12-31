@@ -2,7 +2,7 @@
 
 # bloodhound
 
-A Chrome and Firefox extension that highlights [Blood](https://github.com/anomalyco/blood) code on GitHub and explains its keywords, functions, types and libraries. It covers `.blood` files, their blame pages, code search results, and `blood` code blocks in READMEs, issues and comments. It runs on github.com and ghe.com, and you can add [Tangled](https://tangled.org) and other GitHub Enterprise domains.
+A Chrome and Firefox extension that highlights [Blood](https://github.com/anomalyco/blood) code on GitHub, GitHub Enterprise and [Tangled](https://tangled.org) and explains its keywords, functions, types and libraries. It covers `.blood` files, their blame pages, code search results, and `blood` code blocks in READMEs, issues and comments. It runs on github.com and ghe.com, and you can add Tangled and other GitHub Enterprise domains.
 
 ## Use
 
@@ -72,12 +72,12 @@ docker build --file store/firefox.Dockerfile --output dist-firefox .
 ## Release
 
 ```sh
-bun store.ts publish   # Chrome Web Store
-bun store.ts firefox   # Firefox Add-ons
-bun store.ts release   # GitHub
+bun store.ts publish           # Chrome Web Store
+bun store.ts publish-firefox   # Firefox Add-ons
+bun store.ts release           # GitHub
 ```
 
-All three test and build the extension first. The first uploads it and submits it for review. The second makes the two zips to upload to Mozilla by hand. The third tags the commit and puts the zips for both browsers in a GitHub release. [store/README.md](store/README.md) covers the setup, the first upload and the listing.
+All three test and build the extension first. The first two upload it and submit it for review. The third tags the commit and puts the zips for both browsers in a GitHub release. [store/README.md](store/README.md) covers the setup, the first upload and the listing.
 
 ## Web site
 

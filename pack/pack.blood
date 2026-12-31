@@ -1,7 +1,7 @@
 namespace pack
 
 /// The extension's version, which is also in the names of the files in its GitHub release.
-pub const VERSION: str = "0.9.0"
+pub const VERSION: str = "0.9.1"
 
 @derive(Eq)
 pub enum Browser { Chrome, Firefox }
@@ -117,7 +117,7 @@ pub fn manifest(site: bloodhound.Site, browser: Browser) -> str {
         manifest_version: 3,
         name: "Bloodhound",
         version: VERSION.clone(),
-        description: "Highlights and explains Blood code on GitHub.",
+        description: "Highlights and explains Blood code on GitHub, GitHub Enterprise and Tangled.",
         homepage_url: "https://bloodhound-investigator.vercel.app",
         permissions: ["storage", "scripting"],
         // What the options page can ask for when you add a domain.
